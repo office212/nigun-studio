@@ -333,8 +333,8 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
     }
     val name: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(color))
-        Text(t.name, Modifier.fillMaxWidth().padding(top = 4.dp).clickable { vm.selectTrack(t.id) }, color = C.text,
-            style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        FitText(t.name, Modifier.fillMaxWidth().padding(top = 4.dp).clickable { vm.selectTrack(t.id) }, color = C.text,
+            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         // automation overrides the fader / pan knob during playback: say so instead of leaving the user puzzled
         val autoParams = automated.filter { it == TrackParam.VOLUME_DB.name || it == TrackParam.PAN.name || it == TrackParam.FLT_FX_CUTOFF.name }
         if (autoParams.isNotEmpty()) Pill(stringResource(R.string.mx_automated), C.warn, Modifier.padding(top = 2.dp))

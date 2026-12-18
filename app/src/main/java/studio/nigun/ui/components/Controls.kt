@@ -297,11 +297,12 @@ fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, su
  */
 @Composable
 fun FitText(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
-            style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelLarge, minScale: Float = 0.7f) {
+            style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelLarge, minScale: Float = 0.7f,
+            textAlign: androidx.compose.ui.text.style.TextAlign? = null) {
     var scale by remember(text) { mutableFloatStateOf(1f) }
     var ready by remember(text) { mutableStateOf(false) }
     Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, maxLines = 1, softWrap = false,
-        overflow = TextOverflow.Ellipsis, style = style.copy(fontSize = style.fontSize * scale),
+        overflow = TextOverflow.Ellipsis, textAlign = textAlign, style = style.copy(fontSize = style.fontSize * scale),
         onTextLayout = { r ->
             val over = r.didOverflowWidth || r.multiParagraph.maxIntrinsicWidth > r.size.width + 0.5f
             if (over && scale > minScale) scale = maxOf(minScale, scale * 0.93f) else ready = true

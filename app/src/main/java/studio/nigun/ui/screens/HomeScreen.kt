@@ -267,7 +267,7 @@ fun InstrumentCard(pr: Preset, hebrew: Boolean, size: Dp = 132.dp, onClick: () -
             InstrumentArt(pr.instrumentId, Modifier.fillMaxSize().padding(6.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(name, color = C.text, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        Text(name, color = C.text, style = MaterialTheme.typography.labelLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
