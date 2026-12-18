@@ -216,6 +216,16 @@ FN(jboolean, nativeProcessFile)(JNIEnv* env, jobject, jint op, jstring inPath, j
     SampleBuffer out = op == 0 ? reduceNoise(in, a) : correctPitch(in, (int)a, (int)b, c, d);
     return writeWav(str(env, outPath), out, 32) ? JNI_TRUE : JNI_FALSE;
 }
+// Pitch correction toward the project's tuned scale (maqam quarter tones included).
+FN(jboolean, nativePitchCorrectTuned)(JNIEnv* env, jobject, jstring inPath, jstring outPath, jint root, jint mask, jfloat strength, jfloat speedMs, jfloatArray cents12) {
+    SampleBuffer in;
+    std::string err;
+    if (!readWav(str(env, inPath), in, &err)) return JNI_FALSE;
+    float c[12] = {0};
+    if (cents12 && env->GetArrayLength(cents12) == 12) env->GetFloatArrayRegion(cents12, 0, 12, c);
+    SampleBuffer out = correctPitch(in, root, mask, strength, speedMs, c);
+    return writeWav(str(env, outPath), out, 32) ? JNI_TRUE : JNI_FALSE;
+}
 FN(jlong, nativeRepairWav)(JNIEnv* env, jobject, jstring path) { return repairWav(str(env, path)); }
 FN(jint, nativeTrackParamCount)(JNIEnv*, jobject) { return TP_COUNT; }
 FN(jint, nativeMasterParamCount)(JNIEnv*, jobject) { return MP_COUNT; }

@@ -556,7 +556,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val rel = "audio/proc-${System.currentTimeMillis()}.wav"
             val out = File(repo.dir(p.id), rel)
             val ok = if (op == 0) NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f)
-            else NativeEngine.nativeProcessFile(1, src.absolutePath, out.absolutePath, p.keyRoot.toFloat(), p.scale.mask().toFloat(), amount, 25f)
+            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scale.mask(), amount, 25f, p.tuning())
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 _busy.value = false
                 if (!ok) { toast(R.string.msg_record_failed); return@withContext }
@@ -688,4 +688,6 @@ fun genreLabel(g: studio.nigun.composer.Genre): Int = when (g) {
     studio.nigun.composer.Genre.JAZZ -> R.string.genre_jazz
     studio.nigun.composer.Genre.REGGAETON -> R.string.genre_reggaeton
     studio.nigun.composer.Genre.CINEMATIC -> R.string.genre_cinematic
+    studio.nigun.composer.Genre.ARABIC -> R.string.genre_arabic
+    studio.nigun.composer.Genre.HASIDIC -> R.string.genre_hasidic
 }

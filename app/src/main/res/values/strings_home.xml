@@ -37,4 +37,12 @@
     <string name="tuning_on_track">Tuning applies to tracks with tuning on; drums are never tuned.</string>
     <string name="tuning_quarter_flat">quarter-flat</string>
     <string name="tuning_quarter_sharp">quarter-sharp</string>
+    <string name="genre_arabic">Arabic (tarab)</string>
+    <string name="genre_hasidic">Hasidic &amp; klezmer</string>
+    <string name="compose_maqam">Maqam / mode</string>
+    <string name="compose_maqam_auto">Automatic (from the mood)</string>
+    <string name="st_theme">Appearance</string>
+    <string name="st_theme_dark">Dark studio</string>
+    <string name="st_theme_light">Light studio</string>
+    <string name="st_theme_system">Follow the phone</string>
 </resources>

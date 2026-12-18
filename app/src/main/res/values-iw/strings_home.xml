@@ -37,4 +37,12 @@
     <string name="tuning_on_track">הכוונון חל על רצועות שהכוונון בהן פעיל; תופים לא מכוונים.</string>
     <string name="tuning_quarter_flat">רבע במול</string>
     <string name="tuning_quarter_sharp">רבע דיאז</string>
+    <string name="genre_arabic">ערבי (טרב)</string>
+    <string name="genre_hasidic">חסידי וכליזמר</string>
+    <string name="compose_maqam">מקאם / נוסח</string>
+    <string name="compose_maqam_auto">אוטומטי (לפי מצב הרוח)</string>
+    <string name="st_theme">מראה</string>
+    <string name="st_theme_dark">אולפן כהה</string>
+    <string name="st_theme_light">אולפן בהיר</string>
+    <string name="st_theme_system">לפי הטלפון</string>
 </resources>

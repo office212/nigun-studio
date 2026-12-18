@@ -39,6 +39,27 @@ class ComposerTest {
         }
     }
 
+    @Test fun maqamGenresUseMaqamTuningAndOrnaments() {
+        for (m in Mood.entries) {
+            val c = Composer.compose(ComposeSettings(Genre.ARABIC, m, 92, Structure.SHORT), seed = 11L + m.ordinal)
+            assertTrue("$m uses a maqam", c.meta.scale.isMaqam)
+            assertEquals("traditional tonic", c.meta.scale.defaultRoot, c.meta.keyRoot)
+            val p = ProjectFactory.fromComposition(Project(id = "x", name = "x"), c, false, true)
+            assertEquals("project plays in the maqam's tuning", c.meta.scale, p.scale)
+            if (c.meta.scale.hasQuarterTones) assertTrue(p.tuning().any { it == -50f })
+            val mel = p.tracks.first { t -> t.clips.any { it.role == "melody" } }.clips.flatMap { it.notes }
+            assertTrue("ornaments: short grace or trill notes present", mel.count { it.length <= PPQ / 4 } >= 2)
+            val drums = p.tracks.first { t -> t.clips.any { it.role == "drums" } }.clips.flatMap { it.notes }
+            assertTrue("$m: darbuka doum/tek from the rhythm library", drums.any { it.pitch == 84 } && drums.any { it.pitch == 85 })
+        }
+        // a chosen maqam is respected, e.g. Rast with its quarter-flat E and B
+        val rast = Composer.compose(ComposeSettings(Genre.ARABIC, Mood.HAPPY, 92, Structure.LOOP, scale = ScaleType.MAQAM_RAST), seed = 3)
+        val p = ProjectFactory.fromComposition(Project(id = "x", name = "x"), rast, false, true)
+        assertEquals(-50f, p.tuning()[4]); assertEquals(-50f, p.tuning()[11])
+        val h = Composer.compose(ComposeSettings(Genre.HASIDIC, Mood.HAPPY, 140, Structure.SHORT), seed = 5)
+        assertEquals(ScaleType.SHTAYGER_AHAVA_RABBAH, h.meta.scale)
+    }
+
     @Test fun variationChangesOnlyItsTrack() {
         val c = Composer.compose(settings, 7)
         val p = ProjectFactory.fromComposition(Project(id = "x", name = "x"), c, false, true)

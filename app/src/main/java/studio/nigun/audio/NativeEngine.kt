@@ -73,6 +73,7 @@ object NativeEngine {
     external fun nativeSamplePeak(id: Int): Float
     external fun nativeProcessFile(op: Int, inPath: String, outPath: String, a: Float, b: Float, c: Float, d: Float): Boolean
     external fun nativeRepairWav(path: String): Long
+    external fun nativePitchCorrectTuned(inPath: String, outPath: String, root: Int, mask: Int, strength: Float, speedMs: Float, cents: FloatArray): Boolean
     external fun nativeTrackParamCount(): Int
     /** Runs one audio callback now (tests on a machine without audio; refused while a real stream runs). */
     external fun nativeRenderBlock(left: FloatArray, right: FloatArray, input: FloatArray?): Boolean

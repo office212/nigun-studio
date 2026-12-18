@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,8 +58,11 @@ fun StudioButton(
     activeColor: Color = C.brass,
     enabled: Boolean = true,
     description: String? = label,
+    /** Mirror the glyph in right-to-left layouts (direction arrows). */
+    mirrorInRtl: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val fg = when { !enabled -> C.text3; active -> if (activeColor == C.brass) C.onBrass else C.bg; else -> C.text }
@@ -73,7 +77,7 @@ fun StudioButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (glyph != null) GlyphIcon(glyph, fg, size = 22.dp)
+        if (glyph != null) GlyphIcon(glyph, fg, Modifier.then(if (mirrorInRtl && rtl) Modifier.graphicsLayer(scaleX = -1f) else Modifier), size = 22.dp)
         if (glyph != null && label != null) Spacer(Modifier.width(8.dp))
         if (label != null) Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

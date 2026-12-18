@@ -313,6 +313,7 @@ private fun DrawScope.drawRoll(
 ) {
     val gridBottom = size.height - laneH
     val col = C.trackColor(t.color)
+    val tuning = p.tuning()
     drawRect(C.bg, Offset.Zero, size)
     // rows
     var pitch = floor(topPitch).toInt()
@@ -325,8 +326,11 @@ private fun DrawScope.drawRoll(
         drawLine(C.grid, Offset(keyW, y + rowH), Offset(size.width, y + rowH), 1f)
         // keyboard
         drawRect(if (black) C.keyBlack else C.keyWhite, Offset(0f, y), Size(keyW - 2f, rowH - 1f))
-        if (Math.floorMod(pitch, 12) == 0) drawContext.canvas.nativeCanvas.drawText(noteName(pitch), 4f, y + rowH - 5f,
-            android.graphics.Paint().apply { textSize = 10.sp.toPx(); color = android.graphics.Color.rgb(30, 30, 30); isAntiAlias = true })
+        val cents = tuning[Math.floorMod(pitch, 12)]
+        if (Math.floorMod(pitch, 12) == 0 || (cents != 0f && inScale)) drawContext.canvas.nativeCanvas.drawText(tunedNoteName(pitch, tuning), 4f, y + rowH - 5f,
+            android.graphics.Paint().apply { textSize = 10.sp.toPx(); color = if (black) android.graphics.Color.rgb(232, 163, 61) else android.graphics.Color.rgb(30, 30, 30); isAntiAlias = true })
+        // quarter-tone rows: a brass edge so maqam degrees off the equal-tempered grid stand out
+        if (cents != 0f && inScale) drawRect(C.brass, Offset(keyW, y), Size(3f, rowH))
         pitch--; y += rowH
     }
     // vertical grid

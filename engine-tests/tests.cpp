@@ -326,6 +326,22 @@ TEST(quarter_tone_tuning_is_exact) {
     }
 }
 
+TEST(pitch_correction_keeps_maqam_quarter_tones) {
+    // A singer slightly above E half-flat (330 Hz) in Rast on C: correction must go to 320.24 Hz,
+    // the quarter-flat E, not to the equal-tempered E (329.63 Hz).
+    SampleBuffer v; v.frames = kSampleRate * 2; v.left.resize(v.frames); v.right.resize(v.frames);
+    for (int64_t i = 0; i < v.frames; ++i) v.left[i] = v.right[i] = 0.5f * std::sin(kTwoPi * 324.f * i / kSampleRate);
+    int major = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 11);
+    float rast[12] = {0}; rast[4] = -50.f; rast[11] = -50.f;
+    SampleBuffer c = correctPitch(v, 0, major, 1.f, 20.f, rast);
+    float hz = detectPitchYin(&c.left[kSampleRate], 4096);
+    std::printf("    324 Hz corrected in Rast to %.2f Hz (E half-flat = 320.24 Hz)\n", hz);
+    CHECK(std::fabs(hz - 320.24f) < 2.f, "corrected to %.2f Hz", hz);
+    SampleBuffer et = correctPitch(v, 0, major, 1.f, 20.f, nullptr);
+    float hz2 = detectPitchYin(&et.left[kSampleRate], 4096);
+    CHECK(std::fabs(hz2 - 329.63f) < 2.f, "equal temperament target %.2f Hz", hz2);
+}
+
 TEST(trill_and_vibrato_modulate_pitch) {
     ParamStore ps; SamplePool pool;
     setDefaults(ps, 0, KIND_ANALOG); ps.track[0][TP_OSC1_WAVE].store(0.f);
