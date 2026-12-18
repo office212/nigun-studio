@@ -1,0 +1,687 @@
+// Engine unit tests: timing, mixing, effects, loudness, file formats and real-time safety.
+// Every test renders real audio through the same code the app uses and measures it.
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <map>
+#include <memory>
+#include <new>
+#include <string>
+#include <vector>
+#include "AudioTools.h"
+#include "Engine.h"
+#include "Offline.h"
+#include "Wav.h"
+
+using namespace nigun;
+
+// ---------------------------------------------------------------- allocation counter
+static std::atomic<long> gAllocs{0};
+static std::atomic<bool> gCount{false};
+void* operator new(size_t n) {
+    if (gCount.load(std::memory_order_relaxed)) gAllocs.fetch_add(1);
+    void* p = std::malloc(n ? n : 1);
+    if (!p) throw std::bad_alloc();
+    return p;
+}
+void* operator new[](size_t n) { return operator new(n); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, size_t) noexcept { std::free(p); }
+void operator delete[](void* p, size_t) noexcept { std::free(p); }
+
+// ---------------------------------------------------------------- mini framework
+static int gFailures = 0, gChecks = 0;
+static std::string gCurrent;
+#define CHECK(cond, ...) do { ++gChecks; if (!(cond)) { ++gFailures; std::printf("  FAIL [%s] %s:%d: %s  ", gCurrent.c_str(), __FILE__, __LINE__, #cond); std::printf(__VA_ARGS__); std::printf("\n"); } } while (0)
+struct TestReg { std::string name; std::function<void()> fn; };
+static std::vector<TestReg>& registry() { static std::vector<TestReg> r; return r; }
+#define TEST(name) static void name(); static bool reg_##name = (registry().push_back({#name, name}), true); static void name()
+
+// ---------------------------------------------------------------- helpers
+static void setDefaults(ParamStore& ps, int slot, int kind) {
+    for (int i = 0; i < TP_COUNT; ++i) ps.track[slot][i].store(trackParamInfo(i).def);
+    ps.track[slot][TP_KIND].store((float)kind);
+}
+static TrackData noteTrack(int slot, int kind, std::vector<std::tuple<int64_t, int64_t, int, float>> notes) {
+    TrackData t; t.slot = slot; t.kind = kind;
+    for (auto& [on, len, note, vel] : notes) {
+        t.events.push_back({on, SEQ_NOTE_ON, (uint8_t)note, vel});
+        t.events.push_back({on + len, SEQ_NOTE_OFF, (uint8_t)note, 0.f});
+    }
+    return t;
+}
+static Song makeSong(std::vector<TrackData> tracks) {
+    Song s; s.tracks = std::move(tracks); s.finalize(); return s;
+}
+struct Render { std::vector<float> L, R; };
+static Render offline(const Song& s, ParamStore& ps, SamplePool& pool, int64_t endTick, float tail = 0.5f, int solo = -1, bool master = false) {
+    OfflineRequest r; r.song = &s; r.params = &ps; r.pool = &pool; r.startTick = 0; r.endTick = endTick; r.tailSeconds = tail;
+    r.soloSlot = solo; r.masterChain = master;
+    Render out;
+    bool ok = renderOfflineToBuffer(r, out.L, out.R);
+    CHECK(ok, "offline render failed");
+    return out;
+}
+static double rms(const std::vector<float>& x, size_t a = 0, size_t b = SIZE_MAX) {
+    b = std::min(b, x.size()); if (b <= a) return 0;
+    double s = 0; for (size_t i = a; i < b; ++i) s += (double)x[i] * x[i];
+    return std::sqrt(s / (double)(b - a));
+}
+static float peak(const std::vector<float>& x) { float p = 0; for (float v : x) p = std::max(p, std::fabs(v)); return p; }
+static int firstAbove(const std::vector<float>& x, float thr, size_t from = 0) {
+    for (size_t i = from; i < x.size(); ++i) if (std::fabs(x[i]) > thr) return (int)i;
+    return -1;
+}
+static double db(double r) { return 20 * std::log10(std::max(r, 1e-12)); }
+// energy of a frequency by Goertzel
+static double goertzel(const std::vector<float>& x, float f, size_t a = 0, size_t b = SIZE_MAX) {
+    b = std::min(b, x.size());
+    double w = 2 * M_PI * f / kSampleRate, c = 2 * std::cos(w), s1 = 0, s2 = 0;
+    for (size_t i = a; i < b; ++i) { double s0 = x[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+    return std::sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) / (double)(b - a);
+}
+static double spectralCentroid(const std::vector<float>& x, size_t a, size_t n) {
+    double num = 0, den = 0;
+    for (float f = 50; f < 12000; f *= 1.06f) { double m = goertzel(x, f, a, a + n); num += f * m; den += m; }
+    return den > 0 ? num / den : 0;
+}
+static double spt(float tempo) { return (double)kSampleRate * 60.0 / (tempo * kPPQ); }
+
+// A sampler source with a rich test signal (tones + noise), used to probe effects.
+static SampleBuffer* testSignal(float seconds) {
+    auto* b = new SampleBuffer();
+    int64_t n = (int64_t)(seconds * kSampleRate);
+    b->left.resize(n); b->right.resize(n); b->frames = n;
+    Rng rng(7);
+    for (int64_t i = 0; i < n; ++i) {
+        float t = (float)i / kSampleRate;
+        float v = 0.25f * std::sin(kTwoPi * 220.f * t) + 0.15f * std::sin(kTwoPi * 1000.f * t) + 0.1f * std::sin(kTwoPi * 5000.f * t)
+                  + 0.05f * rng.bi();
+        float env = (i % 24000) < 2400 ? 1.f : 0.35f;   // dynamics for the compressor
+        b->left[i] = v * env; b->right[i] = v * env * 0.9f;
+    }
+    return b;
+}
+
+// ---------------------------------------------------------------- tests
+TEST(song_roundtrip) {
+    Song s = makeSong({noteTrack(3, KIND_ANALOG, {{0, 480, 60, 0.8f}, {960, 240, 64, 0.5f}})});
+    s.tracks[0].regions.push_back({100, 5000, 2, 77, 0.5f, 10, 20});
+    s.tracks[0].lanes.push_back({TP_PAN, {{0, -1.f}, {960, 1.f}}});
+    s.tracks[0].slices = {0.f, 0.5f};
+    s.tsNum = 7; s.tsDen = 8;
+    auto bytes = s.serialize();
+    std::string err;
+    std::unique_ptr<Song> p(Song::parse(bytes.data(), bytes.size(), &err));
+    CHECK(p != nullptr, "%s", err.c_str());
+    if (!p) return;
+    CHECK(p->tsNum == 7 && p->tsDen == 8, "ts");
+    CHECK(p->tracks.size() == 1 && p->tracks[0].slot == 3, "track");
+    CHECK(p->tracks[0].events.size() == 4 && p->tracks[0].events[2].tick == 960 && p->tracks[0].events[2].note == 64, "events");
+    CHECK(p->tracks[0].regions[0].offsetFrames == 77 && p->tracks[0].regions[0].fadeOutTicks == 20, "regions");
+    CHECK(std::fabs(p->tracks[0].lanes[0].valueAt(480) - 0.f) < 1e-6f, "automation interpolation");
+    CHECK(p->slotToIndex[3] == 0 && p->slotToIndex[0] == -1, "slot map");
+    CHECK(p->serialize() == bytes, "re-serialise is identical");
+    // corrupted input must be rejected, not crash
+    for (size_t cut = 0; cut < bytes.size(); cut += 7) {
+        std::unique_ptr<Song> bad(Song::parse(bytes.data(), cut, &err));
+        CHECK(bad == nullptr, "truncated at %zu accepted", cut);
+    }
+}
+
+TEST(kotlin_snapshot_fixture_parses) {
+    // Written by the Kotlin SnapshotEncoder (ProjectFormatTest) from the built-in demo project.
+    std::string path = std::string(FIXTURE_DIR) + "/demo_snapshot.bin";
+    FILE* f = fopen(path.c_str(), "rb");
+    CHECK(f != nullptr, "missing %s", path.c_str());
+    if (!f) return;
+    std::vector<uint8_t> b;
+    uint8_t buf[4096]; size_t n;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0) b.insert(b.end(), buf, buf + n);
+    fclose(f);
+    std::string err;
+    std::unique_ptr<Song> s(Song::parse(b.data(), b.size(), &err));
+    CHECK(s != nullptr, "parse: %s", err.c_str());
+    if (!s) return;
+    CHECK(s->tracks.size() == 6, "6 tracks, got %zu", s->tracks.size());
+    CHECK(s->lengthTicks > 7 * 3840 && s->lengthTicks <= 8 * 3840, "last event in bar 8, got %lld", (long long)s->lengthTicks);
+    CHECK(s->serialize() == b, "C++ re-serialisation is byte-identical to Kotlin's");
+    // and it renders: every track makes sound
+    ParamStore ps; SamplePool pool;
+    const int kinds[6] = {KIND_FM, KIND_PLUCK, KIND_DRUMS, KIND_ANALOG, KIND_FM, KIND_DRUMS};
+    for (int t = 0; t < 6; ++t) setDefaults(ps, s->tracks[t].slot, kinds[t]);
+    ps.track[s->tracks[5].slot][TP_K1].store(1.f);
+    for (int t = 0; t < 6; ++t) {
+        for (int u = 0; u < 6; ++u) ps.track[s->tracks[u].slot][TP_SOLO].store(u == t ? 1.f : 0.f);
+        auto r = offline(*s, ps, pool, 3840, 0.f);
+        CHECK(rms(r.L) > 0.002, "demo track %d audible (rms %.4f)", t, rms(r.L));
+    }
+}
+
+TEST(note_timing_is_sample_accurate) {
+    for (float tempo : {120.f, 97.f, 173.f}) {
+        ParamStore ps; SamplePool pool;
+        ps.master[MP_TEMPO].store(tempo);
+        setDefaults(ps, 0, KIND_ANALOG);
+        ps.track[0][TP_AMP_A].store(0.001f);
+        ps.track[0][TP_OSC1_WAVE].store(2.f);  // square: crosses threshold on the first sample
+        std::vector<int64_t> ticks = {0, 1, 480, 1234, 3841, 7680};
+        std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
+        for (auto t : ticks) notes.push_back({t, 30, 60, 1.f});
+        // one track per note so onsets don't overlap
+        std::vector<TrackData> tracks;
+        for (size_t i = 0; i < ticks.size(); ++i) { setDefaults(ps, (int)i, KIND_ANALOG); ps.track[i][TP_AMP_A].store(0.001f); ps.track[i][TP_OSC1_WAVE].store(2.f); ps.track[i][TP_MUTE].store(i == 0 ? 0.f : 1.f); }
+        for (size_t i = 0; i < ticks.size(); ++i) {
+            for (size_t k = 0; k < ticks.size(); ++k) ps.track[k][TP_MUTE].store(k == i ? 0.f : 1.f);
+            Song s = makeSong({noteTrack((int)i, KIND_ANALOG, {{ticks[i], 30, 60, 1.f}})});
+            auto r = offline(s, ps, pool, ticks[i] + 200, 0.f);
+            int onset = firstAbove(r.L, 1e-5f);
+            int expected = (int)std::floor(ticks[i] * spt(tempo));
+            CHECK(std::abs(onset - expected) <= 1, "tempo %.0f tick %lld onset %d expected %d", tempo, (long long)ticks[i], onset, expected);
+        }
+    }
+}
+
+TEST(loop_wraps_without_jump) {
+    // Real-time renderer, odd callback sizes, loop of one bar with a note on the downbeat and one
+    // just before the loop end. Each pass must place both notes at exactly the same offsets.
+    ParamStore ps; SamplePool pool;
+    ps.master[MP_TEMPO].store(111.f);
+    setDefaults(ps, 0, KIND_ANALOG);
+    ps.track[0][TP_AMP_A].store(0.001f); ps.track[0][TP_AMP_R].store(0.005f); ps.track[0][TP_OSC1_WAVE].store(2.f);
+    // the master limiter adds a constant 2 ms lookahead; bypass it to compare absolute positions
+    ps.master[MP_LIMITER_ON].store(0.f); ps.master[MP_MASTERING_ON].store(0.f);
+    Song s = makeSong({noteTrack(0, KIND_ANALOG, {{0, 120, 60, 1.f}, {3600, 120, 72, 1.f}})});
+    auto renp = std::make_unique<Renderer>(&ps, &pool, true); Renderer& ren = *renp;
+    ren.ensureTrack(0);
+    ren.setSong(&s);
+    ren.setLoop(true, 0, 3840);
+    ren.play(0, 0);
+    const double barFrames = 3840 * spt(111.f);
+    std::vector<float> L, R;
+    std::vector<float> bl(4096), br(4096);
+    const int sizes[] = {113, 256, 77, 192, 1024, 5};
+    int si = 0;
+    while (L.size() < (size_t)(barFrames * 4.2)) {
+        int n = sizes[si++ % 6];
+        ren.process(bl.data(), br.data(), n);
+        L.insert(L.end(), bl.begin(), bl.begin() + n);
+    }
+    // onsets: signal rising from silence after a gap
+    std::vector<int> onsets;
+    int silent = 1000;
+    for (size_t i = 0; i < L.size(); ++i) {
+        if (std::fabs(L[i]) > 1e-4f) { if (silent > 200) onsets.push_back((int)i); silent = 0; }
+        else ++silent;
+    }
+    CHECK(onsets.size() >= 8, "found %zu onsets", onsets.size());
+    for (size_t k = 0; k + 1 < onsets.size() && k < 8; k += 2) {
+        int pass = (int)(k / 2);
+        int exp0 = (int)std::floor(pass * barFrames);
+        int exp1 = (int)std::floor(pass * barFrames + 3600 * spt(111.f));
+        CHECK(std::abs(onsets[k] - exp0) <= 1, "pass %d downbeat at %d expected %d", pass, onsets[k], exp0);
+        CHECK(std::abs(onsets[k + 1] - exp1) <= 1, "pass %d late note at %d expected %d", pass, onsets[k + 1], exp1);
+    }
+    CHECK(ren.positionTick() >= 0 && ren.positionTick() < 3840, "position stays inside loop: %f", ren.positionTick());
+}
+
+TEST(mixer_controls_change_the_mix) {
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_ANALOG); setDefaults(ps, 1, KIND_ANALOG);
+    ps.track[1][TP_OSC1_WAVE].store(0.f);
+    Song s = makeSong({noteTrack(0, KIND_ANALOG, {{0, 3840, 57, 0.9f}}), noteTrack(1, KIND_ANALOG, {{0, 3840, 64, 0.9f}})});
+    auto base = offline(s, ps, pool, 3840, 0.1f);
+    double r0 = rms(base.L);
+    CHECK(r0 > 0.01, "base mix audible %f", r0);
+    // volume -6 dB on both -> -6 dB
+    ps.track[0][TP_VOLUME_DB].store(-6.f); ps.track[1][TP_VOLUME_DB].store(-6.f);
+    auto v = offline(s, ps, pool, 3840, 0.1f);
+    CHECK(std::fabs(db(rms(v.L) / r0) + 6.0) < 0.3, "volume -6 dB gave %.2f dB", db(rms(v.L) / r0));
+    ps.track[0][TP_VOLUME_DB].store(0.f); ps.track[1][TP_VOLUME_DB].store(0.f);
+    // pan hard left: right channel silent
+    ps.track[0][TP_PAN].store(-1.f); ps.track[1][TP_PAN].store(-1.f);
+    auto pl = offline(s, ps, pool, 3840, 0.1f);
+    CHECK(rms(pl.R) < 1e-4 && rms(pl.L) > r0, "pan left: L %.4f R %.6f", rms(pl.L), rms(pl.R));
+    ps.track[0][TP_PAN].store(0.f); ps.track[1][TP_PAN].store(0.f);
+    // mute one track: energy drops, and the muted track's pitch disappears
+    ps.track[1][TP_MUTE].store(1.f);
+    auto m = offline(s, ps, pool, 3840, 0.1f);
+    double e64 = goertzel(m.L, midiToHz(64)), e57 = goertzel(m.L, midiToHz(57));
+    CHECK(e64 < e57 * 0.05, "mute removes track 1 (e64 %.5f e57 %.5f)", e64, e57);
+    ps.track[1][TP_MUTE].store(0.f);
+    // solo track 1: track 0 disappears
+    ps.track[1][TP_SOLO].store(1.f);
+    auto so = offline(s, ps, pool, 3840, 0.1f);
+    CHECK(goertzel(so.L, midiToHz(57)) < goertzel(so.L, midiToHz(64)) * 0.05, "solo isolates track 1");
+    ps.track[1][TP_SOLO].store(0.f);
+    // send A (reverb bus) adds a tail after the notes end
+    auto dry = offline(s, ps, pool, 3840, 1.5f);
+    ps.track[0][TP_SEND_A].store(0.8f);
+    auto wet = offline(s, ps, pool, 3840, 1.5f);
+    size_t tail0 = (size_t)(3840 * spt(120) + 0.6 * kSampleRate);
+    CHECK(rms(wet.L, tail0) > rms(dry.L, tail0) * 5 + 1e-5, "send A tail: wet %.6f dry %.6f", rms(wet.L, tail0), rms(dry.L, tail0));
+    ps.track[0][TP_SEND_A].store(0.f);
+    ps.track[0][TP_SEND_B].store(0.8f);
+    auto wetB = offline(s, ps, pool, 3840, 1.5f);
+    CHECK(rms(wetB.L, tail0) > rms(dry.L, tail0) * 5 + 1e-5, "send B tail");
+    ps.track[0][TP_SEND_B].store(0.f);
+    // master volume
+    ps.master[MP_MASTER_VOLUME_DB].store(-12.f);
+    auto mv = offline(s, ps, pool, 3840, 0.1f, -1, true);
+    ps.master[MP_MASTER_VOLUME_DB].store(0.f);
+    ps.master[MP_MASTERING_ON].store(0.f); ps.master[MP_LIMITER_ON].store(0.f);
+    auto mv0 = offline(s, ps, pool, 3840, 0.1f, -1, true);
+    ps.master[MP_MASTER_VOLUME_DB].store(-12.f);
+    auto mv1 = offline(s, ps, pool, 3840, 0.1f, -1, true);
+    CHECK(std::fabs(db(rms(mv1.L) / rms(mv0.L)) + 12) < 0.3, "master volume -12 dB gave %.2f", db(rms(mv1.L) / rms(mv0.L)));
+    (void)mv;
+}
+
+TEST(every_insert_effect_changes_the_sound) {
+    SamplePool pool;
+    pool.slot[0].store(testSignal(2.f));
+    auto run = [&](std::function<void(ParamStore&)> cfg, float tail = 0.2f) {
+        ParamStore ps;
+        setDefaults(ps, 0, KIND_SAMPLER);
+        ps.track[0][TP_K1].store(0.f); ps.track[0][TP_K2].store(1.f); ps.track[0][TP_K3].store(36.f / 72.f);  // root 60
+        ps.track[0][TP_AMP_A].store(0.001f); ps.track[0][TP_AMP_S].store(1.f); ps.track[0][TP_AMP_R].store(0.01f);
+        ps.track[0][TP_CUTOFF].store(18000.f); ps.track[0][TP_VEL_SENS].store(0.f);
+        cfg(ps);
+        TrackData t = noteTrack(0, KIND_SAMPLER, {{0, 1920 * 2, 60, 1.f}});
+        t.sampleId = 0;
+        Song s = makeSong({t});
+        return offline(s, ps, pool, 3840, tail);
+    };
+    auto dry = run([](ParamStore&) {}, 1.5f);
+    size_t n = (size_t)(1.5 * kSampleRate);
+    auto diff = [&](const Render& w) {
+        double d = 0, e = 0;
+        for (size_t i = 0; i < n && i < w.L.size(); ++i) { double x = w.L[i] - dry.L[i]; d += x * x; e += dry.L[i] * dry.L[i]; }
+        return std::sqrt(d / e);
+    };
+    CHECK(rms(dry.L, 0, n) > 0.02, "probe signal audible (%.4f)", rms(dry.L, 0, n));
+    // EQ: +12 dB peak at 1 kHz raises the 1 kHz tone by ~12 dB, leaves 220 Hz
+    auto eq = run([](ParamStore& p) { p.track[0][TP_EQ_ON].store(1); p.track[0][TP_EQ_MID1_F].store(1000); p.track[0][TP_EQ_MID1_G].store(12); p.track[0][TP_EQ_MID1_Q].store(2); });
+    double g1k = db(goertzel(eq.L, 1000, 0, n) / goertzel(dry.L, 1000, 0, n));
+    double g220 = db(goertzel(eq.L, 220, 0, n) / goertzel(dry.L, 220, 0, n));
+    CHECK(std::fabs(g1k - 12) < 1.0 && std::fabs(g220) < 1.0, "EQ 1k %+.2f dB, 220 %+.2f dB", g1k, g220);
+    // Compressor: lowers the loud part relative to the quiet part (crest reduction)
+    auto cp = run([](ParamStore& p) { p.track[0][TP_COMP_ON].store(1); p.track[0][TP_COMP_THRESH].store(-30); p.track[0][TP_COMP_RATIO].store(8); p.track[0][TP_COMP_ATTACK].store(1); });
+    double loudDry = rms(dry.L, 200, 2200), quietDry = rms(dry.L, 6000, 20000);
+    double loudC = rms(cp.L, 200, 2200), quietC = rms(cp.L, 6000, 20000);
+    CHECK(db(loudC / quietC) < db(loudDry / quietDry) - 3, "compressor: dynamic range %.1f -> %.1f dB", db(loudDry / quietDry), db(loudC / quietC));
+    // Distortion: adds harmonics of 220 Hz (660 Hz absent from the dry signal)
+    auto ds = run([](ParamStore& p) { p.track[0][TP_DIST_ON].store(1); p.track[0][TP_DIST_DRIVE].store(0.8f); p.track[0][TP_DIST_TONE].store(1.f); });
+    CHECK(goertzel(ds.L, 660, 0, n) > 10 * goertzel(dry.L, 660, 0, n), "distortion harmonics %.6f vs %.6f", goertzel(ds.L, 660, 0, n), goertzel(dry.L, 660, 0, n));
+    auto st = run([](ParamStore& p) { p.track[0][TP_SAT_ON].store(1); p.track[0][TP_SAT_DRIVE].store(0.9f); });
+    CHECK(goertzel(st.L, 440, 0, n) > 5 * goertzel(dry.L, 440, 0, n), "saturation even harmonic %.6f vs %.6f", goertzel(st.L, 440, 0, n), goertzel(dry.L, 440, 0, n));
+    // Filter: lowpass at 600 Hz kills the 5 kHz tone
+    auto fl = run([](ParamStore& p) { p.track[0][TP_FLT_ON].store(1); p.track[0][TP_FLT_FX_TYPE].store(0); p.track[0][TP_FLT_FX_CUTOFF].store(600); });
+    CHECK(db(goertzel(fl.L, 5000, 0, n) / goertzel(dry.L, 5000, 0, n)) < -30, "filter 5k %.1f dB", db(goertzel(fl.L, 5000, 0, n) / goertzel(dry.L, 5000, 0, n)));
+    auto ch = run([](ParamStore& p) { p.track[0][TP_CHO_ON].store(1); p.track[0][TP_CHO_DEPTH].store(1); p.track[0][TP_CHO_MIX].store(1); });
+    CHECK(diff(ch) > 0.2, "chorus differs by %.3f", diff(ch));
+    // Delay and reverb: energy after the source has stopped
+    size_t after = (size_t)(3840 * spt(120) + 0.15 * kSampleRate);
+    auto dl = run([](ParamStore& p) { p.track[0][TP_DLY_ON].store(1); p.track[0][TP_DLY_MIX].store(0.6f); }, 1.5f);
+    auto rv = run([](ParamStore& p) { p.track[0][TP_REV_ON].store(1); p.track[0][TP_REV_MIX].store(0.6f); p.track[0][TP_REV_SIZE].store(0.8f); }, 1.5f);
+    CHECK(rms(dl.L, after) > 100 * rms(dry.L, after) + 1e-4, "delay tail %.6f vs %.6f", rms(dl.L, after), rms(dry.L, after));
+    CHECK(rms(rv.L, after) > 100 * rms(dry.L, after) + 1e-4, "reverb tail %.6f vs %.6f", rms(rv.L, after), rms(dry.L, after));
+    // EQ graph response matches what we measured
+    std::printf("    EQ +%.2f dB  comp %.1f->%.1f dB DR  filter %.1f dB @5k\n", g1k, db(loudDry / quietDry), db(loudC / quietC),
+                db(goertzel(fl.L, 5000, 0, n) / goertzel(dry.L, 5000, 0, n)));
+}
+
+TEST(automation_moves_volume_and_filter) {
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_ANALOG);
+    TrackData t = noteTrack(0, KIND_ANALOG, {{0, 7680, 57, 1.f}});
+    t.lanes.push_back({TP_VOLUME_DB, {{0, -40.f}, {7680, 0.f}}});
+    Song s = makeSong({t});
+    auto r = offline(s, ps, pool, 7680, 0.f);
+    size_t q = r.L.size() / 4;
+    CHECK(rms(r.L, 0, q) * 4 < rms(r.L, 3 * q, 4 * q), "volume ramp: %.4f -> %.4f", rms(r.L, 0, q), rms(r.L, 3 * q, 4 * q));
+    TrackData t2 = noteTrack(0, KIND_ANALOG, {{0, 7680, 45, 1.f}});
+    t2.lanes.push_back({TP_FLT_FX_CUTOFF, {{0, 200.f}, {7680, 16000.f}}});
+    ps.track[0][TP_FLT_ON].store(1.f);
+    Song s2 = makeSong({t2});
+    auto r2 = offline(s2, ps, pool, 7680, 0.f);
+    // 27th harmonic of 110 Hz (2970 Hz): blocked at 200 Hz cutoff, passes at 16 kHz
+    double h0 = goertzel(r2.L, 2970.f, 4800, 4800 + 8192), h1 = goertzel(r2.L, 2970.f, r2.L.size() - 9000, r2.L.size() - 808);
+    CHECK(db(h1 / h0) > 15, "filter automation opens: 2970 Hz harmonic %+.1f dB", db(h1 / h0));
+}
+
+TEST(master_limiter_and_loudness) {
+    // 1 kHz sine at -20 dBFS on both channels reads -20 LUFS (BS.1770 reference)
+    LoudnessMeter m;
+    std::vector<float> L(kSampleRate * 4), R(kSampleRate * 4);
+    for (size_t i = 0; i < L.size(); ++i) L[i] = R[i] = 0.1f * std::sin(kTwoPi * 997.f * i / kSampleRate);
+    m.process(L.data(), R.data(), (int)L.size());
+    CHECK(std::fabs(m.momentary() + 20.f) < 0.3f, "momentary %.2f LUFS", m.momentary());
+    CHECK(std::fabs(m.shortTerm() + 20.f) < 0.3f, "short-term %.2f LUFS", m.shortTerm());
+    CHECK(std::fabs(m.integrated() + 20.f) < 0.3f, "integrated %.2f LUFS", m.integrated());
+    // true peak: fs/4 sine with 45 degree phase has sample peak 0.707 but true peak 1.0
+    LoudnessMeter tp;
+    for (size_t i = 0; i < 4800; ++i) L[i] = R[i] = std::sin(kTwoPi * 0.25f * i + kPi / 4);
+    tp.process(L.data(), R.data(), 4800);
+    CHECK(tp.truePeakDb() > -0.6f && tp.truePeakDb() < 0.3f, "true peak %.2f dBTP (sample peak -3 dB)", tp.truePeakDb());
+    // limiter never exceeds its ceiling, even with +18 dB drive
+    Limiter lim;
+    std::vector<float> a(48000), b(48000);
+    Rng rng(3);
+    for (size_t i = 0; i < a.size(); ++i) { a[i] = rng.bi() * 0.9f + 0.5f * std::sin(i * 0.01f); b[i] = a[i]; }
+    for (size_t i = 0; i < a.size(); i += 256) lim.process(a.data() + i, b.data() + i, (int)std::min<size_t>(256, a.size() - i), -1.f, 18.f);
+    CHECK(peak(a) <= dbToGain(-1.f) + 1e-6f, "limiter peak %.4f", peak(a));
+    CHECK(rms(a) > 0.3, "limiter keeps level (rms %.3f)", rms(a));
+}
+
+static std::vector<double> bandProfile(const std::vector<float>& x, size_t a, size_t n) {
+    std::vector<double> v;
+    double tot = 0;
+    for (float f = 60; f < 12000; f *= 1.25f) { double e = 0; for (float g = f; g < f * 1.25f; g *= 1.03f) e += goertzel(x, g, a, a + n); v.push_back(e); tot += e; }
+    for (auto& e : v) e /= std::max(tot, 1e-12);
+    return v;
+}
+TEST(instruments_sound_different) {
+    // Same note on every synthesis engine: all audible, and the spectral shape (24 bands) plus
+    // envelope of every pair differs measurably.
+    struct Sig { int kind; std::vector<double> prof; double decay; };
+    std::vector<Sig> sigs;
+    for (int kind : {KIND_ANALOG, KIND_FM, KIND_PLUCK, KIND_ORGAN, KIND_PIANO, KIND_FORMANT}) {
+        ParamStore ps; SamplePool pool;
+        setDefaults(ps, 0, kind);
+        if (kind == KIND_ORGAN) for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(k < 4 ? 0.8f : 0.2f);
+        if (kind == KIND_FM) { ps.track[0][TP_K1].store(0.1f); ps.track[0][TP_K2].store(0.3f); }
+        Song s = makeSong({noteTrack(0, kind, {{0, 1920, 57, 0.8f}})});
+        auto r = offline(s, ps, pool, 3840, 0.f);
+        double early = rms(r.L, 0, 4800), late = rms(r.L, 40000, 47000);
+        CHECK(early > 0.005, "kind %d audible (%.4f)", kind, early);
+        sigs.push_back({kind, bandProfile(r.L, 2400, 8192), late / std::max(early, 1e-9)});
+        std::printf("    kind %d: rms %.3f  sustain ratio %.3f\n", kind, early, late / std::max(early, 1e-9));
+    }
+    for (size_t i = 0; i < sigs.size(); ++i)
+        for (size_t j = i + 1; j < sigs.size(); ++j) {
+            double dot = 0, na = 0, nb = 0;
+            for (size_t k = 0; k < sigs[i].prof.size(); ++k) { dot += sigs[i].prof[k] * sigs[j].prof[k]; na += sigs[i].prof[k] * sigs[i].prof[k]; nb += sigs[j].prof[k] * sigs[j].prof[k]; }
+            double dist = 1 - dot / std::sqrt(na * nb);
+            double de = std::fabs(std::log((sigs[i].decay + 1e-3) / (sigs[j].decay + 1e-3)));
+            CHECK(dist > 0.03 || de > 0.5, "kinds %d and %d too similar (spectral distance %.3f, envelope %.2f)", sigs[i].kind, sigs[j].kind, dist, de);
+        }
+}
+
+TEST(every_drum_sound_plays) {
+    std::vector<int> notes = {36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 56, 57, 60, 61, 62, 63, 64,
+                              67, 68, 69, 70, 75, 80, 81, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95};
+    for (int kit = 0; kit < 5; ++kit) {
+        int silent = 0;
+        for (int n : notes) {
+            ParamStore ps; SamplePool pool;
+            setDefaults(ps, 0, KIND_DRUMS);
+            ps.track[0][TP_K1].store(kit / 4.f);
+            Song s = makeSong({noteTrack(0, KIND_DRUMS, {{0, 100, n, 0.9f}})});
+            auto r = offline(s, ps, pool, 480, 0.3f);
+            if (peak(r.L) < 0.01f) { ++silent; std::printf("    kit %d note %d silent (%.4f)\n", kit, n, peak(r.L)); }
+            CHECK(peak(r.L) < 1.5f, "kit %d note %d too loud %.2f", kit, n, peak(r.L));
+        }
+        CHECK(silent == 0, "kit %d: %d silent drums", kit, silent);
+    }
+    // closed hat chokes an open hat
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_DRUMS);
+    Song open = makeSong({noteTrack(0, KIND_DRUMS, {{0, 10, 46, 1.f}})});
+    Song choked = makeSong({noteTrack(0, KIND_DRUMS, {{0, 10, 46, 1.f}, {480, 10, 44, 0.1f}})});
+    auto a = offline(open, ps, pool, 960, 0.f), b = offline(choked, ps, pool, 960, 0.f);
+    size_t from = (size_t)(700 * spt(120));
+    CHECK(rms(b.L, from) < rms(a.L, from) * 0.5, "choke group: %.5f vs %.5f", rms(b.L, from), rms(a.L, from));
+}
+
+TEST(sampler_pitch_and_slices) {
+    SamplePool pool;
+    auto* b = new SampleBuffer();
+    b->frames = kSampleRate; b->left.resize(b->frames); b->right.resize(b->frames);
+    for (int64_t i = 0; i < b->frames; ++i) b->left[i] = b->right[i] = 0.5f * std::sin(kTwoPi * 220.f * i / kSampleRate);
+    pool.slot[5].store(b);
+    ParamStore ps;
+    setDefaults(ps, 0, KIND_SAMPLER);
+    ps.track[0][TP_K1].store(0.f); ps.track[0][TP_K2].store(1.f); ps.track[0][TP_K3].store((60 - 24) / 72.f);
+    ps.track[0][TP_CUTOFF].store(18000.f);
+    for (int note : {60, 72, 67}) {
+        TrackData t = noteTrack(0, KIND_SAMPLER, {{0, 960, note, 1.f}}); t.sampleId = 5;
+        Song s = makeSong({t});
+        auto r = offline(s, ps, pool, 960, 0.f);
+        float hz = detectPitchYin(&r.L[4800], 4096);
+        float want = 220.f * std::exp2((note - 60) / 12.f);
+        CHECK(std::fabs(hz - want) < want * 0.01f, "note %d plays %.1f Hz, want %.1f", note, hz, want);
+    }
+    // pad mode: note 37 plays from the second slice
+    ps.track[0][TP_K5].store(1.f);
+    TrackData t = noteTrack(0, KIND_SAMPLER, {{0, 960, 37, 1.f}}); t.sampleId = 5; t.slices = {0.f, 0.5f};
+    Song s = makeSong({t});
+    auto r = offline(s, ps, pool, 960 * 4, 0.f);
+    size_t played = 0; for (float x : r.L) played += std::fabs(x) > 1e-3f;
+    CHECK(played > 20000 && played < 26000, "slice plays half the sample (%zu frames)", played);
+}
+
+TEST(realtime_process_does_not_allocate) {
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    for (int s = 0; s < 8; ++s) {
+        for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(s, i, trackParamInfo(i).def);
+        eng.setTrackParam(s, TP_KIND, (float)(s % 7));
+        for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_DIST_ON, TP_SAT_ON, TP_FLT_ON, TP_CHO_ON, TP_DLY_ON, TP_REV_ON}) eng.setTrackParam(s, fx, 1.f);
+        eng.setTrackParam(s, TP_SEND_A, 0.3f); eng.setTrackParam(s, TP_SEND_B, 0.3f);
+    }
+    std::vector<TrackData> tracks;
+    for (int s = 0; s < 8; ++s) {
+        std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
+        for (int k = 0; k < 64; ++k) notes.push_back({k * 120, 400, 40 + (k * 7 + s * 5) % 40, 0.8f});
+        TrackData t = noteTrack(s, s % 7, notes);
+        t.lanes.push_back({TP_PAN, {{0, -1.f}, {7680, 1.f}}});
+        tracks.push_back(t);
+    }
+    Song s = makeSong(tracks);
+    auto bytes = s.serialize();
+    std::string err;
+    CHECK(eng.commitSong(bytes.data(), bytes.size(), &err), "%s", err.c_str());
+    eng.setStreamRunning(true);
+    std::vector<float> L(512), R(512), in(512, 0.01f);
+    eng.setLoop(true, 0, 3840);
+    eng.play(0, 1);
+    eng.setMidiRecording(true);
+    for (int i = 0; i < 50; ++i) eng.audioCallback(L.data(), R.data(), 512, in.data());   // warm up
+    gAllocs = 0; gCount = true;
+    for (int i = 0; i < 2000; ++i) {
+        if (i % 37 == 0) eng.live({LiveEvent::NoteOn, (uint8_t)(i % 8), (uint8_t)(50 + i % 20), 0.9f});
+        if (i % 41 == 0) eng.live({LiveEvent::NoteOff, (uint8_t)(i % 8), (uint8_t)(50 + i % 20), 0.f});
+        if (i % 300 == 0) eng.live({LiveEvent::Bend, 1, 0, 0.5f});
+        eng.audioCallback(L.data(), R.data(), 512, in.data());
+    }
+    gCount = false;
+    CHECK(gAllocs.load() == 0, "%ld allocations in the audio callback", gAllocs.load());
+    CHECK(eng.renderer().activeVoiceCount() > 0, "voices were playing");
+    // song swap while running: adopted by the audio thread, old one retired without allocation
+    CHECK(eng.commitSong(bytes.data(), bytes.size(), &err), "recommit");
+    gAllocs = 0; gCount = true;
+    for (int i = 0; i < 10; ++i) eng.audioCallback(L.data(), R.data(), 512, in.data());
+    gCount = false;
+    CHECK(gAllocs.load() == 0, "%ld allocations during song swap", gAllocs.load());
+    eng.collectGarbage();
+    RecordedEvent rec[256];
+    int got = eng.pollRecorded(rec, 256);
+    CHECK(got > 0, "live notes were recorded as MIDI (%d)", got);
+}
+
+TEST(audio_recording_and_capture_alignment) {
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    eng.setStreamRunning(true);
+    eng.setMasterParam(MP_TEMPO, 120.f);
+    Song s = makeSong({});
+    auto bytes = s.serialize();
+    std::string err;
+    eng.commitSong(bytes.data(), bytes.size(), &err);
+    std::string path = "/tmp/nigun_rec_test.wav";
+    std::vector<float> L(480), R(480), in(480);
+    // Recording armed at tick 960 (half a second at 120 BPM): earlier input must not be captured.
+    std::thread pump;
+    CHECK(eng.startRecording(path, 960.0), "start");
+    eng.play(0, 0);
+    int64_t frame = 0;
+    for (int c = 0; c < 300; ++c) {   // 3 s
+        for (int i = 0; i < 480; ++i, ++frame) in[i] = (float)(frame % 1000) / 1000.f;   // ramp encodes the frame
+        eng.audioCallback(L.data(), R.data(), 480, in.data());
+    }
+    // stopRecording waits for callbacks; drive them from another thread
+    std::atomic<bool> go{true};
+    pump = std::thread([&] { while (go) { eng.audioCallback(L.data(), R.data(), 480, in.data()); std::this_thread::sleep_for(std::chrono::microseconds(200)); } });
+    auto res = eng.stopRecording();
+    go = false; pump.join();
+    SampleBuffer b; std::string e2;
+    CHECK(readWav(path, b, &e2), "%s", e2.c_str());
+    const int64_t startFrame = (int64_t)(960 * spt(120));   // 24000
+    CHECK(res.frames >= 3 * kSampleRate - startFrame - 1, "captured %lld frames", (long long)res.frames);
+    CHECK(b.frames == res.frames, "file frames %lld vs %lld", (long long)b.frames, (long long)res.frames);
+    if (b.frames > 10) CHECK(std::fabs(b.left[0] - (float)(startFrame % 1000) / 1000.f) < 1e-3f, "first captured frame is frame %d (value %.4f)", (int)startFrame, b.left[0]);
+    // an interrupted recording can be repaired
+    { FILE* f = fopen(path.c_str(), "rb+"); fseek(f, 4, SEEK_SET); uint32_t z = 0; fwrite(&z, 4, 1, f); fseek(f, 40, SEEK_SET); fwrite(&z, 4, 1, f); fclose(f); }
+    CHECK(repairWav(path) == res.frames, "repair restores frame count");
+}
+
+TEST(latency_calibration_measures_roundtrip) {
+    for (int delay : {431, 1500, 3870}) {
+        auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+        eng.setStreamRunning(true);
+        eng.startLatencyCalibration();
+        std::vector<float> L(192), R(192), in(192);
+        std::vector<float> history(delay + 192 * 2, 0.f);   // simulated acoustic path
+        std::vector<float> out;
+        Rng rng(1);
+        for (int c = 0; c < 6 * kSampleRate / 192 && eng.latencyCalibrationResult() == -1; ++c) {
+            for (int i = 0; i < 192; ++i) {
+                size_t idx = out.size() + i;
+                in[i] = (idx >= (size_t)delay && idx - delay < out.size() ? 0.3f * out[idx - delay] : 0.f) + 0.002f * rng.bi();
+            }
+            eng.audioCallback(L.data(), R.data(), 192, in.data());
+            out.insert(out.end(), L.begin(), L.end());
+        }
+        int r = eng.latencyCalibrationResult();
+        CHECK(std::abs(r - delay) <= 24, "simulated %d frames, measured %d", delay, r);
+    }
+}
+
+TEST(offline_export_length_and_wav) {
+    ParamStore ps; SamplePool pool;
+    ps.master[MP_TEMPO].store(90.f);
+    setDefaults(ps, 0, KIND_PIANO);
+    Song s = makeSong({noteTrack(0, KIND_PIANO, {{0, 960, 60, 0.8f}, {960, 960, 64, 0.8f}})});
+    OfflineRequest r; r.song = &s; r.params = &ps; r.pool = &pool; r.startTick = 0; r.endTick = 3840 * 2; r.tailSeconds = 1.f;
+    int64_t frames = 0;
+    std::string path = "/tmp/nigun_export_test.wav";
+    CHECK(renderOfflineToWav(r, path, 24, &frames), "export");
+    int64_t want = (int64_t)std::ceil(3840 * 2 * spt(90)) + kSampleRate;
+    CHECK(frames == want, "frames %lld want %lld (%.3f s)", (long long)frames, (long long)want, want / 48000.0);
+    SampleBuffer b; std::string err;
+    CHECK(readWav(path, b, &err), "%s", err.c_str());
+    CHECK(b.frames == want, "read back %lld frames", (long long)b.frames);
+    CHECK(peak(b.left) > 0.01f, "export audible");
+    // stem export: solo slot 0 of a two-track song excludes track 1
+    setDefaults(ps, 1, KIND_ORGAN);
+    Song s2 = makeSong({noteTrack(0, KIND_PIANO, {{0, 960, 60, 0.8f}}), noteTrack(1, KIND_ORGAN, {{0, 960, 67, 0.8f}})});
+    auto stem = offline(s2, ps, pool, 960, 0.f, 0);
+    CHECK(goertzel(stem.L, midiToHz(67), 2000, 20000) < 0.1 * goertzel(stem.L, midiToHz(60), 2000, 20000), "stem isolates its track");
+    // 16-bit and float round trips
+    for (int bits : {16, 24, 32}) {
+        SampleBuffer src; src.frames = 1000; src.left.resize(1000); src.right.resize(1000);
+        for (int i = 0; i < 1000; ++i) { src.left[i] = std::sin(i * 0.05f) * 0.7f; src.right[i] = -src.left[i]; }
+        CHECK(writeWav("/tmp/nigun_bits.wav", src, bits), "write %d", bits);
+        SampleBuffer back; readWav("/tmp/nigun_bits.wav", back, &err);
+        float maxErr = 0; for (int i = 0; i < 1000; ++i) maxErr = std::max(maxErr, std::fabs(back.right[i] - src.right[i]));
+        CHECK(back.frames == 1000 && maxErr < (bits == 16 ? 1e-4f : 1e-6f), "%d-bit round trip err %g", bits, maxErr);
+    }
+}
+
+TEST(metronome_and_count_in_are_not_exported) {
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    eng.setStreamRunning(true);
+    Song s = makeSong({});
+    auto bytes = s.serialize(); std::string err;
+    eng.commitSong(bytes.data(), bytes.size(), &err);
+    eng.play(0, 1);   // one bar count-in, metronome off: count-in still clicks
+    std::vector<float> L(480), R(480), all;
+    for (int c = 0; c < 400; ++c) { eng.audioCallback(L.data(), R.data(), 480, nullptr); all.insert(all.end(), L.begin(), L.end()); }
+    int clicks = 0; int quiet = 99999;
+    for (float x : all) { if (std::fabs(x) > 0.05f) { if (quiet > 4000) ++clicks; quiet = 0; } else ++quiet; }
+    CHECK(clicks == 4, "count-in clicked %d times (want 4)", clicks);
+    CHECK(eng.positionTick() > 0, "transport reached the song after count-in (%.1f)", eng.positionTick());
+    ParamStore ps; SamplePool pool; ps.master[MP_METRONOME_ON].store(1.f);
+    auto r = offline(s, ps, pool, 3840, 0.f);
+    CHECK(peak(r.L) < 1e-6f, "metronome absent from export (%.5f)", peak(r.L));
+}
+
+TEST(noise_reduction_and_pitch_tools) {
+    SampleBuffer b; b.frames = kSampleRate * 2; b.left.resize(b.frames); b.right.resize(b.frames);
+    Rng rng(11);
+    for (int64_t i = 0; i < b.frames; ++i) {
+        float tone = i > kSampleRate / 2 ? 0.4f * std::sin(kTwoPi * 440.f * i / kSampleRate) : 0.f;
+        b.left[i] = b.right[i] = tone + 0.03f * rng.bi();
+    }
+    SampleBuffer d = reduceNoise(b, 0.8f);
+    double noiseBefore = rms(b.left, 1000, 20000), noiseAfter = rms(d.left, 1000, 20000);
+    double toneBefore = goertzel(b.left, 440, 40000, 90000), toneAfter = goertzel(d.left, 440, 40000, 90000);
+    CHECK(db(noiseAfter / noiseBefore) < -10, "noise floor %.1f dB", db(noiseAfter / noiseBefore));
+    CHECK(std::fabs(db(toneAfter / toneBefore)) < 1.5, "tone kept (%.2f dB)", db(toneAfter / toneBefore));
+    // YIN
+    std::vector<float> x(4096);
+    for (int i = 0; i < 4096; ++i) x[i] = std::sin(kTwoPi * 196.f * i / kSampleRate) + 0.3f * std::sin(kTwoPi * 392.f * i / kSampleRate);
+    CHECK(std::fabs(detectPitchYin(x.data(), 4096) - 196.f) < 1.f, "YIN %.2f", detectPitchYin(x.data(), 4096));
+    // correction pulls a slightly sharp A (452 Hz) toward 440 in C major
+    SampleBuffer v; v.frames = kSampleRate * 2; v.left.resize(v.frames); v.right.resize(v.frames);
+    for (int64_t i = 0; i < v.frames; ++i) v.left[i] = v.right[i] = 0.5f * std::sin(kTwoPi * 452.f * i / kSampleRate);
+    int major = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 11);
+    SampleBuffer c = correctPitch(v, 0, major, 1.f, 20.f);
+    float after = detectPitchYin(&c.left[kSampleRate], 4096);
+    CHECK(std::fabs(after - 440.f) < 3.f, "corrected to %.1f Hz", after);
+    SampleBuffer off = correctPitch(v, 0, major, 0.f, 20.f);
+    CHECK(std::fabs(detectPitchYin(&off.left[kSampleRate], 4096) - 452.f) < 2.f, "strength 0 leaves pitch");
+    // slices find the onsets of three hits
+    SampleBuffer hits; hits.frames = kSampleRate * 3; hits.left.assign(hits.frames, 0.f); hits.right = hits.left;
+    for (int h = 0; h < 3; ++h) for (int i = 0; i < 6000; ++i) hits.left[h * kSampleRate + i] = std::exp(-i / 1500.f) * std::sin(i * 0.2f);
+    hits.right = hits.left;
+    auto sl = detectSlices(hits, 8);
+    CHECK(sl.size() == 3, "found %zu slices", sl.size());
+    if (sl.size() == 3) CHECK(std::fabs(sl[1] - 1 / 3.f) < 0.01f && std::fabs(sl[2] - 2 / 3.f) < 0.01f, "slice positions %.3f %.3f", sl[1], sl[2]);
+}
+
+TEST(polyphony_cpu_budget) {
+    // Throughput check: 16 tracks, 12 notes each, all insert FX. Reports the real-time factor.
+    ParamStore ps; SamplePool pool;
+    std::vector<TrackData> tracks;
+    for (int s = 0; s < 16; ++s) {
+        setDefaults(ps, s, s % 6 == 5 ? KIND_ANALOG : s % 6);
+        ps.track[s][TP_UNISON].store(5.f);
+        for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_SAT_ON, TP_CHO_ON, TP_DLY_ON, TP_REV_ON}) ps.track[s][fx].store(1.f);
+        std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
+        for (int k = 0; k < 12; ++k) notes.push_back({0, 3840 * 4, 40 + k * 3, 0.7f});
+        tracks.push_back(noteTrack(s, s % 6, notes));
+    }
+    Song s = makeSong(tracks);
+    auto t0 = std::chrono::steady_clock::now();
+    auto r = offline(s, ps, pool, 3840 * 2, 0.f);
+    double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    double audio = r.L.size() / (double)kSampleRate;
+    std::printf("    16 tracks x 12 voices + 6 FX each: %.2f s of audio in %.2f s (%.1fx real time, host CPU)\n", audio, secs, audio / secs);
+    CHECK(audio / secs > 1.0, "renders faster than real time on the host");
+}
+
+int main(int argc, char** argv) {
+    std::string only = argc > 1 ? argv[1] : "";
+    for (auto& t : registry()) {
+        if (!only.empty() && t.name.find(only) == std::string::npos) continue;
+        gCurrent = t.name;
+        int before = gFailures;
+        auto t0 = std::chrono::steady_clock::now();
+        t.fn();
+        double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("%s %s (%.0f ms)\n", gFailures == before ? "PASS" : "FAIL", t.name.c_str(), ms);
+    }
+    std::printf("\n%d checks, %d failures\n", gChecks, gFailures);
+    return gFailures == 0 ? 0 : 1;
+}

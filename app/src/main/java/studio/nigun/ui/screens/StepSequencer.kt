@@ -1,0 +1,152 @@
+package studio.nigun.ui.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import studio.nigun.R
+import studio.nigun.StudioViewModel
+import studio.nigun.audio.TrackParam
+import studio.nigun.edit.NoteOps
+import studio.nigun.instruments.DrumKits
+import studio.nigun.instruments.Presets
+import studio.nigun.model.*
+import studio.nigun.ui.components.*
+import studio.nigun.ui.rememberPlayhead
+import studio.nigun.ui.theme.C
+
+/**
+ * Drum step sequencer. Steps are 16ths (or 8th-triplet grid for 3/4 and 6/8). Each cell is a real
+ * note in the clip: tap toggles, drag up/down on an active cell sets its velocity.
+ */
+@Composable
+fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
+    val project by vm.project.collectAsState()
+    val ui by vm.ui.collectAsState()
+    val p = project ?: return
+    val rows = DrumKits.rowsForKit(track.param(TrackParam.K1))
+    val step = p.beatTicks / 4
+    val steps = (clip.loopLength / step).toInt().coerceIn(1, 128)
+    val density = LocalDensity.current
+    val cellW = with(density) { 40.dp.toPx() }
+    val cellH = with(density) { 48.dp.toPx() }
+    val playhead by rememberPlayhead(vm)
+    var patternMenu by remember { mutableStateOf(false) }
+    var swing by remember { mutableFloatStateOf(0f) }
+    val clipRef = rememberUpdatedState(clip)
+
+    fun noteIndex(c: Clip, row: Int, s: Int): Int = c.notes.indexOfFirst { it.pitch == rows[row].note && it.start >= s * step && it.start < (s + 1) * step }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().background(C.bg).horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                StudioButton(label = stringResource(R.string.load_pattern)) { patternMenu = true }
+                DropdownMenu(patternMenu, { patternMenu = false }, containerColor = C.surface2) {
+                    DrumKits.patterns.forEach { pat ->
+                        DropdownMenuItem({ Text(if (ui.hebrew) pat.he else pat.en) }, {
+                            patternMenu = false
+                            val bar = p.barTicks
+                            vm.updateClip(track.id, clip.id) { c -> c.copy(notes = DrumKits.notesFor(pat, bar), loopLength = bar, length = maxOf(c.length, bar)) }
+                            Presets.byId(pat.kit)?.let { if (track.presetId != pat.kit && pat.kit == "drums.world") vm.setPreset(track.id, it) }
+                        }, Modifier.heightIn(min = 48.dp))
+                    }
+                }
+            }
+            StudioButton(label = stringResource(R.string.clear)) { vm.setClipNotes(track.id, clip.id, emptyList()) }
+            StudioButton(label = "×2") {
+                // double the pattern length (copy) so a second bar can differ
+                vm.updateClip(track.id, clip.id) { c -> c.copy(notes = c.notes + c.notes.map { it.copy(start = it.start + c.loopLength) }, loopLength = c.loopLength * 2, length = maxOf(c.length, c.loopLength * 2)) }
+            }
+            ValueSlider(stringResource(R.string.swing), swing, 0f, 1f, Modifier.width(280.dp), format = { String.format("%.0f%%", it * 100) },
+                onEnd = { vm.setClipNotes(track.id, clip.id, NoteOps.swing(NoteOps.quantize(clip.notes, step), step, swing)) }) { swing = it }
+        }
+        Text(stringResource(R.string.steps_hint), Modifier.padding(horizontal = 10.dp), color = C.text2, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.width(108.dp)) {
+                rows.forEach { r ->
+                    Box(Modifier.height(48.dp).fillMaxWidth().clickable { vm.noteOn(r.note, 0.9f); vm.noteOff(r.note) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                        Text(if (ui.hebrew) r.he else r.en, color = C.text, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    Canvas(
+                        Modifier.size(with(density) { (cellW * steps).toDp() }, with(density) { (cellH * rows.size).toDp() })
+                            .pointerInput(rows, steps) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    val s = (down.position.x / cellW).toInt().coerceIn(0, steps - 1)
+                                    val r = (down.position.y / cellH).toInt().coerceIn(0, rows.size - 1)
+                                    val c0 = clipRef.value
+                                    val idx = noteIndex(c0, r, s)
+                                    var dragged = false
+                                    vm.beginGesture()
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val ch = ev.changes.first()
+                                        if (!ch.pressed) break
+                                        val dy = ch.position.y - down.position.y
+                                        if (kotlin.math.abs(dy) > 12 && idx >= 0) {
+                                            dragged = true
+                                            val v = (c0.notes[idx].velocity - dy / (cellH * 3)).coerceIn(0.1f, 1f)
+                                            vm.setClipNotes(track.id, clip.id, c0.notes.mapIndexed { i, n -> if (i == idx) n.copy(velocity = v) else n })
+                                            ch.consume()
+                                        }
+                                    }
+                                    if (!dragged) {
+                                        if (idx >= 0) vm.setClipNotes(track.id, clip.id, c0.notes.filterIndexed { i, _ -> i != idx })
+                                        else {
+                                            vm.setClipNotes(track.id, clip.id, c0.notes + Note(rows[r].note, s * step, (step * 0.9).toLong(), 0.8f))
+                                            vm.noteOn(rows[r].note, 0.8f); vm.noteOff(rows[r].note)
+                                        }
+                                    }
+                                    vm.endGesture()
+                                }
+                            }
+                    ) {
+                        val local = playhead - clip.start
+                        val playStep = if (local >= 0 && local < clip.length) ((local % clip.loopLength) / step).toInt() else -1
+                        val col = C.trackColor(track.color)
+                        for (s in 0 until steps) {
+                            val beatGroup = (s / 4) % 2 == 0
+                            for (r in rows.indices) {
+                                val x = s * cellW; val y = r * cellH
+                                drawRoundRect(if (s == playStep) C.surface3 else if (beatGroup) C.surface2 else C.surface, Offset(x + 2f, y + 2f), Size(cellW - 4f, cellH - 4f), CornerRadius(6f))
+                            }
+                        }
+                        clip.notes.forEach { n ->
+                            val r = rows.indexOfFirst { it.note == n.pitch }
+                            if (r < 0) return@forEach
+                            val s = (n.start / step).toInt()
+                            if (s >= steps) return@forEach
+                            val x = s * cellW; val y = r * cellH
+                            val h = (cellH - 8f) * n.velocity
+                            drawRoundRect(col.copy(alpha = 0.35f), Offset(x + 4f, y + 4f), Size(cellW - 8f, cellH - 8f), CornerRadius(5f))
+                            drawRoundRect(col, Offset(x + 4f, y + cellH - 4f - h), Size(cellW - 8f, h), CornerRadius(5f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

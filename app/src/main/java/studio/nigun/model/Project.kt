@@ -1,0 +1,124 @@
+package studio.nigun.model
+
+import kotlinx.serialization.Serializable
+import studio.nigun.audio.MasterParam
+import studio.nigun.audio.TrackParam
+
+@Serializable
+enum class TrackType { INSTRUMENT, DRUMS, AUDIO, SAMPLER }
+
+@Serializable
+enum class ClipKind { MIDI, AUDIO }
+
+@Serializable
+data class Note(val pitch: Int, val start: Long, val length: Long, val velocity: Float) {
+    val end: Long get() = start + length
+}
+
+@Serializable
+data class AutoPoint(val tick: Long, val value: Float)
+
+@Serializable
+data class AutomationLane(val param: String, val points: List<AutoPoint> = emptyList(), val enabled: Boolean = true)
+
+@Serializable
+data class Clip(
+    val id: String,
+    val kind: ClipKind,
+    val start: Long,
+    val length: Long,
+    val name: String = "",
+    /** MIDI: notes repeat every `loopLength` ticks inside the clip (extend = loop the content). */
+    val loopLength: Long = length,
+    val notes: List<Note> = emptyList(),
+    // audio
+    val sampleId: Int = -1,
+    /** frames skipped at the start of the sample (trim and latency compensation) */
+    val sampleOffset: Long = 0,
+    val gainDb: Float = 0f,
+    val fadeIn: Long = 0,
+    val fadeOut: Long = 0,
+    /** composer role ("chords", "bass", "drums", "melody") so variations can find their clip */
+    val role: String? = null,
+    /** audio: the unprocessed recording, kept so noise reduction / pitch correction can be undone */
+    val originalSampleId: Int = -1,
+) {
+    val end: Long get() = start + length
+}
+
+@Serializable
+data class Track(
+    val id: String,
+    val name: String,
+    val type: TrackType,
+    val slot: Int,
+    val color: Int = 0,
+    val presetId: String? = null,
+    /** Parameter values by TrackParam name. Missing entries use the engine default. */
+    val params: Map<String, Float> = emptyMap(),
+    val clips: List<Clip> = emptyList(),
+    val automation: List<AutomationLane> = emptyList(),
+    val armed: Boolean = false,
+    val samplerSampleId: Int = -1,
+    val slices: List<Float> = emptyList(),
+) {
+    fun param(p: TrackParam): Float = params[p.name] ?: p.def
+    fun withParam(p: TrackParam, v: Float): Track = copy(params = params + (p.name to p.clamp(v)))
+    fun paramArray(): FloatArray = FloatArray(TrackParam.entries.size) { param(TrackParam.entries[it]) }
+}
+
+@Serializable
+data class SampleRef(
+    val id: Int,
+    /** path relative to the project folder, e.g. "audio/rec-1.wav" */
+    val file: String,
+    val frames: Long,
+    val name: String = "",
+)
+
+@Serializable
+data class Project(
+    val formatVersion: Int = FORMAT_VERSION,
+    val id: String,
+    val name: String,
+    val createdAt: Long = 0,
+    val modifiedAt: Long = 0,
+    val tempo: Float = 120f,
+    val timeSigNum: Int = 4,
+    val timeSigDen: Int = 4,
+    val keyRoot: Int = 0,
+    val scale: ScaleType = ScaleType.MAJOR,
+    val loopEnabled: Boolean = false,
+    val loopStart: Long = 0,
+    val loopEnd: Long = PPQ * 16L,
+    val metronome: Boolean = false,
+    val countInBars: Int = 1,
+    val tracks: List<Track> = emptyList(),
+    val master: Map<String, Float> = emptyMap(),
+    val samples: List<SampleRef> = emptyList(),
+    val nextSampleId: Int = 0,
+    val playhead: Long = 0,
+    val composer: studio.nigun.composer.ComposerMeta? = null,
+) {
+    val beatTicks: Long get() = PPQ * 4L / timeSigDen
+    val barTicks: Long get() = beatTicks * timeSigNum
+    fun master(p: MasterParam): Float = when (p) {
+        MasterParam.TEMPO -> tempo
+        MasterParam.METRONOME_ON -> if (metronome) 1f else 0f
+        else -> master[p.name] ?: p.def
+    }
+    fun withMaster(p: MasterParam, v: Float) = copy(master = master + (p.name to p.clamp(v)))
+    fun track(id: String?): Track? = tracks.firstOrNull { it.id == id }
+    fun freeSlot(): Int? = (0 until 64).firstOrNull { s -> tracks.none { it.slot == s } }
+    /** End of the last clip, at least one bar. */
+    fun contentEnd(): Long = maxOf(barTicks, tracks.flatMap { it.clips }.maxOfOrNull { it.end } ?: 0L)
+    fun ticksToSeconds(t: Long): Double = t.toDouble() / PPQ * 60.0 / tempo
+    fun updateTrack(id: String, f: (Track) -> Track) = copy(tracks = tracks.map { if (it.id == id) f(it) else it })
+
+    companion object { const val FORMAT_VERSION = 1 }
+}
+
+fun newId(): String = java.util.UUID.randomUUID().toString().substring(0, 12)
+
+/** Track colours (indices into the theme palette). */
+const val TRACK_COLOR_COUNT = 8

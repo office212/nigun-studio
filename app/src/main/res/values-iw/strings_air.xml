@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_title">כלי אוויר</string>
+    <string name="air_privacy">זיהוי הידיים רץ בטלפון הזה בלבד. שום תמונה לא יוצאת מהטלפון ושום דבר לא נשמר.</string>
+
+    <string name="air_perm_title">הגישה למצלמה כבויה</string>
+    <string name="air_perm_body">כלי האוויר עוקבים אחרי הידיים דרך המצלמה. גם בלי גישה למצלמה אפשר לנגן כל צליל בכלי המגע.</string>
+    <string name="air_perm_allow">אפשר מצלמה</string>
+    <string name="air_perm_blocked">הגישה למצלמה נדחתה. כדי להפעיל אותה, פתח את הגדרות האפליקציה, אחר כך הרשאות, ואז מצלמה.</string>
+    <string name="air_perm_settings">פתח את הגדרות האפליקציה</string>
+    <string name="air_use_touch">לכלי המגע</string>
+    <string name="air_no_camera">לא נמצאה במכשיר מצלמה שאפשר להשתמש בה.</string>
+
+    <string name="air_inst_keys">קלידים</string>
+    <string name="air_inst_drums">תופים</string>
+    <string name="air_inst_guitar">גיטרה</string>
+    <string name="air_inst_theremin">תרמין</string>
+
+    <string name="air_hand_n">יד %1$d</string>
+    <string name="air_hand_tracking">ודאות %1$d%%</string>
+    <string name="air_hand_lost">היד אבדה</string>
+    <string name="air_reset_tracking">אפס מעקב</string>
+    <string name="air_calibrate">כיול</string>
+    <string name="air_recalibrate">כייל מחדש</string>
+    <string name="air_calib_keys_table">הנח את כל קצות האצבעות על השולחן ואל תזוז שנייה וחצי.</string>
+    <string name="air_calib_keys_air">החזק את הידיים שטוחות מול המצלמה, אצבעות ישרות, בלי לזוז שנייה וחצי.</string>
+    <string name="air_calib_running">אל תזוז…</string>
+    <string name="air_calib_failed">לא נראתה יד. הראה את היד ונסה שוב.</string>
+    <string name="air_calib_done">מכויל</string>
+    <string name="air_calib_needed">עדיין לא מכויל: שים את הידיים במקום ולחץ על כיול.</string>
+    <string name="air_calib_drums">רחף עם הידיים מעל הפדים ולחץ על כייל מחדש: הפדים יזוזו אל מתחת לקצות האצבעות.</string>
+    <string name="air_calib_guitar">החזק את אצבע הפריטה איפה שאתה רוצה את קו הפריטה ולחץ על כייל מחדש.</string>
+    <string name="air_calib_theremin">החזק את יד הגובה בגובה נוח ולחץ על כייל מחדש: הגובה הזה יהיה הטוניקה של הסולם.</string>
+
+    <string name="air_how_keys">הרם אצבע והקש איתה למטה כדי לנגן. ככל שההקשה מהירה יותר, התו חזק יותר.</string>
+    <string name="air_how_drums">הכה למטה עם האצבע המורה בתוך פד. המהירות קובעת את העוצמה.</string>
+    <string name="air_how_guitar">יד אחת בוחרת אקורד לפי הגובה, השנייה פורטת דרך הקו. פריטה למטה מנגנת מהנמוך לגבוה, ולמעלה מהגבוה לנמוך.</string>
+    <string name="air_how_theremin">הרם את היד הימנית לצליל גבוה יותר. הרחק את הידיים זו מזו לעוצמה רבה יותר. פתח או קמץ את כף היד כדי לשנות את הגוון.</string>
+
+    <string name="air_mode">משטח</string>
+    <string name="air_mode_table">שולחן</string>
+    <string name="air_mode_air">באוויר</string>
+    <string name="air_octaves">אוקטבות</string>
+    <string name="air_scale_keys">רק קלידים מהסולם</string>
+    <string name="air_scale_keys_sub">קליד לכל צליל של %1$s</string>
+    <string name="air_pads">פדים</string>
+    <string name="air_drum_hint">הרצועה שנבחרה אינה רצועת תופים, ולכן הפדים מנגנים את הצליל שלה.</string>
+    <string name="air_select_drums">נגן על %1$s</string>
+    <string name="air_chord_side">יד האקורדים</string>
+    <string name="air_left">שמאל</string>
+    <string name="air_right">ימין</string>
+    <string name="air_sevenths">אקורדי ספטים</string>
+    <string name="air_range">טווח באוקטבות</string>
+    <string name="air_snap">הצמד לסולם</string>
+    <string name="air_snap_sub">מדלג בין צלילי %1$s במקום לגלוש</string>
+    <string name="air_volume">עוצמה לפי</string>
+    <string name="air_vol_distance">המרחק בין הידיים</string>
+    <string name="air_vol_size">קרבת היד למצלמה</string>
+    <string name="air_pad_kick">בס</string>
+    <string name="air_pad_snare">סנר</string>
+    <string name="air_pad_hat">היי-הט</string>
+    <string name="air_pad_open_hat">היי-הט פתוח</string>
+    <string name="air_pad_crash">קראש</string>
+    <string name="air_pad_tom">טום</string>
+
+    <string name="air_camera">מצלמה</string>
+    <string name="air_front">קדמית, נגינה מול המסך</string>
+    <string name="air_back">אחורית, מכוונת לשולחן</string>
+    <string name="air_lens">עדשה</string>
+    <string name="air_lens_mm">%1$s מ״מ</string>
+    <string name="air_lock">נעל חשיפה, איזון לבן ופוקוס</string>
+    <string name="air_lock_sub">שומר על תמונה יציבה כדי שהזיהוי לא יקפוץ. הפעל כשהתאורה טובה.</string>
+    <string name="air_hfr">60 פריימים בשנייה</string>
+    <string name="air_hfr_sub">חצי מהשיהוי של המצלמה. צריך תאורה טובה.</string>
+    <string name="air_smoothing">החלקה</string>
+    <string name="air_confidence">סף ודאות</string>
+
+    <string name="air_latency">שיהוי</string>
+    <string name="air_fps">קצב פריימים</string>
+    <string name="air_delegate">רץ על</string>
+    <string name="air_delegate_gpu">GPU</string>
+    <string name="air_delegate_cpu">CPU (ה-GPU לא זמין)</string>
+    <string name="air_delegate_loading">טוען את מודל הידיים…</string>
+    <string name="air_cam_to_app">ממצלמה לאפליקציה</string>
+    <string name="air_detect">זיהוי ידיים</string>
+    <string name="air_gesture">החלטת מחווה</string>
+    <string name="air_audio_out">יציאת שמע</string>
+    <string name="air_total">מתנועה לצליל, הערכה</string>
+    <string name="air_not_measured">לא נמדד</string>
+    <string name="air_ms">%1$s מ״ש</string>
+    <string name="air_fps_value">%1$s פריימים/ש׳</string>
+    <string name="air_clock_unknown">השעון של המצלמה הזאת שונה משעון המערכת, ולכן אי אפשר למדוד את הזמן ממצלמה לאפליקציה. הזיהוי נמדד מרגע שהאפליקציה מקבלת את הפריים, והסך הכול לא כולל את השיהוי של המצלמה עצמה.</string>
+    <string name="air_latency_note">ההערכה מחברת את השלבים שנמדדו. זמן החשיפה בתוך המצלמה לא כלול. מכת תוף מזוהה כשהתנועה נעצרת, בערך פריים אחד אחרי הרגע המהיר ביותר.</string>
+    <string name="air_bt_warning">אוזניות בלוטות׳ מוסיפות שיהוי משלהן. אוזניות חוטיות או USB-C מהירות הרבה יותר.</string>
+    <string name="air_track">מנגן על %1$s</string>
+    <string name="air_no_track">לא נבחרה רצועה. בחר רצועה במסך השיר.</string>
+    <string name="air_record_hint">לחץ על הקלטה בסרגל הנגינה: מה שתנגן כאן יוקלט ברצועה כמו כל הקלטת MIDI.</string>
+    <string name="air_model_error">מודל הידיים לא הצליח לעלות: %1$s</string>
+</resources>
