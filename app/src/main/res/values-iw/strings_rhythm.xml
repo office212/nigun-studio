@@ -3,11 +3,13 @@
     <string name="rhythm_browser">מקצבים</string>
     <string name="rhythm_title">ספריית מקצבים</string>
     <string name="rhythm_count">%1$d מתוך %2$d מקצבים</string>
-    <string name="rhythm_search_hint">חיפוש שם בעברית, באנגלית או בערבית, סגנון, 7/8…</string>
+    <string name="rhythm_search_hint">שם, סגנון או משקל (7/8)…</string>
     <string name="rhythm_all">הכול</string>
     <string name="rhythm_meter">משקל</string>
     <string name="rhythm_tempo">טמפו</string>
-    <string name="rhythm_bpm_range">%1$d–%2$d BPM</string>
+    <string name="rhythm_bpm_range">\u2066%1$d–%2$d BPM\u2069</string>
+    <string name="rhythm_bpm">\u2066%1$d BPM\u2069</string>
+    <string name="rhythm_filters">מסננים</string>
     <string name="rhythm_preview">השמעה של %1$s</string>
     <string name="rhythm_stop_preview">עצירת ההשמעה</string>
     <string name="rhythm_previewing">בהשמעה</string>
@@ -17,7 +19,7 @@
     <string name="rhythm_mode_add">הוספה בסמן הניגון</string>
     <string name="rhythm_opt_intro">פתיחה בהתחלה</string>
     <string name="rhythm_opt_fill">מילוי בתיבה האחרונה</string>
-    <string name="rhythm_opt_tempo">טמפו מוצע (%1$d BPM)</string>
+    <string name="rhythm_opt_tempo">טמפו מוצע (\u2066%1$d BPM\u2069)</string>
     <string name="rhythm_opt_meter">קביעת משקל השיר ל-%1$s</string>
     <string name="rhythm_opt_kit">החלפת המערכת למערכת המוצעת</string>
     <string name="rhythm_bars">אורך (תיבות)</string>

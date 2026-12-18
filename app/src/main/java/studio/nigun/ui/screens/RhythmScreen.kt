@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -74,92 +75,120 @@ fun RhythmScreen(vm: StudioViewModel) {
     // leaving the screen ends an audition (an applied rhythm stays)
     DisposableEffect(ctl) { onDispose { ctl.stop() } }
 
-    Column(Modifier.fillMaxSize().background(C.bg)) {
-        ScreenHeader(vm, stringResource(R.string.rhythm_title)) {
-            if (preview != null) StudioButton(Modifier.testTag("rhythm_stop_preview"), glyph = Glyph.STOP, label = stringResource(R.string.rhythm_stop_preview), active = true) { ctl.stop() }
+    BoxWithConstraints(Modifier.fillMaxSize().background(C.bg)) {
+        val wide = maxWidth >= 700.dp
+        val sideWidth = maxOf(300.dp, maxWidth * 0.36f)
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(vm, stringResource(R.string.rhythm_title)) {
+                if (preview != null) StudioButton(Modifier.testTag("rhythm_stop_preview"), glyph = Glyph.STOP, label = stringResource(R.string.rhythm_stop_preview), active = true) { ctl.stop() }
+            }
+            if (wide) {
+                // landscape / large screen: filters in a side column, results beside them
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    Column(Modifier.width(sideWidth).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        RhythmFilters(ctl, filter, hebrew, results.size, wide = true)
+                    }
+                    RhythmResults(vm, ctl, results, hebrew, preview?.rhythmId, expanded, target?.name, listState, Modifier.weight(1f))
+                }
+            } else {
+                RhythmFilters(ctl, filter, hebrew, results.size, wide = false)
+                RhythmResults(vm, ctl, results, hebrew, preview?.rhythmId, expanded, target?.name, listState, Modifier.weight(1f))
+            }
+            // now playing
+            preview?.let { s ->
+                val r = RhythmLibrary.byId(s.rhythmId) ?: return@let
+                Row(Modifier.fillMaxWidth().background(C.surface2).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(C.brass))
+                    Spacer(Modifier.width(8.dp))
+                    Text("${stringResource(R.string.rhythm_previewing)}: ${r.name(hebrew)} ${s.mainLabel}" + (s.extra?.let { " + " + partLabel(it) } ?: ""),
+                        Modifier.weight(1f), color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    StudioButton(glyph = Glyph.STOP, description = stringResource(R.string.rhythm_stop_preview)) { ctl.stop() }
+                }
+            }
         }
-        // search
-        OutlinedTextField(
-            value = filter.query,
-            onValueChange = { q -> ctl.filter.value = filter.copy(query = q) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).testTag("rhythm_search"),
-            singleLine = true,
-            placeholder = { Text(stringResource(R.string.rhythm_search_hint), color = C.text3, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            trailingIcon = if (filter.query.isNotEmpty()) {
-                { StudioButton(glyph = Glyph.CLOSE, description = stringResource(R.string.clear)) { ctl.filter.value = filter.copy(query = "") } }
-            } else null,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = C.text, unfocusedTextColor = C.text, focusedBorderColor = C.brass, unfocusedBorderColor = C.outline,
-                cursorColor = C.brass, focusedContainerColor = C.surface, unfocusedContainerColor = C.surface,
-            ),
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun RhythmFilters(ctl: RhythmPreview, filter: RhythmLibrary.Filter, hebrew: Boolean, count: Int, wide: Boolean) {
+    OutlinedTextField(
+        value = filter.query,
+        onValueChange = { q -> ctl.filter.value = filter.copy(query = q) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).testTag("rhythm_search"),
+        singleLine = true,
+        placeholder = { Text(stringResource(R.string.rhythm_search_hint), color = C.text3, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = if (filter.query.isNotEmpty()) {
+            { StudioButton(glyph = Glyph.CLOSE, description = stringResource(R.string.clear)) { ctl.filter.value = filter.copy(query = "") } }
+        } else null,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = C.text, unfocusedTextColor = C.text, focusedBorderColor = C.brass, unfocusedBorderColor = C.outline,
+            cursorColor = C.brass, focusedContainerColor = C.surface, unfocusedContainerColor = C.surface,
+        ),
+    )
+    @Composable
+    fun chips(content: @Composable () -> Unit) {
+        if (wide) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+        else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { content() }
+    }
+    chips {
+        Chip(stringResource(R.string.rhythm_all), filter.styles.isEmpty()) { ctl.filter.value = filter.copy(styles = emptySet()) }
+        RhythmLibrary.styles.forEach { s ->
+            val n = RhythmLibrary.all.count { it.style == s }
+            Chip("${s.label(hebrew)} · $n", s in filter.styles, Modifier.testTag("rhythm_style_${s.name}")) {
+                ctl.filter.value = filter.copy(styles = if (s in filter.styles) filter.styles - s else filter.styles + s)
+            }
+        }
+    }
+    if (wide) Text(stringResource(R.string.rhythm_meter), Modifier.padding(horizontal = 12.dp), color = C.text2, style = MaterialTheme.typography.labelMedium)
+    chips {
+        if (!wide) Text(stringResource(R.string.rhythm_meter), color = C.text2, style = MaterialTheme.typography.labelMedium)
+        Chip(stringResource(R.string.rhythm_all), filter.meters.isEmpty()) { ctl.filter.value = filter.copy(meters = emptySet()) }
+        RhythmLibrary.meters.forEach { m ->
+            Chip(m, m in filter.meters, Modifier.testTag("rhythm_meter_$m"), ltr = true) {
+                ctl.filter.value = filter.copy(meters = if (m in filter.meters) filter.meters - m else filter.meters + m)
+            }
+        }
+    }
+    val full = RhythmLibrary.tempoRange
+    val lo = filter.tempoLo.coerceIn(full.first, full.last)
+    val hi = filter.tempoHi.coerceIn(full.first, full.last)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.rhythm_tempo), color = C.text2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(64.dp))
+        RangeSlider(
+            value = lo.toFloat()..hi.toFloat(),
+            onValueChange = { v -> ctl.filter.value = filter.copy(tempoLo = v.start.toInt(), tempoHi = v.endInclusive.toInt()) },
+            valueRange = full.first.toFloat()..full.last.toFloat(),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("rhythm_tempo"),
+            colors = SliderDefaults.colors(thumbColor = C.brass, activeTrackColor = C.brass, inactiveTrackColor = C.surface3),
         )
-        // style chips
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip(stringResource(R.string.rhythm_all), filter.styles.isEmpty()) { ctl.filter.value = filter.copy(styles = emptySet()) }
-            RhythmLibrary.styles.forEach { s ->
-                val n = RhythmLibrary.all.count { it.style == s }
-                Chip("${s.label(hebrew)} · $n", s in filter.styles, Modifier.testTag("rhythm_style_${s.name}")) {
-                    ctl.filter.value = filter.copy(styles = if (s in filter.styles) filter.styles - s else filter.styles + s)
-                }
-            }
+        Text(stringResource(R.string.rhythm_bpm_range, lo, hi), color = C.text, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(start = 6.dp).widthIn(min = 92.dp), maxLines = 1)
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.rhythm_count, count, RhythmLibrary.all.size), color = C.text2,
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        if (filter != RhythmLibrary.Filter()) TextButton({ ctl.filter.value = RhythmLibrary.Filter() }, Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.rhythm_clear_filters), color = C.brass)
         }
-        // meter chips + tempo range
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.rhythm_meter), color = C.text2, style = MaterialTheme.typography.labelMedium)
-            Chip(stringResource(R.string.rhythm_all), filter.meters.isEmpty()) { ctl.filter.value = filter.copy(meters = emptySet()) }
-            RhythmLibrary.meters.forEach { m ->
-                Chip(m, m in filter.meters, Modifier.testTag("rhythm_meter_$m"), ltr = true) {
-                    ctl.filter.value = filter.copy(meters = if (m in filter.meters) filter.meters - m else filter.meters + m)
-                }
-            }
+    }
+}
+
+@Composable
+private fun RhythmResults(
+    vm: StudioViewModel, ctl: RhythmPreview, results: List<Rhythm>, hebrew: Boolean, previewId: String?, expanded: String?,
+    targetName: String?, listState: androidx.compose.foundation.lazy.LazyListState, modifier: Modifier,
+) {
+    LazyColumn(modifier.fillMaxWidth().testTag("rhythm_list"), state = listState,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item(key = "hint") {
+            Text(stringResource(if (results.isEmpty()) R.string.rhythm_empty else R.string.rhythm_while_playing),
+                color = if (results.isEmpty()) C.text2 else C.text3, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
         }
-        val full = RhythmLibrary.tempoRange
-        val lo = filter.tempoLo.coerceIn(full.first, full.last)
-        val hi = filter.tempoHi.coerceIn(full.first, full.last)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.rhythm_tempo), color = C.text2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(64.dp))
-            RangeSlider(
-                value = lo.toFloat()..hi.toFloat(),
-                onValueChange = { v -> ctl.filter.value = filter.copy(tempoLo = v.start.toInt(), tempoHi = v.endInclusive.toInt()) },
-                valueRange = full.first.toFloat()..full.last.toFloat(),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("rhythm_tempo"),
-                colors = SliderDefaults.colors(thumbColor = C.brass, activeTrackColor = C.brass, inactiveTrackColor = C.surface3),
-            )
-            Text(stringResource(R.string.rhythm_bpm_range, lo, hi), color = C.text, style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.widthIn(min = 96.dp), maxLines = 1)
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.rhythm_count, results.size, RhythmLibrary.all.size), color = C.text2,
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            if (filter != RhythmLibrary.Filter()) TextButton({ ctl.filter.value = RhythmLibrary.Filter() }, Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.rhythm_clear_filters), color = C.brass)
-            }
-        }
-        if (results.isEmpty()) {
-            Text(stringResource(R.string.rhythm_empty), Modifier.padding(16.dp), color = C.text2, style = MaterialTheme.typography.bodyMedium)
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("rhythm_list"), state = listState,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item(key = "hint") {
-                Text(stringResource(R.string.rhythm_while_playing), color = C.text3, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
-            }
-            items(results, key = { it.id }) { r ->
-                RhythmRow(vm, ctl, r, hebrew, preview?.rhythmId == r.id, expanded == r.id, target?.name)
-            }
-        }
-        // now playing
-        preview?.let { s ->
-            val r = RhythmLibrary.byId(s.rhythmId) ?: return@let
-            Row(Modifier.fillMaxWidth().background(C.surface2).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(C.brass))
-                Spacer(Modifier.width(8.dp))
-                Text("${stringResource(R.string.rhythm_previewing)}: ${r.name(hebrew)} ${s.mainLabel}" + (s.extra?.let { " + " + partLabel(it) } ?: ""),
-                    Modifier.weight(1f), color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                StudioButton(glyph = Glyph.STOP, description = stringResource(R.string.rhythm_stop_preview)) { ctl.stop() }
-            }
+        items(results, key = { it.id }) { r ->
+            RhythmRow(vm, ctl, r, hebrew, previewId == r.id, expanded == r.id, targetName)
         }
     }
 }
@@ -171,10 +200,10 @@ private fun partLabel(k: PartKind): String = stringResource(when (k) {
 })
 
 @Composable
-private fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, ltr: Boolean = false, onClick: () -> Unit) {
+private fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, ltr: Boolean = false, inPanel: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(RoundedCornerShape(50))
-            .background(if (selected) C.brass else C.surface2)
+            .background(if (selected) C.brass else if (inPanel) C.surface3 else C.surface2)
             .clickable(role = Role.Checkbox, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp),
@@ -202,12 +231,14 @@ private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(r.name(hebrew), color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val second = listOfNotNull(if (hebrew) r.en else r.he, r.arabic).joinToString(" · ")
-                if (second.isNotEmpty()) Text(second, color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (hebrew) r.en else r.he, Modifier.weight(1f, fill = false), color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    r.arabic?.let { Text(it, color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                }
                 Row(Modifier.padding(top = 3.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Pill(r.style.label(hebrew), C.text2)
                     Pill(r.meter, C.brass)
-                    Pill(stringResource(R.string.rhythm_bpm_range, r.tempoMin, r.tempoMax), C.text2)
+                    Pill(stringResource(R.string.rhythm_bpm, r.tempo), C.text2)
                 }
             }
             Spacer(Modifier.width(6.dp))
@@ -242,7 +273,7 @@ private fun RhythmDetails(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, ma
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
             Text(stringResource(R.string.rhythm_variation), color = C.text2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 6.dp))
             r.mains.forEach { v ->
-                Chip(v.label, v.label == main.label, Modifier.padding(end = 4.dp).testTag("rhythm_var_${r.id}_${v.label}")) {
+                Chip(v.label, v.label == main.label, Modifier.padding(end = 4.dp).widthIn(min = 48.dp).testTag("rhythm_var_${r.id}_${v.label}"), inPanel = true) {
                     ctl.variation.value = ctl.variation.value + (r.id to v.label)
                     // switching variation while it plays swaps it on the fly
                     if (previewing) ctl.start(r, v, preview?.extra)
@@ -261,8 +292,12 @@ private fun RhythmDetails(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, ma
             }
         }
         // apply options
-        Segmented(listOf(RhythmOps.Mode.REPLACE to stringResource(R.string.rhythm_mode_replace), RhythmOps.Mode.ADD_AT_PLAYHEAD to stringResource(R.string.rhythm_mode_add)),
-            opts.mode, Modifier.fillMaxWidth()) { m -> ctl.options.value = opts.copy(mode = m) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            Chip(stringResource(R.string.rhythm_mode_replace), opts.mode == RhythmOps.Mode.REPLACE, inPanel = true) { ctl.options.value = opts.copy(mode = RhythmOps.Mode.REPLACE) }
+            Chip(stringResource(R.string.rhythm_mode_add), opts.mode == RhythmOps.Mode.ADD_AT_PLAYHEAD, Modifier.testTag("rhythm_mode_add"), inPanel = true) {
+                ctl.options.value = opts.copy(mode = RhythmOps.Mode.ADD_AT_PLAYHEAD)
+            }
+        }
         ToggleRow(stringResource(R.string.rhythm_opt_intro), opts.intro) { ctl.options.value = opts.copy(intro = it) }
         ToggleRow(stringResource(R.string.rhythm_opt_fill), opts.fill) { ctl.options.value = opts.copy(fill = it) }
         ToggleRow(stringResource(R.string.rhythm_opt_tempo, r.tempo), opts.tempo) { ctl.options.value = opts.copy(tempo = it) }
@@ -306,12 +341,12 @@ fun PatternThumb(r: Rhythm, part: RhythmPart, modifier: Modifier = Modifier, det
     val colors = listOf(C.brass, C.copper, C.sage, C.text2)
     val beat = (r.stepsPerBar / (if (r.den == 8 && r.num % 3 == 0) r.num / 3 else r.num).coerceAtLeast(1)).coerceAtLeast(1)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(C.wellColor).semantics { contentDescription = r.meter }) {
+        Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(C.surface2).semantics { contentDescription = r.meter }) {
             val n = part.steps
             val cw = size.width / n
             val rows = maxOf(1, lanes.size)
             val rh = size.height / rows
-            for (i in 0 until n step beat) drawRect(if ((i / r.stepsPerBar) % 2 == 0) C.surface3.copy(alpha = 0.55f) else C.surface2.copy(alpha = 0.55f),
+            for (i in 0 until n step beat) if ((i / beat) % 2 == 0) drawRect(C.surface3,
                 Offset(i * cw, 0f), Size(cw * minOf(beat, n - i) - 1f, size.height))
             for (i in 0 until n step r.stepsPerBar) if (i > 0) drawLine(C.gridStrong, Offset(i * cw, 0f), Offset(i * cw, size.height), 2f)
             lanes.forEachIndexed { li, (role, lane) ->

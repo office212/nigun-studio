@@ -3,11 +3,13 @@
     <string name="rhythm_browser">Rhythms</string>
     <string name="rhythm_title">Rhythm library</string>
     <string name="rhythm_count">%1$d of %2$d rhythms</string>
-    <string name="rhythm_search_hint">Search a name in English, Hebrew or Arabic, a style, 7/8…</string>
+    <string name="rhythm_search_hint">Name, style or meter (7/8)…</string>
     <string name="rhythm_all">All</string>
     <string name="rhythm_meter">Meter</string>
     <string name="rhythm_tempo">Tempo</string>
-    <string name="rhythm_bpm_range">%1$d–%2$d BPM</string>
+    <string name="rhythm_bpm_range">\u2066%1$d–%2$d BPM\u2069</string>
+    <string name="rhythm_bpm">\u2066%1$d BPM\u2069</string>
+    <string name="rhythm_filters">Filters</string>
     <string name="rhythm_preview">Preview %1$s</string>
     <string name="rhythm_stop_preview">Stop preview</string>
     <string name="rhythm_previewing">Previewing</string>
