@@ -155,6 +155,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
                     float d = std::exp(-6.9f / (t * kSampleRate));
                     v.pD[idx] = d;
                     v.pDr[idx] = std::exp(-6.9f / (expMap(p[TP_K7], 0.06f, 1.2f) * kSampleRate / (1.f + 0.15f * k)));
+                    v.pW[idx] = w;
                     v.pC[idx] = std::cos(w) * d;
                     v.pS[idx] = std::sin(w) * d;
                     v.pRe[idx] = a; v.pIm[idx] = 0.f;
@@ -163,6 +164,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
                 n = k;
             }
             v.nPart = n;
+            v.pBase = f0; v.pRatio = 1.f;
             float sc = 0.9f / std::max(norm, 0.5f) * (0.5f + 1.1f * vel);
             for (int i = 0; i < 2 * n; ++i) v.pRe[i] *= sc;
             v.hammer = p[TP_K5] * vel * 0.6f;
@@ -269,6 +271,7 @@ void Instrument::releaseAll(bool sequencedOnly) {
 void Instrument::killAll() {
     for (auto& v : voices_) { v.active = false; v.amp.kill(); v.flt.kill(); v.drum.active = false; }
     monoCount_ = 0;
+    rng_ = Rng(12345);   // a DSP reset makes the next render reproducible (noise, plucks, breath)
 }
 
 void Instrument::render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod) {
@@ -355,6 +358,17 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
         v.fL.set(cutoff, p[TP_RESONANCE]);
         v.fR.a1 = v.fL.a1; v.fR.a2 = v.fL.a2; v.fR.a3 = v.fL.a3; v.fR.g = v.fL.g; v.fR.k = v.fL.k;
         const float ampLfo = 1.f - p[TP_LFO_AMP] * (0.5f + 0.5f * lfo);
+        if (kind == KIND_PIANO) {
+            // bend, trill, vibrato and glide re-tune every partial's rotation (control rate)
+            const float ratio = f / v.pBase;
+            if (std::fabs(ratio - v.pRatio) > 1e-6f) {
+                v.pRatio = ratio;
+                for (int q = 0; q < 2 * v.nPart; ++q) {
+                    float w = std::min(v.pW[q] * ratio, 3.1f);
+                    v.pC[q] = std::cos(w) * v.pD[q]; v.pS[q] = std::sin(w) * v.pD[q];
+                }
+            }
+        }
         const float dt1 = f * osc1Ratio * dtS, dt2 = f * osc1Ratio * osc2Ratio * dtS;
         if (kind == KIND_FORMANT) {
             float morph = clampf(p[TP_K1], 0.f, 1.f) * 4.f;

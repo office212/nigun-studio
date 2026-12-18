@@ -71,22 +71,26 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
         case 41: case 43: case 45: case 47: case 48: case 50: {  // toms low -> high
             static const float base[] = {82, 98, 110, 131, 147, 175};
             int idx = note == 41 ? 0 : note == 43 ? 1 : note == 45 ? 2 : note == 47 ? 3 : note == 48 ? 4 : 5;
-            const float tk = jazz ? 1.25f : rock ? 0.9f : 1.f;
-            const float td = jazz ? 1.4f : rock ? 1.35f : 1.f;
+            const float tk = jazz ? 1.25f : rock ? 0.9f : wedding ? 1.12f : 1.f;
+            const float td = jazz ? 1.4f : rock ? 1.35f : wedding ? 0.7f : 1.f;
             if (ac) { membrane(base[idx] * tk, 0.45f * td, 0.5f, 0.03f, 1.5f, 0.3f); noise(0.15f, 0.04f, 1800, 0.7f, 2); s.clickAmp = 0.2f; }
             else { membrane(base[idx] * 0.9f, 0.5f, 1.3f, 0.06f, 1.0f, 0.f); s.clickAmp = 0.15f; }
             s.pan = -0.4f + 0.16f * idx;
             break;
         }
-        case 42:  // closed hat
-            metal(ac ? 0.55f : 0.8f, 0.045f, 1.f, 7500); noise(ac ? 0.5f : 0.25f, 0.035f, 9000, 0.7f, 1);
+        case 42:  // closed hat (jazz: darker, softer; wedding: bright and sizzly)
+            if (jazz) { metal(0.4f, 0.07f, 0.88f, 5800); noise(0.35f, 0.05f, 7000, 0.7f, 1); }
+            else if (wedding) { metal(0.85f, 0.035f, 1.18f, 8600); noise(0.7f, 0.03f, 10000, 0.7f, 1); }
+            else { metal(ac ? 0.55f : 0.8f, 0.045f, 1.f, 7500); noise(ac ? 0.5f : 0.25f, 0.035f, 9000, 0.7f, 1); }
             s.choke = 1; s.gain = 0.55f; s.pan = 0.25f;
             break;
         case 44:  // pedal hat
             metal(0.7f, 0.035f, 1.f, 7000); noise(0.45f, 0.03f, 8000, 0.7f, 1); s.choke = 1; s.gain = 0.7f; s.pan = 0.25f;
             break;
         case 46:  // open hat
-            metal(ac ? 0.55f : 0.8f, 0.42f, 1.f, 7200); noise(ac ? 0.5f : 0.3f, 0.35f, 9000, 0.7f, 1);
+            if (jazz) { metal(0.4f, 0.7f, 0.88f, 5600); noise(0.3f, 0.5f, 7000, 0.7f, 1); }
+            else if (wedding) { metal(0.85f, 0.3f, 1.18f, 8400); noise(0.6f, 0.25f, 10000, 0.7f, 1); }
+            else { metal(ac ? 0.55f : 0.8f, 0.42f, 1.f, 7200); noise(ac ? 0.5f : 0.3f, 0.35f, 9000, 0.7f, 1); }
             s.choke = 1; s.gain = 0.5f; s.pan = 0.25f;
             break;
         case 49: case 57:  // crash (wedding: splashy and short)

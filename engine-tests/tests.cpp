@@ -809,9 +809,9 @@ TEST(physical_models_play_in_tune) {
 TEST(models_follow_bend_and_trill) {
     // Live pitch bend (+2 semitones) and a trill must move the resonator itself for every melodic
     // model, including the Karplus-Strong pluck and the lutes (oud slides, qanun trills).
-    for (int kind : {KIND_PLUCK, KIND_BOWED, KIND_REED, KIND_FLUTE, KIND_BRASS, KIND_HAMMERED, KIND_LUTE, KIND_PIPE, KIND_COMBO, KIND_FREEREED}) {
+    for (int kind : {KIND_PIANO, KIND_PLUCK, KIND_BOWED, KIND_REED, KIND_FLUTE, KIND_BRASS, KIND_HAMMERED, KIND_LUTE, KIND_PIPE, KIND_COMBO, KIND_FREEREED}) {
         ParamStore ps; SamplePool pool;
-        if (kind >= KIND_BOWED) modelSetup(ps, 0, kind); else { setDefaults(ps, 0, kind); ps.track[0][TP_K4].store(0.9f); }
+        if (kind >= KIND_BOWED) modelSetup(ps, 0, kind); else { setDefaults(ps, 0, kind); ps.track[0][TP_K4].store(0.9f); if (kind == KIND_PIANO) ps.track[0][TP_K2].store(1.f); }
         if (kind == KIND_HAMMERED || kind == KIND_LUTE) ps.track[0][TP_K4].store(1.f);
         auto ren = std::make_unique<Renderer>(&ps, &pool, true);
         ren->ensureTrack(0);
@@ -934,6 +934,37 @@ TEST(per_kind_cpu_cost) {
                     secs / (r.L.size() / (double)kSampleRate) / 12.0 * 1e6);
         CHECK(rt[kind] > 8.0, "%s 12 voices render at %.1fx real time", kindName(kind), rt[kind]);
     }
+}
+
+TEST(models_stay_stable_under_random_settings) {
+    // Fuzz: random knobs, notes, velocities, bends and envelope times on every new model. Output
+    // must stay finite and bounded (coupled strings and self-oscillating loops must never blow up).
+    Rng rng(99);
+    int worstKind = -1; float worst = 0.f;
+    for (int kind : kNewKinds)
+        for (int trial = 0; trial < 16; ++trial) {
+            ParamStore ps; SamplePool pool;
+            setDefaults(ps, 0, kind);
+            for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(rng.uni());
+            ps.track[0][TP_AMP_A].store(0.001f + rng.uni() * 0.3f);
+            ps.track[0][TP_AMP_R].store(0.01f + rng.uni() * 1.f);
+            ps.track[0][TP_CUTOFF].store(rng.uni() < 0.5f ? 18000.f : 300.f + rng.uni() * 8000.f);
+            ps.track[0][TP_OSC1_OCT].store((float)((int)(rng.uni() * 3) - 1));
+            ps.track[0][TP_MONO].store(rng.uni() < 0.3f ? 1.f : 0.f);
+            ps.track[0][TP_GLIDE].store(rng.uni() * 0.2f);
+            std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
+            for (int k = 0; k < 6; ++k) notes.push_back({k * 600, 400 + (int)(rng.uni() * 2000), 28 + (int)(rng.uni() * 70), 0.05f + 0.95f * rng.uni()});
+            TrackData t = noteTrack(0, kind, notes);
+            t.lanes.push_back({TP_K1 + (int)(rng.uni() * 9), {{0, rng.uni()}, {3840, rng.uni()}}});
+            Song s = makeSong({t});
+            auto r = offline(s, ps, pool, 5760, 2.f);
+            bool finite = true; float pk = 0.f;
+            for (float x : r.L) { if (!std::isfinite(x)) finite = false; pk = std::max(pk, std::fabs(x)); }
+            if (pk > worst) { worst = pk; worstKind = kind; }
+            CHECK(finite, "%s trial %d produced NaN/inf", kindName(kind), trial);
+            CHECK(pk < 3.f, "%s trial %d peak %.2f", kindName(kind), trial, pk);
+        }
+    std::printf("    loudest random setting: %s peak %.2f\n", kindName(worstKind), worst);
 }
 
 int main(int argc, char** argv) {

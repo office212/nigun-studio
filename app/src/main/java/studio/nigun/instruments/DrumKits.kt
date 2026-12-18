@@ -23,7 +23,34 @@ object DrumKits {
         DrumRow(63, "Conga high", "קונגה גבוהה"), DrumRow(64, "Conga low", "קונגה נמוכה"), DrumRow(60, "Bongo", "בונגו"),
         DrumRow(70, "Shaker", "שייקר"),
     )
-    fun rowsForKit(kitKnob: Float): List<DrumRow> = if (kitKnob > 0.9f) worldRows + standardRows.take(6) else standardRows + worldRows.take(4)
+    /** Arabic / Middle Eastern ensemble: darbuka strokes first, then the frame drums, jingles and cymbals. */
+    val orientalRows = listOf(
+        DrumRow(84, "Darbuka doum", "דרבוקה דום"), DrumRow(85, "Darbuka tek", "דרבוקה טק"), DrumRow(86, "Darbuka ka", "דרבוקה קה"),
+        DrumRow(87, "Darbuka slap", "דרבוקה סלאפ"), DrumRow(107, "Darbuka roll", "דרבוקה טרר"), DrumRow(108, "Darbuka pop", "דרבוקה פופ"),
+        DrumRow(111, "Doholla doum", "דוחולה דום"), DrumRow(96, "Riq doum", "ריק דום"), DrumRow(97, "Riq tak", "ריק טק"),
+        DrumRow(88, "Riq jingles", "ריק צלצולים"), DrumRow(98, "Daf doum", "דף דום"), DrumRow(99, "Daf tak", "דף טק"),
+        DrumRow(100, "Daf shake", "דף ניעור"), DrumRow(101, "Bendir doum", "בנדיר דום"), DrumRow(102, "Bendir tak", "בנדיר טק"),
+        DrumRow(103, "Mazhar doum", "מזהר דום"), DrumRow(104, "Mazhar jingles", "מזהר צלצולים"), DrumRow(112, "Tabl doum", "תבל דום"),
+        DrumRow(113, "Tabl tak", "תבל טק"), DrumRow(105, "Sagat open", "צאגאת פתוח"), DrumRow(106, "Sagat closed", "צאגאת סגור"),
+    )
+    /** Hasidic / klezmer wedding band: kit, poyk and its cymbal, splashy crash. */
+    val weddingRows = listOf(
+        DrumRow(36, "Kick", "בס"), DrumRow(38, "Snare", "סנר"), DrumRow(109, "Poyk", "פויק"), DrumRow(110, "Poyk cymbal", "מצלת פויק"),
+        DrumRow(42, "Closed hat", "היי-הט סגור"), DrumRow(46, "Open hat", "היי-הט פתוח"), DrumRow(49, "Splash crash", "קראש ספלאש"),
+        DrumRow(39, "Clap", "מחיאה"), DrumRow(37, "Rim", "רים"), DrumRow(45, "Low tom", "טום נמוך"), DrumRow(50, "High tom", "טום גבוה"),
+        DrumRow(51, "Ride", "רייד"), DrumRow(54, "Tambourine", "טמבורין"), DrumRow(112, "Tabl doum", "תבל דום"),
+        DrumRow(84, "Darbuka doum", "דרבוקה דום"), DrumRow(85, "Darbuka tek", "דרבוקה טק"),
+    )
+    /**
+     * Rows for the kit knob (K1). Nine positions: 0 acoustic, 1/8 wedding, 2/8 808, 3/8 jazz, 4/8 909, 5/8 rock,
+     * 6/8 lo-fi, 7/8 oriental ensemble, 1 world (clay darbuka). The five original kits keep their old knob values.
+     */
+    fun rowsForKit(kitKnob: Float): List<DrumRow> = when (Math.round(kitKnob.coerceIn(0f, 1f) * 8)) {
+        8 -> worldRows + standardRows.take(6)
+        7 -> orientalRows + standardRows.take(4)
+        1 -> weddingRows + standardRows.filter { r -> weddingRows.none { it.note == r.note } }
+        else -> standardRows + worldRows.take(4)
+    }
 
     /**
      * Step patterns. Each line: note to steps, where 'X' = accent (1.0), 'x' = 0.8, 'o' = 0.55, '.' = ghost (0.3),

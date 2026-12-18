@@ -37,6 +37,8 @@ struct Voice {
     int nPart = 0;
     float pRe[2 * kPianoPartials], pIm[2 * kPianoPartials], pC[2 * kPianoPartials], pS[2 * kPianoPartials],
           pD[2 * kPianoPartials], pDr[2 * kPianoPartials];
+    float pW[2 * kPianoPartials];        // base angular step of each partial (bend rescales it)
+    float pBase = 440.f, pRatio = 1.f;
     float hammer = 0; Svf hammerF; float pianoPanL = 0.7f, pianoPanR = 0.7f;
     // formant
     Biquad fmt[3][2];

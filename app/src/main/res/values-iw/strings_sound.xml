@@ -65,4 +65,116 @@
     <string name="snd_to_volume">← עוצמה</string>
     <string name="snd_triad">משולש</string>
     <string name="snd_strum">פריטה</string>
+    <string name="snd_leakage">זליגה</string>
+    <string name="snd_stops">רגיסטרים</string>
+    <string name="snd_footages">רגליים</string>
+    <string name="snd_registers">רגיסטרים</string>
+    <string name="snd_reed_width">רוחב לשונית</string>
+    <string name="snd_vib_depth">עומק ויברטו</string>
+    <string name="snd_vib_rate">קצב ויברטו</string>
+    <string name="snd_percussive">הקשתי</string>
+    <string name="snd_musette_detune">דה-טיון מוזט</string>
+    <string name="snd_cassotto">קסוטו</string>
+    <string name="snd_reed_opening">פתיחת לשונית</string>
+    <string name="snd_air_noise">אוויר</string>
+    <string name="snd_bow_pressure">לחץ קשת</string>
+    <string name="snd_bow_position">מיקום קשת</string>
+    <string name="snd_bow_speed">מהירות קשת</string>
+    <string name="snd_body_type">גוף</string>
+    <string name="snd_rosin">רוזין</string>
+    <string name="snd_body_res">תהודת גוף</string>
+    <string name="snd_bite">נשיכה</string>
+    <string name="snd_reed_type">לשונית</string>
+    <string name="snd_reed_stiffness">קשיחות לשונית</string>
+    <string name="snd_breath_noise">רעש נשיפה</string>
+    <string name="snd_bell">פעמון / אנפוף</string>
+    <string name="snd_growl">נהמה</string>
+    <string name="snd_reed_closure">סגירת לשונית</string>
+    <string name="snd_jet_offset">כיוון זרם האוויר</string>
+    <string name="snd_chiff">צ\'יף</string>
+    <string name="snd_scoop">החלקה פנימה</string>
+    <string name="snd_end_reflection">קצה פתוח</string>
+    <string name="snd_tremolo">טרמולו נשימה</string>
+    <string name="snd_lip_tension">מתח שפתיים</string>
+    <string name="snd_pressure">לחץ</string>
+    <string name="snd_brassiness">מתכתיות</string>
+    <string name="snd_mute">עמעם</string>
+    <string name="snd_fall_in">כניסה מלמטה</string>
+    <string name="snd_tongue">לשון</string>
+    <string name="snd_mallet_hardness">קשיות מקוש</string>
+    <string name="snd_strings_course">מיתרים בקורס</string>
+    <string name="snd_course_detune">דה-טיון קורס</string>
+    <string name="snd_strike_position">נקודת הקשה</string>
+    <string name="snd_side_string">מיתר צד הגשר</string>
+    <string name="snd_damper">משתיק</string>
+    <string name="snd_instrument">כלי</string>
+    <string name="snd_plectrum">מפרט</string>
+    <string name="snd_buzz">זמזום</string>
+    <string name="snd_sympathetic">מיתרים סימפתטיים</string>
+    <string name="snd_plectrum_noise">רעש מפרט</string>
+    <string name="snd_finger_damping">השתקת אצבע</string>
+    <string name="snd_rotary">רמקול מסתובב</string>
+    <string name="snd_rot_on">רוטור</string>
+    <string name="snd_rot_speed">מהירות</string>
+    <string name="snd_rot_mix">מיקס</string>
+    <string name="snd_bow_breath_env">מעטפת קשת / נשיפה</string>
+    <string name="fam_ORIENTAL_STRINGS">מיתרים מזרחיים</string>
+    <string name="fam_ORIENTAL_WIND">כלי נשיפה מזרחיים</string>
+    <string name="fam_ORIENTAL_PERCUSSION">כלי הקשה מזרחיים</string>
+    <string name="fam_KLEZMER">חסידי וכליזמר</string>
+    <string-array name="snd_pipe_stops">
+        <item>בורדון 16\'</item>
+        <item>פרינציפל 8\'</item>
+        <item>חליל 8\'</item>
+        <item>אוקטבה 4\'</item>
+        <item>חליל 4\'</item>
+        <item>חמש-עשרה 2\'</item>
+        <item>מיקסטורה IV</item>
+        <item>חצוצרה 8\'</item>
+        <item>רוח וצ\'יף</item>
+    </string-array>
+    <string-array name="snd_reed_registers">
+        <item>בסון 16\'</item>
+        <item>קלרינט 8\'</item>
+        <item>מוזט +</item>
+        <item>מוזט −</item>
+        <item>פיקולו 4\'</item>
+    </string-array>
+    <string-array name="snd_bowed_bodies">
+        <item>כינור</item>
+        <item>ויולה / כינור ערבי</item>
+        <item>צ\'לו</item>
+        <item>רבאב</item>
+        <item>כמנצ\'ה</item>
+    </string-array>
+    <string-array name="snd_reed_types">
+        <item>קלרינט</item>
+        <item>סקסופון</item>
+        <item>מזמאר</item>
+        <item>דודוק</item>
+    </string-array>
+    <string-array name="snd_hammer_bodies">
+        <item>סנטור</item>
+        <item>צימבלום</item>
+        <item>דולצימר</item>
+    </string-array>
+    <string-array name="snd_lute_types">
+        <item>עוד</item>
+        <item>קאנון</item>
+        <item>בוזוק</item>
+        <item>סאז</item>
+        <item>בוזוקי</item>
+        <item>מנדולינה</item>
+    </string-array>
+    <string-array name="snd_kits">
+        <item>אקוסטית</item>
+        <item>חתונה</item>
+        <item>808</item>
+        <item>ג\'אז</item>
+        <item>909</item>
+        <item>רוק</item>
+        <item>לו-פיי</item>
+        <item>מזרחית</item>
+        <item>עולמית</item>
+    </string-array>
 </resources>

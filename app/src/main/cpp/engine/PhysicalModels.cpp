@@ -58,7 +58,7 @@ struct LuteDef {
 };
 const LuteDef kLute[6] = {
     // oud: deep bowl, gut/nylon, short woody sustain, plectrum (risha)
-    {2, false, 2.5f, 0.42f, 1.3f, 0.12f, {146.83f, 196.f}, 0.f,
+    {2, false, 2.5f, 0.24f, 1.6f, 0.12f, {146.83f, 196.f}, 0.f,
      {{98, 210, 380, 1900}, {6, 5, 5, 2}, {2.2f, 1.6f, 1.0f, 0.4f}, 0.35f, 3800}},
     // qanun: 3 strings a course, bright, skin under the bridge, long ring
     {3, false, 1.8f, 0.16f, 3.2f, 0.09f, {0, 0}, 0.f,
@@ -145,6 +145,7 @@ const PipeTables& pipeTables() { static const PipeTables* t = new PipeTables(); 
 // ------------------------------------------------------------------------------------------------
 void Instrument::startModel(Voice& v, int note, float vel, const float* p, float f0, bool wasActive) {
     const int kind = v.kind;
+    f0 *= std::exp2(std::round(p[TP_OSC1_OCT]));   // octave switch (piccolo, E-flat clarinet, contrabass ...)
     const float w0 = kTwoPi * f0 / kSampleRate;
     v.tailE = 0.f;
     v.excCount = 0.f;
@@ -397,7 +398,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
         if (v.lfoPh >= 1.f) { v.lfoPh -= 1.f; v.lfoSh = v.rng.bi(); }
         v.logFreq += (v.logTarget - v.logFreq) * glideCoef;
         v.scoop *= std::exp(-(float)m / (0.09f * kSampleRate));
-        const float logF = v.logFreq + (bend + v.scoop) / 12.f + lfo * p[TP_LFO_PITCH] / 1200.f;
+        const float logF = v.logFreq + std::round(p[TP_OSC1_OCT]) + (bend + v.scoop) / 12.f + lfo * p[TP_LFO_PITCH] / 1200.f;
         const float f = std::exp2(logF);
         const float w = kTwoPi * f / kSampleRate;
         float fe = 0.f;
@@ -467,15 +468,20 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 // pulses with strong even harmonics, which is where their bright, nasal buzz comes from.
                 const int vt = v.variant;
                 const float lpd = onePoleDelay(v.lp[0].a, w);
-                const float breathMax = (vt == 2 ? 0.75f : 0.45f) + 0.5f * p[TP_K2] + 0.15f * v.vel;
+                // blowing pressure: the beating reeds are blown hard enough to close every cycle (sax:
+                // how hard is the "reed closure" knob), which is what gives them their even partials
+                const float base = vt == 2 ? 0.75f : vt == 1 ? 0.55f + 0.3f * p[TP_K8] : 0.45f;
+                const float breathMax = base + 0.5f * p[TP_K2] + 0.15f * v.vel;
                 const float noise = p[TP_K4] * 0.12f;
                 const float growl = p[TP_K7];
                 const float stiff = p[TP_K3];
                 const float off = 0.7f;
                 // the reed only speaks in a narrow band of stiffness for a given blowing pressure
                 // (slope x pressure ~ -0.235): stiffness trims within it, so every setting plays
-                const float slope = -0.235f / breathMax * (1.f - 0.24f * (stiff - 0.5f));
-                const float floorV = vt == 0 ? -1.f : vt == 1 ? -0.35f + 0.3f * p[TP_K8] : 0.f;
+                // (compensated only partly, so blowing harder still pushes the reed towards beating:
+                // brighter and buzzier, as on the real instrument)
+                const float slope = -0.3133f * std::pow(0.75f / breathMax, 0.8f) * (1.f - 0.24f * (stiff - 0.5f));
+                const float floorV = vt == 0 ? -1.f : 0.f;
                 const float drive = vt == 2 ? 1.f + 2.5f * p[TP_K6] : 1.f;
                 const float D = clampf((float)kSampleRate / (2.f * f) - lpd, 2.5f, (float)(kKsMax - 8));
                 if (v.dlLen[0] < 0.f) v.dlLen[0] = D;
@@ -506,7 +512,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 const float lpd = onePoleDelay(v.lp[0].a, w) + dcBlockDelay(v.dc[0].R, w);
                 const float period = (float)kSampleRate / f;
                 // measured correction for the phase the saturating jet adds (keeps every note within ~2 cents)
-                const float jetFix = 0.85f - 0.0005f * std::min(period, 600.f);
+                const float jetFix = 0.85f - 0.0005f * std::min(period, 600.f) - 0.004f * std::max(0.f, 90.f - period);
                 const float Db = clampf(period - lpd + jetFix, 2.5f, (float)(kKsMax - 8));
                 // the jet responds only to the low partials (it is a slow, unstable air sheet): a
                 // pitch-tracking lowpass in the jet path keeps the flute in its first register
@@ -515,10 +521,14 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 if (v.dlLen[0] < 0.f) { v.dlLen[0] = Db; v.dlLen[1] = Dj; }
                 float d0 = v.dlLen[0], d1 = v.dlLen[1];
                 const float dd0 = (Db - d0) * invM, dd1 = (Dj - d1) * invM;
-                const float maxP = 0.9f + 0.35f * p[TP_K2] + 0.15f * v.vel;
+                const float maxP = 0.85f + 0.3f * p[TP_K2] + 0.15f * v.vel;
                 const float noise = 0.04f + 0.4f * p[TP_K3];
-                const float endRefl = 0.35f + 0.3f * p[TP_K7];
+                const float endRefl = 0.45f + 0.25f * p[TP_K7];
                 const float trem = p[TP_K8] * 0.25f;
+                const float edge = 0.3f;
+                const float jg = 2.6f;
+                const float y0 = 0.1f + 0.9f * p[TP_K1];
+                const float ty0 = fastTanh(y0);
                 for (int k = 0; k < m; ++k) {
                     d0 += dd0; d1 += dd1;
                     const float e = v.amp.next();
@@ -526,11 +536,14 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float breath = maxP * e * (1.f + trem * sin01(v.z3));
                     const float bore = v.dl[0].read(d0);
                     const float temp = v.dc[0].process(v.lp[0].process(bore));
-                    float pd = breath + noise * breath * v.rng.bi() - 0.5f * temp;
-                    v.dl[1].write(pd);
-                    pd = jetTable(v.lp[1].process(v.dl[1].read(d1))) + endRefl * temp;
-                    v.dl[0].write(pd);
-                    float s = bore;
+                    // the jet is deflected by the acoustic flow at the embouchure; after travelling
+                    // across the mouth hole (jet delay) it splits on the labium edge: a saturating
+                    // tanh, offset by how the air sheet is aimed (y0 != 0 gives the even partials)
+                    v.dl[1].write(-0.5f * temp + noise * 0.3f * v.rng.bi() * e);
+                    const float defl = v.lp[1].process(v.dl[1].read(d1));
+                    const float jet = breath * (fastTanh(jg * defl - y0) + ty0);
+                    v.dl[0].write(jet + endRefl * temp);
+                    float s = bore + edge * jet;
                     if (v.chiff > 1e-4f) { s += v.chiffF.process(v.rng.bi(), 2) * v.chiff * 0.5f; v.chiff *= 0.9985f; }
                     s += noise * 0.06f * e * v.rng.bi();   // air escaping at the embouchure
                     out[k] = v.tone.process(s) * 0.55f;
@@ -561,15 +574,19 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     v.z3 += 27.f * dtS; if (v.z3 >= 1.f) v.z3 -= 1.f;
                     v.z1 += inc; if (v.z1 >= 1.f) v.z1 -= 1.f;
                     const float mouth = press * e * (1.f + growl * 0.3f * sin01(v.z3) + 0.015f * v.rng.bi());
-                    // lip opening: a fraction of the cycle that widens with pressure and lip tension
-                    float open = sin01(v.z1) - 0.35f + 0.45f * mouth * e - 0.25f * tension;
-                    open = open > 0.f ? std::min(1.f, open * (1.2f + 0.8f * mouth)) : 0.f;
-                    const float bore = 0.9f * v.lp[0].process(v.dl[0].read(d0));
-                    float y = open * mouth + (1.f - open) * bore;
-                    v.dl[0].write(v.dc[0].process(y));
-                    float s = y - bore * 0.5f;
+                    // lip opening: open for part of each cycle, longer and wider when blowing harder
+                    const float c = 0.45f - 0.45f * mouth * e + 0.3f * tension;
+                    float open = sin01(v.z1) - c;
+                    open = open > 0.f ? open / (1.f - c + 1e-3f) : 0.f;
+                    // scattering at the mouthpiece: the returning bore wave plus the flow through the lips
+                    const float pin = 0.92f * v.lp[0].process(v.dl[0].read(d0));
+                    const float u = open * (mouth - pin) * 0.7f;
+                    const float pout = pin + u;
+                    v.dl[0].write(v.dc[0].process(pout));
+                    // the bell radiates the highs (first difference), louder playing steepens the wave
+                    float s = pout - 0.75f * v.z2; v.z2 = pout;
                     if (v.chiff > 1e-4f) { s += v.chiffF.process(v.rng.bi(), 2) * v.chiff; v.chiff *= 0.999f; }
-                    s = s + brassy * 2.5f * mouth * s * std::fabs(s);   // shock-wave steepening at loud levels
+                    s = s + brassy * 3.f * mouth * s * std::fabs(s);
                     float o = v.body[0].process(s);
                     o = o * (1.f - v.bodyG[1]) + v.body[1].process(o) * v.bodyG[1] * 3.f;
                     out[k] = o * 1.6f;
@@ -737,7 +754,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 const float e0 = v.amp.value;
                 const float bright = 0.35f + 0.65f * e0;
                 v.body[0].setLowpass(std::min(15000.f, f * (3.f + 14.f * bright * (1.f - 0.75f * cass)) + 400.f), 0.6f);
-                const float pw = 0.1f + 0.14f * bright;
+                const float pw = (0.1f + 0.14f * bright) * (0.6f + 0.8f * p[TP_K8]);
                 for (int k = 0; k < m; ++k) {
                     const float e = v.amp.next();
                     float s = 0.f;
