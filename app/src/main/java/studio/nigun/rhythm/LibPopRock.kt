@@ -117,7 +117,7 @@ internal fun RhythmCollector.rock() {
     r("southern_rock", "Southern rock", "רוק דרומי", s, "4/4", 12, 104, 88..124) {
         a(KICK to "X-----X-x---", SN to "---X-----X-.", RD to "x-xx-xx-xx-x")
     }
-    r("britpop", "Britpop", "בריטפופ", s, "4/4", 16, 128, 110..140) {
+        r("britpop", "Britpop", "בריטפופ", s, "4/4", 16, 128, 110..140) {
         a(KICK to "X-x-----X-x---x-", SN to "----X-------X---", TMB to "x-x-x-x-x-x-x-x-")
     }
     r("rock_n_roll", "Rock 'n' roll", "רוקנרול", s, "4/4", 12, 168, 140..200) {

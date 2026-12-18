@@ -81,6 +81,11 @@ internal fun RhythmCollector.turkish() {
         a(*dt("D . T . D . T . k"))
         b(*dt("D k T k D k T k k"))
     }
+    r("sofyan", "Sofyan", "סופיאן", tr, "4/4", 16, 92, 70..120, translit = "Sofyan", regions = listOf("Turkey"),
+        structure = "Düm - Te Ke (D - T T in quarters)") {
+        a(*dt("D . . . . . . . T . . . T . . ."))
+        b(*dt("D . . k . . k . T . k . T . k ."))
+    }
     r("turkish_pop_ciftetelli", "Turkish pop (çiftetelli 4/4)", "פופ טורקי (צ'יפטטלי 4/4)", tr, "4/4", 16, 96, 80..120, kit = "drums.tight",
         translit = "Türk pop", regions = listOf("Turkey")) {
         a(KICK to "X-------X-X-----", CLP to "------x-----x---", HH to "x-x-x-x-x-x-x-x-", *dt("D . . T . . T . D . D . T . . ."))

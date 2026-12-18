@@ -174,8 +174,8 @@ internal fun RhythmCollector.arabic() {
     }
     r("bolero_arabi", "Bolero (Arabic)", "בולרו ערבי", ar, "4/4", 16, 84, 66..110, translit = "Bolero", regions = egypt,
         structure = "D - T - T - D -") {
-        a(*dt("D . . . T . . . T . . . D . . ."))
-        b(*dt("D . . k T . k . T . k . D . . ."))
+        a(*dt("D . . k T . k . T . k . D . . ."))
+        b(*dt("D . . . T . . . T . . . D . . ."))
     }
     r("khaleeji", "Khaleeji", "ח'ליג'י", ar, "2/4", 8, 100, 80..130, translit = "Khaliji", arabic = "خليجي",
         aliases = listOf("khaliji", "khaligi", "saudi", "saudii", "gulf"), regions = listOf("Gulf"), structure = "D - - D - - T -") {
@@ -224,5 +224,49 @@ internal fun RhythmCollector.arabic() {
         a(*dt("D . k . k . T . k . k . D . k . S . k . S . k ."))
         b(*dt("T . k t D k T . k t D k T . k t D k T . k t D k"))
         c(*dt("T . t k D k T . T . t k D k T . T . t k D k T ."))
+    }
+
+    // ---- the long classical iqa'at (MaqamWorld), for muwashshahat, bashraf and sama'i forms; written in eighths
+    val cl = egypt + levant
+    r("nawakht", "Nawakht", "נוואח'ת", ar, "7/4", 14, 140, 100..180, translit = "Nawakht", arabic = "نوخت", regions = cl,
+        structure = "D - T D - T T (quarters)") {
+        a(*dt("D . . . T . D . . . T . T ."))
+        b(*dt("D . k . T . D . k . T . T k"))
+    }
+    r("awis", "'Awis", "עוויס", ar, "11/8", 22, 130, 100..170, translit = "'Awis", arabic = "عويص", regions = cl,
+        structure = "D - T D - T T D D - T") {
+        a(*dt("D . . . T . D . . . T . T . D . D . . . T ."))
+    }
+    r("dharafat", "Dharafat", "ד'רפאת", ar, "13/8", 26, 130, 100..170, translit = "Dharafat", arabic = "ظرافات", regions = cl,
+        structure = "D - - T - - D - D D T - -") {
+        a(*dt("D . . . . . T . . . . . D . . . D . D . T . . . . ."))
+    }
+    r("muhajjar", "Muhajjar", "מוחג'ר", ar, "14/4", 28, 150, 110..190, translit = "Muhajjar", arabic = "محجر", regions = cl,
+        structure = "D D D - T - D - T - T - T T (quarters)") {
+        a(*dt("D . D . D . . . T . . . D . . . T . . . T . . . T . T ."))
+    }
+    r("mukhammas", "Mukhammas", "מוח'מס", ar, "16/4", 32, 150, 110..190, translit = "Mukhammas", arabic = "مخمس", regions = cl,
+        structure = "D - D - D - T - T - T T D - T T (quarters)") {
+        a(*dt("D . . . D . . . D . . . T . . . T . . . T . T . D . . . T . T ."))
+    }
+    r("khosh_rang", "Khosh Rang", "ח'וש רנג", ar, "17/8", 34, 130, 100..170, translit = "Khosh Rang", arabic = "خوش رنك", regions = cl,
+        structure = "D - T D - D D T - T T - D D T - T") {
+        a(*dt("D . . . T . D . . . D . D . T . . . T . T . . . D . D . T . . . T ."))
+    }
+    r("fakhit", "Fakhit", "פאח'ית", ar, "20/4", 40, 150, 110..190, translit = "Fakhit", arabic = "فاخت", regions = cl,
+        structure = "D T D DD | T - T - | T T D - | T T D - | T - T T (quarters)") {
+        a(*dt("D . T . D . D D T . . . T . . . T . T . D . . . T . T . D . . . T . . . T . T ."))
+    }
+    r("awfar", "Awfar Masri", "אופר מצרי", ar, "19/4", 38, 150, 110..190, translit = "Awfar", arabic = "أوفر", regions = egypt,
+        structure = "D - D - | - - T - | T - D - | D T - | T - - - (quarters)") {
+        a(*dt("D . . . D . . . . . . . T . . . T . . . D . . . D . T . . . T . . . . . . ."))
+    }
+    r("mudawwar_masri", "Mudawwar Masri", "מודוואר מצרי", ar, "12/4", 24, 130, 100..170, translit = "Mudawwar Masri", arabic = "مدور مصري", regions = egypt,
+        structure = "T - D - T - D D D - T - (quarters)") {
+        a(*dt("T . . . D . . . T . . . D . D . D . . . T . . ."))
+    }
+    r("nawakht_hindi", "Nawakht Hindi", "נוואח'ת הינדי", ar, "16/4", 32, 150, 110..190, translit = "Nawakht Hindi", arabic = "نوخت هندي", regions = cl,
+        structure = "D D D - T D - T T D - T D - T T (quarters)") {
+        a(*dt("D . D . D . . . T . D . . . T . T . D . . . T . D . . . T . T ."))
     }
 }
