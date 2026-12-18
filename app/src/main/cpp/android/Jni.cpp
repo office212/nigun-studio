@@ -1,0 +1,217 @@
+// JNI bridge for studio.nigun.audio.NativeEngine. Every call here runs on a UI/worker thread;
+// the audio thread is only ever touched through Engine's lock-free queues.
+#include <jni.h>
+#include <memory>
+#include <string>
+#include "AudioTools.h"
+#include "Engine.h"
+#include "Offline.h"
+#include "OboeHost.h"
+#include "Wav.h"
+
+using namespace nigun;
+
+namespace {
+std::unique_ptr<Engine> gEngine;
+std::unique_ptr<OboeHost> gHost;
+std::atomic<float> gRenderProgress{0.f};
+std::atomic<bool> gRenderCancel{false};
+
+std::string str(JNIEnv* env, jstring s) {
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    std::string r(c ? c : "");
+    if (c) env->ReleaseStringUTFChars(s, c);
+    return r;
+}
+std::unique_ptr<Song> parseSong(JNIEnv* env, jbyteArray bytes, std::string* err) {
+    jsize n = env->GetArrayLength(bytes);
+    std::vector<uint8_t> buf((size_t)n);
+    env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(buf.data()));
+    return std::unique_ptr<Song>(Song::parse(buf.data(), buf.size(), err));
+}
+}  // namespace
+
+#define FN(ret, name) extern "C" JNIEXPORT ret JNICALL Java_studio_nigun_audio_NativeEngine_##name
+
+FN(jboolean, nativeCreate)(JNIEnv*, jobject) {
+    if (!gEngine) {
+        gEngine.reset(new Engine());
+        gHost.reset(new OboeHost(gEngine.get()));
+    }
+    return JNI_TRUE;
+}
+
+FN(jboolean, nativeStart)(JNIEnv*, jobject, jboolean withInput, jint bursts, jint deviceId) {
+    return gHost && gHost->start(withInput, bursts, deviceId) ? JNI_TRUE : JNI_FALSE;
+}
+FN(void, nativeStop)(JNIEnv*, jobject) { if (gHost) gHost->stop(); }
+FN(jboolean, nativeIsRunning)(JNIEnv*, jobject) { return gHost && gHost->isRunning() ? JNI_TRUE : JNI_FALSE; }
+
+FN(jfloatArray, nativeStreamInfo)(JNIEnv* env, jobject) {
+    OboeHost::Info i = gHost ? gHost->info() : OboeHost::Info{};
+    float v[11] = {i.sampleRate, i.framesPerBurst, i.bufferFrames, i.latencyMs, i.xruns, i.inputOpen, i.exclusive,
+                   i.aaudio, i.cpuLoad, i.inputLatencyMs, gEngine ? (float)gEngine->renderer().activeVoiceCount() : 0.f};
+    jfloatArray a = env->NewFloatArray(11);
+    env->SetFloatArrayRegion(a, 0, 11, v);
+    return a;
+}
+
+FN(jstring, nativeCommitSong)(JNIEnv* env, jobject, jbyteArray bytes) {
+    jsize n = env->GetArrayLength(bytes);
+    std::vector<uint8_t> buf((size_t)n);
+    env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(buf.data()));
+    std::string err;
+    if (gEngine->commitSong(buf.data(), buf.size(), &err)) return nullptr;
+    return env->NewStringUTF(err.c_str());
+}
+
+FN(void, nativeSetTrackParam)(JNIEnv*, jobject, jint slot, jint id, jfloat v) { gEngine->setTrackParam(slot, id, v); }
+FN(void, nativeSetTrackParams)(JNIEnv* env, jobject, jint slot, jfloatArray values) {
+    jsize n = std::min<jsize>(env->GetArrayLength(values), TP_COUNT);
+    float v[TP_COUNT];
+    env->GetFloatArrayRegion(values, 0, n, v);
+    for (int i = 0; i < n; ++i) gEngine->setTrackParam(slot, i, v[i]);
+}
+FN(void, nativeSetMasterParam)(JNIEnv*, jobject, jint id, jfloat v) { gEngine->setMasterParam(id, v); }
+
+FN(jlong, nativeLoadSampleWav)(JNIEnv* env, jobject, jint id, jstring path) {
+    auto* b = new SampleBuffer();
+    std::string err;
+    if (!readWav(str(env, path), *b, &err)) { delete b; return -1; }
+    jlong frames = b->frames;
+    gEngine->loadSample(id, b);
+    return frames;
+}
+FN(void, nativeFreeSample)(JNIEnv*, jobject, jint id) { gEngine->freeSample(id); }
+FN(jlong, nativeSampleFrames)(JNIEnv*, jobject, jint id) {
+    const SampleBuffer* b = gEngine->sample(id);
+    return b ? b->frames : -1;
+}
+
+FN(void, nativePlay)(JNIEnv*, jobject, jdouble from, jint countIn) { gEngine->play(from, countIn); }
+FN(void, nativeStopTransport)(JNIEnv*, jobject) { gEngine->stop(); }
+FN(void, nativeSeek)(JNIEnv*, jobject, jdouble tick) { gEngine->seek(tick); }
+FN(void, nativeSetLoop)(JNIEnv*, jobject, jboolean on, jlong s, jlong e) { gEngine->setLoop(on, s, e); }
+FN(jdouble, nativePosition)(JNIEnv*, jobject) { return gEngine->positionTick(); }
+FN(jboolean, nativeIsPlaying)(JNIEnv*, jobject) { return gEngine->isPlaying() ? JNI_TRUE : JNI_FALSE; }
+FN(void, nativeResetDsp)(JNIEnv*, jobject) { gEngine->resetDsp(); }
+
+FN(void, nativeLive)(JNIEnv*, jobject, jint type, jint track, jint note, jfloat value) {
+    gEngine->live({(uint8_t)type, (uint8_t)track, (uint8_t)note, value});
+}
+FN(void, nativeSetMidiRecording)(JNIEnv*, jobject, jboolean on) { gEngine->setMidiRecording(on); }
+FN(jint, nativePollRecorded)(JNIEnv* env, jobject, jlongArray ticks, jintArray packed, jfloatArray vel) {
+    RecordedEvent ev[512];
+    int max = std::min<int>(512, env->GetArrayLength(ticks));
+    int n = gEngine->pollRecorded(ev, max);
+    for (int i = 0; i < n; ++i) {
+        jlong t = ev[i].tick;
+        jint p = ev[i].track | (ev[i].note << 8) | (ev[i].on << 16);
+        jfloat v = ev[i].velocity;
+        env->SetLongArrayRegion(ticks, i, 1, &t);
+        env->SetIntArrayRegion(packed, i, 1, &p);
+        env->SetFloatArrayRegion(vel, i, 1, &v);
+    }
+    return n;
+}
+
+FN(jboolean, nativeStartRecording)(JNIEnv* env, jobject, jstring path, jdouble startTick) {
+    return gEngine->startRecording(str(env, path), startTick) ? JNI_TRUE : JNI_FALSE;
+}
+FN(jdoubleArray, nativeStopRecording)(JNIEnv* env, jobject) {
+    auto r = gEngine->stopRecording();
+    double v[2] = {(double)r.frames, r.startTick};
+    jdoubleArray a = env->NewDoubleArray(2);
+    env->SetDoubleArrayRegion(a, 0, 2, v);
+    return a;
+}
+FN(jfloat, nativeInputPeak)(JNIEnv*, jobject) { return gEngine->inputPeak(); }
+FN(void, nativeStartCalibration)(JNIEnv*, jobject) { gEngine->startLatencyCalibration(); }
+FN(jint, nativeCalibrationResult)(JNIEnv*, jobject) { return gEngine->latencyCalibrationResult(); }
+
+// meters: [slot*3 + 0/1/2] = peakL, peakR, compressor GR for 64 slots, then master
+// peakL, peakR, momentary, short-term, integrated, true peak, limiter GR
+FN(void, nativeMeters)(JNIEnv* env, jobject, jfloatArray out) {
+    float v[kMaxTracks * 3 + 7];
+    Renderer& r = gEngine->renderer();
+    for (int s = 0; s < kMaxTracks; ++s) {
+        v[s * 3] = r.trackMeters[s].peakL.exchange(0.f);
+        v[s * 3 + 1] = r.trackMeters[s].peakR.exchange(0.f);
+        v[s * 3 + 2] = r.trackMeters[s].gr.load();
+    }
+    float* m = v + kMaxTracks * 3;
+    m[0] = r.masterMeters.peakL.exchange(0.f);
+    m[1] = r.masterMeters.peakR.exchange(0.f);
+    m[2] = r.masterMeters.momentary.load();
+    m[3] = r.masterMeters.shortTerm.load();
+    m[4] = r.masterMeters.integrated.load();
+    m[5] = r.masterMeters.truePeak.load();
+    m[6] = r.masterMeters.limiterGr.load();
+    jsize n = std::min<jsize>(env->GetArrayLength(out), kMaxTracks * 3 + 7);
+    env->SetFloatArrayRegion(out, 0, n, v);
+}
+
+FN(void, nativeSpectrum)(JNIEnv* env, jobject, jfloatArray out) {
+    jsize bins = env->GetArrayLength(out);
+    std::vector<float> v((size_t)bins);
+    Renderer& r = gEngine->renderer();
+    spectrumFromRing(r.scope, Renderer::kScopeSize, r.scopeWrite.load(std::memory_order_acquire), bins, v.data());
+    env->SetFloatArrayRegion(out, 0, bins, v.data());
+}
+
+FN(void, nativeEqResponse)(JNIEnv* env, jobject, jint slot, jfloatArray freqs, jfloatArray out) {
+    jsize n = env->GetArrayLength(freqs);
+    std::vector<float> f((size_t)n), o((size_t)n);
+    env->GetFloatArrayRegion(freqs, 0, n, f.data());
+    for (jsize i = 0; i < n; ++i) o[i] = gEngine->renderer().eqResponseDb(slot, f[i]);
+    env->SetFloatArrayRegion(out, 0, n, o.data());
+}
+
+FN(jlong, nativeRenderWav)(JNIEnv* env, jobject, jbyteArray songBytes, jstring path, jlong startTick, jlong endTick,
+                           jint solo, jboolean master, jfloat tail, jint bits) {
+    std::string err;
+    auto song = parseSong(env, songBytes, &err);
+    if (!song) return -1;
+    OfflineRequest r;
+    r.song = song.get(); r.params = &gEngine->params(); r.pool = &gEngine->pool();
+    r.startTick = startTick; r.endTick = endTick; r.soloSlot = solo; r.masterChain = master; r.tailSeconds = tail;
+    gRenderProgress = 0.f; gRenderCancel = false;
+    r.progress = &gRenderProgress; r.cancel = &gRenderCancel;
+    int64_t frames = 0;
+    return renderOfflineToWav(r, str(env, path), bits, &frames) ? frames : -1;
+}
+FN(jfloat, nativeRenderProgress)(JNIEnv*, jobject) { return gRenderProgress.load(); }
+FN(void, nativeCancelRender)(JNIEnv*, jobject) { gRenderCancel = true; }
+
+FN(jfloatArray, nativePeaks)(JNIEnv* env, jobject, jint id, jlong start, jlong end, jint buckets) {
+    jfloatArray a = env->NewFloatArray(buckets * 2);
+    const SampleBuffer* b = gEngine->sample(id);
+    if (!b || buckets <= 0) return a;
+    std::vector<float> v((size_t)buckets * 2);
+    computePeaks(*b, start, end < 0 ? b->frames : end, buckets, v.data());
+    env->SetFloatArrayRegion(a, 0, buckets * 2, v.data());
+    return a;
+}
+FN(jfloatArray, nativeDetectSlices)(JNIEnv* env, jobject, jint id, jint maxSlices) {
+    const SampleBuffer* b = gEngine->sample(id);
+    std::vector<float> s = b ? detectSlices(*b, maxSlices) : std::vector<float>{};
+    jfloatArray a = env->NewFloatArray((jsize)s.size());
+    env->SetFloatArrayRegion(a, 0, (jsize)s.size(), s.data());
+    return a;
+}
+FN(jfloat, nativeSamplePeak)(JNIEnv*, jobject, jint id) {
+    const SampleBuffer* b = gEngine->sample(id);
+    return b ? peakLevel(*b) : 0.f;
+}
+
+// op 0: noise reduction (a = amount). op 1: pitch correction (a = root, b = scale mask, c = strength, d = speed ms)
+FN(jboolean, nativeProcessFile)(JNIEnv* env, jobject, jint op, jstring inPath, jstring outPath, jfloat a, jfloat b, jfloat c, jfloat d) {
+    SampleBuffer in;
+    std::string err;
+    if (!readWav(str(env, inPath), in, &err)) return JNI_FALSE;
+    SampleBuffer out = op == 0 ? reduceNoise(in, a) : correctPitch(in, (int)a, (int)b, c, d);
+    return writeWav(str(env, outPath), out, 32) ? JNI_TRUE : JNI_FALSE;
+}
+FN(jlong, nativeRepairWav)(JNIEnv* env, jobject, jstring path) { return repairWav(str(env, path)); }
+FN(jint, nativeTrackParamCount)(JNIEnv*, jobject) { return TP_COUNT; }
+FN(jint, nativeMasterParamCount)(JNIEnv*, jobject) { return MP_COUNT; }

@@ -1,0 +1,339 @@
+#include "Effects.h"
+
+namespace nigun {
+
+// ---------------------------------------------------------------- EQ
+void Eq4::update(float lf, float lg, float m1f, float m1g, float m1q, float m2f, float m2g, float m2q, float hf, float hg) {
+    float now[10] = {lf, lg, m1f, m1g, m1q, m2f, m2g, m2q, hf, hg};
+    if (std::memcmp(now, last_, sizeof(now)) == 0) return;
+    std::memcpy(last_, now, sizeof(now));
+    for (int c = 0; c < 2; ++c) {
+        Biquad* b = &b_[0][c];
+        auto keep = [](Biquad& dst, const Biquad& src) { dst.b0 = src.b0; dst.b1 = src.b1; dst.b2 = src.b2; dst.a1 = src.a1; dst.a2 = src.a2; };
+        Biquad t;
+        t.setShelf(lf, lg, false); keep(b_[0][c], t);
+        t.setPeak(m1f, m1g, m1q); keep(b_[1][c], t);
+        t.setPeak(m2f, m2g, m2q); keep(b_[2][c], t);
+        t.setShelf(hf, hg, true); keep(b_[3][c], t);
+        (void)b;
+    }
+}
+void Eq4::process(float* L, float* R, int n) {
+    for (int k = 0; k < 4; ++k)
+        for (int i = 0; i < n; ++i) { L[i] = b_[k][0].process(L[i]); R[i] = b_[k][1].process(R[i]); }
+}
+void Eq4::reset() { for (auto& row : b_) { row[0].reset(); row[1].reset(); } }
+float Eq4::responseDb(float f) const {
+    float s = 0.f;
+    for (int k = 0; k < 4; ++k) s += b_[k][0].magnitudeDb(f);
+    return s;
+}
+
+// ---------------------------------------------------------------- Compressor
+void Compressor::process(float* L, float* R, int n, float threshDb, float ratio, float attackMs, float releaseMs, float makeupDb) {
+    const float att = std::exp(-1.f / (std::max(attackMs, 0.05f) * 0.001f * kSampleRate));
+    const float rel = std::exp(-1.f / (std::max(releaseMs, 1.f) * 0.001f * kSampleRate));
+    const float knee = 6.f;
+    const float makeup = dbToGain(makeupDb);
+    float maxGr = 0.f;
+    for (int i = 0; i < n; ++i) {
+        float x = std::max(std::fabs(L[i]), std::fabs(R[i]));
+        float xd = gainToDb(x);
+        float over = xd - threshDb;
+        float gr;  // gain reduction in dB (positive)
+        if (over <= -knee / 2) gr = 0.f;
+        else if (over >= knee / 2) gr = over * (1.f - 1.f / ratio);
+        else { float t = over + knee / 2; gr = (1.f - 1.f / ratio) * t * t / (2.f * knee); }
+        env_ = gr > env_ ? att * env_ + (1 - att) * gr : rel * env_ + (1 - rel) * gr;
+        float g = dbToGain(-env_) * makeup;
+        L[i] *= g; R[i] *= g;
+        maxGr = std::max(maxGr, env_);
+    }
+    grDb_ = maxGr;
+}
+
+// ---------------------------------------------------------------- Distortion / Saturation
+static inline float dcBlock(float x, float& px, float& py) { float y = x - px + 0.995f * py; px = x; py = y; return y; }
+
+void Distortion::process(float* L, float* R, int n, float drive, float tone, float mix) {
+    const float g = std::pow(40.f, drive) ;
+    const float comp = 1.f / std::sqrt(g) * 1.2f;
+    const float fc = 800.f * std::pow(16.f, tone);
+    const float a = std::exp(-kTwoPi * fc / kSampleRate);
+    for (int i = 0; i < n; ++i) {
+        float dl = fastTanh(L[i] * g + 0.15f * drive) - fastTanh(0.15f * drive);
+        float dr = fastTanh(R[i] * g + 0.15f * drive) - fastTanh(0.15f * drive);
+        dl = dcBlock(dl, dcxL_, dcyL_); dr = dcBlock(dr, dcxR_, dcyR_);
+        lpL_ = (1 - a) * dl + a * lpL_; lpR_ = (1 - a) * dr + a * lpR_;
+        L[i] = L[i] * (1 - mix) + lpL_ * mix * std::max(comp, 0.3f);
+        R[i] = R[i] * (1 - mix) + lpR_ * mix * std::max(comp, 0.3f);
+    }
+}
+
+void Saturation::process(float* L, float* R, int n, float drive, float mix) {
+    // Asymmetric soft clipper (tape-like): even harmonics from the bias, rounded peaks.
+    const float g = 1.f + drive * 5.f;
+    const float bias = 0.1f * drive;
+    const float b0 = bias / (1.f + bias);
+    const float out = (1.f + 0.5f * (g - 1.f)) / g;   // small-signal gain 1 + (g-1)/2
+    for (int i = 0; i < n; ++i) {
+        float xl = L[i] * g + bias, xr = R[i] * g + bias;
+        float yl = dcBlock(xl / (1.f + std::fabs(xl)) - b0, dcxL_, dcyL_) * out;
+        float yr = dcBlock(xr / (1.f + std::fabs(xr)) - b0, dcxR_, dcyR_) * out;
+        L[i] = L[i] * (1 - mix) + yl * mix;
+        R[i] = R[i] * (1 - mix) + yr * mix;
+    }
+}
+
+// ---------------------------------------------------------------- Filter
+void FilterFx::process(float* L, float* R, int n, int type, float cutoff, float reso) {
+    if (sm_.v < 0.f) { sm_.reset(std::log2(cutoff)); sm_.setTime(0.02f); }
+    const float target = std::log2(clampf(cutoff, 20.f, 20000.f));
+    for (int i0 = 0; i0 < n; i0 += 16) {
+        int m = std::min(16, n - i0);
+        float c = 0.f;
+        for (int k = 0; k < m; ++k) c = sm_.next(target);
+        l_.set(std::exp2(c), reso);
+        r_.a1 = l_.a1; r_.a2 = l_.a2; r_.a3 = l_.a3; r_.g = l_.g; r_.k = l_.k;
+        for (int k = 0; k < m; ++k) { L[i0 + k] = l_.process(L[i0 + k], type); R[i0 + k] = r_.process(R[i0 + k], type); }
+    }
+}
+
+// ---------------------------------------------------------------- Chorus
+Chorus::Chorus() : bl_(4096, 0.f), br_(4096, 0.f) {}
+void Chorus::process(float* L, float* R, int n, float rate, float depth, float mix) {
+    const int N = 4096;
+    for (int i = 0; i < n; ++i) {
+        bl_[w_] = L[i]; br_[w_] = R[i];
+        float outL = 0.f, outR = 0.f;
+        for (int v = 0; v < 2; ++v) {
+            float phL = ph_ + v * 0.5f, phR = ph_ + v * 0.5f + 0.25f;
+            float dL = (0.012f + 0.008f * depth * sin01(phL)) * kSampleRate;
+            float dR = (0.012f + 0.008f * depth * sin01(phR)) * kSampleRate;
+            auto rd = [&](const std::vector<float>& b, float d) {
+                float pos = (float)w_ - d; if (pos < 0) pos += N;
+                int a = (int)pos; float f = pos - a; int b2 = (a + 1) & (N - 1);
+                return b[a] * (1 - f) + b[b2] * f;
+            };
+            outL += rd(bl_, dL); outR += rd(br_, dR);
+        }
+        L[i] = L[i] * (1 - mix * 0.5f) + outL * 0.5f * mix;
+        R[i] = R[i] * (1 - mix * 0.5f) + outR * 0.5f * mix;
+        w_ = (w_ + 1) & (N - 1);
+        ph_ += rate / kSampleRate; if (ph_ >= 1.f) ph_ -= 1.f;
+    }
+}
+
+// ---------------------------------------------------------------- Delay
+Delay::Delay(float maxSeconds) {
+    int len = (int)(maxSeconds * kSampleRate) + 4;
+    bl_.assign(len, 0.f); br_.assign(len, 0.f);
+    time_.setTime(0.08f);
+}
+void Delay::clear() { std::fill(bl_.begin(), bl_.end(), 0.f); std::fill(br_.begin(), br_.end(), 0.f); lpL_ = lpR_ = 0; }
+void Delay::process(float* L, float* R, int n, float seconds, float feedback, float mix, bool pingPong, bool wetOnly) {
+    const int N = (int)bl_.size();
+    const float target = clampf(seconds * kSampleRate, 16.f, (float)(N - 4));
+    if (!primed_) { time_.reset(target); primed_ = true; }
+    const float a = std::exp(-kTwoPi * 6500.f / kSampleRate);
+    for (int i = 0; i < n; ++i) {
+        float d = time_.next(target);
+        float pos = (float)w_ - d; if (pos < 0) pos += N;
+        int i0 = (int)pos; float f = pos - i0; int i1 = i0 + 1; if (i1 >= N) i1 = 0;
+        float yl = bl_[i0] * (1 - f) + bl_[i1] * f;
+        float yr = br_[i0] * (1 - f) + br_[i1] * f;
+        lpL_ = (1 - a) * yl + a * lpL_; lpR_ = (1 - a) * yr + a * lpR_;
+        float inL = L[i], inR = R[i];
+        if (pingPong) {
+            float mono = 0.5f * (inL + inR);
+            bl_[w_] = mono + lpR_ * feedback;
+            br_[w_] = lpL_ * feedback;
+        } else {
+            bl_[w_] = inL + lpL_ * feedback;
+            br_[w_] = inR + lpR_ * feedback;
+        }
+        if (wetOnly) { L[i] = yl; R[i] = yr; }
+        else { L[i] = inL + yl * mix; R[i] = inR + yr * mix; }
+        if (++w_ >= N) w_ = 0;
+    }
+}
+
+// ---------------------------------------------------------------- Reverb (8-line FDN)
+Reverb::Reverb() {
+    static const float ms[kLines] = {29.7f, 37.1f, 41.1f, 43.7f, 53.3f, 59.9f, 67.7f, 73.1f};
+    for (int i = 0; i < kLines; ++i) line_[i].assign((size_t)(ms[i] * 1.7f * kSampleRate / 1000.f) + 64, 0.f);
+    pre_.assign(kSampleRate / 20, 0.f);
+    static const int apLen[4] = {142, 107, 379, 277};
+    for (int i = 0; i < 4; ++i) ap_[i].assign(apLen[i], 0.f);
+}
+void Reverb::clear() {
+    for (auto& l : line_) std::fill(l.begin(), l.end(), 0.f);
+    for (auto& a : ap_) std::fill(a.begin(), a.end(), 0.f);
+    std::fill(pre_.begin(), pre_.end(), 0.f);
+    for (float& x : lp_) x = 0.f;
+}
+void Reverb::process(float* L, float* R, int n, float size, float damp, float mix, bool wetOnly) {
+    static const float ms[kLines] = {29.7f, 37.1f, 41.1f, 43.7f, 53.3f, 59.9f, 67.7f, 73.1f};
+    if (size != lastSize_) {
+        lastSize_ = size;
+        float scale = 0.45f + 1.2f * size;
+        float t60 = 0.4f + 6.f * size * size;
+        for (int i = 0; i < kLines; ++i) {
+            len_[i] = std::min((int)line_[i].size() - 8, (int)(ms[i] * scale * kSampleRate / 1000.f));
+            g_[i] = std::pow(10.f, -3.f * len_[i] / (t60 * kSampleRate));
+        }
+    }
+    const float dampCoef = 0.05f + 0.85f * damp;
+    const int preLen = (int)(0.018f * kSampleRate);
+    const int PN = (int)pre_.size();
+    for (int i = 0; i < n; ++i) {
+        float in = 0.5f * (L[i] + R[i]);
+        // pre-delay
+        pre_[preW_] = in;
+        int pr = preW_ - preLen; if (pr < 0) pr += PN;
+        float x = pre_[pr];
+        if (++preW_ >= PN) preW_ = 0;
+        // input diffusion
+        for (int a = 0; a < 4; ++a) {
+            auto& buf = ap_[a];
+            float d = buf[apW_[a]];
+            float y = -0.6f * x + d;
+            buf[apW_[a]] = x + 0.6f * y;
+            if (++apW_[a] >= (int)buf.size()) apW_[a] = 0;
+            x = y;
+        }
+        // read lines (two of them slowly modulated to avoid metallic ringing)
+        float o[kLines];
+        modPh_ += 0.7f / kSampleRate; if (modPh_ >= 1.f) modPh_ -= 1.f;
+        for (int k = 0; k < kLines; ++k) {
+            const int N = (int)line_[k].size();
+            float mod = (k == 1 || k == 6) ? 6.f * sin01(modPh_ + 0.37f * k) : 0.f;
+            float pos = (float)w_[k] - (float)len_[k] + mod; while (pos < 0) pos += N;
+            int i0 = (int)pos; float f = pos - i0; int i1 = i0 + 1; if (i1 >= N) i1 = 0;
+            float v = line_[k][i0] * (1 - f) + line_[k][i1] * f;
+            lp_[k] = (1 - dampCoef) * v + dampCoef * lp_[k];
+            o[k] = lp_[k] * g_[k];
+        }
+        // Hadamard 8x8 (fast Walsh-Hadamard), normalised
+        float h[kLines];
+        std::memcpy(h, o, sizeof(h));
+        for (int len = 1; len < kLines; len <<= 1)
+            for (int s = 0; s < kLines; s += len << 1)
+                for (int j = s; j < s + len; ++j) { float a = h[j], b = h[j + len]; h[j] = a + b; h[j + len] = a - b; }
+        const float norm = 0.35355339f;
+        for (int k = 0; k < kLines; ++k) {
+            const int N = (int)line_[k].size();
+            line_[k][w_[k]] = h[k] * norm + x * ((k & 1) ? 0.5f : -0.5f);
+            if (++w_[k] >= N) w_[k] = 0;
+        }
+        float wl = o[0] + o[2] + o[4] + o[6] - 0.5f * (o[1] - o[5]);
+        float wr = o[1] + o[3] + o[5] + o[7] - 0.5f * (o[2] - o[6]);
+        wl *= 0.45f; wr *= 0.45f;
+        if (wetOnly) { L[i] = wl; R[i] = wr; }
+        else { L[i] = L[i] * (1 - mix * 0.5f) + wl * mix; R[i] = R[i] * (1 - mix * 0.5f) + wr * mix; }
+    }
+}
+
+// ---------------------------------------------------------------- Limiter
+Limiter::Limiter() { for (float& x : need_) x = 1.f; }
+void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGainDb) {
+    const float ceil = dbToGain(ceilingDb);
+    const float in = dbToGain(inputGainDb);
+    const float rel = std::exp(-1.f / (0.08f * kSampleRate));
+    const float att = std::exp(-1.f / (kLook / 4.f));
+    float maxGr = 0.f;
+    for (int i = 0; i < n; ++i) {
+        float xl = L[i] * in, xr = R[i] * in;
+        float pk = std::max(std::fabs(xl), std::fabs(xr));
+        float req = pk > ceil ? ceil / pk : 1.f;
+        // delay the audio by the lookahead; remember the required gain for the window
+        float outL = dl_[pos_], outR = dr_[pos_];
+        dl_[pos_] = xl; dr_[pos_] = xr; need_[pos_] = req;
+        if (++pos_ >= kLook) pos_ = 0;
+        float target = 1.f;
+        for (int k = 0; k < kLook; ++k) target = std::min(target, need_[k]);
+        gain_ = target < gain_ ? att * gain_ + (1 - att) * target : rel * gain_ + (1 - rel) * target;
+        float g = gain_;
+        float ol = outL * g, orr = outR * g;
+        // safety: nothing ever leaves above the ceiling
+        if (ol > ceil) ol = ceil; else if (ol < -ceil) ol = -ceil;
+        if (orr > ceil) orr = ceil; else if (orr < -ceil) orr = -ceil;
+        L[i] = ol; R[i] = orr;
+        maxGr = std::max(maxGr, -gainToDb(g));
+    }
+    grDb_ = maxGr;
+}
+
+// ---------------------------------------------------------------- Loudness
+LoudnessMeter::LoudnessMeter() {
+    // BS.1770 K-weighting coefficients for 48 kHz.
+    for (int c = 0; c < 2; ++c) {
+        k1_[c].b0 = 1.53512485958697f; k1_[c].b1 = -2.69169618940638f; k1_[c].b2 = 1.19839281085285f;
+        k1_[c].a1 = -1.69065929318241f; k1_[c].a2 = 0.73248077421585f;
+        k2_[c].b0 = 1.f; k2_[c].b1 = -2.f; k2_[c].b2 = 1.f;
+        k2_[c].a1 = -1.99004745483398f; k2_[c].a2 = 0.99007225036621f;
+    }
+    // 4x oversampling interpolation filter: windowed sinc, 48 taps (12 per phase)
+    for (int i = 0; i < 48; ++i) {
+        float x = (i - 23.5f) / 4.f;
+        float sinc = std::fabs(x) < 1e-6f ? 1.f : std::sin(kPi * x) / (kPi * x);
+        float w = 0.42f - 0.5f * std::cos(kTwoPi * i / 47.f) + 0.08f * std::cos(2 * kTwoPi * i / 47.f);
+        tpTaps_[i] = sinc * w;
+    }
+}
+void LoudnessMeter::reset() {
+    for (int c = 0; c < 2; ++c) { k1_[c].reset(); k2_[c].reset(); }
+    blockSum_ = 0; blockCount_ = 0; blockIdx_ = 0; blocksFilled_ = 0;
+    for (float& b : blocks_) b = 0.f;
+    momentary_ = shortTerm_ = -120.f;
+    std::memset(histE_, 0, sizeof(histE_)); std::memset(histN_, 0, sizeof(histN_));
+    truePeak_ = 0.f;
+}
+void LoudnessMeter::process(const float* L, const float* R, int n) {
+    const int blockLen = kSampleRate / 10;  // 100 ms
+    for (int i = 0; i < n; ++i) {
+        float l = k2_[0].process(k1_[0].process(L[i]));
+        float r = k2_[1].process(k1_[1].process(R[i]));
+        blockSum_ += (double)l * l + (double)r * r;
+        if (++blockCount_ >= blockLen) {
+            blocks_[blockIdx_] = (float)(blockSum_ / blockLen);
+            blockIdx_ = (blockIdx_ + 1) % 30;
+            blocksFilled_ = std::min(30, blocksFilled_ + 1);
+            blockSum_ = 0; blockCount_ = 0;
+            double m = 0, s = 0;
+            for (int k = 0; k < 4; ++k) m += blocks_[(blockIdx_ - 1 - k + 30) % 30];
+            for (int k = 0; k < blocksFilled_; ++k) s += blocks_[k];
+            m /= 4; s /= std::max(1, blocksFilled_);
+            momentary_ = m > 1e-12 ? (float)(-0.691 + 10 * std::log10(m)) : -120.f;
+            shortTerm_ = s > 1e-12 ? (float)(-0.691 + 10 * std::log10(s)) : -120.f;
+            if (blocksFilled_ >= 4 && momentary_ > -70.f) {
+                int bin = std::min(kBins - 1, (int)((momentary_ + 70.f) * 10.f));
+                histE_[bin] += m; histN_[bin]++;
+            }
+        }
+        // true peak: polyphase 4x interpolation
+        tpHist_[0][tpPos_] = L[i]; tpHist_[1][tpPos_] = R[i];
+        for (int c = 0; c < 2; ++c) {
+            for (int ph = 0; ph < 4; ++ph) {
+                float acc = 0.f;
+                for (int k = 0; k < 12; ++k) acc += tpTaps_[k * 4 + ph] * tpHist_[c][(tpPos_ - k + 12) % 12];
+                truePeak_ = std::max(truePeak_, std::fabs(acc));
+            }
+        }
+        tpPos_ = (tpPos_ + 1) % 12;
+    }
+}
+float LoudnessMeter::integrated() const {
+    double e = 0; uint64_t cnt = 0;
+    for (int b = 0; b < kBins; ++b) { e += histE_[b]; cnt += histN_[b]; }
+    if (cnt == 0) return -120.f;
+    double ungated = -0.691 + 10 * std::log10(e / cnt);
+    float rel = (float)ungated - 10.f;
+    int start = std::max(0, (int)((rel + 70.f) * 10.f));
+    e = 0; cnt = 0;
+    for (int b = start; b < kBins; ++b) { e += histE_[b]; cnt += histN_[b]; }
+    if (cnt == 0) return -120.f;
+    return (float)(-0.691 + 10 * std::log10(e / cnt));
+}
+
+}  // namespace nigun

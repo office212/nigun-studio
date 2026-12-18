@@ -1,0 +1,75 @@
+package studio.nigun.audio
+
+/**
+ * JNI surface of the C++ engine (app/src/main/cpp). All functions are safe to call from any
+ * non-audio thread; the engine hands data to its audio thread through lock-free queues.
+ */
+object NativeEngine {
+    init { System.loadLibrary("nigun") }
+
+    const val LIVE_NOTE_ON = 0
+    const val LIVE_NOTE_OFF = 1
+    const val LIVE_BEND = 2
+    const val LIVE_EXPRESSION = 3
+    const val LIVE_MOD = 4
+    const val LIVE_SUSTAIN = 5
+    const val LIVE_ALL_OFF = 6
+
+    const val MAX_TRACKS = 64
+    const val METER_STRIDE = 3
+    const val METER_SIZE = MAX_TRACKS * METER_STRIDE + 7
+
+    external fun nativeCreate(): Boolean
+    external fun nativeStart(withInput: Boolean, bufferBursts: Int, deviceId: Int): Boolean
+    external fun nativeStop()
+    external fun nativeIsRunning(): Boolean
+    /** [rate, burst, bufferFrames, latencyMs, xruns, inputOpen, exclusive, aaudio, cpuLoad, inputLatencyMs, voices] */
+    external fun nativeStreamInfo(): FloatArray
+
+    /** Returns null on success, otherwise the parse error. */
+    external fun nativeCommitSong(bytes: ByteArray): String?
+    external fun nativeSetTrackParam(slot: Int, id: Int, value: Float)
+    external fun nativeSetTrackParams(slot: Int, values: FloatArray)
+    external fun nativeSetMasterParam(id: Int, value: Float)
+
+    external fun nativeLoadSampleWav(id: Int, path: String): Long
+    external fun nativeFreeSample(id: Int)
+    external fun nativeSampleFrames(id: Int): Long
+
+    external fun nativePlay(fromTick: Double, countInBars: Int)
+    external fun nativeStopTransport()
+    external fun nativeSeek(tick: Double)
+    external fun nativeSetLoop(on: Boolean, start: Long, end: Long)
+    external fun nativePosition(): Double
+    external fun nativeIsPlaying(): Boolean
+    external fun nativeResetDsp()
+
+    external fun nativeLive(type: Int, track: Int, note: Int, value: Float)
+    external fun nativeSetMidiRecording(on: Boolean)
+    external fun nativePollRecorded(ticks: LongArray, packed: IntArray, velocity: FloatArray): Int
+
+    external fun nativeStartRecording(path: String, startTick: Double): Boolean
+    /** [frames, startTick] */
+    external fun nativeStopRecording(): DoubleArray
+    external fun nativeInputPeak(): Float
+    external fun nativeStartCalibration()
+    /** -1 running, -2 failed, otherwise round-trip latency in frames at 48 kHz. */
+    external fun nativeCalibrationResult(): Int
+
+    external fun nativeMeters(out: FloatArray)
+    external fun nativeSpectrum(out: FloatArray)
+    external fun nativeEqResponse(slot: Int, freqs: FloatArray, out: FloatArray)
+
+    external fun nativeRenderWav(song: ByteArray, path: String, startTick: Long, endTick: Long, soloSlot: Int,
+                                 masterChain: Boolean, tailSeconds: Float, bits: Int): Long
+    external fun nativeRenderProgress(): Float
+    external fun nativeCancelRender()
+
+    external fun nativePeaks(id: Int, start: Long, end: Long, buckets: Int): FloatArray
+    external fun nativeDetectSlices(id: Int, maxSlices: Int): FloatArray
+    external fun nativeSamplePeak(id: Int): Float
+    external fun nativeProcessFile(op: Int, inPath: String, outPath: String, a: Float, b: Float, c: Float, d: Float): Boolean
+    external fun nativeRepairWav(path: String): Long
+    external fun nativeTrackParamCount(): Int
+    external fun nativeMasterParamCount(): Int
+}

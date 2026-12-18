@@ -1,0 +1,78 @@
+// Polyphonic instrument for one track. One voice architecture with several synthesis engines:
+// virtual analog, FM, Karplus-Strong plucked string, drawbar organ, modal piano, formant choir,
+// drum synthesis and a sampler. All memory is owned by the object; render() never allocates.
+#pragma once
+#include "Common.h"
+#include "Drums.h"
+#include "Song.h"
+
+namespace nigun {
+
+constexpr int kKsMax = 4096;
+constexpr int kPianoPartials = 28;   // per string, two strings per note
+
+struct Voice {
+    bool active = false, live = false, held = false, sustained = false;
+    int note = 60;
+    float vel = 1.f;
+    uint32_t age = 0;
+    int kind = 0;
+    float logFreq = 0.f, logTarget = 0.f;   // log2(Hz)
+    Adsr amp, flt;
+    float lfoPh = 0.f, lfoSh = 0.f, time = 0.f;
+    Svf fL, fR;
+    int coefCount = 0;
+    Osc o1[7], o2[7], sub;
+    Rng rng;
+    // FM
+    float cPh = 0, mPh = 0, tPh = 0, mEnv = 0, mCoef = 0, tEnv = 0, tCoef = 0, fb = 0;
+    // pluck
+    float* ks = nullptr; int ksLen = 0, ksW = 0; float ksLp = 0, ksApX = 0, ksApY = 0, ksAp = 0, ksGain = 0, ksDamp = 0;
+    Biquad body1, body2;
+    // organ
+    float org[9] = {0}; float perc = 0;
+    // piano: rotating phasors
+    int nPart = 0;
+    float pRe[2 * kPianoPartials], pIm[2 * kPianoPartials], pC[2 * kPianoPartials], pS[2 * kPianoPartials],
+          pD[2 * kPianoPartials], pDr[2 * kPianoPartials];
+    float hammer = 0; Svf hammerF; float pianoPanL = 0.7f, pianoPanR = 0.7f;
+    // formant
+    Biquad fmt[3][2];
+    float fmtGain[3] = {1, 0.5f, 0.1f};
+    // sampler
+    double sPos = 0, sRate = 1; int64_t sStart = 0, sEnd = 0; bool sLoop = false;
+    // drums
+    DrumVoice drum;
+};
+
+class Instrument {
+public:
+    Instrument();
+    ~Instrument();
+    Instrument(const Instrument&) = delete;
+    Instrument& operator=(const Instrument&) = delete;
+
+    void noteOn(int note, float vel, bool live, const float* p, const SampleBuffer* smp, const TrackData* td);
+    void noteOff(int note, bool live, const float* p);
+    void setSustain(bool on);
+    void releaseAll(bool sequencedOnly);
+    void killAll();
+    void render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod);
+    int activeVoices() const;
+
+private:
+    Voice* allocVoice(int note);
+    void startVoice(Voice& v, int note, float vel, bool live, const float* p, const SampleBuffer* smp,
+                    const TrackData* td, bool retrigger);
+    void renderVoice(Voice& v, float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float mod);
+
+    Voice voices_[kMaxVoices];
+    float* ksPool_ = nullptr;
+    uint32_t ageCounter_ = 0;
+    bool sustain_ = false;
+    int monoStack_[16]; int monoCount_ = 0;
+    Rng rng_{12345};
+    float tmpL_[kMaxBlock], tmpR_[kMaxBlock];
+};
+
+}  // namespace nigun
