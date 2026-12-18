@@ -58,7 +58,14 @@ jobs:
           NIGUN_KEYSTORE_PASSWORD: ${{ secrets.NIGUN_KEYSTORE_PASSWORD }}
           NIGUN_KEY_ALIAS: ${{ secrets.NIGUN_KEY_ALIAS }}
           NIGUN_KEY_PASSWORD: ${{ secrets.NIGUN_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease -PversionCode=${{ github.run_number }} -PversionName=0.1.${{ github.run_number }}
+        # Maven Central sometimes rate-limits shared runners (HTTP 429): retry with backoff.
+        run: |
+          for attempt in 1 2 3 4; do
+            ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease \
+              -PversionCode=${{ github.run_number }} -PversionName=0.1.${{ github.run_number }} && exit 0
+            echo "attempt $attempt failed; retrying in $((attempt * 30)) s"; sleep $((attempt * 30))
+          done
+          exit 1
       - name: Verify signature and report size
         run: |
           APK=app/build/outputs/apk/release/app-release.apk

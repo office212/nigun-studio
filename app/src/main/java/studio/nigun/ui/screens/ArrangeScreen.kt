@@ -73,7 +73,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
     var renameTrack by remember { mutableStateOf<String?>(null) }
     var clipMenu by remember { mutableStateOf(false) }
     var presetPicker by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }  // (forNewTrack, trackId)
-    var laneWidth by remember { mutableFloatStateOf(1f) }
+    var laneWidth by remember(p.id) { mutableFloatStateOf(1f) }
     val playhead by rememberPlayhead(vm)
     val projRef = rememberUpdatedState(p)
 
@@ -297,6 +297,10 @@ fun ArrangeScreen(vm: StudioViewModel) {
                             }
                         }
                 ) {
+                    if (laneWidth <= 1f && size.width > 1f) {
+                        // first layout of this project: fit the whole song (at least 4 bars) to the screen
+                        pxPerTick = (size.width / (maxOf(p.contentEnd(), p.barTicks * 4) * 1.05f)).coerceIn(0.002f, 2f)
+                    }
                     laneWidth = size.width
                     drawTimeline(p, ui.selectedTrackId, ui.selectedClipId, scrollTick, scrollY, pxPerTick, rulerH, trackH, playhead.toFloat(),
                         if (drag.mode == DragMode.LOOP) minOf(drag.loopA, drag.offset) to maxOf(drag.loopA, drag.offset) else null)
