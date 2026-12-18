@@ -171,8 +171,12 @@ class RhythmLibraryTest {
         sb.appendLine("|---|---|---|---|---|---|---|---|")
         lib.forEachIndexed { i, r ->
             if (!r.style.oriental) return@forEachIndexed
-            val struct = r.structure ?: RhythmAnalysis.skeleton(r, r.main, r.main.steps)
-            sb.appendLine("| ${r.en}${r.translit?.let { " ($it)" } ?: ""} | ${r.he} | ${r.arabic ?: ""} | ${r.meter} | ${r.tempoMin}–${r.tempoMax} | " +
+            val low = r.main.lines.keys.filter { DrumRole.of(it) == DrumRole.LOW }.toSet()
+            val back = r.main.lines.keys.filter { DrumRole.of(it) == DrumRole.BACK }.toSet()
+            val struct = (r.structure ?: RhythmAnalysis.skeleton(r, r.main, r.main.steps, doum = low, tek = back).replace("k", "-") + " (low/back strokes, ${r.stepsPerBar} steps per bar)")
+                .replace("|", "\\|")
+            val tr = r.translit?.takeIf { it != r.en && !r.en.startsWith(it) }?.let { " ($it)" } ?: ""
+            sb.appendLine("| ${r.en}$tr | ${r.he} | ${r.arabic ?: ""} | ${r.meter} | ${r.tempoMin}–${r.tempoMax} | " +
                 "`$struct` | ${r.mains.joinToString("/") { it.label }} | ${nearestId[i]} (${nearest[i]}) |")
         }
         sb.appendLine()

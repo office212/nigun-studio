@@ -39,84 +39,84 @@ Nearest-neighbour distance (onsets) per rhythm: 2: 102, 3: 52, 4: 37, 5: 22, 6: 
 
 | Name | עברית | Arabic | Meter | Tempo | Structure (dum/tek) | Variations | Nearest other rhythm |
 |---|---|---|---|---|---|---|---|
-| Maqsum (Maqsum) | מקסום | مقسوم | 4/4 | 75–140 | `D T - T D - T -` | A/B/C/D | baladi (2) |
-| Baladi (Masmoudi Saghir) (Baladi) | בלדי (מסמודי סע'יר) | بلدي | 4/4 | 70–130 | `D D - T D - T -` | A/B/C/D | maqsum (2) |
+| Maqsum | מקסום | مقسوم | 4/4 | 75–140 | `D T - T D - T -` | A/B/C/D | baladi (2) |
+| Baladi (Masmoudi Saghir) | בלדי (מסמודי סע'יר) | بلدي | 4/4 | 70–130 | `D D - T D - T -` | A/B/C/D | maqsum (2) |
 | Saidi (Sa'idi) | סעידי | صعيدي | 4/4 | 80–130 | `D T - D D - T -` | A/B/C/D | maqsum (2) |
-| Wahda (Wahda) | וחדה | وحدة | 4/4 | 55–110 | `D - - T - - T -` | A/B/C | maqsum (2) |
+| Wahda | וחדה | وحدة | 4/4 | 55–110 | `D - - T - - T -` | A/B/C | maqsum (2) |
 | Wahda w-Nuss (Sombati) (Wahda wa Nuss) | וחדה ו-נוס (סומבטי) | وحدة ونص | 4/4 | 55–110 | `D - - T - - T - D - - - T - - -` | A/B/C/D | maqsum (2) |
-| Wahda Kabira (Wahda Kabira) | וחדה כבירה | وحدة كبيرة | 8/4 | 50–100 | `D - - T - - T - | D - - - T - - - (quarters: D . T . T D . T .)` | A/B | wahda (3) |
+| Wahda Kabira | וחדה כבירה | وحدة كبيرة | 8/4 | 50–100 | `D - - T - - T - \| D - - - T - - - (quarters: D . T . T D . T .)` | A/B | wahda (3) |
 | Masmoudi Kabir (Masmudi Kabir) | מסמודי כביר | مصمودي كبير | 8/4 | 55–110 | `D D - T D - T T (quarters)` | A/B/C | sofyan (2) |
 | Masmoudi (3-doum, walking) (Masmudi Mashi) | מסמודי הולך (3 דום) |  | 8/4 | 60–110 | `D D D - T - - - (quarters)` | A/B | masmoudi_kabir (4) |
-| Malfuf (Malfuf) | מלפוף | ملفوف | 2/4 | 110–190 | `D - - T - - T -` | A/B/C/D | wahda_saghira (2) |
+| Malfuf | מלפוף | ملفوف | 2/4 | 110–190 | `D - - T - - T -` | A/B/C/D | wahda_saghira (2) |
 | Ayoub (Ayyub) | איוב | أيوب | 2/4 | 90–190 | `D - - k D - T -` | A/B/C | fallahi (2) |
-| Bayou (Bayou) | באיו |  | 2/4 | 100–180 | `D - - D D - T -` | A/B | ayoub (3) |
-| Karachi (Karachi) | קראצ'י | كراتشي | 2/4 | 90–170 | `T - - - T - D -` | A/B/C | fallahi (2) |
-| Fallahi (Fallahi) | פלאחי | فلاحي | 2/4 | 110–190 | `D k T k D - T -` | A/B/C | ayoub (2) |
-| Fox (Vox) (Fox) | פוקס | فوكس | 2/4 | 90–140 | `D - T - D - T -` | A/B | ayoub (2) |
-| Wahda Saghira (Wahda Saghira) | וחדה סע'ירה | وحدة صغيرة | 2/4 | 80–150 | `D - - - T - T -` | A/B/C | malfuf (2) |
-| Sama'i Darij (Arabic waltz) (Sama'i Darij) | סמאעי דארג' (ואלס ערבי) | سماعي دارج | 3/4 | 90–170 | `D - T - T -` | A/B/C | maghrebi_68 (2) |
-| Sama'i Thaqil (Sama'i Thaqil) | סמאעי ת'קיל | سماعي ثقيل | 10/8 | 80–150 | `D - - T - D D T - -` | A/B/C | jurjina (2) |
-| Dawr Hindi (Dawr Hindi) | דאוור הינדי | دور هندي | 7/8 | 80–150 | `D T T D - T -` | A/B/C | laz (4) |
-| Jurjina (Jurjina) | ג'ורג'ינה | جورجينا | 10/8 | 100–180 | `D - T T - D - T - -` | A/B/C | samai_thaqil (2) |
-| Sudasi (Sudasi) | סודאסי | سداسي | 6/4 | 70–130 | `D t k T D | D t k T D | D - T -` | A/B | wahda_saghira (7) |
-| Murabba' (Murabba') | מורבע | مربع | 13/4 | 90–150 | `D T T D - T - T - T T D - (quarters)` | A/B | dharafat (13) |
+| Bayou | באיו |  | 2/4 | 100–180 | `D - - D D - T -` | A/B | ayoub (3) |
+| Karachi | קראצ'י | كراتشي | 2/4 | 90–170 | `T - - - T - D -` | A/B/C | fallahi (2) |
+| Fallahi | פלאחי | فلاحي | 2/4 | 110–190 | `D k T k D - T -` | A/B/C | ayoub (2) |
+| Fox (Vox) | פוקס | فوكس | 2/4 | 90–140 | `D - T - D - T -` | A/B | ayoub (2) |
+| Wahda Saghira | וחדה סע'ירה | وحدة صغيرة | 2/4 | 80–150 | `D - - - T - T -` | A/B/C | malfuf (2) |
+| Sama'i Darij (Arabic waltz) | סמאעי דארג' (ואלס ערבי) | سماعي دارج | 3/4 | 90–170 | `D - T - T -` | A/B/C | maghrebi_68 (2) |
+| Sama'i Thaqil | סמאעי ת'קיל | سماعي ثقيل | 10/8 | 80–150 | `D - - T - D D T - -` | A/B/C | jurjina (2) |
+| Dawr Hindi | דאוור הינדי | دور هندي | 7/8 | 80–150 | `D T T D - T -` | A/B/C | laz (4) |
+| Jurjina | ג'ורג'ינה | جورجينا | 10/8 | 100–180 | `D - T T - D - T - -` | A/B/C | samai_thaqil (2) |
+| Sudasi | סודאסי | سداسي | 6/4 | 70–130 | `D t k T D \| D t k T D \| D - T -` | A/B | wahda_saghira (7) |
+| Murabba' | מורבע | مربع | 13/4 | 90–150 | `D T T D - T - T - T T D - (quarters)` | A/B | dharafat (13) |
 | Mudawwar (Shami) (Mudawwar Shami) | מודוואר (שאמי) | مدور شامي | 10/4 | 90–150 | `T - D - T - D D D - (quarters)` | A/B | samai_thaqil (12) |
-| Nawari (Dabke) (Nawari) | נוארי (דבקה) | نواري | 4/4 | 90–150 | `T D - T D - T -` | A/B/C/D | maqsum (2) |
-| Zaffa (Zaffa) | זפה | زفة | 4/4 | 80–124 | `D - T k T - T - D - T - T - - -` | A/B/C | maqsum (3) |
-| Hacha'a (Hacha') | האצ'אע | هچع | 4/4 | 90–140 | `D - T T T - T T` | A/B | wahda_saghira (2) |
-| Rumba (Arabic) (Rumba) | רומבה ערבית | رومبا | 4/4 | 76–120 | `D - - T - - D -` | A/B | wahda (2) |
-| Bolero (Arabic) (Bolero) | בולרו ערבי |  | 4/4 | 66–110 | `D - T - T - D -` | A/B | sofyan (4) |
+| Nawari (Dabke) | נוארי (דבקה) | نواري | 4/4 | 90–150 | `T D - T D - T -` | A/B/C/D | maqsum (2) |
+| Zaffa | זפה | زفة | 4/4 | 80–124 | `D - T k T - T - D - T - T - - -` | A/B/C | maqsum (3) |
+| Hacha'a | האצ'אע | هچع | 4/4 | 90–140 | `D - T T T - T T` | A/B | wahda_saghira (2) |
+| Rumba (Arabic) | רומבה ערבית | رومبا | 4/4 | 76–120 | `D - - T - - D -` | A/B | wahda (2) |
+| Bolero (Arabic) | בולרו ערבי |  | 4/4 | 66–110 | `D - T - T - D -` | A/B | sofyan (4) |
 | Khaleeji (Khaliji) | ח'ליג'י | خليجي | 2/4 | 80–130 | `D - - D - - T -` | A/B/C | malfuf (4) |
 | Ghawazee (Ghawazi) | ע'וואזי | غوازي | 4/4 | 84–130 | `D - D D - - T -` | A/B/C | adani (2) |
 | Jerk (Nubian) (Jaark) | ג'רק (נובי) |  | 4/4 | 100–150 | `D - T - D D T -` | A/B/C | wahda_saghira (3) |
-| Thurayya (Thurayya) | ת'וריא | ثريا | 5/8 | 90–160 | `D - T - T` | A/B | jurjina (3) |
-| Katakufti (Katakufti) | קטקופטי | كاتاكوفتي | 8/8 | 80–150 | `D T T D - T - T` | A/B | hachaa (6) |
-| Bambi (Bambi) | במבי |  | 8/4 | 100–170 | `D - - T - - T - - T - - D - D -` | A/B | masmoudi_walking (4) |
-| Adani (Yemenite) (Adani) | עדני (תימני) | عدني | 4/4 | 84–130 | `D - - T D D - -` | A/B | ghawazee (2) |
-| Maghrebi 6/8 (Maghrebi) | מגרבי 6/8 |  | 6/8 | 80–150 | `T - - T D -` | A/B | samai_darij (2) |
-| Moroccan 6 (hemiola) (Chaabi 6/8) | מרוקאי 6 (המיולה) |  | 6/8 | 90–160 | `3+3 | 2+2+2` | A/B/C | slow_nigun_34 (8) |
-| Nawakht (Nawakht) | נוואח'ת | نوخت | 7/4 | 100–180 | `D - T D - T T (quarters)` | A/B | kalamatianos (5) |
-| 'Awis ('Awis) | עוויס | عويص | 11/8 | 100–170 | `D - T D - T T D D - T` | A/B | kopanitsa (12) |
-| Dharafat (Dharafat) | ד'רפאת | ظرافات | 13/8 | 100–170 | `D - - T - - D - D D T - -` | A/B | murabba (13) |
-| Muhajjar (Muhajjar) | מוחג'ר | محجر | 14/4 | 110–190 | `D D D - T - D - T - T - T T (quarters)` | A/B | nawakht (9) |
-| Mukhammas (Mukhammas) | מוח'מס | مخمس | 16/4 | 110–190 | `D - D - D - T - T - T T D - T T (quarters)` | A/B | sofyan (6) |
-| Khosh Rang (Khosh Rang) | ח'וש רנג | خوش رنك | 17/8 | 100–170 | `D - T D - D D T - T T - D D T - T` | A/B | fox (34) |
-| Fakhit (Fakhit) | פאח'ית | فاخت | 20/4 | 110–190 | `D T D DD | T - T - | T T D - | T T D - | T - T T (quarters)` | A/B | sofyan (11) |
-| Awfar Masri (Awfar) | אופר מצרי | أوفر | 19/4 | 110–190 | `D - D - | - - T - | T - D - | D T - | T - - - (quarters)` | A/B | fox (38) |
-| Mudawwar Masri (Mudawwar Masri) | מודוואר מצרי | مدور مصري | 12/4 | 100–170 | `T - D - T - D D D - T - (quarters)` | A/B | sofyan (8) |
-| Nawakht Hindi (Nawakht Hindi) | נוואח'ת הינדי | نوخت هندي | 16/4 | 110–190 | `D D D - T D - T T D - T D - T T (quarters)` | A/B | masmoudi_kabir (8) |
-| Chiftetelli (Çiftetelli) | צ'יפטטלי |  | 8/4 | 55–120 | `D - - T - - T - | D - D - T - - - (quarters)` | A/B/C/D | wahda_kabira (3) |
-| Aksak 9/8 (Aksak) | אקסאק 9/8 | أقصاق | 9/8 | 90–170 | `D - T - D - T - T` | A/B | roman_havasi (4) |
+| Thurayya | ת'וריא | ثريا | 5/8 | 90–160 | `D - T - T` | A/B | jurjina (3) |
+| Katakufti | קטקופטי | كاتاكوفتي | 8/8 | 80–150 | `D T T D - T - T` | A/B | hachaa (6) |
+| Bambi | במבי |  | 8/4 | 100–170 | `D - - T - - T - - T - - D - D -` | A/B | masmoudi_walking (4) |
+| Adani (Yemenite) | עדני (תימני) | عدني | 4/4 | 84–130 | `D - - T D D - -` | A/B | ghawazee (2) |
+| Maghrebi 6/8 | מגרבי 6/8 |  | 6/8 | 80–150 | `T - - T D -` | A/B | samai_darij (2) |
+| Moroccan 6 (hemiola) (Chaabi 6/8) | מרוקאי 6 (המיולה) |  | 6/8 | 90–160 | `3+3 \| 2+2+2` | A/B/C | slow_nigun_34 (8) |
+| Nawakht | נוואח'ת | نوخت | 7/4 | 100–180 | `D - T D - T T (quarters)` | A/B | kalamatianos (5) |
+| 'Awis | עוויס | عويص | 11/8 | 100–170 | `D - T D - T T D D - T` | A/B | kopanitsa (12) |
+| Dharafat | ד'רפאת | ظرافات | 13/8 | 100–170 | `D - - T - - D - D D T - -` | A/B | murabba (13) |
+| Muhajjar | מוחג'ר | محجر | 14/4 | 110–190 | `D D D - T - D - T - T - T T (quarters)` | A/B | nawakht (9) |
+| Mukhammas | מוח'מס | مخمس | 16/4 | 110–190 | `D - D - D - T - T - T T D - T T (quarters)` | A/B | sofyan (6) |
+| Khosh Rang | ח'וש רנג | خوش رنك | 17/8 | 100–170 | `D - T D - D D T - T T - D D T - T` | A/B | fox (34) |
+| Fakhit | פאח'ית | فاخت | 20/4 | 110–190 | `D T D DD \| T - T - \| T T D - \| T T D - \| T - T T (quarters)` | A/B | sofyan (11) |
+| Awfar Masri | אופר מצרי | أوفر | 19/4 | 110–190 | `D - D - \| - - T - \| T - D - \| D T - \| T - - - (quarters)` | A/B | fox (38) |
+| Mudawwar Masri | מודוואר מצרי | مدور مصري | 12/4 | 100–170 | `T - D - T - D D D - T - (quarters)` | A/B | sofyan (8) |
+| Nawakht Hindi | נוואח'ת הינדי | نوخت هندي | 16/4 | 110–190 | `D D D - T D - T T D - T D - T T (quarters)` | A/B | masmoudi_kabir (8) |
+| Chiftetelli (Çiftetelli) | צ'יפטטלי |  | 8/4 | 55–120 | `D - - T - - T - \| D - D - T - - - (quarters)` | A/B/C/D | wahda_kabira (3) |
+| Aksak 9/8 | אקסאק 9/8 | أقصاق | 9/8 | 90–170 | `D - T - D - T - T` | A/B | roman_havasi (4) |
 | Karsilama 9/8 (Karşılama) | קרשילמה 9/8 |  | 9/8 | 100–180 | `D - T - D - T T T` | A/B/C | aqsaq (5) |
-| Roman Havası 9/8 (Roman Havası) | רומן האוואסי 9/8 |  | 9/8 | 90–160 | `D - D - D - t t -` | A/B/C | aqsaq (4) |
-| Zeibekiko 9/8 (Zeibekiko) | זייבקיקו 9/8 |  | 9/8 | 45–80 | `D D t D T | D D t D T T` | A/B/C | aqsaq (8) |
-| Laz 7/8 (Laz) | לאז 7/8 |  | 7/8 | 90–160 | `D - D - T - -` | A/B/C | dawr_hindi (4) |
-| Kalamatianos 7/8 (Kalamatianos) | קלמטיאנוס 7/8 |  | 7/8 | 90–150 | `D - - T - T -` | A/B/C | dawr_hindi (4) |
-| Yürük Semai 6/8 (Yürük Semai) | יורוק סמאי 6/8 |  | 6/8 | 90–160 | `D T T D T -` | A/B | samai_darij (2) |
-| Tsamikos 3/4 (Tsamikos) | צאמיקוס 3/4 |  | 3/4 | 80–130 | `D - - k T - k - T - k -` | A/B | samai_darij (3) |
-| Sema (whirling dervish) (Sema) | סמע (דרווישים) |  | 3/4 | 60–120 | `D - D - - -` | A/B | fox (3) |
-| Syrtos (Syrtos) | סירטוס |  | 4/4 | 90–140 | `D - k D - k T - | D - k T - k T -` | A/B | wahda (6) |
-| Rachenitsa 7/16 (Rachenitsa) | רצ'ניצה 7/16 |  | 7/16 | 90–150 | `D - T - T k -` | A/B | dawr_hindi (7) |
-| Kopanitsa 11/16 (Kopanitsa) | קופניצה 11/16 |  | 11/16 | 90–140 | `D - T - D - - T - T -` | A/B | awis (12) |
-| Daychovo 9/16 (Daychovo) | דייצ'ובו 9/16 |  | 9/16 | 90–140 | `D - T - D - T - -` | A/B | aqsaq (11) |
-| Sofyan (Sofyan) | סופיאן |  | 4/4 | 70–120 | `Düm - Te Ke (D - T T in quarters)` | A/B | wahda (2) |
-| Turkish pop (çiftetelli 4/4) (Türk pop) | פופ טורקי (צ'יפטטלי 4/4) |  | 4/4 | 80–120 | `D - - T - - T - D - D - T - - -` | A/B | greek_laiko (3) |
-| Laïko tsifteteli (Laïkó) | לאיקו צ'יפטטלי |  | 4/4 | 76–116 | `- - - T - - - - - - - - - - - -` | A/B | turkish_pop_ciftetelli (3) |
+| Roman Havası 9/8 | רומן האוואסי 9/8 |  | 9/8 | 90–160 | `D - D - D - t t -` | A/B/C | aqsaq (4) |
+| Zeibekiko 9/8 | זייבקיקו 9/8 |  | 9/8 | 45–80 | `D D t D T \| D D t D T T` | A/B/C | aqsaq (8) |
+| Laz 7/8 | לאז 7/8 |  | 7/8 | 90–160 | `D - D - T - -` | A/B/C | dawr_hindi (4) |
+| Kalamatianos 7/8 | קלמטיאנוס 7/8 |  | 7/8 | 90–150 | `D - - T - T -` | A/B/C | dawr_hindi (4) |
+| Yürük Semai 6/8 | יורוק סמאי 6/8 |  | 6/8 | 90–160 | `D T T D T -` | A/B | samai_darij (2) |
+| Tsamikos 3/4 | צאמיקוס 3/4 |  | 3/4 | 80–130 | `D - - k T - k - T - k -` | A/B | samai_darij (3) |
+| Sema (whirling dervish) | סמע (דרווישים) |  | 3/4 | 60–120 | `D - D - - -` | A/B | fox (3) |
+| Syrtos | סירטוס |  | 4/4 | 90–140 | `D - k D - k T - \| D - k T - k T -` | A/B | wahda (6) |
+| Rachenitsa 7/16 | רצ'ניצה 7/16 |  | 7/16 | 90–150 | `D - T - T k -` | A/B | dawr_hindi (7) |
+| Kopanitsa 11/16 | קופניצה 11/16 |  | 11/16 | 90–140 | `D - T - D - - T - T -` | A/B | awis (12) |
+| Daychovo 9/16 | דייצ'ובו 9/16 |  | 9/16 | 90–140 | `D - T - D - T - -` | A/B | aqsaq (11) |
+| Sofyan | סופיאן |  | 4/4 | 70–120 | `Düm - Te Ke (D - T T in quarters)` | A/B | wahda (2) |
+| Turkish pop (çiftetelli 4/4) (Türk pop) | פופ טורקי (צ'יפטטלי 4/4) |  | 4/4 | 80–120 | `D - - T - - T - D - D - T - - - (low/back strokes, 16 steps per bar)` | A/B | greek_laiko (3) |
+| Laïko tsifteteli (Laïkó) | לאיקו צ'יפטטלי |  | 4/4 | 76–116 | `D - - D - - D - D - D - T - - - (low/back strokes, 16 steps per bar)` | A/B | turkish_pop_ciftetelli (3) |
 | Mizrahi pop (maqsum) | פופ מזרחי (מקסום) |  | 4/4 | 88–128 | `D T - T D - T -` | A/B | yemenite_step (4) |
 | Mizrahi wedding (fast baladi) | חתונה מזרחית (בלדי מהיר) |  | 4/4 | 110–150 | `D D - T D - T -` | A/B | mahraganat (2) |
-| Mizrahi ballad (wahda w-nuss) | בלדה מזרחית (וחדה ו-נוס) |  | 4/4 | 58–90 | `- - - - - - - - - - - - - - - -` | A/B | hafla_malfuf (3) |
-| Mizrahi 6/8 (Moroccan-Israeli) | מזרחי 6/8 (מרוקאי-ישראלי) |  | 6/8 | 90–140 | `- - - - - - - - - - - -` | A/B | slow_nigun_34 (7) |
-| Hafla (fast malfuf) | חפלה (מלפוף מהיר) |  | 2/4 | 130–180 | `- k k - k k - k` | A/B | pop_tropical (2) |
-| Ayoub pop | פופ איוב |  | 2/4 | 100–140 | `- - - k - - - -` | A/B | reggaeton (2) |
-| Mizrahi dance (four on the floor) | דאנס מזרחי |  | 4/4 | 115–135 | `- - T - - - T - - - - - T - - -` | A/B | freylekhs (2) |
-| Yemenite step | צעד תימני |  | 4/4 | 90–126 | `- - - - - - - - - - - - - - - -` | A/B | simcha_bulgar (2) |
-| Mahraganat (electro shaabi) (Mahraganat) | מהרג'אנאת (אלקטרו שעבי) | مهرجانات | 4/4 | 120–140 | `- - - - - - - - - - - - - - - -` | A/B | mizrahi_wedding_baladi (2) |
-| Khaleeji pop | פופ ח'ליג'י |  | 4/4 | 86–118 | `- - - - - - - - - - k - - - - -` | A/B | rock_four (2) |
-| Dabke pop | פופ דבקה |  | 4/4 | 100–140 | `- - - - - - - - - - - - - - - -` | A/B | turkish_pop_ciftetelli (7) |
-| Raï pop (Raï) | ראי פופ | راي | 4/4 | 90–120 | `- - - - - - - - - - - - - - - -` | A/B | west_coast (2) |
-| Shaabi with sagat | שעבי עם צאגאת |  | 4/4 | 96–130 | `D - T - T k T - D - T k T - T k` | A/B | hafla_malfuf (5) |
-| Mizrahi rock (saidi) | רוק מזרחי (סעידי) |  | 4/4 | 96–132 | `- - - - - - - - - - - - - - - -` | A/B | pop (3) |
-| Gnawa (qraqeb) (Gnawa) | גנאווה (קרקב) | كناوة | 6/8 | 90–140 | `- - - - - - - - - - - -` | A/B | zhok (8) |
+| Mizrahi ballad (wahda w-nuss) | בלדה מזרחית (וחדה ו-נוס) |  | 4/4 | 58–90 | `D - - T - - T - D - - - T - - - (low/back strokes, 16 steps per bar)` | A/B | hafla_malfuf (3) |
+| Mizrahi 6/8 (Moroccan-Israeli) | מזרחי 6/8 (מרוקאי-ישראלי) |  | 6/8 | 90–140 | `D - T T T - D - D T - - (low/back strokes, 12 steps per bar)` | A/B | slow_nigun_34 (7) |
+| Hafla (fast malfuf) | חפלה (מלפוף מהיר) |  | 2/4 | 130–180 | `D - - T - - T - (low/back strokes, 8 steps per bar)` | A/B | pop_tropical (2) |
+| Ayoub pop | פופ איוב |  | 2/4 | 100–140 | `D - - - D - T - (low/back strokes, 8 steps per bar)` | A/B | reggaeton (2) |
+| Mizrahi dance (four on the floor) | דאנס מזרחי |  | 4/4 | 115–135 | `D - T - D - T - D - - - D - - - (low/back strokes, 16 steps per bar)` | A/B | freylekhs (2) |
+| Yemenite step | צעד תימני |  | 4/4 | 90–126 | `D - - - - - T - D - D - - - T - (low/back strokes, 16 steps per bar)` | A/B | simcha_bulgar (2) |
+| Mahraganat (electro shaabi) | מהרג'אנאת (אלקטרו שעבי) | مهرجانات | 4/4 | 120–140 | `D - T - - - T - D - D - T - - - (low/back strokes, 16 steps per bar)` | A/B | mizrahi_wedding_baladi (2) |
+| Khaleeji pop | פופ ח'ליג'י |  | 4/4 | 86–118 | `D - - - - - D - D - - - - - D - (low/back strokes, 16 steps per bar)` | A/B | rock_four (2) |
+| Dabke pop | פופ דבקה |  | 4/4 | 100–140 | `T - D - T T T - D - T T T - T T (low/back strokes, 16 steps per bar)` | A/B | turkish_pop_ciftetelli (7) |
+| Raï pop | ראי פופ | راي | 4/4 | 90–120 | `D - - D T - D - D - - D T - D - (low/back strokes, 16 steps per bar)` | A/B | west_coast (2) |
+| Shaabi with sagat | שעבי עם צאגאת |  | 4/4 | 96–130 | `D - T - T - T - D - T - T - T - (low/back strokes, 16 steps per bar)` | A/B | hafla_malfuf (5) |
+| Mizrahi rock (saidi) | רוק מזרחי (סעידי) |  | 4/4 | 96–132 | `D - T - - - D - D - - - T - - - (low/back strokes, 16 steps per bar)` | A/B | pop (3) |
+| Gnawa (qraqeb) | גנאווה (קרקב) | كناوة | 6/8 | 90–140 | `D - - T - - D - - T - - (low/back strokes, 12 steps per bar)` | A/B | zhok (8) |
 
 ## All rhythms
 
