@@ -20,7 +20,7 @@ Every push to `main` builds a signed APK in GitHub Actions and publishes it unde
 your browser or My Files when One UI asks). Pull requests get the APK as a workflow artifact.
 
 Releases are signed with the repository's release key when the `NIGUN_KEYSTORE_*` secrets are
-set (see "Signing" below); otherwise with a throw-away debug key, in which case an update needs
+set (see "Signing" below); otherwise with a one-off key generated for that build, in which case an update needs
 uninstalling the previous build first.
 
 ## Build it yourself

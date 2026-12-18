@@ -51,13 +51,22 @@ jobs:
             echo "NIGUN_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "SIGNING=release key" >> "$GITHUB_ENV"
           else
-            echo "SIGNING=debug key (add NIGUN_KEYSTORE_* secrets for a stable release key)" >> "$GITHUB_ENV"
+            # No release key configured: sign with a throw-away key made for this build, so the
+            # APK still installs. Updating then needs an uninstall; add the secrets to avoid that.
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -alias ci -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass cikeypass -keypass cikeypass -dname "CN=Nigun Studio CI build" > /dev/null 2>&1
+            {
+              echo "NIGUN_KEYSTORE_PATH=$RUNNER_TEMP/ci.jks"
+              echo "NIGUN_FALLBACK_PASSWORD=cikeypass"
+              echo "NIGUN_FALLBACK_ALIAS=ci"
+              echo "SIGNING=one-off CI key (add NIGUN_KEYSTORE_* secrets for a stable release key)"
+            } >> "$GITHUB_ENV"
           fi
       - name: Unit tests and release APK
         env:
-          NIGUN_KEYSTORE_PASSWORD: ${{ secrets.NIGUN_KEYSTORE_PASSWORD }}
-          NIGUN_KEY_ALIAS: ${{ secrets.NIGUN_KEY_ALIAS }}
-          NIGUN_KEY_PASSWORD: ${{ secrets.NIGUN_KEY_PASSWORD }}
+          NIGUN_KEYSTORE_PASSWORD: ${{ secrets.NIGUN_KEYSTORE_PASSWORD || env.NIGUN_FALLBACK_PASSWORD }}
+          NIGUN_KEY_ALIAS: ${{ secrets.NIGUN_KEY_ALIAS || env.NIGUN_FALLBACK_ALIAS }}
+          NIGUN_KEY_PASSWORD: ${{ secrets.NIGUN_KEY_PASSWORD || env.NIGUN_FALLBACK_PASSWORD }}
         # Maven Central sometimes rate-limits shared runners (HTTP 429): retry with backoff.
         run: |
           for attempt in 1 2 3 4; do
