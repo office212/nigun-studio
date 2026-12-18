@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rhythm_browser">Rhythms</string>
+    <string name="rhythm_title">Rhythm library</string>
+    <string name="rhythm_count">%1$d of %2$d rhythms</string>
+    <string name="rhythm_search_hint">Name, style or meter (7/8)…</string>
+    <string name="rhythm_all">All</string>
+    <string name="rhythm_meter">Meter</string>
+    <string name="rhythm_tempo">Tempo</string>
+    <string name="rhythm_bpm_range">\u2066%1$d–%2$d BPM\u2069</string>
+    <string name="rhythm_bpm">\u2066%1$d BPM\u2069</string>
+    <string name="rhythm_filters">Filters</string>
+    <string name="rhythm_preview">Preview %1$s</string>
+    <string name="rhythm_stop_preview">Stop preview</string>
+    <string name="rhythm_previewing">Previewing</string>
+    <string name="rhythm_apply">Apply</string>
+    <string name="rhythm_apply_edit">Apply and edit</string>
+    <string name="rhythm_mode_replace">Replace clip</string>
+    <string name="rhythm_mode_add">Add at playhead</string>
+    <string name="rhythm_opt_intro">Intro at the start</string>
+    <string name="rhythm_opt_fill">Fill in the last bar</string>
+    <string name="rhythm_opt_tempo">Use suggested tempo (%1$d BPM)</string>
+    <string name="rhythm_opt_meter">Set the song meter to %1$s</string>
+    <string name="rhythm_opt_kit">Switch the track to the suggested kit</string>
+    <string name="rhythm_bars">Length (bars)</string>
+    <string name="rhythm_variation">Variation</string>
+    <string name="rhythm_audition">Hear it in context</string>
+    <string name="rhythm_part_main">Groove</string>
+    <string name="rhythm_part_fill">Fill</string>
+    <string name="rhythm_part_intro">Intro</string>
+    <string name="rhythm_part_ending">Ending</string>
+    <string name="rhythm_structure">Structure</string>
+    <string name="rhythm_applied">Rhythm written: %1$s</string>
+    <string name="rhythm_empty">No rhythm matches. Clear a filter or try another name.</string>
+    <string name="rhythm_clear_filters">Clear filters</string>
+    <string name="rhythm_target">Plays on: %1$s</string>
+    <string name="rhythm_target_new">Plays on a new drum track</string>
+    <string name="rhythm_details">Details</string>
+    <string name="rhythm_also_known">Also known as: %1$s</string>
+    <string name="rhythm_while_playing">Tap ▶ to hear a rhythm over the song. Tap another to switch without stopping.</string>
+    <string name="rhythm_add_track">a new drum track</string>
+</resources>

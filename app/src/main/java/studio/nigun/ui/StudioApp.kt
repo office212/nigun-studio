@@ -35,7 +35,8 @@ private val tabs = listOf(
 )
 private fun tabOf(s: Screen): Screen = when (s) {
     Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX, Screen.HOME -> s
-    Screen.SOUND, Screen.AIR -> Screen.PLAY
+    Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
+    Screen.RHYTHMS -> Screen.EDIT
     Screen.FX -> Screen.MIX
     else -> Screen.HOME
 }
@@ -93,6 +94,7 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
         Screen.AIR -> AirScreen(vm)
         Screen.CAMERA_DIAG -> CameraDiagnosticsScreen(vm)
         Screen.ABOUT -> AboutScreen(vm)
+        Screen.RHYTHMS -> RhythmScreen(vm)
     }
 }
 

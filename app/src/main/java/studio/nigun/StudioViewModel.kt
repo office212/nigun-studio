@@ -31,7 +31,7 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG }
+enum class Screen { HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -363,13 +363,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setClipNotes(trackId: String, clipId: String, notes: List<Note>) = updateClip(trackId, clipId) { it.copy(notes = notes) }
 
-    /** Rhythm browser (the step sequencer's library until the full browser is installed). */
-    fun openRhythms() {
-        val p = _project.value ?: return
-        val drums = p.tracks.firstOrNull { it.type == TrackType.DRUMS } ?: run { addTrack(Presets.defaultDrums); _project.value?.tracks?.lastOrNull() }
-        drums?.let { t -> selectClip(t.id, t.clips.firstOrNull()?.id ?: addMidiClip(t.id, 0, p.barTicks)) }
-        tab(Screen.EDIT)
-    }
+    /** The rhythm library browser. */
+    fun openRhythms() = navigate(Screen.RHYTHMS)
 
     /** Opens an instrument to play: reuses a track that already has this instrument, otherwise adds one. */
     fun playInstrument(preset: Preset) {

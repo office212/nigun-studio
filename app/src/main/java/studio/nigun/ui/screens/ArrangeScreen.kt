@@ -109,6 +109,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
             StudioButton(glyph = Glyph.ZOOM_IN, description = stringResource(R.string.zoom_in)) { pxPerTick = (pxPerTick * 1.4f).coerceAtMost(2f) }
             StudioButton(label = stringResource(R.string.follow), active = follow) { follow = !follow }
             StudioButton(glyph = Glyph.SPARK, label = stringResource(R.string.compose)) { vm.navigate(Screen.COMPOSE) }
+            RhythmBrowserButton(vm)
         }
         if (p.tracks.isEmpty()) {
             Box(Modifier.fillMaxWidth().padding(24.dp)) { Text(stringResource(R.string.empty_song_hint), color = C.text2) }
