@@ -143,6 +143,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     // ------------------------------------------------------------------ project sync
     private var lastTracks: List<Track> = emptyList()
     private var lastTimeSig = 0
+    private var lastTuning: List<Float> = emptyList()
     private val lastParams = HashMap<Int, FloatArray>()
     private var lastMaster: FloatArray? = null
     private val loadedSamples = HashMap<Int, String>()
@@ -150,8 +151,18 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     @Volatile private var pending: Pair<Project, File>? = null
     private var projectId: String? = null
 
+    /**
+     * Optional transform applied to what the engine plays, never to the saved project. Used for
+     * previews (e.g. auditioning a rhythm over the running song). Call [resync] after changing it.
+     */
+    @Volatile var overlay: ((Project) -> Project)? = null
+    private var lastSynced: Pair<Project, File>? = null
+    fun resync() { lastSynced?.let { (p, d) -> lastTracks = emptyList(); sync(p, d) } }
+
     /** Called on every project change; cheap when only parameters moved. */
-    fun sync(p: Project, dir: File) {
+    fun sync(source: Project, dir: File) {
+        lastSynced = source to dir
+        val p = overlay?.invoke(source) ?: source
         if (!created) { NativeEngine.nativeCreate(); created = true; registerCallbacks() }
         if (p.id != projectId) {
             projectId = p.id
@@ -177,7 +188,9 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         if (loop != lastLoop) { NativeEngine.nativeSetLoop(loop.first, loop.second, loop.third); lastLoop = loop }
 
         // structure: encode off the UI thread when anything structural changed
-        val structural = p.tracks.size != lastTracks.size || p.timeSigNum * 100 + p.timeSigDen != lastTimeSig ||
+        val tuning = p.tuning().toList()
+        // the song snapshot carries the tuning: a maqam change alone must reach the engine too
+        val structural = p.tracks.size != lastTracks.size || p.timeSigNum * 100 + p.timeSigDen != lastTimeSig || tuning != lastTuning ||
             p.tracks.zip(lastTracks).any { (a, b) ->
                 a.slot != b.slot || a.clips !== b.clips || a.automation !== b.automation || a.samplerSampleId != b.samplerSampleId ||
                     a.slices !== b.slices || a.param(TrackParam.KIND) != b.param(TrackParam.KIND)
@@ -185,6 +198,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         val samplesChanged = p.samples.map { it.id }.toSet() != loadedSamples.keys || p.tracks.any { it.samplerSampleId >= 0 && it.samplerSampleId !in loadedSamples }
         if (structural || samplesChanged) {
             lastTracks = p.tracks
+            lastTuning = tuning
             lastTimeSig = p.timeSigNum * 100 + p.timeSigDen
             pending = p to dir
             worker.execute { drainPending() }
@@ -226,6 +240,9 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     fun expression(slot: Int, v: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_EXPRESSION, slot, 0, v)
     fun mod(slot: Int, v: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_MOD, slot, 0, v)
     fun sustain(slot: Int, on: Boolean) = NativeEngine.nativeLive(NativeEngine.LIVE_SUSTAIN, slot, 0, if (on) 1f else 0f)
+    fun trill(slot: Int, semis: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_TRILL, slot, 0, semis)
+    fun vibrato(slot: Int, depth: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_VIBRATO, slot, 0, depth)
+    fun slide(slot: Int, seconds: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_SLIDE, slot, 0, seconds)
     fun allNotesOff() = NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
 
     fun setMonitoring(on: Boolean) {

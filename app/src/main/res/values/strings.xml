@@ -259,4 +259,22 @@
     <string name="more_options">More options</string>
     <string name="menu">Menu</string>
     <string name="bar_beat">Bar %1$d · beat %2$d</string>
+    <string name="scale_MAQAM_RAST">Rast</string>
+    <string name="scale_MAQAM_BAYATI">Bayati</string>
+    <string name="scale_MAQAM_HIJAZ">Hijaz</string>
+    <string name="scale_MAQAM_SABA">Saba</string>
+    <string name="scale_MAQAM_NAHAWAND">Nahawand</string>
+    <string name="scale_MAQAM_KURD">Kurd</string>
+    <string name="scale_MAQAM_AJAM">Ajam</string>
+    <string name="scale_MAQAM_SIKAH">Sikah</string>
+    <string name="scale_MAQAM_HUZAM">Huzam</string>
+    <string name="scale_MAQAM_SUZNAK">Suznak</string>
+    <string name="scale_MAQAM_NAKRIZ">Nakriz</string>
+    <string name="scale_MAQAM_NAWA_ATHAR">Nawa Athar</string>
+    <string name="scale_MAQAM_HIJAZ_KAR">Hijaz Kar</string>
+    <string name="scale_MAQAM_JIHARKAH">Jiharkah</string>
+    <string name="scale_SHTAYGER_AHAVA_RABBAH">Ahava Rabbah (Freygish)</string>
+    <string name="scale_SHTAYGER_MI_SHEBERACH">Mi Sheberach</string>
+    <string name="scale_SHTAYGER_ADONAI_MALACH">Adonai Malach</string>
+    <string name="scale_SHTAYGER_MAGEN_AVOT">Magen Avot</string>
 </resources>

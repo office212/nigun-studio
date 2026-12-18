@@ -20,7 +20,7 @@ struct Writer {
     }
 };
 constexpr int32_t kMagic = 0x3153474E;  // "NGS1"
-constexpr int32_t kVersion = 1;
+constexpr int32_t kVersion = 2;
 }  // namespace
 
 float AutoLane::valueAt(double tick) const {
@@ -63,10 +63,16 @@ Song* Song::parse(const uint8_t* data, size_t size, std::string* err) {
     Reader r{data, data + size};
     auto fail = [&](const char* m) -> Song* { if (err) *err = m; return nullptr; };
     if (r.get<int32_t>() != kMagic) return fail("bad magic");
-    if (r.get<int32_t>() != kVersion) return fail("unsupported version");
+    const int32_t version = r.get<int32_t>();
+    if (version != 1 && version != 2) return fail("unsupported version");
     auto* s = new Song();
     s->tsNum = r.get<int32_t>();
     s->tsDen = r.get<int32_t>();
+    if (version >= 2) {
+        int32_t n = r.get<int32_t>();
+        if (!r.ok || n != 12) { delete s; return fail("bad tuning"); }
+        for (float& c : s->tuningCents) c = clampf(r.get<float>(), -200.f, 200.f);
+    }
     if (s->tsNum < 1 || s->tsNum > 32 || (s->tsDen != 2 && s->tsDen != 4 && s->tsDen != 8 && s->tsDen != 16)) {
         delete s; return fail("bad time signature");
     }
@@ -126,6 +132,8 @@ std::vector<uint8_t> Song::serialize() const {
     Writer w;
     w.put<int32_t>(kMagic); w.put<int32_t>(kVersion);
     w.put<int32_t>(tsNum); w.put<int32_t>(tsDen);
+    w.put<int32_t>(12);
+    for (float c : tuningCents) w.put<float>(c);
     w.put<int32_t>((int32_t)tracks.size());
     for (auto& t : tracks) {
         w.put<int32_t>(t.slot); w.put<int32_t>(t.kind); w.put<int32_t>(t.sampleId);

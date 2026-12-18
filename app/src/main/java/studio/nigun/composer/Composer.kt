@@ -22,7 +22,11 @@ import studio.nigun.model.diatonicChord
 @Serializable
 enum class Genre(val tempo: Int, val swing: Float) {
     POP(104, 0f), ROCK(120, 0f), HIPHOP(90, 0.15f), EDM(124, 0f), LOFI(80, 0.22f), BALLAD(72, 0f),
-    MIZRAHI(100, 0f), JAZZ(132, 0.33f), REGGAETON(95, 0f), CINEMATIC(84, 0f)
+    MIZRAHI(100, 0f), JAZZ(132, 0.33f), REGGAETON(95, 0f), CINEMATIC(84, 0f),
+    /** Arabic tarab: maqam melody over drone and ostinato, iqa' on darbuka and riq */
+    ARABIC(92, 0f),
+    /** Hasidic and klezmer: shtayger melodies, oom-pah accompaniment, freylekhs and khosidl */
+    HASIDIC(138, 0f)
 }
 
 @Serializable
@@ -44,8 +48,10 @@ data class ComposeSettings(
     val mood: Mood = Mood.HAPPY,
     val tempo: Int = Genre.POP.tempo,
     val structure: Structure = Structure.SHORT,
-    /** -1 = choose a key */
+    /** -1 = choose a key (for maqamat: the maqam's traditional tonic) */
     val keyRoot: Int = -1,
+    /** Maqam or shtayger to use; null = choose from genre and mood */
+    val scale: ScaleType? = null,
 )
 
 @Serializable
@@ -70,7 +76,16 @@ object Composer {
     const val BAR = PPQ * 4L
 
     fun scaleFor(genre: Genre, mood: Mood): ScaleType = when {
-        genre == Genre.MIZRAHI -> if (mood == Mood.HAPPY || mood == Mood.ROMANTIC) ScaleType.HIJAZ else ScaleType.HARMONIC_MINOR
+        genre == Genre.ARABIC -> when (mood) {
+            Mood.HAPPY -> ScaleType.MAQAM_RAST; Mood.SAD -> ScaleType.MAQAM_SABA; Mood.DARK -> ScaleType.MAQAM_KURD
+            Mood.EPIC -> ScaleType.MAQAM_HIJAZ; Mood.CALM -> ScaleType.MAQAM_BAYATI; Mood.ROMANTIC -> ScaleType.MAQAM_NAHAWAND
+        }
+        genre == Genre.HASIDIC -> when (mood) {
+            Mood.HAPPY, Mood.EPIC -> ScaleType.SHTAYGER_AHAVA_RABBAH; Mood.SAD -> ScaleType.SHTAYGER_MI_SHEBERACH
+            Mood.DARK -> ScaleType.SHTAYGER_MAGEN_AVOT; Mood.CALM -> ScaleType.SHTAYGER_ADONAI_MALACH; Mood.ROMANTIC -> ScaleType.SHTAYGER_MAGEN_AVOT
+        }
+        genre == Genre.MIZRAHI -> when (mood) { Mood.HAPPY -> ScaleType.MAQAM_HIJAZ; Mood.ROMANTIC -> ScaleType.MAQAM_NAHAWAND; Mood.CALM -> ScaleType.MAQAM_BAYATI
+            Mood.SAD -> ScaleType.MAQAM_BAYATI; else -> ScaleType.MAQAM_KURD }
         mood == Mood.DARK -> if (genre == Genre.CINEMATIC) ScaleType.HARMONIC_MINOR else ScaleType.PHRYGIAN
         mood == Mood.SAD || mood == Mood.EPIC -> ScaleType.MINOR
         mood == Mood.CALM && (genre == Genre.LOFI || genre == Genre.JAZZ) -> ScaleType.DORIAN
@@ -79,8 +94,12 @@ object Composer {
 
     fun compose(s: ComposeSettings, seed: Long = Random.nextLong()): Composition {
         val r = Random(seed)
-        val scale = scaleFor(s.genre, s.mood)
-        val key = if (s.keyRoot in 0..11) s.keyRoot else listOf(0, 2, 4, 5, 7, 9, 10, 3).let { it[r.nextInt(it.size)] }
+        val scale = s.scale ?: scaleFor(s.genre, s.mood)
+        val key = when {
+            s.keyRoot in 0..11 -> s.keyRoot
+            scale.family != studio.nigun.model.ScaleFamily.WESTERN -> scale.defaultRoot
+            else -> listOf(0, 2, 4, 5, 7, 9, 10, 3).let { it[r.nextInt(it.size)] }
+        }
         // one progression per distinct section name (verses share harmony, as in real songs)
         val progByName = HashMap<String, List<BarChord>>()
         var bar = 0
@@ -95,6 +114,9 @@ object Composer {
     }
 
     fun hasRole(g: Genre, role: Role) = role != Role.PAD || g == Genre.BALLAD || g == Genre.CINEMATIC || g == Genre.EDM
+
+    /** Maqam-based genres: no Western chord changes, the harmony is a drone and an ostinato on the tonic. */
+    fun isMaqamGenre(g: Genre) = g == Genre.ARABIC
 
     /** Regenerates one role for every section with a fresh seed, keeping the chords. */
     fun vary(meta: ComposerMeta, role: Role, seed: Long = Random.nextLong()): List<List<Note>> {
@@ -125,6 +147,9 @@ object Composer {
         Genre.JAZZ to listOf(listOf(1, 4, 0, 5), listOf(0, 5, 1, 4), listOf(2, 5, 1, 4)),
         Genre.REGGAETON to listOf(listOf(5, 3, 0, 4), listOf(0, 4, 5, 3)),
         Genre.CINEMATIC to listOf(listOf(0, 5, 2, 6), listOf(0, 3, 5, 4), listOf(5, 3, 0, 4)),
+        Genre.ARABIC to listOf(listOf(0, 0, 3, 0), listOf(0, 3, 4, 0), listOf(0, 0, 4, 0)),
+        // freygish: I - iv - I - bVII ; other shtaygers: i - iv - V - i style
+        Genre.HASIDIC to listOf(listOf(0, 3, 0, 6), listOf(0, 0, 3, 0), listOf(0, 6, 3, 0)),
     )
 
     /** Degree transition weights (from degree -> to degree weights, 7 degrees). */
@@ -146,7 +171,7 @@ object Composer {
 
     private fun progression(r: Random, g: Genre, m: Mood, scale: ScaleType, key: Int, section: String, len: Int): List<BarChord> {
         val tpl = templates[g]!!
-        var degrees: MutableList<Int> = if (r.nextFloat() < 0.6f || g == Genre.MIZRAHI) tpl[r.nextInt(tpl.size)].toMutableList()
+        var degrees: MutableList<Int> = if (r.nextFloat() < 0.6f || g == Genre.MIZRAHI || g == Genre.ARABIC || g == Genre.HASIDIC) tpl[r.nextInt(tpl.size)].toMutableList()
         else {
             val start = if (section == "chorus") listOf(3, 5, 0)[r.nextInt(3)] else 0
             val d = mutableListOf(start)
@@ -154,12 +179,12 @@ object Composer {
             d
         }
         // minor-mode templates written for major are shifted so the tonic is degree 0 of the minor scale
-        if (section == "chorus" && r.nextFloat() < 0.5f && g != Genre.MIZRAHI) degrees = (degrees.drop(2) + degrees.take(2)).toMutableList()
+        if (section == "chorus" && r.nextFloat() < 0.5f && g != Genre.MIZRAHI && g != Genre.ARABIC && g != Genre.HASIDIC) degrees = (degrees.drop(2) + degrees.take(2)).toMutableList()
         if (section == "bridge") degrees = degrees.map { (it + 3) % 7 }.toMutableList()
         val sevenths = g == Genre.JAZZ || g == Genre.LOFI || m == Mood.ROMANTIC
         return degrees.take(len).map { deg ->
             val c = when {
-                scale == ScaleType.HIJAZ -> hijazChord(key, deg)
+                scale == ScaleType.HIJAZ || scale == ScaleType.MAQAM_HIJAZ || scale == ScaleType.SHTAYGER_AHAVA_RABBAH -> hijazChord(key, deg)
                 else -> diatonicChord(key, scale, deg, sevenths)
             }
             // harmonic minor's v becomes V (dominant) for a stronger cadence, as composers do
@@ -206,6 +231,8 @@ object Composer {
     // ------------------------------------------------------------------ parts
     private fun chordsPart(r: Random, meta: ComposerMeta, sec: SectionPlan): List<Note> {
         val g = meta.settings.genre
+        if (g == Genre.ARABIC) return maqamOstinato(r, meta, sec)
+        if (g == Genre.HASIDIC) return oomPah(meta, sec)
         val out = ArrayList<Note>()
         var prev: List<Int>? = null
         val soft = sec.name == "intro" || sec.name == "outro" || meta.settings.mood == Mood.CALM
@@ -235,6 +262,45 @@ object Composer {
         return out
     }
 
+    /**
+     * Arabic ensemble accompaniment (qanun/oud): no chord changes, a rhythmic figure on the tonic
+     * with its octave and the maqam's dominant (5th, or 4th where the 5th is unstable), following the
+     * iqa' — doum on the tonic, tek on the upper notes. The bar's "chord" root is used as the pivot.
+     */
+    private fun maqamOstinato(r: Random, meta: ComposerMeta, sec: SectionPlan): List<Note> {
+        val sc = meta.scale; val key = meta.keyRoot
+        val tonic = sc.degreeToPitch(key, 0, 48)
+        val ghammaz = sc.degreeToPitch(key, if (sc == ScaleType.MAQAM_SABA || sc == ScaleType.MAQAM_SIKAH) 2 else 4, 48)
+        val out = ArrayList<Note>()
+        val soft = sec.name == "intro" || sec.name == "outro" || meta.settings.mood == Mood.CALM
+        val figure = listOf(0L to tonic, PPQ * 3L / 4 to tonic + 12, PPQ * 3L / 2 to ghammaz, PPQ * 2L to tonic,
+            PPQ * 5L / 2 to ghammaz, PPQ * 3L to tonic + 12, PPQ * 7L / 2 to sc.degreeToPitch(key, 1, 60))
+        for (bar in 0 until sec.bars) {
+            val b = bar * BAR
+            val pivot = sc.degreeToPitch(key, sc.degreeOf(key, chordOf(sec.chords[bar]).root + 48).coerceAtLeast(0), 48)
+            if (soft) { out += Note(tonic, b, BAR - 40, 0.5f); out += Note(ghammaz, b, BAR - 40, 0.4f); continue }
+            figure.forEachIndexed { i, (t, n) ->
+                val note = if (i == 0) pivot else n
+                out += Note(note, b + t, PPQ / 3L, if (i == 0 || i == 3) 0.78f else 0.6f + 0.08f * r.nextFloat())
+            }
+        }
+        return out
+    }
+
+    /** Klezmer / Hasidic band accompaniment: bass on 1 and 3, chord on 2 and 4 (accordion or guitar). */
+    private fun oomPah(meta: ComposerMeta, sec: SectionPlan): List<Note> {
+        val out = ArrayList<Note>()
+        var prev: List<Int>? = null
+        val slow = meta.settings.mood == Mood.CALM || meta.settings.mood == Mood.SAD
+        sec.chords.forEachIndexed { i, bc ->
+            val v = voiceLead(chordOf(bc), prev, 55, 69).also { prev = it }
+            val b = i * BAR
+            if (slow) v.forEach { out += Note(it, b, BAR - 30, 0.55f) }
+            else for (beat in listOf(1, 3)) v.forEach { out += Note(it, b + beat * PPQ, PPQ / 2L, if (beat == 1) 0.7f else 0.62f) }
+        }
+        return out
+    }
+
     private fun padPart(meta: ComposerMeta, sec: SectionPlan): List<Note> {
         val out = ArrayList<Note>()
         var prev: List<Int>? = null
@@ -257,6 +323,12 @@ object Composer {
             val nextRoot = sec.chords.getOrNull(i + 1)?.let { 36 + Math.floorMod(it.root - 36, 12).let { x -> if (x > 7) x - 12 else x } } ?: root
             fun n(at: Long, p: Int, len: Long, v: Float = 0.8f) { out += Note(p, b + at, len, v) }
             when {
+                g == Genre.ARABIC -> { // tonic on the doums, fifth/octave answers
+                    val t = meta.scale.degreeToPitch(meta.keyRoot, 0, 36)
+                    n(0, t, PPQ * 3L / 4, 0.85f); n(PPQ * 3L / 2, t, PPQ / 2L, 0.7f); n(PPQ * 2L, t, PPQ / 2L, 0.8f)
+                    if (!calm) n(PPQ * 3L, meta.scale.degreeToPitch(meta.keyRoot, 4, 36), PPQ / 2L, 0.65f)
+                }
+                g == Genre.HASIDIC -> { n(0, root, PPQ - 60L, 0.85f); n(PPQ * 2L, if (r.nextFloat() < 0.6f) fifth - 12 else root, PPQ - 60L, 0.78f) }
                 calm || g == Genre.CINEMATIC || g == Genre.BALLAD -> { n(0, root, BAR / 2 + PPQ, 0.75f); n(PPQ * 3L, if (r.nextBoolean()) fifth else root, PPQ - 30L, 0.6f) }
                 g == Genre.JAZZ -> { // walking: root, chord tone, chord tone, chromatic approach
                     val tones = c.quality.intervals.map { root + it }
@@ -287,6 +359,8 @@ object Composer {
         Genre.LOFI -> "lofi"
         Genre.BALLAD -> "pop"
         Genre.MIZRAHI -> listOf("maqsum", "baladi", "saidi")[key % 3]
+        Genre.ARABIC -> when (m) { Mood.HAPPY, Mood.EPIC -> if (key % 2 == 0) "maqsum" else "malfuf"; Mood.SAD, Mood.CALM -> "wahda"; else -> "baladi" }
+        Genre.HASIDIC -> when (m) { Mood.SAD, Mood.CALM -> "khosidl"; Mood.ROMANTIC -> "hasidic_waltz".takeIf { studio.nigun.rhythm.RhythmLibrary.byId(it) != null } ?: "khosidl"; else -> if (key % 2 == 0) "freylekhs" else "bulgar" }
         Genre.JAZZ -> if (m == Mood.CALM) "bossa" else "jazz"
         Genre.REGGAETON -> "reggaeton"
         Genre.CINEMATIC -> "cinematic"
@@ -297,6 +371,7 @@ object Composer {
         val m = meta.settings.mood
         val out = ArrayList<Note>()
         val patId = drumPatternFor(g, m, meta.keyRoot)
+        val libRhythm = if (g == Genre.ARABIC || g == Genre.HASIDIC || g == Genre.MIZRAHI) studio.nigun.rhythm.RhythmLibrary.byId(patId) else null
         val pattern = DrumKits.patterns.firstOrNull { it.id == patId }
         for (bar in 0 until sec.bars) {
             val b = bar * BAR
@@ -312,6 +387,20 @@ object Composer {
                     out += Note(36, b, 200, 0.9f); out += Note(41, b + PPQ * 2L, 200, 0.7f)
                     if (bar % 2 == 1) { out += Note(43, b + PPQ * 3L, 120, 0.6f); out += Note(45, b + PPQ * 3L + PPQ / 2, 120, 0.7f) }
                 }
+                libRhythm != null -> {
+                    // the library rhythm tiles its own cycle (2/4 rhythms repeat twice per 4/4 bar)
+                    val cyc = libRhythm.cycleTicks()
+                    val sparse = sec.name == "intro" || sec.name == "outro"
+                    var t = 0L
+                    while (t < BAR) {
+                        for (n in libRhythm.notes()) {
+                            if (t + n.start >= BAR) continue
+                            if (sparse && studio.nigun.rhythm.DrumRole.of(n.pitch) != studio.nigun.rhythm.DrumRole.LOW && n.velocity < 0.75f) continue
+                            out += n.copy(start = b + t + n.start, velocity = (n.velocity * (0.92f + 0.08f * r.nextFloat())).coerceIn(0.1f, 1f))
+                        }
+                        t += cyc
+                    }
+                }
                 pattern != null -> {
                     val notes = DrumKits.notesFor(pattern, BAR)
                     val sparse = sec.name == "intro" || sec.name == "outro" || m == Mood.CALM
@@ -323,9 +412,9 @@ object Composer {
                 }
             }
             // crash at section start, fill at section end
-            if (bar == 0 && sec.name != "intro" && g != Genre.LOFI && g != Genre.MIZRAHI) out += Note(49, b, 200, 0.75f)
+            if (bar == 0 && sec.name != "intro" && g != Genre.LOFI && g != Genre.MIZRAHI && g != Genre.ARABIC) out += Note(49, b, 200, 0.75f)
             if (bar == sec.bars - 1 && sec.bars >= 4 && sec.name != "outro") {
-                val fillNotes = if (g == Genre.MIZRAHI) listOf(85, 85, 86, 84) else listOf(50, 47, 45, 41)
+                val fillNotes = when (g) { Genre.MIZRAHI, Genre.ARABIC -> listOf(85, 86, 85, 87); Genre.HASIDIC -> listOf(38, 38, 38, 109); else -> listOf(50, 47, 45, 41) }
                 val start = b + PPQ * 3L
                 out.removeAll { it.start >= start && it.start < b + BAR && it.pitch !in setOf(36, 84) }
                 for (k in 0 until 4) out += Note(fillNotes[k], start + k * PPQ / 4L, 80, 0.6f + 0.1f * k)
@@ -340,13 +429,19 @@ object Composer {
         val key = meta.keyRoot
         if (sec.name == "intro") return emptyList()
         val chorus = sec.name == "chorus"
-        val lo = if (chorus) 67 else 62
-        val hi = if (chorus) 81 else 76
+        val maqamStyle = g == Genre.ARABIC || g == Genre.MIZRAHI || g == Genre.HASIDIC
+        // seyir: maqam melodies circle the tonic in the verse and climb toward the dominant and the upper
+        // tonic in the chorus; Western melodies use a register per section
+        val tonicPitch = scale.degreeToPitch(key, 0, 60).let { if (it > 66) it - 12 else it }
+        val lo = if (maqamStyle) (if (chorus) tonicPitch + 3 else tonicPitch - 2) else if (chorus) 67 else 62
+        val hi = if (maqamStyle) (if (chorus) tonicPitch + 14 else tonicPitch + 9) else if (chorus) 81 else 76
         // rhythmic motif for two bars: list of (start, length) in ticks
         val durations = when (g) {
             Genre.BALLAD, Genre.CINEMATIC -> listOf(PPQ * 2L, PPQ.toLong(), PPQ * 3L / 2, PPQ / 2L)
             Genre.HIPHOP, Genre.LOFI -> listOf(PPQ / 2L, PPQ / 4L, PPQ.toLong(), PPQ * 3L / 4)
             Genre.MIZRAHI -> listOf(PPQ / 4L, PPQ / 2L, PPQ / 4L, PPQ.toLong(), PPQ / 2L)
+            Genre.ARABIC -> listOf(PPQ / 4L, PPQ / 2L, PPQ.toLong(), PPQ * 3L / 2, PPQ / 4L, PPQ / 2L)
+            Genre.HASIDIC -> listOf(PPQ / 2L, PPQ / 4L, PPQ / 4L, PPQ.toLong(), PPQ / 2L)
             Genre.JAZZ -> listOf(PPQ / 2L, PPQ / 2L, PPQ.toLong(), PPQ * 3L / 2)
             else -> listOf(PPQ / 2L, PPQ.toLong(), PPQ / 2L, PPQ * 3L / 2, PPQ / 4L)
         }
@@ -397,8 +492,43 @@ object Composer {
                 prev = pitch
             }
         }
+        if (maqamStyle && out.isNotEmpty()) {
+            // the section resolves on the tonic, and the line gets the ornaments of the style
+            val last = out.last()
+            out[out.size - 1] = last.copy(pitch = scale.snap(key, tonicPitch + if (last.pitch - tonicPitch > 9) 12 else 0))
+            return ornament(r, out, meta, if (g == Genre.HASIDIC) 0.18f else 0.28f)
+        }
         if (g.swing > 0f) return NoteOps.swing(out, PPQ / 2L, g.swing)
         return out
+    }
+
+    /**
+     * Ornaments written as real notes (editable in the piano roll): a grace note from the scale
+     * degree above before strong long notes, and a measured trill (sixteenths alternating with the
+     * upper neighbour) on some long notes. Klezmer gets a krekhts-like lower grace instead.
+     */
+    fun ornament(r: Random, notes: List<Note>, meta: ComposerMeta, amount: Float): List<Note> {
+        val sc = meta.scale; val key = meta.keyRoot
+        val hasidic = meta.settings.genre == Genre.HASIDIC
+        val out = ArrayList<Note>()
+        for (n in notes) {
+            val deg = sc.degreeOf(key, n.pitch)
+            if (deg < 0 || n.length < PPQ / 2 || r.nextFloat() > amount) { out += n; continue }
+            val base = n.pitch - (sc.degreeToPitch(key, deg, 0) - sc.degreeToPitch(key, 0, 0)) - key
+            fun neighbour(step: Int) = sc.degreeToPitch(key, deg + step, base)
+            if (n.length >= PPQ && r.nextFloat() < 0.4f && !hasidic) {
+                val half = n.length / 2; val q = PPQ / 4L
+                var t = 0L; var up = false
+                while (t + q <= half) { out += Note(if (up) neighbour(1) else n.pitch, n.start + t, q - 10, n.velocity * 0.9f); up = !up; t += q }
+                out += n.copy(start = n.start + t, length = n.length - t)
+            } else {
+                val g = PPQ / 8L
+                val gracePitch = if (hasidic) neighbour(-1) else neighbour(1)
+                if (n.start >= g) { out += Note(gracePitch, n.start - g, g, n.velocity * 0.75f); out += n }
+                else { out += Note(gracePitch, n.start, g, n.velocity * 0.75f); out += n.copy(start = n.start + g, length = n.length - g) }
+            }
+        }
+        return out.filter { it.start >= 0 }.sortedBy { it.start }
     }
 
     private fun presets(g: Genre, m: Mood, r: Random): Map<Role, String> {
@@ -414,6 +544,8 @@ object Composer {
             Genre.JAZZ -> pick("piano.grand", "organ.jazz", "keys.tine")
             Genre.REGGAETON -> pick("gtr.nylon", "synth.keys")
             Genre.CINEMATIC -> pick("str.ensemble", "str.tremolo")
+            Genre.ARABIC -> pick("world.qanun", "world.oud", "qanun.bright", "santur.felt")
+            Genre.HASIDIC -> pick("klezmer.accordion", "klezmer.guitar", "klezmer.cimbalom")
         }
         val bass = when (g) {
             Genre.POP -> pick("bass.finger", "bass.synth")
@@ -425,10 +557,12 @@ object Composer {
             Genre.MIZRAHI -> "bass.finger"
             Genre.JAZZ -> "bass.upright"
             Genre.CINEMATIC -> "str.cello"
+            Genre.ARABIC -> pick("cello.arabic", "bass.upright")
+            Genre.HASIDIC -> "klezmer.bass"
         }
         val drums = when (g) {
             Genre.HIPHOP -> "drums.808"; Genre.EDM -> "drums.909"; Genre.LOFI -> "drums.lofi"; Genre.MIZRAHI -> "drums.world"
-            Genre.REGGAETON -> "drums.808"; Genre.POP -> "drums.tight"; else -> "drums.acoustic"
+            Genre.REGGAETON -> "drums.808"; Genre.POP -> "drums.tight"; Genre.ARABIC -> "drums.oriental"; Genre.HASIDIC -> "klezmer.drums"; else -> "drums.acoustic"
         }
         val melody = when (g) {
             Genre.POP -> pick("lead.square", "synth.pluck", "mallet.vibes", "lead.whistle")
@@ -441,6 +575,8 @@ object Composer {
             Genre.JAZZ -> pick("wind.sax", "wind.trumpet", "mallet.vibes")
             Genre.REGGAETON -> pick("synth.pluck", "lead.chip")
             Genre.CINEMATIC -> pick("wind.horns", "piano.dark", "choir.aah")
+            Genre.ARABIC -> pick("wind.ney", "violin.arabic.tarab", "oud.taqsim", "violin.arabic")
+            Genre.HASIDIC -> pick("klezmer.clarinet", "klezmer.violin", "klezmer.trumpet")
         }
         val pad = when (g) { Genre.CINEMATIC -> "choir.aah"; Genre.EDM -> "pad.shimmer"; else -> if (m == Mood.DARK) "pad.dark" else "str.slow" }
         return mapOf(Role.CHORDS to chords, Role.BASS to bass, Role.DRUMS to drums, Role.MELODY to melody, Role.PAD to pad)

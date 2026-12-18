@@ -18,13 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,301 +37,104 @@ import studio.nigun.R
 import studio.nigun.Screen
 import studio.nigun.StudioViewModel
 import studio.nigun.audio.TrackParam
-import studio.nigun.instruments.DrumKits
 import studio.nigun.instruments.Kind
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 import studio.nigun.ui.components.*
+import studio.nigun.ui.instruments.InstrumentStage
+import studio.nigun.ui.instruments.LiveSink
+import studio.nigun.ui.instruments.Player
+import studio.nigun.ui.instruments.Stage
 import studio.nigun.ui.theme.C
 
-private enum class Inst { KEYS, PADS, GUITAR, CHORDS, THEREMIN, SAMPLER }
+private enum class Mode { INSTRUMENT, CHORDS, THEREMIN, SAMPLER }
 
 @Composable
-fun PlayScreen(vm: StudioViewModel) {
+fun PlayScreen(vm: StudioViewModel) = PlayScreenContent(vm)
+
+/**
+ * The Play screen: a track chooser, the instrument of the selected track drawn as itself (or its
+ * pads and keys, remembered per instrument), ornaments for the other hand, and the chord strip,
+ * theremin and sampler set-up. [instrumentOverride] and [sink] exist for tests and screenshots.
+ */
+@Composable
+fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, sink: LiveSink? = null) {
     val project by vm.project.collectAsState()
     val ui by vm.ui.collectAsState()
     val p = project ?: return
     val track = p.track(ui.selectedTrackId)?.takeIf { it.type != TrackType.AUDIO } ?: p.tracks.firstOrNull { it.type != TrackType.AUDIO }
     LaunchedEffect(track?.id) { if (track != null && track.id != ui.selectedTrackId) vm.selectTrack(track.id) }
-    var inst by remember { mutableStateOf(if (track?.type == TrackType.DRUMS) Inst.PADS else Inst.KEYS) }
-    var octave by remember { mutableIntStateOf(4) }
-    var sustain by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
+    val pc = remember { Player(vm, sink ?: LiveSink(vm), haptics) }
+    pc.project = p
+    pc.track = track
+    var mode by remember { mutableStateOf(Mode.INSTRUMENT) }
     val info by vm.audio.info.collectAsState()
+    val id = instrumentOverride ?: track?.let { Stage.instrumentFor(it) } ?: "piano"
+    var padsView by remember(id) { mutableStateOf(vm.prefs.instrumentView(id) == "pads") }
+    val melodic = !Stage.isPercussion(id)
+    val ctx = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
         // track chooser
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             p.tracks.filter { it.type != TrackType.AUDIO }.forEach { t ->
+                val sel = t.id == track?.id
                 Row(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).background(if (t.id == track?.id) C.surface3 else C.surface)
-                        .clickable { vm.selectTrack(t.id) }.padding(horizontal = 12.dp),
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).then(if (sel) Modifier.background(C.surface3) else Modifier.panel(12.dp))
+                        .clickable { vm.audio.allNotesOff(); vm.selectTrack(t.id) }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(C.trackColor(t.color)))
-                    Text("  " + t.name, color = if (t.id == track?.id) C.text else C.text2, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Spacer(Modifier.width(8.dp))
+                    Text(t.name, color = if (sel) C.text else C.text2, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
         }
         if (track == null) { Text(stringResource(R.string.pick_track_to_play), Modifier.padding(16.dp), color = C.text2); return }
+        // mode, view, octave and shortcuts in one scrolling row
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf(Inst.KEYS to R.string.keys, Inst.PADS to R.string.pads, Inst.GUITAR to R.string.guitar, Inst.CHORDS to R.string.chords,
-                Inst.THEREMIN to R.string.theremin, Inst.SAMPLER to R.string.sampler).forEach { (i, l) ->
-                StudioButton(label = stringResource(l), active = inst == i) { vm.audio.allNotesOff(); inst = i }
+            StudioButton(label = Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name, active = mode == Mode.INSTRUMENT,
+                description = stringResource(R.string.playing_on, Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name)) { vm.audio.allNotesOff(); mode = Mode.INSTRUMENT }
+            if (mode == Mode.INSTRUMENT && Stage.hasInstrument(id)) {
+                // the view choice, remembered per instrument
+                fun choose(v: Boolean) { vm.audio.allNotesOff(); padsView = v; vm.prefs.setInstrumentView(id, if (v) "pads" else "instrument") }
+                Row(Modifier.testTag("viewToggle"), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    StudioButton(label = stringResource(R.string.play_view_instrument), active = !padsView, activeColor = C.sage) { choose(false) }
+                    StudioButton(label = stringResource(R.string.play_view_pads), active = padsView, activeColor = C.sage) { choose(true) }
+                }
             }
+            if (melodic && mode != Mode.SAMPLER) {
+                StudioButton(label = "−", description = stringResource(R.string.octave)) { vm.audio.allNotesOff(); pc.octave = (pc.octave - 1).coerceAtLeast(1) }
+                Text("C${pc.octave}", color = C.text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("octave"))
+                StudioButton(label = "+", description = stringResource(R.string.octave)) { vm.audio.allNotesOff(); pc.octave = (pc.octave + 1).coerceAtMost(7) }
+            }
+            StudioButton(label = stringResource(R.string.chords), active = mode == Mode.CHORDS) { vm.audio.allNotesOff(); mode = Mode.CHORDS }
+            StudioButton(label = stringResource(R.string.theremin), active = mode == Mode.THEREMIN) { vm.audio.allNotesOff(); mode = Mode.THEREMIN }
+            StudioButton(label = stringResource(R.string.sampler), active = mode == Mode.SAMPLER) { vm.audio.allNotesOff(); mode = Mode.SAMPLER }
             StudioButton(glyph = Glyph.CAMERA, label = stringResource(R.string.air)) { vm.navigate(Screen.AIR) }
             StudioButton(glyph = Glyph.KNOB, label = stringResource(R.string.sound)) { vm.navigate(Screen.SOUND) }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.playing_on, Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name), Modifier.weight(1f), color = C.brass,
-                style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (inst == Inst.KEYS || inst == Inst.GUITAR || inst == Inst.CHORDS) {
-                StudioButton(label = "−", description = stringResource(R.string.octave)) { octave = (octave - 1).coerceAtLeast(1) }
-                Text("C$octave", color = C.text, style = MaterialTheme.typography.labelLarge)
-                StudioButton(label = "+", description = stringResource(R.string.octave)) { octave = (octave + 1).coerceAtMost(7) }
-                StudioButton(label = stringResource(R.string.sustain), active = sustain) { sustain = !sustain; vm.liveSustain(sustain) }
-            }
+            Pill(scaleLabel(ctx, p), C.brass, Modifier.testTag("scale"))
         }
         if (vm.audio.isBluetoothOutput()) Text(stringResource(R.string.bt_latency_warning, maxOf(120, info.latencyMs.toInt())), Modifier.padding(horizontal = 10.dp), color = C.warn, style = MaterialTheme.typography.bodySmall)
         Box(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                when (inst) {
-                    Inst.KEYS -> Keyboard(vm, p, octave, haptics)
-                    Inst.PADS -> Pads(vm, p, track, haptics)
-                    Inst.GUITAR -> GuitarNeck(vm, p, octave, haptics)
-                    Inst.CHORDS -> ChordStrip(vm, p, octave, haptics)
-                    Inst.THEREMIN -> Theremin(vm, p)
-                    Inst.SAMPLER -> SamplerPanel(vm, p, track)
-                }
+            when (mode) {
+                Mode.INSTRUMENT -> InstrumentStage(pc, id, padsView)
+                Mode.CHORDS -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { ChordStrip(vm, p, pc.octave, haptics) }
+                Mode.THEREMIN -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Theremin(vm, p) }
+                Mode.SAMPLER -> SamplerPanel(vm, p, track)
             }
         }
     }
-    DisposableEffect(Unit) { onDispose { vm.audio.allNotesOff(); vm.liveBend(0f); vm.liveExpression(1f); vm.liveMod(0f) } }
+    DisposableEffect(Unit) { onDispose { pc.releaseAll(); vm.audio.allNotesOff(); vm.liveBend(0f); vm.liveExpression(1f); vm.liveMod(0f); vm.liveTrill(0f); vm.liveVibrato(0f); vm.liveSlide(0f) } }
 }
 
-/**
- * Multi-touch keyboard. Velocity comes from where the key is struck (towards the player = louder,
- * like a real key's leverage) combined with contact size; sliding plays glissando.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun Keyboard(vm: StudioViewModel, p: Project, octave: Int, haptics: Haptics) {
-    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize(1, 1)) }
-    val held = remember { mutableStateMapOf<Int, Int>() }          // pointerId -> note
-    val landscape = size.width > size.height * 1.6f
-    val whiteCount = if (landscape) 22 else 15
-    val start = 12 * (octave + 1)
-    val whites = remember(start, whiteCount) {
-        val out = ArrayList<Int>(); var n = start
-        while (out.size < whiteCount) { if (Math.floorMod(n, 12) !in intArrayOf(1, 3, 6, 8, 10)) out += n; n++ }
-        out
-    }
-    fun keyAt(x: Float, y: Float): Pair<Int, Float>? {
-        val ww = size.width.toFloat() / whites.size
-        val h = size.height.toFloat()
-        val wi = (x / ww).toInt().coerceIn(0, whites.size - 1)
-        if (y < h * 0.6f) {
-            // black keys sit between whites
-            val left = whites[wi] + 1; val right = whites[wi] - 1
-            val frac = x / ww - wi
-            if (frac > 0.65f && Math.floorMod(left, 12) in intArrayOf(1, 3, 6, 8, 10)) return left to (y / (h * 0.6f))
-            if (frac < 0.35f && wi > 0 && Math.floorMod(right, 12) in intArrayOf(1, 3, 6, 8, 10)) return right to (y / (h * 0.6f))
-        }
-        return whites[wi] to (y / h)
-    }
-    Canvas(
-        Modifier.fillMaxSize().onSizeChanged { size = it }.pointerInteropFilter { ev ->
-            fun press(id: Int, x: Float, y: Float, major: Float) {
-                val (note, depth) = keyAt(x, y) ?: return
-                val contact = (major / (size.width / whites.size.toFloat())).coerceIn(0f, 1f)
-                val vel = (0.3f + 0.55f * depth.coerceIn(0f, 1f) + 0.15f * contact).coerceIn(0.1f, 1f)
-                held[id] = note
-                vm.noteOn(note, vel)
-                haptics.tap(vel)
-            }
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> { val i = ev.actionIndex; press(ev.getPointerId(i), ev.getX(i), ev.getY(i), ev.getTouchMajor(i)) }
-                MotionEvent.ACTION_MOVE -> for (i in 0 until ev.pointerCount) {
-                    val id = ev.getPointerId(i)
-                    val note = keyAt(ev.getX(i), ev.getY(i))?.first ?: continue
-                    val old = held[id]
-                    if (old != null && old != note) { vm.noteOff(old); press(id, ev.getX(i), ev.getY(i), ev.getTouchMajor(i)) }
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> { val id = ev.getPointerId(ev.actionIndex); held.remove(id)?.let { vm.noteOff(it) } }
-                MotionEvent.ACTION_CANCEL -> { held.values.forEach { vm.noteOff(it) }; held.clear() }
-            }
-            true
-        }
-    ) {
-        val ww = this.size.width / whites.size
-        val h = this.size.height
-        val down = held.values.toSet()
-        val paint = android.graphics.Paint().apply { textSize = 11.sp.toPx(); isAntiAlias = true; color = android.graphics.Color.rgb(90, 85, 78) }
-        whites.forEachIndexed { i, n ->
-            val inScale = p.scale.contains(p.keyRoot, n)
-            drawRoundRect(if (n in down) C.brass else Color(0xFFEDE8E0), Offset(i * ww + 1.5f, 0f), Size(ww - 3f, h), CornerRadius(8f))
-            if (inScale && p.scale != ScaleType.CHROMATIC) drawRect(C.sage, Offset(i * ww + ww * 0.3f, h - 10f), Size(ww * 0.4f, 4f))
-            if (Math.floorMod(n, 12) == 0) drawContext.canvas.nativeCanvas.drawText(noteName(n), i * ww + 6f, h - 18f, paint)
-        }
-        whites.forEachIndexed { i, n ->
-            val b = n + 1
-            if (Math.floorMod(b, 12) in intArrayOf(1, 3, 6, 8, 10) && i < whites.size - 1) {
-                val x = (i + 1) * ww - ww * 0.32f
-                drawRoundRect(if (b in down) C.copper else Color(0xFF15171A), Offset(x, 0f), Size(ww * 0.64f, h * 0.6f), CornerRadius(6f))
-                if (p.scale.contains(p.keyRoot, b) && p.scale != ScaleType.CHROMATIC) drawRect(C.sage, Offset(x + ww * 0.2f, h * 0.6f - 10f), Size(ww * 0.24f, 4f))
-            }
-        }
-    }
-}
-
-/** 4x4 pads; velocity from strike position (top = soft, bottom = hard). */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun Pads(vm: StudioViewModel, p: Project, track: Track, haptics: Haptics) {
-    val ui by vm.ui.collectAsState()
-    val kind = track.param(TrackParam.KIND).toInt()
-    val pads: List<Pair<Int, String>> = when {
-        kind == Kind.DRUMS -> DrumKits.rowsForKit(track.param(TrackParam.K1)).take(16).map { it.note to (if (ui.hebrew) it.he else it.en) }
-        kind == Kind.SAMPLER && track.param(TrackParam.K5) > 0.5f -> (0 until 16).map { (36 + it) to "${it + 1}" }
-        else -> (0 until 16).map { k -> p.scale.degreeToPitch(p.keyRoot, k, 48).let { it to noteName(it) } }
-    }
-    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize(1, 1)) }
-    val held = remember { mutableStateMapOf<Int, Int>() }
-    Canvas(
-        Modifier.fillMaxSize().onSizeChanged { size = it }.pointerInteropFilter { ev ->
-            val cw = size.width / 4f; val ch = size.height / 4f
-            fun idx(x: Float, y: Float) = (3 - (y / ch).toInt().coerceIn(0, 3)) * 4 + (x / cw).toInt().coerceIn(0, 3)
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                    val i = ev.actionIndex
-                    val k = idx(ev.getX(i), ev.getY(i))
-                    val local = (ev.getY(i) % ch) / ch
-                    val vel = (0.35f + 0.65f * local).coerceIn(0.1f, 1f)
-                    held[ev.getPointerId(i)] = k
-                    vm.noteOn(pads[k].first, vel); haptics.tap(vel)
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> held.remove(ev.getPointerId(ev.actionIndex))?.let { vm.noteOff(pads[it].first) }
-                MotionEvent.ACTION_CANCEL -> { held.values.forEach { vm.noteOff(pads[it].first) }; held.clear() }
-            }
-            true
-        }
-    ) {
-        val cw = this.size.width / 4f; val ch = this.size.height / 4f
-        val paint = android.graphics.Paint().apply { textSize = 13.sp.toPx(); isAntiAlias = true; color = android.graphics.Color.rgb(237, 232, 224) }
-        val col = C.trackColor(track.color)
-        for (k in 0 until 16) {
-            val x = (k % 4) * cw; val y = (3 - k / 4) * ch
-            val on = k in held.values
-            drawRoundRect(if (on) col else C.surface2, Offset(x + 5f, y + 5f), Size(cw - 10f, ch - 10f), CornerRadius(14f))
-            drawRoundRect(col.copy(alpha = 0.5f), Offset(x + 5f, y + 5f), Size(cw - 10f, 6f), CornerRadius(3f))
-            drawContext.canvas.nativeCanvas.drawText(pads[k].second, x + 16f, y + ch - 20f, paint.apply { color = if (on) android.graphics.Color.rgb(14, 15, 17) else android.graphics.Color.rgb(237, 232, 224) })
-        }
-    }
-}
-
-/**
- * Guitar neck: hold frets with one hand (or pick a chord shape above), strum across the strings
- * in the strum zone; each string sounds as the finger crosses it, velocity from crossing speed.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun GuitarNeck(vm: StudioViewModel, p: Project, octave: Int, haptics: Haptics) {
-    val tuning = remember(octave) { listOf(40, 45, 50, 55, 59, 64).map { it + (octave - 4) * 12 } }  // low E at the top row? drawn high-to-low
-    val frets = 12
-    val fretted = remember { mutableStateMapOf<Int, Int>() }      // string -> fret
-    val ringing = remember { mutableStateMapOf<Int, Int>() }      // string -> sounding note
-    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize(1, 1)) }
-    val chords = (0 until 7).map { diatonicChord(p.keyRoot, p.scale, it) }
-    var activeChord by remember { mutableIntStateOf(-1) }
-    val fingerOwner = remember { HashMap<Int, Int>() }   // pointer -> string held on the neck
-    val lastY = remember { HashMap<Int, Float>() }
-    val lastT = remember { HashMap<Int, Long>() }
-
-    fun shapeFor(c: Chord): Map<Int, Int> = tuning.mapIndexed { s, open ->
-        val f = (0..4).firstOrNull { f -> Math.floorMod(open + f - c.root, 12) in c.quality.intervals.map { it % 12 } } ?: -1
-        s to f
-    }.filter { it.second >= 0 }.toMap()
-
-    fun pluck(s: Int, vel: Float) {
-        val f = fretted[s] ?: 0
-        if (f < 0) return
-        ringing.remove(s)?.let { vm.noteOff(it) }
-        val note = tuning[s] + f
-        vm.noteOn(note, vel); ringing[s] = note
-        haptics.tap(vel * 0.7f)
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            chords.forEachIndexed { i, c ->
-                StudioButton(label = c.name(), active = activeChord == i) {
-                    if (activeChord == i) { activeChord = -1; fretted.clear() }
-                    else { activeChord = i; fretted.clear(); fretted.putAll(shapeFor(c)); tuning.indices.filter { it !in fretted }.forEach { fretted[it] = -1 } }
-                }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Canvas(
-            Modifier.fillMaxSize().onSizeChanged { size = it }.pointerInteropFilter { ev ->
-                val neckW = size.width * 0.68f
-                val sh = size.height / 6f
-                fun stringAt(y: Float) = (5 - (y / sh).toInt()).coerceIn(0, 5)    // high E on top
-                val i = ev.actionIndex
-                when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                        val x = ev.getX(i); val y = ev.getY(i); val id = ev.getPointerId(i)
-                        if (x < neckW) {
-                            val s = stringAt(y)
-                            val f = 1 + (x / (neckW / frets)).toInt().coerceIn(0, frets - 1)
-                            fretted[s] = f; fingerOwner[id] = s
-                            // tapping a fret also sounds it (hammer-on)
-                            pluck(s, 0.55f)
-                        } else {
-                            lastY[id] = y; lastT[id] = ev.eventTime
-                            pluck(stringAt(y), 0.75f)
-                        }
-                    }
-                    MotionEvent.ACTION_MOVE -> for (k in 0 until ev.pointerCount) {
-                        val id = ev.getPointerId(k); val x = ev.getX(k); val y = ev.getY(k)
-                        val ly = lastY[id] ?: continue
-                        if (x < neckW) continue
-                        val s0 = stringAt(ly); val s1 = stringAt(y)
-                        if (s0 != s1) {
-                            val dt = (ev.eventTime - (lastT[id] ?: ev.eventTime)).coerceAtLeast(1)
-                            val speed = abs(y - ly) / dt   // px per ms
-                            val vel = (0.3f + speed / 6f).coerceIn(0.2f, 1f)
-                            val range = if (s1 > s0) (s0 + 1)..s1 else (s0 - 1) downTo s1
-                            for (s in range) pluck(s, vel)
-                            lastY[id] = y; lastT[id] = ev.eventTime
-                        }
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                        val id = ev.getPointerId(i)
-                        fingerOwner.remove(id)?.let { s -> if (activeChord < 0) { fretted.remove(s); ringing.remove(s)?.let { vm.noteOff(it) } } }
-                        lastY.remove(id); lastT.remove(id)
-                    }
-                    MotionEvent.ACTION_CANCEL -> { ringing.values.forEach { vm.noteOff(it) }; ringing.clear() }
-                }
-                true
-            }
-        ) {
-            val neckW = this.size.width * 0.68f
-            val sh = this.size.height / 6f
-            drawRoundRect(Color(0xFF2A1F17), Offset.Zero, Size(neckW, this.size.height), CornerRadius(10f))
-            for (f in 0..frets) { val x = f * neckW / frets; drawLine(Color(0xFFB8AFA2), Offset(x, 0f), Offset(x, this.size.height), if (f == 0) 6f else 2f) }
-            for (f in listOf(3, 5, 7, 9)) drawCircle(Color(0x55EDE8E0), 7f, Offset((f - 0.5f) * neckW / frets, this.size.height / 2))
-            drawCircle(Color(0x55EDE8E0), 7f, Offset(11.5f * neckW / frets, this.size.height / 3)); drawCircle(Color(0x55EDE8E0), 7f, Offset(11.5f * neckW / frets, this.size.height * 2 / 3))
-            drawRoundRect(C.surface2, Offset(neckW + 8f, 0f), Size(this.size.width - neckW - 8f, this.size.height), CornerRadius(10f))
-            for (s in 0 until 6) {
-                val y = (5 - s) * sh + sh / 2
-                val ring = s in ringing
-                drawLine(if (ring) C.brass else Color(0xFFD8CFC2), Offset(0f, y), Offset(this.size.width, y), 1.5f + s * 0.7f)
-                val f = fretted[s]
-                if (f != null && f > 0) drawCircle(C.brass, sh * 0.28f, Offset((f - 0.5f) * neckW / frets, y))
-                if (f == -1) drawContext.canvas.nativeCanvas.drawText("×", 6f, y + 8f, android.graphics.Paint().apply { textSize = 18.sp.toPx(); color = android.graphics.Color.rgb(255, 95, 82) })
-            }
-        }
-    }
+/** "Rast · C" style label for the project's scale or maqam. */
+fun scaleLabel(ctx: android.content.Context, p: Project): String {
+    val s = p.scale
+    val res = ctx.resources.getIdentifier("scale_${s.name}", "string", ctx.packageName)
+    val name = if (res != 0) ctx.getString(res) else s.name.substringAfter("MAQAM_").substringAfter("SHTAYGER_").lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+    return "$name · ${NOTE_NAMES_SHARP[Math.floorMod(p.keyRoot, 12)]}"
 }
 
 /** One button per diatonic chord; hold to sound it, optional strum and seventh/sus/add9 colours. */

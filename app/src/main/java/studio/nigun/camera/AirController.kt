@@ -28,10 +28,15 @@ data class AirConfig(
     val front: Boolean = true,
     val backLensId: String? = null,
     val lock: Boolean = false,
-    val fps60: Boolean = true,
+    /**
+     * Off by default: forcing 60 fps on a camera whose streams cannot deliver it is the most likely way to get
+     * a black picture. Offered only for lenses whose stream configuration supports it at the sizes used.
+     */
+    val fps60: Boolean = false,
     /** 0 = least smoothing (fastest), 1 = most. */
     val smoothing: Float = 0.4f,
-    val confidence: Float = 0.6f,
+    /** MediaPipe's minimum hand detection and presence confidence. */
+    val confidence: Float = 0.5f,
 )
 
 object AirSettings {
@@ -84,7 +89,23 @@ class AirController(vm: StudioViewModel, context: Context) {
         if (g0 - lastLatencyPublish > 250_000_000L) { lastLatencyPublish = g0; _latency.value = v }
     }
 
-    fun start() = tracker.start()
+    private val inMeter = RateMeter()
+    private val outMeter = RateMeter()
+
+    fun start() = tracker.start(minConfidence = AirSettings.config.value.confidence)
+
+    /** Copies live counters to the diagnostics; the screen calls this a few times a second. */
+    fun publishDiagnostics() = tracker.publish(inMeter, outMeter)
+
+    /** Skip calibration: the instrument's default layout. */
+    fun useDefaultLayout() {
+        _snapshot.value = engine.useDefaultLayout(_snapshot.value?.aspect ?: 0.75f)
+    }
+
+    /** Asks for calibration; it starts on the next frame (the screen explains it if frames do not arrive). */
+    fun calibrate() {
+        engine.requestCalibration()
+    }
 
     /** Called periodically from the UI: releases notes of hands that vanished because frames stopped. */
     fun watchdog() {
@@ -104,10 +125,15 @@ class AirController(vm: StudioViewModel, context: Context) {
         theremin.rangeOctaves = c.range
         theremin.snap = c.snap
         theremin.volumeSource = if (c.volDistance) ThereminInstrument.VolumeSource.HANDS_DISTANCE else ThereminInstrument.VolumeSource.HAND_SIZE
-        engine.minConfidence = c.confidence
+        // MediaPipe gates detection and presence itself (see HandTracker.setConfidence). The per-hand score it
+        // returns is its left/right certainty, which says nothing about whether the hand is real, so the
+        // engine no longer drops hands on it.
+        engine.minConfidence = 0f
+        tracker.setConfidence(c.confidence)
         // smoothing 0..1 -> 1€ minimum cutoff 4 Hz .. 0.5 Hz; beta keeps fast moves responsive
         engine.setSmoothing(4.0 - 3.5 * c.smoothing, 8.0)
         engine.setInstrument(instrumentFor(c.kind))
+        _snapshot.value?.let { _snapshot.value = engine.snapshotNow(it.aspect) }
     }
 
     fun instrumentFor(k: AirKind): AirInstrument = when (k) {

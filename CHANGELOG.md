@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.2 — round 2: maqamat, oriental and Hasidic instruments, rhythms, camera fix, light theme
+
+### Fixed (reported broken in 0.1.5)
+- **Air piano never reached a playing state.** Causes found in the code: 60 fps was forced on both
+  camera streams (`[60,60]` AE range via Camera2Interop) without checking the stream map, so a camera
+  that cannot stream that combination failed asynchronously — black picture, no error; an empty lens
+  list or failed provider also left a black picture; GPU delegate first with `detectAsync` failures
+  swallowed; Keys required calibration with no skip, and Calibrate did nothing when no frames came;
+  the confidence slider filtered on left/right certainty instead of hand presence. Now: a ladder of
+  camera configurations (30 fps capped sizes → auto fps → camera defaults → analysis only) on any bind
+  exception, stream error or "no frame within 3 s", remembering what worked per lens; hand model on
+  CPU by default (GPU opt-in with automatic fallback); failures shown on the Air screen with Try again /
+  Safer settings / Diagnostics; calibration can be skipped (default keyboard); permission flow cannot
+  loop. New **camera diagnostics screen** (Hebrew/English): camera opened, every bind attempt with the
+  exact exception, model loaded and delegate, fps, hands, brightness, last error, copy/share report.
+- **Mix did not behave as expected.** A new test drives the real mixer screen with simulated touches
+  (Compose UI → ViewModel → JNI → C++ engine) and measures the rendered audio for every control.
+  Bugs it found and that are fixed: a deleted track's stale SOLO silenced the mix; the master strip
+  crashed in portrait (unbounded scroll); mastering presets were almost inaudible (glue compressor had
+  no make-up gain — now Clean −20.6 vs Loud −12.1 dBFS); a maqam change alone did not reach the engine.
+- **No organ / sounds alike.** Three real organs (tonewheel with nine pullable drawbars, percussion,
+  key click, leakage and rotary speaker; church pipe organ with stops; combo organ), harmonium, and
+  a measured distinctness test over every preset (see docs/INSTRUMENTS.md).
+
+### New
+- **Quarter tones and maqamat.** Rast, Bayati, Hijaz, Saba, Nahawand, Kurd, Ajam, Sikah and more
+  (14 maqamat) plus Jewish modes (Ahava Rabbah/Freygish, Mi Sheberach, Adonai Malach, Magen Avot).
+  Song format v2 carries a 12-step cents table; every pitched engine plays through it (keyboard,
+  piano roll, composer, MIDI input, recordings' pitch correction). Maqam & tuning screen: tonic,
+  cents ruler, per-degree sliders with ±50/0 detents, play the scale. Piano roll marks quarter-tone
+  rows with their tuned names.
+- **Ornaments while playing:** trill, vibrato and slide buttons next to every instrument, evaluated
+  on the audio thread.
+- **Instruments:** physical models (bowed, reed, flute/ney, brass, hammered, lute) — oud, qanun,
+  buzuq, saz, bouzouki, santur, rebab, Arabic violin, kamancheh, ney, kawala, mizmar, zurna, duduk,
+  klezmer clarinet/violin/accordion/trumpet, wedding drums, darbuka, riq, daf, bendir, mazhar, sagat,
+  tabl. **180 presets, 42 instruments, 19 families.**
+- **Instruments drawn as themselves** (38 drawn instruments, original vector art in code), each with
+  an instrument view and a pads/keys view; the choice is saved per instrument.
+- **Rhythm library: 270 rhythms** (47 Arabic, 17 Turkish/Greek/Balkan, 14 Mizrahi, 12 Hasidic & wedding,
+  11 klezmer, the rest Western), each with variations, fill, intro and ending; search, style/meter/tempo
+  filters, one-tap preview over the playing song, switch without stopping, apply into the drum track
+  and edit in the step sequencer. Full list: docs/RHYTHMS.md.
+- **Composer:** Arabic (tarab) and Hasidic & klezmer genres; maqam/shtayger picker; idiomatic
+  drums from the rhythm library, maqam ostinati, oom-pah, seyir-shaped melodies with grace notes.
+- **Design:** new Home screen (music-reactive play button and spectrum, quick tiles, instrument
+  gallery, recent projects); finished light and dark themes (not an inversion), instant switch,
+  saved; bundled Heebo and Frank Ruhl Libre fonts (SIL OFL); labels shrink to fit instead of being
+  cut; numbers with units read left-to-right in Hebrew; back arrows mirror in RTL.
+- Pitch correction snaps to the maqam's quarter tones instead of the nearest semitone.
+
+### Tested — what actually ran (on this branch, Linux host + Robolectric; not on a phone)
+| Test | Result |
+|---|---|
+| Engine tests (`engine-tests/`) | 2272 checks, 0 failures — incl. quarter-tone tuning on every engine, trill/vibrato, pitch correction keeps maqam quarter tones, stale solo |
+| Kotlin/JVM tests | all pass (Robolectric UI tests drive the real engine through JNI) |
+| Mixer UI → sound (`MixChainTest`, portrait + landscape at S25 Ultra size) | every strip, insert and master control changes the rendered audio by a measured amount |
+| Rast quarter tone | E half-flat above C4 measured 320.25 Hz vs 320.24 Hz expected (≤ 0.11 cent) |
+| Instruments distinct | 178 rendered presets, smallest distance 1.04 audible units (≥ 1.0 required) |
+| Rhythms distinct | 270, measured per drum role under all rotations |
+| Every screen, he/en × portrait/landscape × dark/light | screenshots + no cut-off text (`AppScreensTest`, `PlayTextFit*`) |
+| Contrast | 104 measured text/background pairs in both themes, all ≥ WCAG AA (lowest 4.69:1) |
+
+**Not tested on a real phone:** the camera on a real hand, audio through the S25 speaker, S Pen, haptics,
+MIDI hardware. See the 2-minute camera test in the pull request.
+
 ## 0.1.0 — first build (not yet released to `main`)
 
 ### Built

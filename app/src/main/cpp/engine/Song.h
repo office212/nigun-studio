@@ -47,6 +47,9 @@ struct TrackData {
 
 struct Song {
     int32_t tsNum = 4, tsDen = 4;
+    // Cents offset for each pitch class C..B (quarter tones are -50/+50). Applies to every pitched
+    // instrument whose TUNED parameter is on.
+    float tuningCents[12] = {0};
     std::vector<TrackData> tracks;
     int64_t lengthTicks = 0;
     int16_t slotToIndex[kMaxTracks];   // -1 when the slot has no track in this song

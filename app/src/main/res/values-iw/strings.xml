@@ -259,4 +259,22 @@
     <string name="more_options">אפשרויות נוספות</string>
     <string name="menu">תפריט</string>
     <string name="bar_beat">תיבה %1$d · פעמה %2$d</string>
+    <string name="scale_MAQAM_RAST">ראסט (رست)</string>
+    <string name="scale_MAQAM_BAYATI">ביאתי (بياتي)</string>
+    <string name="scale_MAQAM_HIJAZ">חיג\'אז (حجاز)</string>
+    <string name="scale_MAQAM_SABA">צבא (صبا)</string>
+    <string name="scale_MAQAM_NAHAWAND">נהוואנד (نهاوند)</string>
+    <string name="scale_MAQAM_KURD">כורד (كرد)</string>
+    <string name="scale_MAQAM_AJAM">עג\'ם (عجم)</string>
+    <string name="scale_MAQAM_SIKAH">סיכה (سيكاه)</string>
+    <string name="scale_MAQAM_HUZAM">הוזאם (هزام)</string>
+    <string name="scale_MAQAM_SUZNAK">סוזנאכ (سوزناك)</string>
+    <string name="scale_MAQAM_NAKRIZ">נכריז (نكريز)</string>
+    <string name="scale_MAQAM_NAWA_ATHAR">נווא אתר (نوا أثر)</string>
+    <string name="scale_MAQAM_HIJAZ_KAR">חיג\'אז כאר (حجاز كار)</string>
+    <string name="scale_MAQAM_JIHARKAH">ג\'הארכה (جهاركاه)</string>
+    <string name="scale_SHTAYGER_AHAVA_RABBAH">אהבה רבה (פריגיש)</string>
+    <string name="scale_SHTAYGER_MI_SHEBERACH">מי שברך</string>
+    <string name="scale_SHTAYGER_ADONAI_MALACH">ה\' מלך</string>
+    <string name="scale_SHTAYGER_MAGEN_AVOT">מגן אבות</string>
 </resources>

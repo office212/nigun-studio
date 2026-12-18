@@ -211,7 +211,7 @@ private fun GrBar(meters: LiveMeters, t: Track) {
     val label = stringResource(R.string.mx_gain_reduction)
     Column(Modifier.width(120.dp).padding(top = 6.dp)) {
         Text(label, color = C.text2, style = MaterialTheme.typography.labelSmall)
-        Canvas(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF0B0C0E)).semantics { contentDescription = label }) {
+        Canvas(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).background(C.wellColor).semantics { contentDescription = label }) {
             meters.frame
             val gr = if (on) abs(meters.gr[t.slot]) else 0f
             val w = size.width * (gr / 20f).coerceIn(0f, 1f)
@@ -252,7 +252,7 @@ private fun EqGraph(vm: StudioViewModel, t: Track, on: Boolean, selected: Int, o
     val desc = stringResource(R.string.fx_eq_graph)
     val minF = 20f; val maxF = 20000f; val range = 18f
     Canvas(
-        Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF0B0C0E))
+        Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(10.dp)).background(C.wellColor)
             .semantics { contentDescription = desc }
             .pointerInput(Unit) {
                 fun xOf(f: Float) = size.width * (log10(f / minF) / log10(maxF / minF))
@@ -322,7 +322,7 @@ private fun EqGraph(vm: StudioViewModel, t: Track, on: Boolean, selected: Int, o
         eqBands.forEachIndexed { i, b ->
             val c = Offset(xOf(t.param(b.f)), yOf(t.param(b.g)))
             drawCircle(if (on) b.color else b.color.copy(alpha = 0.45f), if (i == selected) 13f else 10f, c)
-            drawCircle(Color(0xFF0B0C0E), if (i == selected) 5f else 4f, c)
+            drawCircle(C.wellColor, if (i == selected) 5f else 4f, c)
             if (i == selected) drawCircle(C.text, 18f, c, style = Stroke(2f))
         }
     }

@@ -337,3 +337,48 @@ float LoudnessMeter::integrated() const {
 }
 
 }  // namespace nigun
+
+namespace nigun {
+
+Rotary::Rotary() : mem_(4 * 1024, 0.f) {
+    hornL_.init(mem_.data(), 1024); hornR_.init(mem_.data() + 1024, 1024);
+    drumL_.init(mem_.data() + 2048, 1024); drumR_.init(mem_.data() + 3072, 1024);
+    split_.set(800.f, 0.29f);
+}
+
+void Rotary::reset() {
+    hornL_.clear(); hornR_.clear(); drumL_.clear(); drumR_.clear(); split_.reset();
+}
+
+void Rotary::process(float* L, float* R, int n, bool fast, float mix) {
+    const float dt = 1.f / kSampleRate;
+    const float hornTarget = fast ? 6.8f : 0.8f, drumTarget = fast ? 5.9f : 0.67f;
+    // first-order spin-up/down per block: horn ~0.7 s, drum ~3.5 s (slower when braking)
+    const float hornTc = fast ? 0.65f : 0.9f, drumTc = fast ? 3.2f : 4.5f;
+    hornHz_ += (hornTarget - hornHz_) * (1.f - std::exp(-(float)n * dt / hornTc));
+    drumHz_ += (drumTarget - drumHz_) * (1.f - std::exp(-(float)n * dt / drumTc));
+    const float hornDepth = 0.00034f * kSampleRate, drumDepth = 0.00008f * kSampleRate;
+    const float base = 24.f;
+    for (int i = 0; i < n; ++i) {
+        const float in = 0.5f * (L[i] + R[i]);
+        const float lo = split_.process(in, 0);
+        const float hi = in - lo;
+        hornPh_ += hornHz_ * dt; if (hornPh_ >= 1.f) hornPh_ -= 1.f;
+        drumPh_ += drumHz_ * dt; if (drumPh_ >= 1.f) drumPh_ -= 1.f;
+        hornL_.write(hi); hornR_.write(hi); drumL_.write(lo); drumR_.write(lo);
+        const float hsL = sin01(hornPh_), hcL = sin01(hornPh_ + 0.25f);
+        const float hsR = sin01(hornPh_ + 0.25f), hcR = sin01(hornPh_ + 0.5f);
+        const float dsL = sin01(drumPh_), dcL = sin01(drumPh_ + 0.25f);
+        const float dsR = sin01(drumPh_ + 0.25f), dcR = sin01(drumPh_ + 0.5f);
+        // horn: path length (Doppler) follows the sine, loudness follows the cosine (facing the mic)
+        float hl = hornL_.read(base + hornDepth * hsL) * (0.6f + 0.4f * hcL);
+        float hr = hornR_.read(base + hornDepth * hsR) * (0.6f + 0.4f * hcR);
+        float dl = drumL_.read(base + drumDepth * dsL) * (0.78f + 0.22f * dcL);
+        float dr = drumR_.read(base + drumDepth * dsR) * (0.78f + 0.22f * dcR);
+        const float wl = hl + dl, wr = hr + dr;
+        L[i] = L[i] * (1.f - mix) + wl * mix * 1.15f;
+        R[i] = R[i] * (1.f - mix) + wr * mix * 1.15f;
+    }
+}
+
+}  // namespace nigun

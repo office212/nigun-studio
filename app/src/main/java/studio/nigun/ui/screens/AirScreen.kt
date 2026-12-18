@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,6 +18,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,59 +78,90 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
-private fun Context.hasCameraPermission() =
+internal fun Context.hasCameraPermission() =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+internal fun Context.openAppSettings() {
+    runCatching {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { CameraDiag.error("settings", it.message) }
+}
+
+/** Camera permission state machine for a screen: asks once by itself, never loops, never leaves the person stuck. */
+internal class CameraPermissionGate(
+    val ui: PermUi,
+    val ask: () -> Unit,
+)
+
+@Composable
+internal fun rememberCameraPermission(vm: StudioViewModel): CameraPermissionGate {
+    val ctx = LocalContext.current
+    val camPrefs = remember { CameraPrefs(ctx) }
+    var granted by remember { mutableStateOf(ctx.hasCameraPermission()) }
+    var requesting by remember { mutableStateOf(false) }
+    var requestedAt by remember { mutableLongStateOf(0L) }
+    var answers by remember { mutableIntStateOf(0) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val elapsed = SystemClock.elapsedRealtime() - requestedAt
+        camPrefs.denials = PermissionLogic.afterResult(ok, camPrefs.denials)
+        camPrefs.deniedInstantly = PermissionLogic.deniedInstantly(ok, elapsed)
+        granted = ok || ctx.hasCameraPermission()
+        requesting = false
+        answers++
+        CameraDiag.event("camera permission ${if (ok) "granted" else "denied"} after $elapsed ms")
+    }
+    // Coming back from the system settings (or a one-time grant that expired): check again.
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                val g = ctx.hasCameraPermission()
+                if (g && !granted) { camPrefs.denials = 0; camPrefs.deniedInstantly = false; requesting = false }
+                granted = g
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val rationale = remember(answers, granted) {
+        ctx.findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.CAMERA) } ?: false
+    }
+    val ui = PermissionLogic.decide(granted, vm.prefs.cameraAsked, requesting, rationale, camPrefs.denials, camPrefs.deniedInstantly)
+    val ask: () -> Unit = {
+        vm.prefs.cameraAsked = true
+        requesting = true
+        requestedAt = SystemClock.elapsedRealtime()
+        runCatching { launcher.launch(Manifest.permission.CAMERA) }.onFailure {
+            requesting = false
+            CameraDiag.error("permission request", it.message)
+        }
+    }
+    LaunchedEffect(ui) {
+        CameraDiag.update { it.copy(permission = PermissionLogic.state(ui)) }
+        if (ui == PermUi.AUTO_ASK) ask()
+    }
+    return CameraPermissionGate(ui, ask)
+}
 
 @Composable
 fun AirScreen(vm: StudioViewModel) {
     val ctx = LocalContext.current
     val hasCamera = remember { ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    var granted by remember { mutableStateOf(ctx.hasCameraPermission()) }
-    var answers by remember { mutableIntStateOf(0) }
-    var requesting by remember { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> granted = ok; answers++; requesting = false }
-
-    // Coming back from the system settings: pick up a permission granted there.
-    val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) granted = ctx.hasCameraPermission() }
-        owner.lifecycle.addObserver(obs)
-        onDispose { owner.lifecycle.removeObserver(obs) }
-    }
-    // Ask by ourselves only once ever; after that only when the person presses the button.
-    LaunchedEffect(Unit) {
-        if (hasCamera && !granted && !vm.prefs.cameraAsked) {
-            vm.prefs.cameraAsked = true
-            requesting = true
-            launcher.launch(Manifest.permission.CAMERA)
-        }
-    }
-
+    val gate = rememberCameraPermission(vm)
     when {
         !hasCamera -> NoCameraPanel(vm, stringResource(R.string.air_no_camera), null, null)
-        !granted && requesting -> NoCameraPanel(vm, stringResource(R.string.air_perm_body), null, null)
-        !granted -> {
-            // re-evaluated after every answer
-            val rationale = remember(answers, granted) {
-                ctx.findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.CAMERA) } ?: false
-            }
-            val canAsk = rationale || !vm.prefs.cameraAsked
-            NoCameraPanel(
-                vm,
-                stringResource(if (canAsk) R.string.air_perm_body else R.string.air_perm_blocked),
-                if (canAsk) stringResource(R.string.air_perm_allow) else stringResource(R.string.air_perm_settings),
-            ) {
-                if (canAsk) { vm.prefs.cameraAsked = true; requesting = true; launcher.launch(Manifest.permission.CAMERA) }
-                else ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        }
-        else -> AirStudio(vm)
+        gate.ui == PermUi.GRANTED -> AirStudio(vm)
+        gate.ui == PermUi.WAITING || gate.ui == PermUi.AUTO_ASK ->
+            NoCameraPanel(vm, stringResource(R.string.air_perm_waiting), stringResource(R.string.air_perm_ask_again), gate.ask)
+        gate.ui == PermUi.ASK_BUTTON -> NoCameraPanel(vm, stringResource(R.string.air_perm_body), stringResource(R.string.air_perm_allow), gate.ask)
+        else -> NoCameraPanel(vm, stringResource(R.string.air_perm_blocked), stringResource(R.string.air_perm_settings), { ctx.openAppSettings() },
+            secondary = stringResource(R.string.air_perm_ask_again) to gate.ask)
     }
 }
 
 @Composable
-private fun NoCameraPanel(vm: StudioViewModel, body: String, action: String?, onAction: (() -> Unit)?) {
+private fun NoCameraPanel(vm: StudioViewModel, body: String, action: String?, onAction: (() -> Unit)?, secondary: Pair<String, () -> Unit>? = null) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlyphIcon(Glyph.CAMERA, C.text2, size = 28.dp)
@@ -135,8 +169,10 @@ private fun NoCameraPanel(vm: StudioViewModel, body: String, action: String?, on
             Text(stringResource(R.string.air_perm_title), color = C.text, style = MaterialTheme.typography.titleLarge)
         }
         Text(body, color = C.text2, style = MaterialTheme.typography.bodyLarge)
-        if (action != null && onAction != null) StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.CAMERA, label = action, onClick = onAction)
-        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.KEYS, label = stringResource(R.string.air_use_touch), active = true) { vm.tab(Screen.PLAY) }
+        if (action != null && onAction != null) StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.CAMERA, label = action, active = true, onClick = onAction)
+        secondary?.let { (label, f) -> StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.CAMERA, label = label, onClick = f) }
+        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.KEYS, label = stringResource(R.string.air_use_touch)) { vm.tab(Screen.PLAY) }
+        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.INFO, label = stringResource(R.string.air_diag_open)) { vm.navigate(Screen.CAMERA_DIAG) }
         Text(stringResource(R.string.air_privacy), color = C.text3, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -152,7 +188,15 @@ private fun AirStudio(vm: StudioViewModel) {
         onDispose { controller.close() }
     }
     // Frames stop when the app pauses or the camera stalls: release held notes rather than leave them hanging.
-    LaunchedEffect(controller) { while (true) { kotlinx.coroutines.delay(100); controller.watchdog() } }
+    // The same loop copies the pipeline counters to the diagnostics a few times a second.
+    LaunchedEffect(controller) {
+        var i = 0
+        while (true) {
+            kotlinx.coroutines.delay(100)
+            controller.watchdog()
+            if (++i % 3 == 0) controller.publishDiagnostics()
+        }
+    }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, controller) {
         val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_PAUSE) controller.engine.releaseAll() }
@@ -165,14 +209,22 @@ private fun AirStudio(vm: StudioViewModel) {
     LaunchedEffect(project?.keyRoot, project?.scale) {
         project?.let { controller.engine.key = MusicKey(it.keyRoot, it.scale) }
     }
-    var lenses by remember { mutableStateOf<List<LensOption>>(emptyList()) }
-    var cameraError by remember { mutableStateOf(false) }
+    val binder = remember(controller) {
+        CameraBinder(ctx, owner, controller.analysisExecutor, controller.tracker.analyzer,
+            frameCount = { controller.tracker.framesIn.get() }, onNewBinding = { controller.tracker.newBinding() })
+    }
+    DisposableEffect(binder) {
+        binder.start()
+        onDispose { binder.release() }
+    }
+    val status by binder.status.collectAsState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val video: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
-                CameraFeed(controller, cfg, landscape, onLenses = { lenses = it }, onError = { cameraError = it })
+                CameraFeed(controller, binder, cfg, landscape)
+                CameraStatusOverlay(vm, controller, binder, status, Modifier.fillMaxSize())
             }
             StatusRow(controller, cfg)
             Text(stringResource(R.string.air_privacy), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
@@ -182,21 +234,20 @@ private fun AirStudio(vm: StudioViewModel) {
     if (landscape) {
         Row(Modifier.fillMaxSize()) {
             video(Modifier.weight(0.56f).fillMaxHeight())
-            ControlPanel(vm, controller, cfg, lenses, cameraError, Modifier.weight(0.44f).fillMaxHeight())
+            ControlPanel(vm, controller, cfg, status.lenses, Modifier.weight(0.44f).fillMaxHeight())
         }
     } else {
         Column(Modifier.fillMaxSize()) {
             video(Modifier.weight(0.6f).fillMaxWidth())
-            ControlPanel(vm, controller, cfg, lenses, cameraError, Modifier.weight(0.4f).fillMaxWidth())
+            ControlPanel(vm, controller, cfg, status.lenses, Modifier.weight(0.4f).fillMaxWidth())
         }
     }
 }
 
-/** Binds CameraX to the screen's lifecycle and draws the tracking overlay on top of the picture. */
+/** Binds the chosen lens through [CameraBinder] and draws the tracking overlay on top of the picture. */
 @Composable
-private fun CameraFeed(controller: AirController, cfg: AirConfig, landscape: Boolean, onLenses: (List<LensOption>) -> Unit, onError: (Boolean) -> Unit) {
+private fun CameraFeed(controller: AirController, binder: CameraBinder, cfg: AirConfig, landscape: Boolean) {
     val ctx = LocalContext.current
-    val owner = LocalLifecycleOwner.current
     val view = LocalView.current
     val previewView = remember {
         PreviewView(ctx).apply {
@@ -204,49 +255,16 @@ private fun CameraFeed(controller: AirController, cfg: AirConfig, landscape: Boo
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
-    var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    var lensList by remember { mutableStateOf<List<LensOption>>(emptyList()) }
-    DisposableEffect(Unit) {
-        val f = ProcessCameraProvider.getInstance(ctx)
-        f.addListener({
-            runCatching { f.get() }.onSuccess { p ->
-                provider = p
-                lensList = CameraRig.lenses(p)
-                onLenses(lensList)
-            }.onFailure { onError(true) }
-        }, ContextCompat.getMainExecutor(ctx))
-        onDispose { }
-    }
-    val lens = remember(lensList, cfg.front, cfg.backLensId) {
-        if (cfg.front) lensList.firstOrNull { it.front } ?: lensList.firstOrNull()
-        else lensList.firstOrNull { !it.front && it.id == cfg.backLensId } ?: lensList.firstOrNull { !it.front } ?: lensList.firstOrNull()
-    }
-    var camera by remember { mutableStateOf<Camera?>(null) }
-    val fps = if (cfg.fps60) lens?.fps60 else null
-    DisposableEffect(provider, lens, fps, landscape) {
-        val p = provider
-        if (p == null || lens == null) return@DisposableEffect onDispose { }
-        val rotation = view.display?.rotation ?: Surface.ROTATION_0
-        val preview = CameraRig.preview(rotation, fps)
-        val analysis = CameraRig.analysis(rotation, fps)
-        controller.tracker.mirror = lens.front
-        controller.tracker.realtimeClock = lens.realtimeClock
+    val status by binder.status.collectAsState()
+    val lens = remember(status.lenses, cfg.front, cfg.backLensId) { CameraBinder.pick(status.lenses, cfg.front, cfg.backLensId) }
+    LaunchedEffect(lens, cfg.fps60, landscape) {
+        val l = lens ?: return@LaunchedEffect
+        controller.tracker.mirror = l.front
+        controller.tracker.realtimeClock = l.realtimeClock
         controller.cameraChanged()
-        preview.setSurfaceProvider(previewView.surfaceProvider)
-        analysis.setAnalyzer(controller.analysisExecutor, controller.tracker.analyzer)
-        camera = runCatching {
-            p.unbindAll()
-            p.bindToLifecycle(owner, CameraRig.selector(lens.id), preview, analysis)
-        }.getOrNull()
-        onError(camera == null)
-        onDispose {
-            analysis.clearAnalyzer()
-            runCatching { p.unbind(preview, analysis) }
-            camera = null
-            controller.cameraChanged()
-        }
+        binder.bind(l, view.display?.rotation ?: Surface.ROTATION_0, cfg.fps60 && l.supports60, previewView.surfaceProvider)
     }
-    LaunchedEffect(camera, cfg.lock) { camera?.let { runCatching { CameraRig.setLocked(it, cfg.lock) } } }
+    LaunchedEffect(status.camera, cfg.lock) { status.camera?.let { runCatching { CameraRig.setLocked(it, cfg.lock) } } }
 
     val snap by controller.snapshot.collectAsState()
     val aspect = snap?.aspect ?: if (landscape) 4f / 3f else 3f / 4f
@@ -255,6 +273,82 @@ private fun CameraFeed(controller: AirController, cfg: AirConfig, landscape: Boo
             AndroidView({ previewView }, Modifier.fillMaxSize())
             Overlay(snap, Modifier.fillMaxSize())
         }
+    }
+}
+
+/**
+ * What the camera pipeline is doing, on top of the picture: a short line while starting, a full explanation
+ * with actions when something fails, the calibration guide while calibrating. Never a silent black box.
+ */
+@Composable
+private fun CameraStatusOverlay(vm: StudioViewModel, controller: AirController, binder: CameraBinder, status: CamStatus, modifier: Modifier) {
+    val diag by CameraDiag.state.collectAsState()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(500); now = System.currentTimeMillis() } }
+    val problems = remember(diag, now) { DiagRules.problems(diag, now) }
+    val blocking = problems.firstOrNull { it.blocking }
+    val snap by controller.snapshot.collectAsState()
+    Box(modifier.padding(10.dp)) {
+        when {
+            blocking != null -> ProblemCard(blocking, Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                StudioButton(label = stringResource(R.string.air_cam_retry), glyph = Glyph.LOOP) { binder.retry() }
+                StudioButton(label = stringResource(R.string.air_cam_safer), glyph = Glyph.CAMERA) { binder.safer() }
+                StudioButton(label = stringResource(R.string.air_diag_open), glyph = Glyph.INFO, active = true) { vm.navigate(Screen.CAMERA_DIAG) }
+            }
+            status.phase == CamPhase.STARTING || status.phase == CamPhase.BINDING ->
+                StatusPill(stringResource(R.string.air_cam_starting), Modifier.align(Alignment.TopCenter))
+            status.phase == CamPhase.OPENING ->
+                StatusPill(if (status.step > 0) stringResource(R.string.air_cam_opening, status.step + 1) else stringResource(R.string.air_cam_waiting_frames),
+                    Modifier.align(Alignment.TopCenter))
+            diag.model == ModelState.LOADING -> StatusPill(stringResource(R.string.air_delegate_loading), Modifier.align(Alignment.TopCenter))
+            problems.isNotEmpty() && problems.first() in setOf(Problem.NO_HAND, Problem.DARK, Problem.LOW_FPS) ->
+                StatusPill(stringResource(problemTitle(problems.first())), Modifier.align(Alignment.TopCenter), onClick = { vm.navigate(Screen.CAMERA_DIAG) })
+        }
+        if (blocking == null && status.config?.withPreview == false)
+            StatusPill(stringResource(R.string.air_cam_no_preview), Modifier.align(Alignment.Center))
+        val s = snap
+        if (blocking == null && s != null && s.calib == CalibState.RUNNING) CalibrationGuide(s, Modifier.align(Alignment.Center))
+    }
+}
+
+@Composable
+private fun StatusPill(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Text(text, modifier
+        .clip(RoundedCornerShape(50))
+        .background(Color(0xCC101214))
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .heightIn(min = 36.dp)
+        .padding(horizontal = 14.dp, vertical = 8.dp),
+        color = Color(0xFFF3EDE2), style = MaterialTheme.typography.labelLarge, maxLines = 3)
+}
+
+/** Progress ring with what calibration sees right now and what it waits for. */
+@Composable
+private fun CalibrationGuide(s: AirSnapshot, modifier: Modifier) {
+    val info = s.calibInfo
+    val ring = C.brass
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xCC101214)).padding(14.dp).widthIn(max = 320.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val st = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+                val inset = 4.dp.toPx()
+                drawArc(Color(0x44FFFFFF), 0f, 360f, false, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), style = st)
+                drawArc(ring, -90f, 360f * s.calibProgress, false, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), style = st)
+            }
+            Text("${Math.round(s.calibProgress * 100)}%", color = Color(0xFFF3EDE2), style = NumberStyle.copy(fontSize = 15.sp))
+        }
+        val light = Color(0xFFF3EDE2)
+        if (info != null) {
+            Text(stringResource(R.string.air_calib_sees, info.hands, info.tips), color = light, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(stringResource(when {
+                info.hands == 0 -> R.string.air_calib_show_hand
+                info.moving -> R.string.air_calib_moving
+                else -> R.string.air_calib_running
+            }), color = Color(0xFFE9C07A), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            val left = ((info.timeoutNanos - info.elapsedNanos) / 1_000_000_000L).toInt().coerceAtLeast(0)
+            Text(stringResource(R.string.air_calib_timeout, left), color = Color(0xFFBDB6AA), style = MaterialTheme.typography.labelSmall)
+        } else Text(stringResource(R.string.air_calib_running), color = light, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -279,11 +373,6 @@ private fun Overlay(snap: AirSnapshot?, modifier: Modifier) {
             null -> {}
         }
         for (h in s.hands) if (!h.lost) drawHand(h, handColors[h.slot % 2])
-        if (s.calib == CalibState.RUNNING) {
-            val w = size.width * 0.6f
-            drawRoundRect(Color(0xAA000000), Offset((size.width - w) / 2, size.height * 0.08f), Size(w, 14f), CornerRadius(7f))
-            drawRoundRect(C.brass, Offset((size.width - w) / 2, size.height * 0.08f), Size(w * s.calibProgress, 14f), CornerRadius(7f))
-        }
     }
 }
 
@@ -300,7 +389,11 @@ private fun DrawScope.drawHand(h: HandView, color: Color) {
     drawCircle(color, 7f, Offset(h.xy[0] * w, h.xy[1] * ht))
 }
 
-private fun DrawScope.label(tm: TextMeasurer, text: String, x: Float, y: Float, color: Color = C.text, size: Int = 13, center: Boolean = true) {
+/** Labels sit on a dark scrim over the camera picture, so they use fixed light colours in both themes. */
+private val OverlayText = Color(0xFFF3EDE2)
+private val OverlayText2 = Color(0xFFBDB6AA)
+
+private fun DrawScope.label(tm: TextMeasurer, text: String, x: Float, y: Float, color: Color = OverlayText, size: Int = 13, center: Boolean = true) {
     val r = tm.measure(text, TextStyle(color = color, fontSize = size.sp))
     val tl = if (center) Offset(x - r.size.width / 2f, y - r.size.height / 2f) else Offset(x, y - r.size.height / 2f)
     drawRoundRect(Color(0x99000000), tl - Offset(4f, 2f), Size(r.size.width + 8f, r.size.height + 4f), CornerRadius(6f))
@@ -338,7 +431,7 @@ private fun DrawScope.drawPads(o: PadsOverlay, tm: TextMeasurer, names: List<Str
     for (p in o.pads) {
         val tl = Offset(p.x0 * w, p.y0 * h); val sz = Size((p.x1 - p.x0) * w, (p.y1 - p.y0) * h)
         drawRoundRect(C.brass.copy(alpha = 0.12f + 0.55f * p.flash), tl, sz, CornerRadius(18f))
-        drawRoundRect(if (p.flash > 0f) C.brass else C.text.copy(alpha = 0.6f), tl, sz, CornerRadius(18f), style = Stroke(3f))
+        drawRoundRect(if (p.flash > 0f) C.brass else OverlayText.copy(alpha = 0.6f), tl, sz, CornerRadius(18f), style = Stroke(3f))
         label(tm, names.getOrElse(p.kind) { "" }, tl.x + sz.width / 2, tl.y + 22f)
     }
 }
@@ -346,14 +439,14 @@ private fun DrawScope.drawPads(o: PadsOverlay, tm: TextMeasurer, names: List<Str
 private fun DrawScope.drawGuitar(o: GuitarOverlay, tm: TextMeasurer) {
     val w = size.width; val h = size.height
     val dash = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
-    drawLine(C.text.copy(alpha = 0.4f), Offset(w / 2, 0f), Offset(w / 2, h), 2f, pathEffect = dash)
+    drawLine(OverlayText.copy(alpha = 0.4f), Offset(w / 2, 0f), Offset(w / 2, h), 2f, pathEffect = dash)
     val cx0 = if (o.chordSideLeft) 0f else w / 2
     val zone = (o.chordBottom - o.chordTop) * h / 7f
     for (i in 0..6) {
         val y = o.chordTop * h + i * zone
         val on = i == o.current
         drawRoundRect(if (on) C.sage.copy(alpha = 0.45f) else Color(0x33000000), Offset(cx0 + 12f, y + 3f), Size(w / 2 - 24f, zone - 6f), CornerRadius(10f))
-        label(tm, o.chordNames[i], cx0 + w / 4, y + zone / 2, if (on) C.text else C.text2, if (on) 16 else 13)
+        label(tm, o.chordNames[i], cx0 + w / 4, y + zone / 2, if (on) OverlayText else OverlayText2, if (on) 16 else 13)
     }
     val sx0 = if (o.chordSideLeft) w / 2 else 0f
     val y = o.strumY * h
@@ -365,8 +458,8 @@ private fun DrawScope.drawTheremin(o: ThereminOverlay, tm: TextMeasurer) {
     val w = size.width; val h = size.height
     for ((y, p) in o.guides) {
         val root = Math.floorMod(p - o.root, 12) == 0
-        drawLine(C.text.copy(alpha = if (root) 0.35f else 0.14f), Offset(w * 0.5f, y * h), Offset(w, y * h), if (root) 2.5f else 1.5f)
-        if (root) label(tm, noteName(p), w - 34f, y * h, C.text2, 11)
+        drawLine(OverlayText.copy(alpha = if (root) 0.35f else 0.14f), Offset(w * 0.5f, y * h), Offset(w, y * h), if (root) 2.5f else 1.5f)
+        if (root) label(tm, noteName(p), w - 34f, y * h, OverlayText2, 11)
     }
     val py = o.pitchY; val p = o.pitch
     if (py != null && p != null) {
@@ -386,24 +479,30 @@ private fun DrawScope.drawTheremin(o: ThereminOverlay, tm: TextMeasurer) {
 @Composable
 private fun StatusRow(controller: AirController, cfg: AirConfig) {
     val snap by controller.snapshot.collectAsState()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (slot in 0..1) {
-            val h = snap?.hands?.getOrNull(slot)
-            val lost = h == null || h.lost
-            val text = stringResource(R.string.air_hand_n, slot + 1) + " · " +
-                if (lost) stringResource(R.string.air_hand_lost) else stringResource(R.string.air_hand_tracking, Math.round((h?.score ?: 0f) * 100))
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(C.surface3).padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(if (lost) C.record else handColors[slot]))
-                Spacer(Modifier.width(6.dp))
-                Text(text, color = if (lost) C.text2 else C.text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (slot in 0..1) {
+                val h = snap?.hands?.getOrNull(slot)
+                val lost = h == null || h.lost
+                val text = stringResource(R.string.air_hand_n, slot + 1) + " · " +
+                    if (lost) stringResource(R.string.air_hand_lost) else stringResource(R.string.air_hand_tracking, Math.round((h?.score ?: 0f) * 100))
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(C.surface3).padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(if (lost) C.record else handColors[slot]))
+                    Spacer(Modifier.width(6.dp))
+                    Text(text, color = if (lost) C.text2 else C.text, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                }
             }
         }
-        val calibrated = snap?.calib == CalibState.DONE
-        StudioButton(glyph = Glyph.HAND, label = stringResource(if (calibrated) R.string.air_recalibrate else R.string.air_calibrate),
-            active = cfg.kind == AirKind.KEYS && snap?.calib != CalibState.DONE && snap?.calib != CalibState.RUNNING) {
-            controller.engine.requestCalibration()
+        // Calibrate, and for keys before calibration "skip": playing is always reachable.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val calibrated = snap?.calib == CalibState.DONE
+            val needsKeys = cfg.kind == AirKind.KEYS && snap?.ready != true
+            StudioButton(Modifier.weight(1f), glyph = Glyph.HAND, label = stringResource(if (calibrated) R.string.air_recalibrate else R.string.air_calibrate),
+                active = needsKeys && snap?.calib != CalibState.RUNNING) {
+                controller.calibrate()
+            }
+            if (needsKeys) StudioButton(Modifier.weight(1f), glyph = Glyph.KEYS, label = stringResource(R.string.air_skip_calib)) { controller.useDefaultLayout() }
         }
     }
 }
@@ -411,7 +510,7 @@ private fun StatusRow(controller: AirController, cfg: AirConfig) {
 // ---------------------------------------------------------------------------------------------- controls
 
 @Composable
-private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: AirConfig, lenses: List<LensOption>, cameraError: Boolean, modifier: Modifier) {
+private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: AirConfig, lenses: List<LensOption>, modifier: Modifier) {
     val project by vm.project.collectAsState()
     val ui by vm.ui.collectAsState()
     val snap by controller.snapshot.collectAsState()
@@ -428,7 +527,6 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
         Spacer(Modifier.height(8.dp))
         Text(if (track != null) stringResource(R.string.air_track, track.name) else stringResource(R.string.air_no_track),
             color = if (track != null) C.text else C.warn, style = MaterialTheme.typography.bodyMedium)
-        if (cameraError) Text(stringResource(R.string.air_no_camera), color = C.warn, style = MaterialTheme.typography.bodySmall)
         controller.tracker.error.collectAsState().value?.let {
             Text(stringResource(R.string.air_model_error, it), color = C.warn, style = MaterialTheme.typography.bodySmall)
         }
@@ -440,10 +538,15 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
             AirKind.THEREMIN -> R.string.air_how_theremin
         }
         Text(stringResource(how), Modifier.padding(top = 6.dp), color = C.text2, style = MaterialTheme.typography.bodySmall)
+        val info = snap?.calibInfo
         val calibText = when (snap?.calib) {
             CalibState.RUNNING -> stringResource(R.string.air_calib_running)
-            CalibState.FAILED -> stringResource(R.string.air_calib_failed)
-            CalibState.DONE -> stringResource(R.string.air_calib_done)
+            CalibState.FAILED -> stringResource(when (info?.fail) {
+                CalibFail.KEPT_MOVING -> R.string.air_calib_fail_moving
+                CalibFail.NO_HAND -> R.string.air_calib_fail_nohand
+                null -> R.string.air_calib_failed
+            })
+            CalibState.DONE -> if (info?.usedDefault == true) stringResource(R.string.air_calib_default) else stringResource(R.string.air_calib_done)
             else -> when (cfg.kind) {
                 AirKind.KEYS -> stringResource(R.string.air_calib_needed) + " " +
                     stringResource(if (cfg.keysAir) R.string.air_calib_keys_air else R.string.air_calib_keys_table)
@@ -506,13 +609,19 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
         }
         ToggleRow(stringResource(R.string.air_lock), cfg.lock, sub = stringResource(R.string.air_lock_sub)) { v -> set { it.copy(lock = v) } }
         val activeLens = if (cfg.front) lenses.firstOrNull { it.front } else (backs.firstOrNull { it.id == cfg.backLensId } ?: lenses.firstOrNull { !it.front })
-        if (activeLens?.fps60 != null) {
+        if (activeLens?.supports60 == true) {
             ToggleRow(stringResource(R.string.air_hfr), cfg.fps60, sub = stringResource(R.string.air_hfr_sub)) { v -> set { it.copy(fps60 = v) } }
         }
+        val prefsCtx = LocalContext.current
+        val camPrefs = remember { CameraPrefs(prefsCtx) }
+        var gpu by remember { mutableStateOf(camPrefs.useGpu) }
+        ToggleRow(stringResource(R.string.air_gpu), gpu, sub = stringResource(R.string.air_gpu_sub)) { v -> gpu = v; controller.tracker.setGpu(v) }
+        if (camPrefs.gpuCrashed && !gpu) Text(stringResource(R.string.air_gpu_crashed), color = C.warn, style = MaterialTheme.typography.bodySmall)
         ValueSlider(stringResource(R.string.air_smoothing), cfg.smoothing, 0f, 1f, format = { "${Math.round(it * 100)}%" }) { v -> set { it.copy(smoothing = v) } }
         ValueSlider(stringResource(R.string.air_confidence), cfg.confidence, 0.3f, 0.9f, format = { "${Math.round(it * 100)}%" }) { v -> set { it.copy(confidence = v) } }
 
         LatencyPanel(vm, controller)
+        StudioButton(Modifier.fillMaxWidth().padding(top = 10.dp), glyph = Glyph.INFO, label = stringResource(R.string.air_diag_open)) { vm.navigate(Screen.CAMERA_DIAG) }
 
         Text(stringResource(R.string.air_record_hint), Modifier.padding(top = 10.dp), color = C.text2, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
@@ -523,6 +632,7 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
 private fun LatencyPanel(vm: StudioViewModel, controller: AirController) {
     val lat by controller.latency.collectAsState()
     val accel by controller.tracker.accel.collectAsState()
+    val gpuAsked by CameraDiag.state.collectAsState().let { st -> derivedStateOf { st.value.gpuRequested } }
     val clockOk by controller.tracker.clockUsable.collectAsState()
     val info by vm.audio.info.collectAsState()
     val bt = remember(info.outputName) { vm.audio.isBluetoothOutput() }
@@ -537,8 +647,8 @@ private fun LatencyPanel(vm: StudioViewModel, controller: AirController) {
             }
         }
         row(stringResource(R.string.air_delegate), when (accel) {
-            HandTracker.Accel.GPU -> stringResource(R.string.air_delegate_gpu)
-            HandTracker.Accel.CPU -> stringResource(R.string.air_delegate_cpu)
+            Accel.GPU -> stringResource(R.string.air_delegate_gpu)
+            Accel.CPU -> stringResource(if (gpuAsked) R.string.air_delegate_cpu_fallback else R.string.air_delegate_cpu_plain)
             null -> stringResource(R.string.air_delegate_loading)
         })
         row(stringResource(R.string.air_fps), if (lat.frames > 1) stringResource(R.string.air_fps_value, String.format(Locale.US, "%.0f", lat.fps)) else "–")

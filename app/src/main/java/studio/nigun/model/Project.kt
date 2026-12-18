@@ -99,7 +99,11 @@ data class Project(
     val nextSampleId: Int = 0,
     val playhead: Long = 0,
     val composer: studio.nigun.composer.ComposerMeta? = null,
+    /** Hand-tuned cents per pitch class (C..B). When set it replaces the scale's own tuning. */
+    val customCents: List<Float>? = null,
 ) {
+    /** Effective tuning (cents per pitch class) the engine plays with. */
+    fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray() ?: scale.tuningCents(keyRoot)
     val beatTicks: Long get() = PPQ * 4L / timeSigDen
     val barTicks: Long get() = beatTicks * timeSigNum
     fun master(p: MasterParam): Float = when (p) {

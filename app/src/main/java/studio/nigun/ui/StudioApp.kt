@@ -29,15 +29,16 @@ import studio.nigun.ui.theme.C
 
 private data class Tab(val screen: Screen, val glyph: Glyph, val label: Int)
 private val tabs = listOf(
-    Tab(Screen.ARRANGE, Glyph.SONG, R.string.tab_arrange), Tab(Screen.EDIT, Glyph.EDIT, R.string.tab_edit),
-    Tab(Screen.PLAY, Glyph.KEYS, R.string.tab_play), Tab(Screen.MIX, Glyph.MIXER, R.string.tab_mix),
-    Tab(Screen.MORE, Glyph.MORE, R.string.tab_more),
+    Tab(Screen.HOME, Glyph.HOME, R.string.tab_home), Tab(Screen.ARRANGE, Glyph.SONG, R.string.tab_arrange),
+    Tab(Screen.EDIT, Glyph.EDIT, R.string.tab_edit), Tab(Screen.PLAY, Glyph.KEYS, R.string.tab_play),
+    Tab(Screen.MIX, Glyph.MIXER, R.string.tab_mix),
 )
 private fun tabOf(s: Screen): Screen = when (s) {
-    Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX -> s
-    Screen.SOUND, Screen.AIR -> Screen.PLAY
+    Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX, Screen.HOME -> s
+    Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
+    Screen.RHYTHMS -> Screen.EDIT
     Screen.FX -> Screen.MIX
-    else -> Screen.MORE
+    else -> Screen.HOME
 }
 
 @Composable
@@ -76,6 +77,8 @@ fun StudioApp(vm: StudioViewModel) {
 @Composable
 private fun ScreenContent(vm: StudioViewModel, s: Screen) {
     when (s) {
+        Screen.HOME -> HomeScreen(vm)
+        Screen.TUNING -> TuningScreen(vm)
         Screen.ARRANGE -> ArrangeScreen(vm)
         Screen.EDIT -> EditScreen(vm)
         Screen.PLAY -> PlayScreen(vm)
@@ -89,7 +92,9 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
         Screen.FX -> FxScreen(vm)
         Screen.CALIBRATION -> CalibrationScreen(vm)
         Screen.AIR -> AirScreen(vm)
+        Screen.CAMERA_DIAG -> CameraDiagnosticsScreen(vm)
         Screen.ABOUT -> AboutScreen(vm)
+        Screen.RHYTHMS -> RhythmScreen(vm)
     }
 }
 

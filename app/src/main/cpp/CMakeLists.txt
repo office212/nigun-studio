@@ -3,7 +3,7 @@ project(nigun CXX)
 
 find_package(oboe REQUIRED CONFIG)
 
-file(GLOB ENGINE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/engine/*.cpp)
+file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/engine/*.cpp)
 add_library(nigun SHARED
     ${ENGINE_SOURCES}
     android/OboeHost.cpp

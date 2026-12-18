@@ -8,6 +8,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -26,7 +29,9 @@ class MainActivity : ComponentActivity() {
             override fun onStop(owner: LifecycleOwner) = vm.onAppBackground()
         })
         setContent {
-            NigunTheme {
+            val ui by vm.ui.collectAsState()
+            val dark = when (ui.theme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
+            NigunTheme(dark) {
                 BackHandler { if (!vm.back()) moveTaskToBack(true) }
                 StudioApp(vm)
             }

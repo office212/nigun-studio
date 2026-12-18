@@ -8,7 +8,7 @@
     <string name="mx_send_delay">שליחה לדיליי</string>
     <string name="mx_pan">פאן</string>
     <string name="mx_volume">עוצמה</string>
-    <string name="mx_fx_short">אפקטים</string>
+    <string name="mx_fx_short">אפקט</string>
     <string name="mx_master">מאסטר</string>
     <string name="mx_master_volume">עוצמת מאסטר</string>
     <string name="mx_true_peak_short">שיא dBTP</string>

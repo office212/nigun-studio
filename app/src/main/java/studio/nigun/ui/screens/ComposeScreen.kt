@@ -26,6 +26,7 @@ fun ComposeScreen(vm: StudioViewModel) {
     var tempo by remember { mutableFloatStateOf(Genre.POP.tempo.toFloat()) }
     var structure by remember { mutableStateOf(Structure.SHORT) }
     var key by remember { mutableIntStateOf(-1) }
+    var scale by remember { mutableStateOf<studio.nigun.model.ScaleType?>(null) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(vm, stringResource(R.string.compose_title))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 4.dp)) {
@@ -38,13 +39,23 @@ fun ComposeScreen(vm: StudioViewModel) {
             ChoiceGrid(Structure.entries.map { it to stringResource(structureLabel(it)) }, structure) { structure = it }
             SectionTitle(stringResource(R.string.tempo))
             ValueSlider(stringResource(R.string.tempo), tempo, 60f, 180f, format = { "${it.toInt()} BPM" }) { tempo = Math.round(it).toFloat() }
+            if (genre == Genre.ARABIC || genre == Genre.MIZRAHI || genre == Genre.HASIDIC) {
+                SectionTitle(stringResource(R.string.compose_maqam))
+                val fam = if (genre == Genre.HASIDIC) studio.nigun.model.ScaleFamily.JEWISH else studio.nigun.model.ScaleFamily.MAQAM
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StudioButton(label = stringResource(R.string.compose_maqam_auto), active = scale == null) { scale = null }
+                    studio.nigun.model.ScaleType.entries.filter { it.family == fam }.forEach { s ->
+                        StudioButton(label = studio.nigun.ui.scaleName(s), active = scale == s) { scale = s }
+                    }
+                }
+            } else if (scale != null) scale = null
             SectionTitle(stringResource(R.string.key))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 StudioButton(label = stringResource(R.string.key_auto), active = key < 0) { key = -1 }
                 NOTE_NAMES_SHARP.forEachIndexed { i, n -> StudioButton(label = n, active = key == i) { key = i } }
             }
             Spacer(Modifier.height(16.dp))
-            val settings = ComposeSettings(genre, mood, tempo.toInt(), structure, key)
+            val settings = ComposeSettings(genre, mood, tempo.toInt(), structure, key, scale)
             StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.SPARK, label = stringResource(R.string.generate_new), active = true) { vm.compose(settings, true) }
             Spacer(Modifier.height(8.dp))
             if (project != null) StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.PLUS, label = stringResource(R.string.generate_add)) { vm.compose(settings, false) }
