@@ -150,8 +150,18 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     @Volatile private var pending: Pair<Project, File>? = null
     private var projectId: String? = null
 
+    /**
+     * Optional transform applied to what the engine plays, never to the saved project. Used for
+     * previews (e.g. auditioning a rhythm over the running song). Call [resync] after changing it.
+     */
+    @Volatile var overlay: ((Project) -> Project)? = null
+    private var lastSynced: Pair<Project, File>? = null
+    fun resync() { lastSynced?.let { (p, d) -> lastTracks = emptyList(); sync(p, d) } }
+
     /** Called on every project change; cheap when only parameters moved. */
-    fun sync(p: Project, dir: File) {
+    fun sync(source: Project, dir: File) {
+        lastSynced = source to dir
+        val p = overlay?.invoke(source) ?: source
         if (!created) { NativeEngine.nativeCreate(); created = true; registerCallbacks() }
         if (p.id != projectId) {
             projectId = p.id

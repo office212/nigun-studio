@@ -15,7 +15,11 @@ object Kind {
     const val SAMPLER = 7
 }
 
-enum class Family { PIANO, KEYS, ORGAN, STRINGS, CHOIR, GUITAR, BASS, WIND, WORLD, MALLETS, LEAD, PAD, SYNTH, DRUMS, SAMPLER }
+enum class Family { PIANO, KEYS, ORGAN, STRINGS, CHOIR, GUITAR, BASS, WIND, WORLD, MALLETS, LEAD, PAD, SYNTH, DRUMS, SAMPLER,
+    /** Middle Eastern / Arabic instruments */
+    ORIENTAL_STRINGS, ORIENTAL_WIND, ORIENTAL_PERCUSSION,
+    /** Hasidic and klezmer band */
+    KLEZMER }
 
 data class Preset(
     val id: String,
@@ -23,7 +27,13 @@ data class Preset(
     val en: String,
     val he: String,
     val params: Map<TrackParam, Float>,
+    /**
+     * Which physical instrument this preset is, e.g. "oud", "darbuka", "organ.tonewheel". The Play
+     * screen draws that instrument. See InstrumentIds for the list; blank = derive from the kind.
+     */
+    val instrument: String = "",
 ) {
+    val instrumentId: String get() = instrument.ifBlank { InstrumentIds.forKind(kind, family) }
     val kind: Int get() = (params[KIND] ?: 0f).toInt()
     val trackType: TrackType get() = when (kind) {
         Kind.DRUMS -> TrackType.DRUMS
@@ -251,4 +261,42 @@ object Presets {
     fun family(f: Family) = all.filter { it.family == f }
     val defaultInstrument get() = byId("piano.grand")!!
     val defaultDrums get() = byId("drums.acoustic")!!
+}
+
+/**
+ * Instrument identities shared by the presets (sound) and the instrument views (what is drawn on
+ * the Play screen). Several presets can share one identity (e.g. many organ sounds, one organ).
+ */
+object InstrumentIds {
+    // keyboards
+    const val PIANO = "piano"; const val EPIANO = "epiano"; const val ORGAN_TONEWHEEL = "organ.tonewheel"
+    const val ORGAN_CHURCH = "organ.church"; const val ORGAN_COMBO = "organ.combo"; const val ACCORDION = "accordion"
+    const val HARPSICHORD = "harpsichord"; const val SYNTH = "synth"
+    // strings
+    const val GUITAR = "guitar"; const val BASS = "bass"; const val VIOLIN = "violin"; const val CELLO = "cello"
+    const val HARP = "harp"; const val OUD = "oud"; const val QANUN = "qanun"; const val BUZUQ = "buzuq"; const val SAZ = "saz"
+    const val SANTUR = "santur"; const val REBAB = "rebab"; const val ARABIC_VIOLIN = "violin.arabic"; const val BOUZOUKI = "bouzouki"
+    // wind
+    const val NEY = "ney"; const val KAWALA = "kawala"; const val MIZMAR = "mizmar"; const val CLARINET = "clarinet"
+    const val TRUMPET = "trumpet"; const val FLUTE = "flute"; const val SAX = "sax"; const val BRASS = "brass"
+    // percussion
+    const val DRUMKIT = "drumkit"; const val DARBUKA = "darbuka"; const val RIQ = "riq"; const val DAF = "daf"
+    const val BENDIR = "bendir"; const val MAZHAR = "mazhar"; const val SAGAT = "sagat"; const val TABL = "tabl"
+    const val WEDDING_DRUMS = "drumkit.wedding"; const val PERCUSSION = "percussion"
+    // other
+    const val MALLETS = "mallets"; const val VOICE = "voice"; const val SAMPLER = "sampler"
+
+    fun forKind(kind: Int, family: Family): String = when {
+        kind == Kind.DRUMS -> DRUMKIT
+        kind == Kind.SAMPLER -> SAMPLER
+        kind == Kind.PIANO -> PIANO
+        kind == Kind.ORGAN -> ORGAN_TONEWHEEL
+        kind == Kind.FORMANT -> VOICE
+        family == Family.GUITAR -> GUITAR
+        family == Family.BASS -> BASS
+        family == Family.KEYS -> EPIANO
+        family == Family.MALLETS -> MALLETS
+        family == Family.STRINGS -> VIOLIN
+        else -> SYNTH
+    }
 }
