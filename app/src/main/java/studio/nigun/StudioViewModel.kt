@@ -66,6 +66,9 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val _recordedCount = MutableStateFlow(0)
     val recordedCount: StateFlow<Int> = _recordedCount
 
+    /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
+    val midi = studio.nigun.midi.MidiInput(app, this)
+
     private var saveJob: Job? = null
     private var dirty = false
     private var inGesture = false
