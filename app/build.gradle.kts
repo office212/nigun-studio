@@ -156,6 +156,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(buildHostEngine)
     systemProperty("java.library.path", hostEngineDir.get().asFile.absolutePath)
     systemProperty("robolectric.graphicsMode", "NATIVE")
+    systemProperty("roborazzi.test.record", "true")
     maxHeapSize = "3g"
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showStandardStreams = false }
 }

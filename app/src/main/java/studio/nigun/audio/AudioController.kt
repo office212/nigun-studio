@@ -143,6 +143,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     // ------------------------------------------------------------------ project sync
     private var lastTracks: List<Track> = emptyList()
     private var lastTimeSig = 0
+    private var lastTuning: List<Float> = emptyList()
     private val lastParams = HashMap<Int, FloatArray>()
     private var lastMaster: FloatArray? = null
     private val loadedSamples = HashMap<Int, String>()
@@ -187,7 +188,9 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         if (loop != lastLoop) { NativeEngine.nativeSetLoop(loop.first, loop.second, loop.third); lastLoop = loop }
 
         // structure: encode off the UI thread when anything structural changed
-        val structural = p.tracks.size != lastTracks.size || p.timeSigNum * 100 + p.timeSigDen != lastTimeSig ||
+        val tuning = p.tuning().toList()
+        // the song snapshot carries the tuning: a maqam change alone must reach the engine too
+        val structural = p.tracks.size != lastTracks.size || p.timeSigNum * 100 + p.timeSigDen != lastTimeSig || tuning != lastTuning ||
             p.tracks.zip(lastTracks).any { (a, b) ->
                 a.slot != b.slot || a.clips !== b.clips || a.automation !== b.automation || a.samplerSampleId != b.samplerSampleId ||
                     a.slices !== b.slices || a.param(TrackParam.KIND) != b.param(TrackParam.KIND)
@@ -195,6 +198,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         val samplesChanged = p.samples.map { it.id }.toSet() != loadedSamples.keys || p.tracks.any { it.samplerSampleId >= 0 && it.samplerSampleId !in loadedSamples }
         if (structural || samplesChanged) {
             lastTracks = p.tracks
+            lastTuning = tuning
             lastTimeSig = p.timeSigNum * 100 + p.timeSigDen
             pending = p to dir
             worker.execute { drainPending() }

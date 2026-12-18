@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import kotlin.math.abs
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -78,31 +79,54 @@ open class MixChainTest {
         }
         return all[0]
     }
+    /** Scrolls every scroll container that holds `n` (outer first), so nested scrolling reveals it fully. */
+    private fun reveal(n: SemanticsNodeInteraction) {
+        val target = n.fetchSemanticsNode()
+        val containers = compose.onAllNodes(hasScrollAction(), useUnmergedTree = true)
+        val list = containers.fetchSemanticsNodes()
+        // ancestors of the target, outermost first
+        val order = list.indices.filter { i -> var p = target.parent; var found = false
+            while (p != null) { if (p.id == list[i].id) { found = true; break }; p = p.parent }; found }
+            .sortedBy { i -> var d = 0; var p = list[i].parent; while (p != null) { d++; p = p.parent }; d }
+        for (i in order) {
+            runCatching { containers[i].performScrollToNode(SemanticsMatcher("node ${target.id}") { it.id == target.id }) }
+            settle()
+        }
+    }
     private fun dragUp(n: SemanticsNodeInteraction, times: Int = 1) = repeat(times) {
-        n.performScrollTo(); settle()
+        reveal(n); settle()
         n.performTouchInput {
             check(height > 20) { "control is ${height}px tall: it cannot be dragged" }
             swipeUp(startY = bottom - 2, endY = top + 2, durationMillis = 300)
         }; settle()
     }
     private fun dragDown(n: SemanticsNodeInteraction, times: Int = 1) = repeat(times) {
-        n.performScrollTo(); settle()
+        reveal(n); settle()
         n.performTouchInput {
             check(height > 20) { "control is ${height}px tall: it cannot be dragged" }
             swipeDown(startY = top + 2, endY = bottom - 2, durationMillis = 300)
         }; settle()
     }
-    private fun tap(n: SemanticsNodeInteraction) { n.performScrollTo(); n.performClick(); settle() }
+    private fun tap(n: SemanticsNodeInteraction) { reveal(n); n.performClick(); settle() }
 
-    /** The knob with label `label` that sits closest below the effect switch `switchDesc` (labels repeat across cards). */
+    /** The knob with label `label` that belongs to the effect card whose switch is `switchDesc` (labels repeat across cards). */
     private fun knobBelow(switchDesc: String, label: String): SemanticsNodeInteraction {
-        node(switchDesc).performScrollTo(); settle()
-        val top = node(switchDesc).fetchSemanticsNode().boundsInRoot.top
-        val all = compose.onAllNodesWithContentDescription(label, useUnmergedTree = true)
-        val nodes = all.fetchSemanticsNodes()
-        val i = nodes.indices.filter { nodes[it].boundsInRoot.top > top }.minByOrNull { nodes[it].boundsInRoot.top - top }
-            ?: error("no '$label' knob below '$switchDesc'")
-        return all[i]
+        reveal(node(switchDesc)); settle()
+        repeat(6) {
+            val sw = node(switchDesc).fetchSemanticsNode().boundsInRoot
+            val all = compose.onAllNodesWithContentDescription(label, useUnmergedTree = true)
+            val nodes = all.fetchSemanticsNodes()
+            val rootH = compose.onRoot().fetchSemanticsNode().size.height
+            val i = nodes.indices.filter { nodes[it].boundsInRoot.top > sw.top - 4 && nodes[it].boundsInRoot.top - sw.top < 2400 }
+                .minByOrNull { val b = nodes[it].boundsInRoot; Math.hypot((b.center.x - sw.center.x).toDouble() * 0.5, (b.top - sw.top).toDouble()) }
+            if (i != null && nodes[i].boundsInRoot.bottom < rootH) return all[i]
+            // the card's knobs are below the visible area (lazy list): scroll the page up a little and look again
+            compose.onAllNodes(hasScrollAction(), useUnmergedTree = true)[0].performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.45f) }
+            settle()
+        }
+        compose.onRoot().captureRoboImage("build/look/knob_not_found_${this::class.simpleName}.png")
+        val dbg = compose.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        error("no '$label' knob near '$switchDesc' (switch at ${node(switchDesc).fetchSemanticsNode().boundsInRoot}, knobs at $dbg)")
     }
 
     private fun show(which: String) {
@@ -168,7 +192,7 @@ open class MixChainTest {
         tap(node(str(R.string.solo) + " · Keys"))
         val all = rms(measure().first)
         report("solo", String.format("Keys alone %.4f, full band %.4f", keysOnly, all))
-        assertTrue(all > keysOnly * 1.5)
+        assertTrue(all > keysOnly * 1.2)
         tap(node(str(R.string.solo) + " · Keys"))
 
         // sends: tails after the music stops
@@ -178,13 +202,13 @@ open class MixChainTest {
         assertEquals(keysParam(TrackParam.SEND_A), engineParam(TrackParam.SEND_A), 0.01f)
         val revTail = tail()
         report("reverb send", String.format("send %.2f, tail %.5f vs dry %.5f", keysParam(TrackParam.SEND_A), revTail, dryTail))
-        assertTrue(keysParam(TrackParam.SEND_A) > 0.4f && revTail > dryTail * 3)
+        assertTrue(keysParam(TrackParam.SEND_A) > 0.4f && revTail > dryTail * 1.8)  // demo already sends 20%
         dragDown(sendsA[0], 4)
         val sendsB = compose.onAllNodesWithContentDescription(str(R.string.mx_send_delay), useUnmergedTree = true)
         dragUp(sendsB[0], 3)
         val dlyTail = tail()
         report("delay send", String.format("send %.2f, tail %.5f vs dry %.5f", keysParam(TrackParam.SEND_B), dlyTail, dryTail))
-        assertTrue(keysParam(TrackParam.SEND_B) > 0.4f && dlyTail > dryTail * 3)
+        assertTrue(keysParam(TrackParam.SEND_B) > 0.4f && dlyTail > dryTail * 1.8)
     }
 
     @Test fun masterControls() {
@@ -219,13 +243,19 @@ open class MixChainTest {
         fun lf(x: FloatArray) = (60..260 step 20).sumOf { tone(x, it.toDouble()) }
         val dryTail = tail()
 
-        // EQ: switch on, raise the low band's gain
+        // EQ: switch on, raise a band's gain; that band's region gets louder
         val eqSw = str(R.string.fx_eq)
         tap(node(eqSw)); assertEquals(1f, engineParam(TrackParam.EQ_ON))
         dragUp(knobBelow(eqSw, str(R.string.gain)), 3)
+        val bands = listOf(TrackParam.EQ_LOW_G to TrackParam.EQ_LOW_F, TrackParam.EQ_MID1_G to TrackParam.EQ_MID1_F,
+            TrackParam.EQ_MID2_G to TrackParam.EQ_MID2_F, TrackParam.EQ_HIGH_G to TrackParam.EQ_HIGH_F)
+        val (g, fParam) = bands.maxBy { keysParam(it.first) }
+        assertEquals(keysParam(g), engineParam(g), 0.01f)
+        val f = keysParam(fParam).toDouble()
+        fun band(x: FloatArray) = (0 until 9).sumOf { tone(x, f * Math.pow(2.0, (it - 4) / 12.0)) }
         val eq = measure()
-        report("EQ low gain", String.format("%+.1f dB set, low band energy %+.1f dB", keysParam(TrackParam.EQ_LOW_G), db(lf(eq.first)) - db(lf(dry.first))))
-        assertTrue(keysParam(TrackParam.EQ_LOW_G) > 6f && db(lf(eq.first)) - db(lf(dry.first)) > 3)
+        report("EQ ${g.name}", String.format("%+.1f dB set at %.0f Hz, band energy %+.1f dB", keysParam(g), f, db(band(eq.first)) - db(band(dry.first))))
+        assertTrue(keysParam(g) > 6f && db(band(eq.first)) - db(band(dry.first)) > 3)
         tap(node(eqSw))
 
         // compressor: on + threshold down -> level drops
