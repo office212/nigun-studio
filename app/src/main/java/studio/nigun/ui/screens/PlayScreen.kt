@@ -169,7 +169,7 @@ private fun Keyboard(vm: StudioViewModel, p: Project, octave: Int, haptics: Hapt
         val paint = android.graphics.Paint().apply { textSize = 11.sp.toPx(); isAntiAlias = true; color = android.graphics.Color.rgb(90, 85, 78) }
         whites.forEachIndexed { i, n ->
             val inScale = p.scale.contains(p.keyRoot, n)
-            drawRoundRect(if (n in down) C.brass else Color(0xFFEDE8E0), Offset(i * ww + 1.5f, 0f), Size(ww - 3f, h), CornerRadius(8f))
+            drawRoundRect(if (n in down) C.brass else C.keyWhite, Offset(i * ww + 1.5f, 0f), Size(ww - 3f, h), CornerRadius(8f))
             if (inScale && p.scale != ScaleType.CHROMATIC) drawRect(C.sage, Offset(i * ww + ww * 0.3f, h - 10f), Size(ww * 0.4f, 4f))
             if (Math.floorMod(n, 12) == 0) drawContext.canvas.nativeCanvas.drawText(noteName(n), i * ww + 6f, h - 18f, paint)
         }
@@ -177,7 +177,7 @@ private fun Keyboard(vm: StudioViewModel, p: Project, octave: Int, haptics: Hapt
             val b = n + 1
             if (Math.floorMod(b, 12) in intArrayOf(1, 3, 6, 8, 10) && i < whites.size - 1) {
                 val x = (i + 1) * ww - ww * 0.32f
-                drawRoundRect(if (b in down) C.copper else Color(0xFF15171A), Offset(x, 0f), Size(ww * 0.64f, h * 0.6f), CornerRadius(6f))
+                drawRoundRect(if (b in down) C.copper else C.keyBlack, Offset(x, 0f), Size(ww * 0.64f, h * 0.6f), CornerRadius(6f))
                 if (p.scale.contains(p.keyRoot, b) && p.scale != ScaleType.CHROMATIC) drawRect(C.sage, Offset(x + ww * 0.2f, h * 0.6f - 10f), Size(ww * 0.24f, 4f))
             }
         }

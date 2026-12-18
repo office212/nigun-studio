@@ -88,7 +88,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
     const bool wasActive = v.active;
     v.kind = kind; v.note = note; v.vel = vel; v.live = live; v.held = true; v.sustained = false;
     v.age = ++ageCounter_;
-    v.logTarget = std::log2(midiToHz((float)note));
+    v.logTarget = std::log2(midiToHz(tunedPitch(note, p)));
     if (!wasActive || p[TP_GLIDE] <= 0.001f || retrigger && !wasActive) v.logFreq = v.logTarget;
     if (!retrigger && wasActive) return;  // legato: pitch glides, envelopes continue
 
@@ -107,7 +107,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
     for (int u = 0; u < 7; ++u) {
         if (!wasActive) { v.o1[u].phase = v.rng.uni(); v.o2[u].phase = v.rng.uni(); v.o1[u].tri = v.o2[u].tri = 0.f; }
     }
-    const float f0 = midiToHz((float)note);
+    const float f0 = midiToHz(tunedPitch(note, p));
 
     switch (kind) {
         case KIND_FM: {
@@ -211,7 +211,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
                 if (end <= start + 32) end = std::min(frames, start + 32);
             } else {
                 int root = 24 + (int)std::lround(p[TP_K3] * 72.f);
-                rate = std::exp2((note - root) / 12.0);
+                rate = std::exp2((tunedPitch(note, p) - root) / 12.0);
             }
             v.sStart = start; v.sEnd = end; v.sPos = (double)start; v.sRate = rate;
             v.sLoop = p[TP_K4] > 0.5f && !pads;
@@ -232,7 +232,7 @@ void Instrument::noteOff(int note, bool live, const float* p) {
         if (monoCount_ > 0) {
             int prev = monoStack_[monoCount_ - 1];
             v.note = prev;
-            v.logTarget = std::log2(midiToHz((float)prev));
+            v.logTarget = std::log2(midiToHz(tunedPitch(prev, p)));
             if (p[TP_GLIDE] <= 0.001f) v.logFreq = v.logTarget;
             return;
         }

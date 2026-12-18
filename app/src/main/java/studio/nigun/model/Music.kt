@@ -4,9 +4,16 @@ import kotlinx.serialization.Serializable
 
 const val PPQ = 960
 
-/** Musical scales. `intervals` are semitones above the root. */
+enum class ScaleFamily { WESTERN, MAQAM, JEWISH }
+
+/**
+ * Scales and maqamat. `intervals` are the keyboard keys (semitones above the root) that belong to
+ * the scale; `cents` (same order, optional) shifts each degree off equal temperament — quarter
+ * tones are -50 / +50. Everything is relative to the root, so a maqam transposes to any key.
+ * `defaultRoot` is the maqam's traditional tonic (pitch class).
+ */
 @Serializable
-enum class ScaleType(val intervals: IntArray) {
+enum class ScaleType(val intervals: IntArray, val cents: FloatArray? = null, val family: ScaleFamily = ScaleFamily.WESTERN, val defaultRoot: Int = 0) {
     MAJOR(intArrayOf(0, 2, 4, 5, 7, 9, 11)),
     MINOR(intArrayOf(0, 2, 3, 5, 7, 8, 10)),
     HARMONIC_MINOR(intArrayOf(0, 2, 3, 5, 7, 8, 11)),
@@ -18,7 +25,58 @@ enum class ScaleType(val intervals: IntArray) {
     PENTATONIC_MAJOR(intArrayOf(0, 2, 4, 7, 9)),
     PENTATONIC_MINOR(intArrayOf(0, 3, 5, 7, 10)),
     BLUES(intArrayOf(0, 3, 5, 6, 7, 10)),
-    CHROMATIC(IntArray(12) { it });
+    CHROMATIC(IntArray(12) { it }),
+
+    // ---- Arabic maqamat (24-tone system: -50 cents = half-flat). Traditional tonics in defaultRoot.
+    /** Rast: C D E-half-flat F G A B-half-flat */
+    MAQAM_RAST(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, -50f), ScaleFamily.MAQAM, 0),
+    /** Bayati: D E-half-flat F G A Bb C */
+    MAQAM_BAYATI(intArrayOf(0, 2, 3, 5, 7, 8, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
+    /** Hijaz: D Eb F# G A Bb C */
+    MAQAM_HIJAZ(intArrayOf(0, 1, 4, 5, 7, 8, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
+    /** Saba: D E-half-flat F Gb A Bb C */
+    MAQAM_SABA(intArrayOf(0, 2, 3, 4, 7, 8, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
+    /** Nahawand: C D Eb F G Ab B */
+    MAQAM_NAHAWAND(intArrayOf(0, 2, 3, 5, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Kurd: D Eb F G A Bb C */
+    MAQAM_KURD(intArrayOf(0, 1, 3, 5, 7, 8, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
+    /** Ajam: Bb C D Eb F G A */
+    MAQAM_AJAM(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 10),
+    /** Sikah: E-half-flat F G A B-half-flat C D (the tonic itself is a quarter tone low) */
+    MAQAM_SIKAH(intArrayOf(0, 1, 3, 5, 7, 8, 10), floatArrayOf(-50f, 0f, 0f, 0f, -50f, 0f, 0f), ScaleFamily.MAQAM, 4),
+    /** Huzam: E-half-flat F G Ab B C D */
+    MAQAM_HUZAM(intArrayOf(0, 1, 3, 4, 7, 8, 10), floatArrayOf(-50f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 4),
+    /** Suznak: C D E-half-flat F G Ab B */
+    MAQAM_SUZNAK(intArrayOf(0, 2, 4, 5, 7, 8, 11), floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Nakriz: C D Eb F# G A Bb */
+    MAQAM_NAKRIZ(intArrayOf(0, 2, 3, 6, 7, 9, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Nawa Athar: C D Eb F# G Ab B */
+    MAQAM_NAWA_ATHAR(intArrayOf(0, 2, 3, 6, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Hijaz Kar (Shahnaz): C Db E F G Ab B */
+    MAQAM_HIJAZ_KAR(intArrayOf(0, 1, 4, 5, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Jiharkah: F G A B-half-flat C D E-half-flat (a Rast-like ajnas on F) */
+    MAQAM_JIHARKAH(intArrayOf(0, 2, 4, 5, 7, 9, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, -50f), ScaleFamily.MAQAM, 5),
+
+    // ---- Jewish prayer modes (shtaygers) used in Hasidic and klezmer music
+    /** Ahava Rabbah / Freygish */
+    SHTAYGER_AHAVA_RABBAH(intArrayOf(0, 1, 4, 5, 7, 8, 10), null, ScaleFamily.JEWISH, 2),
+    /** Mi Sheberach (Ukrainian Dorian) */
+    SHTAYGER_MI_SHEBERACH(intArrayOf(0, 2, 3, 6, 7, 9, 10), null, ScaleFamily.JEWISH, 2),
+    /** Adonai Malach */
+    SHTAYGER_ADONAI_MALACH(intArrayOf(0, 2, 4, 5, 7, 9, 10), null, ScaleFamily.JEWISH, 0),
+    /** Magen Avot */
+    SHTAYGER_MAGEN_AVOT(intArrayOf(0, 2, 3, 5, 7, 8, 10), null, ScaleFamily.JEWISH, 2);
+
+    val isMaqam get() = family == ScaleFamily.MAQAM
+    val hasQuarterTones get() = cents?.any { it != 0f } == true
+
+    /** Cents offset per absolute pitch class (C..B) for this scale on `root`. */
+    fun tuningCents(root: Int): FloatArray {
+        val out = FloatArray(12)
+        val c = cents ?: return out
+        intervals.forEachIndexed { i, iv -> out[Math.floorMod(root + iv, 12)] = c[i] }
+        return out
+    }
 
     fun mask(): Int = intervals.fold(0) { m, i -> m or (1 shl i) }
     fun contains(root: Int, pitch: Int): Boolean = mask() and (1 shl Math.floorMod(pitch - root, 12)) != 0
@@ -47,6 +105,22 @@ enum class ScaleType(val intervals: IntArray) {
 
 val NOTE_NAMES_SHARP = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 fun noteName(pitch: Int): String = NOTE_NAMES_SHARP[Math.floorMod(pitch, 12)] + (Math.floorDiv(pitch, 12) - 1)
+
+/** Accidental mark for a tuning offset: half-flat / half-sharp shown with a quarter sign. */
+fun centsMark(cents: Float): String = when {
+    cents <= -75f -> "♭"
+    cents <= -25f -> "¼♭"
+    cents >= 75f -> "♯"
+    cents >= 25f -> "¼♯"
+    cents != 0f -> String.format("%+.0f¢", cents)
+    else -> ""
+}
+
+/** Note name including the tuning offset of its pitch class, e.g. "E4¼♭". */
+fun tunedNoteName(pitch: Int, cents: FloatArray?): String {
+    val c = cents?.getOrNull(Math.floorMod(pitch, 12)) ?: 0f
+    return noteName(pitch) + centsMark(c)
+}
 
 enum class ChordQuality(val intervals: IntArray, val symbol: String) {
     MAJOR(intArrayOf(0, 4, 7), ""),

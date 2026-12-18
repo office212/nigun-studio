@@ -59,6 +59,10 @@ public:
     void killAll();
     void render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod);
     int activeVoices() const;
+    /** Cents per pitch class, copied from the song on the audio thread (no allocation). */
+    void setTuning(const float* cents12) { for (int i = 0; i < 12; ++i) tuning_[i] = cents12 ? cents12[i] : 0.f; }
+    /** Fractional MIDI pitch of a note after tuning (when the track's TUNED switch is on). */
+    float tunedPitch(int note, const float* p) const { return p[TP_TUNED] > 0.5f ? (float)note + tuning_[note % 12] * 0.01f : (float)note; }
 
 private:
     Voice* allocVoice(int note);
@@ -72,6 +76,7 @@ private:
     bool sustain_ = false;
     int monoStack_[16]; int monoCount_ = 0;
     Rng rng_{12345};
+    float tuning_[12] = {0};
     float tmpL_[kMaxBlock], tmpR_[kMaxBlock];
 };
 

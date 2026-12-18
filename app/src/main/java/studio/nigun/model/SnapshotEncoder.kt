@@ -11,7 +11,7 @@ import studio.nigun.audio.TrackParam
  */
 object SnapshotEncoder {
     private const val MAGIC = 0x3153474E
-    private const val VERSION = 1
+    private const val VERSION = 2
     const val SEQ_OFF = 0
     const val SEQ_ON = 1
 
@@ -47,6 +47,8 @@ object SnapshotEncoder {
         fun f32(v: Float) { bb.clear(); bb.putFloat(v); bos.write(bb.array(), 0, 4) }
         i32(MAGIC); i32(VERSION)
         i32(p.timeSigNum); i32(p.timeSigDen)
+        val tuning = p.tuning()
+        i32(12); for (c in tuning) f32(c)
         i32(p.tracks.size)
         for (t in p.tracks) {
             i32(t.slot)

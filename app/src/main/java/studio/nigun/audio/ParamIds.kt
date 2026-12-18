@@ -49,6 +49,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     MONO(0.0f, 0.0f, 1.0f),
     VEL_SENS(0.7f, 0.0f, 1.0f),
     GAIN(0.0f, -24.0f, 12.0f),
+    TUNED(1.0f, 0.0f, 1.0f),
     K1(0.5f, 0.0f, 1.0f),
     K2(0.5f, 0.0f, 1.0f),
     K3(0.5f, 0.0f, 1.0f),

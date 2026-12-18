@@ -212,7 +212,7 @@ internal fun LiveMeter(meters: LiveMeters, slot: Int, modifier: Modifier = Modif
         for (ch in 0..1) {
             val i = slot * 2 + ch
             val x = ch * (bw + 2f)
-            drawRect(Color(0xFF0B0C0E), Offset(x, top), Size(bw, height))
+            drawRect(C.wellColor, Offset(x, top), Size(bw, height))
             val lv = h(meters.level[i]) * height
             val yellow = h(0.5f) * height; val red = h(0.89f) * height
             drawRect(C.sage, Offset(x, top + height - minOf(lv, yellow)), Size(bw, minOf(lv, yellow)))
@@ -477,7 +477,7 @@ internal fun SpectrumView(meters: LiveMeters, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.mx_spectrum)
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
     val labelStyle = NumberStyle.copy(fontSize = 11.sp, color = C.text2)
-    Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF0B0C0E)).semantics { contentDescription = label }) {
+    Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(C.wellColor).semantics { contentDescription = label }) {
         meters.frame
         val w = size.width; val h = size.height
         fun x(f: Float): Float = w * (log10(f / 20f) / 3f).coerceIn(0f, 1f)   // frequency axes read left to right in both languages

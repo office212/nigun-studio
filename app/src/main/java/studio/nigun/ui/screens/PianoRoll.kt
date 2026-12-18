@@ -324,7 +324,7 @@ private fun DrawScope.drawRoll(
         if (inScale && p.scale != ScaleType.CHROMATIC) drawRect(C.brass.copy(alpha = 0.04f), Offset(keyW, y), Size(size.width - keyW, rowH))
         drawLine(C.grid, Offset(keyW, y + rowH), Offset(size.width, y + rowH), 1f)
         // keyboard
-        drawRect(if (black) Color(0xFF111214) else Color(0xFFE7E1D6), Offset(0f, y), Size(keyW - 2f, rowH - 1f))
+        drawRect(if (black) C.keyBlack else C.keyWhite, Offset(0f, y), Size(keyW - 2f, rowH - 1f))
         if (Math.floorMod(pitch, 12) == 0) drawContext.canvas.nativeCanvas.drawText(noteName(pitch), 4f, y + rowH - 5f,
             android.graphics.Paint().apply { textSize = 10.sp.toPx(); color = android.graphics.Color.rgb(30, 30, 30); isAntiAlias = true })
         pitch--; y += rowH
@@ -340,7 +340,7 @@ private fun DrawScope.drawRoll(
         if (x >= keyW && (grid * ppt > 6 || beat)) drawLine(if (strong) C.gridStrong else if (beat) C.grid else C.grid.copy(alpha = 0.5f), Offset(x, 0f), Offset(x, gridBottom), if (strong) 2f else 1f)
         g += grid
     }
-    if (endX < size.width) drawRect(Color(0x99000000), Offset(endX, 0f), Size(size.width - endX, gridBottom))
+    if (endX < size.width) drawRect(C.shadow, Offset(endX, 0f), Size(size.width - endX, gridBottom))
     // loop period marker
     if (c.loopLength < c.length) {
         val lx = keyW + (c.loopLength - scrollX) * ppt

@@ -48,6 +48,8 @@ data class UiState(
     val messageArg: String = "",
     val gridTicks: Long = PPQ.toLong(),
     val hebrew: Boolean = true,
+    /** dark / light / system */
+    val theme: String = "dark",
 )
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
@@ -74,6 +76,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private var inGesture = false
 
     init {
+        _ui.update { it.copy(theme = prefs.theme) }
         audio.onInterrupted = { viewModelScope.launch { if (_ui.value.rec != RecState.IDLE) stopRecording() } }
         viewModelScope.launch(saveDispatcher) {
             _projects.value = repo.list()
@@ -106,6 +109,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun toast(res: Int, arg: String = "") = _ui.update { it.copy(message = res, messageArg = arg) }
     fun clearMessage() = _ui.update { it.copy(message = null) }
     fun setHebrew(h: Boolean) = _ui.update { it.copy(hebrew = h) }
+    fun setTheme(mode: String) { prefs.theme = mode; _ui.update { it.copy(theme = mode) } }
 
     // ------------------------------------------------------------------ project state
     val dir: File get() = repo.dir(_project.value?.id ?: "none")
@@ -367,6 +371,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun liveExpression(v: Float) { liveSlot?.let { audio.expression(it, v) } }
     fun liveMod(v: Float) { liveSlot?.let { audio.mod(it, v) } }
     fun liveSustain(on: Boolean) { liveSlot?.let { audio.sustain(it, on) } }
+    /** Ornaments while playing: trill toward the next note of the scale (in tuned semitones), vibrato depth, slide time. */
+    fun liveTrill(semis: Float) { liveSlot?.let { audio.trill(it, semis) } }
+    fun liveVibrato(depth: Float) { liveSlot?.let { audio.vibrato(it, depth) } }
+    fun liveSlide(seconds: Float) { liveSlot?.let { audio.slide(it, seconds) } }
     fun noteOnSlot(slot: Int, note: Int, v: Float) = audio.noteOn(slot, note, v)
     fun noteOffSlot(slot: Int, note: Int) = audio.noteOff(slot, note)
 

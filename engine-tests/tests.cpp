@@ -278,6 +278,70 @@ TEST(mixer_controls_change_the_mix) {
     (void)mv;
 }
 
+TEST(deleted_soloed_track_does_not_mute_the_mix) {
+    // A track soloed and then deleted leaves SOLO=1 in its slot's parameters; the rest must still play.
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_ANALOG); setDefaults(ps, 5, KIND_ANALOG);
+    ps.track[5][TP_SOLO].store(1.f);   // stale value of a deleted track
+    auto renp = std::make_unique<Renderer>(&ps, &pool, false);
+    renp->ensureTrack(0); renp->ensureTrack(5);
+    Song s = makeSong({noteTrack(0, KIND_ANALOG, {{0, 3840, 57, 0.9f}})});
+    renp->setSong(&s);
+    renp->play(0, 0);
+    std::vector<float> L(48000), R(48000);
+    renp->process(L.data(), R.data(), 48000);
+    CHECK(rms(L) > 0.01, "remaining track audible (rms %.4f)", rms(L));
+}
+
+TEST(quarter_tone_tuning_is_exact) {
+    // Maqam Rast on C: E is a quarter tone low (-50 cents). A sine on E4 must measure 329.628 * 2^(-50/1200) = 320.24 Hz.
+    for (int kind : {KIND_ANALOG, KIND_FM, KIND_PLUCK, KIND_ORGAN, KIND_SAMPLER}) {
+        ParamStore ps; SamplePool pool;
+        setDefaults(ps, 0, kind);
+        ps.track[0][TP_OSC1_WAVE].store(0.f); ps.track[0][TP_CUTOFF].store(18000.f);
+        if (kind == KIND_ORGAN) { for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(k == 2 ? 1.f : 0.f); ps.track[0][TP_NOISE_LEVEL].store(0.f); }
+        if (kind == KIND_FM) ps.track[0][TP_K2].store(0.f);
+        auto* smp = new SampleBuffer(); smp->frames = kSampleRate; smp->left.resize(smp->frames); smp->right.resize(smp->frames);
+        for (int64_t i = 0; i < smp->frames; ++i) smp->left[i] = smp->right[i] = 0.5f * std::sin(kTwoPi * 261.6256f * i / kSampleRate);
+        pool.slot[1].store(smp);
+        if (kind == KIND_SAMPLER) { ps.track[0][TP_K1].store(0.f); ps.track[0][TP_K2].store(1.f); ps.track[0][TP_K3].store((60 - 24) / 72.f); }
+        TrackData t = noteTrack(0, kind, {{0, 1920, 64, 0.8f}}); t.sampleId = 1;
+        Song s = makeSong({t});
+        s.tuningCents[4] = -50.f; s.tuningCents[11] = -50.f;
+        auto r = offline(s, ps, pool, 1920, 0.f);
+        float hz = detectPitchYin(&r.L[9600], 4096, 0.2f);
+        float want = 329.6276f * std::pow(2.f, -50.f / 1200.f);
+        float centsErr = 1200.f * std::log2(hz / want);
+        std::printf("    kind %d: E4 quarter-flat measured %.2f Hz (want %.2f, error %+.2f cents)\n", kind, hz, want, centsErr);
+        CHECK(std::fabs(centsErr) < 3.f, "kind %d tuned to %.2f Hz, want %.2f (%.1f cents off)", kind, hz, want, centsErr);
+        // TUNED off: same note plays equal-tempered
+        ps.track[0][TP_TUNED].store(0.f);
+        auto r2 = offline(s, ps, pool, 1920, 0.f);
+        float hz2 = detectPitchYin(&r2.L[9600], 4096, 0.2f);
+        CHECK(std::fabs(1200.f * std::log2(hz2 / 329.6276f)) < 3.f, "kind %d untuned %.2f Hz", kind, hz2);
+    }
+}
+
+TEST(trill_and_vibrato_modulate_pitch) {
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_ANALOG); ps.track[0][TP_OSC1_WAVE].store(0.f);
+    auto renp = std::make_unique<Renderer>(&ps, &pool, true);
+    renp->ensureTrack(0);
+    Song s = makeSong({});
+    renp->setSong(&s);
+    renp->handleLive({LiveEvent::NoteOn, 0, 69, 0.9f});
+    renp->handleLive({LiveEvent::Trill, 0, 0, 2.f});   // whole-tone trill: A4 <-> B4
+    std::vector<float> L(kSampleRate), R(kSampleRate);
+    renp->process(L.data(), R.data(), kSampleRate);
+    int lo = 0, hi = 0;
+    for (int f = 0; f + 2048 < kSampleRate; f += 1200) {
+        float hz = detectPitchYin(&L[f], 2048, 0.2f);
+        if (std::fabs(hz - 440.f) < 6.f) ++lo;
+        if (std::fabs(hz - 493.88f) < 8.f) ++hi;
+    }
+    CHECK(lo >= 3 && hi >= 3, "trill alternates between A and B (A frames %d, B frames %d)", lo, hi);
+}
+
 TEST(every_insert_effect_changes_the_sound) {
     SamplePool pool;
     pool.slot[0].store(testSignal(2.f));

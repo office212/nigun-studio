@@ -45,7 +45,7 @@ import studio.nigun.ui.theme.NumberStyle
 fun Modifier.panel(radius: Dp = 12.dp, pressed: Boolean = false) = this
     .clip(RoundedCornerShape(radius))
     .background(if (pressed) C.panelPressed else C.panel)
-    .border(1.dp, Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x08FFFFFF))), RoundedCornerShape(radius))
+    .border(1.dp, Brush.verticalGradient(listOf(C.rim, C.rimLow)), RoundedCornerShape(radius))
 
 /** Square or wide button, 48dp minimum, with an optional glyph and label. */
 @Composable
@@ -142,8 +142,8 @@ fun Knob(
             val n = toNorm(value).coerceIn(0f, 1f)
             drawArc(C.surface3, start, sweep, false, Offset(c.x - r + 4, c.y - r + 4), Size(2 * r - 8, 2 * r - 8), style = Stroke(5f, cap = StrokeCap.Round))
             drawArc(color, start, sweep * n, false, Offset(c.x - r + 4, c.y - r + 4), Size(2 * r - 8, 2 * r - 8), style = Stroke(5f, cap = StrokeCap.Round))
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFF34383E), Color(0xFF1A1C20)), c.y - r, c.y + r), r * 0.68f, c)
-            drawCircle(Color(0x22FFFFFF), r * 0.68f, c, style = Stroke(1.2f))
+            drawCircle(Brush.verticalGradient(listOf(C.knobTop, C.knobBottom), c.y - r, c.y + r), r * 0.68f, c)
+            drawCircle(C.rim, r * 0.68f, c, style = Stroke(1.2f))
             val a = (start + sweep * n) * PI / 180.0
             drawLine(C.text, Offset(c.x + (r * 0.2f * cos(a)).toFloat(), c.y + (r * 0.2f * sin(a)).toFloat()),
                 Offset(c.x + (r * 0.58f * cos(a)).toFloat(), c.y + (r * 0.58f * sin(a)).toFloat()), 4f, StrokeCap.Round)
@@ -193,7 +193,7 @@ fun Fader(
             drawLine(if (db == 0f) C.text2 else C.outline, Offset(w / 2 + 9f, y), Offset(w / 2 + (if (db == 0f) 20f else 15f), y), 2f)
         }
         val y = bot - toPos(valueDb) * (bot - top)
-        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF4A4F57), Color(0xFF24272C)), y - 14f, y + 14f),
+        drawRoundRect(Brush.verticalGradient(listOf(C.knobTop, C.knobBottom), y - 14f, y + 14f),
             Offset(w / 2 - 18f, y - 14f), Size(36f, 28f), androidx.compose.ui.geometry.CornerRadius(5f))
         drawLine(C.brass, Offset(w / 2 - 14f, y), Offset(w / 2 + 14f, y), 3f)
     }

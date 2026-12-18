@@ -6,7 +6,11 @@
 #include "AudioTools.h"
 #include "Engine.h"
 #include "Offline.h"
+#ifdef NIGUN_HOST
+#include "HeadlessHost.h"
+#else
 #include "OboeHost.h"
+#endif
 #include "Wav.h"
 
 using namespace nigun;
@@ -215,3 +219,21 @@ FN(jboolean, nativeProcessFile)(JNIEnv* env, jobject, jint op, jstring inPath, j
 FN(jlong, nativeRepairWav)(JNIEnv* env, jobject, jstring path) { return repairWav(str(env, path)); }
 FN(jint, nativeTrackParamCount)(JNIEnv*, jobject) { return TP_COUNT; }
 FN(jint, nativeMasterParamCount)(JNIEnv*, jobject) { return MP_COUNT; }
+
+// Runs one audio callback on the calling thread. Only for tests on a machine without an audio
+// device (the host build): there the "stream" is driven by the test, exactly as the Oboe thread
+// drives it on a phone. Refused while a real Oboe stream is running.
+FN(jboolean, nativeRenderBlock)(JNIEnv* env, jobject, jfloatArray outL, jfloatArray outR, jfloatArray input) {
+#ifndef NIGUN_HOST
+    if (gHost && gHost->isRunning()) return JNI_FALSE;
+#endif
+    jsize n = env->GetArrayLength(outL);
+    std::vector<float> L((size_t)n), R((size_t)n), in;
+    if (input) { in.resize((size_t)n); env->GetFloatArrayRegion(input, 0, n, in.data()); }
+    gEngine->audioCallback(L.data(), R.data(), n, input ? in.data() : nullptr);
+    env->SetFloatArrayRegion(outL, 0, n, L.data());
+    env->SetFloatArrayRegion(outR, 0, n, R.data());
+    return JNI_TRUE;
+}
+FN(jfloat, nativeGetTrackParam)(JNIEnv*, jobject, jint slot, jint id) { return gEngine->trackParam(slot, id); }
+FN(jfloat, nativeGetMasterParam)(JNIEnv*, jobject, jint id) { return gEngine->masterParam(id); }

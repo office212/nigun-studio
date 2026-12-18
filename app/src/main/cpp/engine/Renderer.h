@@ -23,7 +23,9 @@ struct SamplePool {
 };
 
 struct LiveEvent {
-    enum Type : uint8_t { NoteOn, NoteOff, Bend, Expression, Mod, Sustain, AllOff };
+    // Trill: value = interval in semitones (fractional for quarter tones), 0 = off.
+    // Vibrato: value = depth in semitones, 0 = off. Slide: value = glide seconds, 0 = off.
+    enum Type : uint8_t { NoteOn, NoteOff, Bend, Expression, Mod, Sustain, AllOff, Trill, Vibrato, Slide };
     uint8_t type;
     uint8_t track;
     uint8_t note;
@@ -68,6 +70,13 @@ public:
     int silentSlices = 0;
     bool sustain = false;
     bool primed = false;
+    // live ornaments, advanced on the audio thread
+    float trill = 0.f, trillPh = 0.f, trillSm = 0.f;
+    float vibrato = 0.f, vibPh = 0.f;
+    float slide = 0.f;
+    void applyLiveOverrides() {
+        if (slide > 0.f) { p[TP_GLIDE] = slide; p[TP_MONO] = 1.f; }
+    }
 };
 
 class Renderer {

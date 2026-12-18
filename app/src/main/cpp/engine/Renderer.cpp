@@ -105,6 +105,8 @@ void Renderer::handleLive(const LiveEvent& e) {
     TrackState* ts = trackPtr_[e.track].load(std::memory_order_acquire);
     if (!ts) return;
     for (int i = 0; i < TP_COUNT; ++i) ts->p[i] = params_->track[e.track][i].load(std::memory_order_relaxed);
+    ts->applyLiveOverrides();
+    if (song_) ts->inst.setTuning(song_->tuningCents);
     const TrackData* td = (song_ && song_->slotToIndex[e.track] >= 0) ? &song_->tracks[song_->slotToIndex[e.track]] : nullptr;
     int sid = td ? td->sampleId : -1;
     const SampleBuffer* smp = (sid >= 0 && sid < kMaxSamples) ? pool_->slot[sid].load(std::memory_order_acquire) : nullptr;
@@ -115,6 +117,9 @@ void Renderer::handleLive(const LiveEvent& e) {
         case LiveEvent::Expression: ts->expr = clampf(e.value, 0.f, 1.5f); break;
         case LiveEvent::Mod: ts->mod = clampf(e.value, -1.f, 1.f); break;
         case LiveEvent::Sustain: ts->inst.setSustain(e.value > 0.5f); break;
+        case LiveEvent::Trill: ts->trill = clampf(e.value, -12.f, 12.f); if (ts->trill == 0.f) ts->trillPh = 0.f; break;
+        case LiveEvent::Vibrato: ts->vibrato = clampf(e.value, 0.f, 2.f); break;
+        case LiveEvent::Slide: ts->slide = clampf(e.value, 0.f, 2.f); break;
         default: break;
     }
     if (recordMidi_ && playing_ && tick_ >= countInEnd_ && (e.type == LiveEvent::NoteOn || e.type == LiveEvent::NoteOff)) {
@@ -185,9 +190,12 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
     std::memset(aL_, 0, sizeof(float) * n); std::memset(aR_, 0, sizeof(float) * n);
     std::memset(bL_, 0, sizeof(float) * n); std::memset(bR_, 0, sizeof(float) * n);
 
+    // Only tracks of the current song take part in solo: a slot whose track was deleted keeps its
+    // last parameter values in the store and must not silence the rest of the mix.
     bool anySolo = false;
     for (int s = 0; s < kMaxTracks; ++s)
-        if (trackPtr_[s].load(std::memory_order_relaxed) && params_->track[s][TP_SOLO].load(std::memory_order_relaxed) > 0.5f) anySolo = true;
+        if (trackPtr_[s].load(std::memory_order_relaxed) && (!song_ || song_->slotToIndex[s] >= 0) &&
+            params_->track[s][TP_SOLO].load(std::memory_order_relaxed) > 0.5f) anySolo = true;
 
     for (int s = 0; s < kMaxTracks; ++s) {
         TrackState* ts = trackPtr_[s].load(std::memory_order_acquire);
@@ -197,6 +205,8 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         if (td && playing_ && nseg > 0 && segs[0].tick0 >= 0.0)
             for (auto& lane : td->lanes)
                 if (!lane.points.empty()) ts->p[lane.param] = lane.valueAt(segs[0].tick0);
+        ts->applyLiveOverrides();
+        ts->inst.setTuning(song_ ? song_->tuningCents : nullptr);
         if (ts->dirtyCursor && song_) {
             if (td) {
                 double at = nseg > 0 ? segs[0].tick0 : tick_;
@@ -243,7 +253,8 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         if (p[TP_REV_ON] > 0.5f) ts->reverb.process(tL_, tR_, n, p[TP_REV_SIZE], p[TP_REV_DAMP], p[TP_REV_MIX]);
 
         // ---- fader, pan, mute/solo
-        bool audible = p[TP_MUTE] < 0.5f && (!anySolo || p[TP_SOLO] > 0.5f);
+        const bool inSong = !song_ || td != nullptr;
+        bool audible = p[TP_MUTE] < 0.5f && (!anySolo || (inSong && p[TP_SOLO] > 0.5f));
         if (soloSlot_ >= 0 && s != soloSlot_) audible = false;
         const float vol = audible ? dbToGain(p[TP_VOLUME_DB]) : 0.f;
         const float theta = (clampf(p[TP_PAN], -1.f, 1.f) + 1.f) * kPi * 0.25f;
@@ -341,10 +352,25 @@ void Renderer::renderTrack(TrackState& ts, const TrackData* td, const Segment* s
     int sid = td ? td->sampleId : -1;
     const SampleBuffer* smp = (sid >= 0 && sid < kMaxSamples) ? pool_->slot[sid].load(std::memory_order_acquire) : nullptr;
     const double spt = (double)kSampleRate * 60.0 / ((double)clampf(mp_[MP_TEMPO], 30.f, 300.f) * kPPQ);
+    // ornaments: a trill alternates the pitch with the next note (13 Hz, softened edges), vibrato is
+    // a 5.6 Hz sine; both are evaluated per slice (~5 ms) and added to the track's bend
+    float orn = 0.f;
+    if (ts.trill != 0.f || ts.trillSm != 0.f) {
+        ts.trillPh += 13.f * n / kSampleRate; if (ts.trillPh >= 1.f) ts.trillPh -= 1.f;
+        float target = (ts.trill != 0.f && ts.trillPh >= 0.5f) ? ts.trill : 0.f;
+        ts.trillSm += (target - ts.trillSm) * 0.6f;
+        if (ts.trill == 0.f && std::fabs(ts.trillSm) < 1e-3f) ts.trillSm = 0.f;
+        orn += ts.trillSm;
+    }
+    if (ts.vibrato > 0.f) {
+        ts.vibPh += 5.6f * n / kSampleRate; if (ts.vibPh >= 1.f) ts.vibPh -= 1.f;
+        orn += ts.vibrato * sin01(ts.vibPh);
+    }
+    const float bendNow = ts.bend + orn;
     int rendered = 0;
     auto renderTo = [&](int frame) {
         if (frame > rendered) {
-            ts.inst.render(L + rendered, R + rendered, frame - rendered, ts.p, smp, ts.bend, ts.expr, ts.mod);
+            ts.inst.render(L + rendered, R + rendered, frame - rendered, ts.p, smp, bendNow, ts.expr, ts.mod);
             rendered = frame;
         }
     };

@@ -226,6 +226,9 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     fun expression(slot: Int, v: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_EXPRESSION, slot, 0, v)
     fun mod(slot: Int, v: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_MOD, slot, 0, v)
     fun sustain(slot: Int, on: Boolean) = NativeEngine.nativeLive(NativeEngine.LIVE_SUSTAIN, slot, 0, if (on) 1f else 0f)
+    fun trill(slot: Int, semis: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_TRILL, slot, 0, semis)
+    fun vibrato(slot: Int, depth: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_VIBRATO, slot, 0, depth)
+    fun slide(slot: Int, seconds: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_SLIDE, slot, 0, seconds)
     fun allNotesOff() = NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
 
     fun setMonitoring(on: Boolean) {

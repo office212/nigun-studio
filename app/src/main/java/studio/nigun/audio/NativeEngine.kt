@@ -14,6 +14,9 @@ object NativeEngine {
     const val LIVE_MOD = 4
     const val LIVE_SUSTAIN = 5
     const val LIVE_ALL_OFF = 6
+    const val LIVE_TRILL = 7
+    const val LIVE_VIBRATO = 8
+    const val LIVE_SLIDE = 9
 
     const val MAX_TRACKS = 64
     const val METER_STRIDE = 3
@@ -71,5 +74,9 @@ object NativeEngine {
     external fun nativeProcessFile(op: Int, inPath: String, outPath: String, a: Float, b: Float, c: Float, d: Float): Boolean
     external fun nativeRepairWav(path: String): Long
     external fun nativeTrackParamCount(): Int
+    /** Runs one audio callback now (tests on a machine without audio; refused while a real stream runs). */
+    external fun nativeRenderBlock(left: FloatArray, right: FloatArray, input: FloatArray?): Boolean
+    external fun nativeGetTrackParam(slot: Int, id: Int): Float
+    external fun nativeGetMasterParam(id: Int): Float
     external fun nativeMasterParamCount(): Int
 }

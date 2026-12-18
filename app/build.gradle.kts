@@ -96,7 +96,10 @@ android {
         noCompress += listOf("task")
         generateLocaleConfig = true
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+    }
     lint { abortOnError = false }
 }
 
@@ -125,5 +128,34 @@ dependencies {
     implementation("com.google.mediapipe:tasks-vision:0.10.26.1")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Host build of the native engine (same sources, headless audio host) for JVM unit tests, so
+// Robolectric UI tests can drive the real engine through the real JNI layer and measure audio.
+val hostEngineDir = layout.buildDirectory.dir("host-engine")
+val buildHostEngine by tasks.registering(Exec::class) {
+    val src = file("src/main/cpp")
+    inputs.dir(src)
+    outputs.dir(hostEngineDir)
+    val out = hostEngineDir.get().asFile
+    doFirst { out.mkdirs() }
+    workingDir(out)
+    commandLine("bash", "-c",
+        "cmake -S '${src.absolutePath}/host' -B . -DCMAKE_BUILD_TYPE=Release > cmake.log 2>&1 && cmake --build . -j4 >> cmake.log 2>&1")
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(buildHostEngine)
+    systemProperty("java.library.path", hostEngineDir.get().asFile.absolutePath)
+    systemProperty("robolectric.graphicsMode", "NATIVE")
+    maxHeapSize = "3g"
+    testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showStandardStreams = false }
 }
