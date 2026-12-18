@@ -91,6 +91,7 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
         Screen.FX -> FxScreen(vm)
         Screen.CALIBRATION -> CalibrationScreen(vm)
         Screen.AIR -> AirScreen(vm)
+        Screen.CAMERA_DIAG -> CameraDiagnosticsScreen(vm)
         Screen.ABOUT -> AboutScreen(vm)
     }
 }

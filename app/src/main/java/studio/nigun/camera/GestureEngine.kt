@@ -21,6 +21,26 @@ data class MusicKey(val root: Int = 0, val scale: ScaleType = ScaleType.MAJOR)
 
 enum class CalibState { NONE, RUNNING, DONE, FAILED }
 
+/** Why a calibration gave up. */
+enum class CalibFail { NO_HAND, KEPT_MOVING }
+
+/**
+ * Live calibration feedback: what the instrument sees right now, so the screen can say
+ * "I see 1 hand, 5 fingertips: hold still" instead of a bare spinner.
+ */
+data class CalibInfo(
+    val hands: Int,
+    /** Fingertips inside the picture. */
+    val tips: Int,
+    val moving: Boolean,
+    /** Time since calibration was asked for, and when it gives up. */
+    val elapsedNanos: Long,
+    val timeoutNanos: Long,
+    val fail: CalibFail? = null,
+    /** The keyboard is the default one across the middle, not a calibrated one. */
+    val usedDefault: Boolean = false,
+)
+
 /** One gesture instrument. All calls happen on the tracking thread, under the engine's lock. */
 interface AirInstrument {
     /** Called once per frame. [present] holds the hands seen in this frame (null = not seen now). */
@@ -33,6 +53,12 @@ interface AirInstrument {
     val calibState: CalibState
     /** 0..1 while calibration runs. */
     val calibProgress: Float get() = if (calibState == CalibState.DONE) 1f else 0f
+    /** Live calibration feedback, null for instruments without it. */
+    val calibInfo: CalibInfo? get() = null
+    /** True when nothing plays before calibration (keys); the others work from their defaults. */
+    val needsCalibration: Boolean get() = false
+    /** Skips calibration: a default layout that always works, so playing is always reachable. */
+    fun useDefault() {}
     fun overlay(tNanos: Long, key: MusicKey): AirOverlay
 }
 
@@ -68,6 +94,9 @@ class AirSnapshot(
     val calib: CalibState,
     val calibProgress: Float,
     val aspect: Float,
+    val calibInfo: CalibInfo? = null,
+    /** False until the instrument can play (keys before calibration or "use default"). */
+    val ready: Boolean = true,
 )
 
 /**
@@ -103,6 +132,17 @@ class GestureEngine(private val sink: NoteSink) {
     }
 
     @Synchronized fun requestCalibration() { calibrationRequested = true }
+
+    /** Skips calibration with the instrument's default layout; returns the updated snapshot. */
+    @Synchronized fun useDefaultLayout(aspect: Float): AirSnapshot {
+        calibrationRequested = false
+        instrument.releaseAll(sink)
+        instrument.useDefault()
+        return snapshot(lastT, aspect)
+    }
+
+    /** Current state without a new frame (after a setting changed while no frames arrive). */
+    @Synchronized fun snapshotNow(aspect: Float): AirSnapshot = snapshot(lastT, aspect)
 
     @Synchronized fun releaseAll() = instrument.releaseAll(sink)
 
@@ -154,6 +194,8 @@ class GestureEngine(private val sink: NoteSink) {
         calib = instrument.calibState,
         calibProgress = instrument.calibProgress,
         aspect = aspect,
+        calibInfo = instrument.calibInfo,
+        ready = !instrument.needsCalibration || instrument.calibState == CalibState.DONE,
     )
 
     /** Slot for each candidate: keeps hands in the slot whose last wrist position is nearest. */
