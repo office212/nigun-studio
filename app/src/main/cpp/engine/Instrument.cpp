@@ -27,10 +27,17 @@ inline float hermite(const float* d, int64_t n, double pos) {
 
 Instrument::Instrument() {
     ksPool_ = new float[(size_t)kMaxVoices * kKsMax]();
-    for (int i = 0; i < kMaxVoices; ++i) voices_[i].ks = ksPool_ + (size_t)i * kKsMax;
+    wgPool_ = new float[(size_t)kMaxVoices * 3 * kWgAux]();
+    for (int i = 0; i < kMaxVoices; ++i) {
+        Voice& v = voices_[i];
+        v.ks = ksPool_ + (size_t)i * kKsMax;
+        v.dl[0].init(v.ks, kKsMax);
+        for (int k = 0; k < 3; ++k) v.dl[k + 1].init(wgPool_ + ((size_t)i * 3 + k) * kWgAux, kWgAux);
+    }
+    (void)pipeTables();   // build the organ pipe tables here, never on the audio thread
 }
 
-Instrument::~Instrument() { delete[] ksPool_; }
+Instrument::~Instrument() { delete[] ksPool_; delete[] wgPool_; }
 
 int Instrument::activeVoices() const {
     int c = 0;
@@ -55,7 +62,7 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
     const int kind = (int)p[TP_KIND];
     if (kind == KIND_DRUMS) {
         DrumSpec spec;
-        makeDrumSpec(note, (int)(p[TP_K1] * 4.f + 0.5f), (p[TP_K2] - 0.5f) * 24.f, expMap(p[TP_K3], 0.3f, 3.f),
+        makeDrumSpec(note, drumKitFromKnob(p[TP_K1]), (p[TP_K2] - 0.5f) * 24.f, expMap(p[TP_K3], 0.3f, 3.f),
                      p[TP_K4], vel, spec);
         if (spec.choke >= 0)
             for (auto& v : voices_)
@@ -96,7 +103,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
     v.time = 0.f;
     v.rng = Rng(rng_.next());
     if (kind == KIND_PIANO) v.amp.set(0.0015f, 1.f, 1.f, expMap(p[TP_K7], 0.06f, 1.2f));
-    else if (kind == KIND_PLUCK) v.amp.set(0.001f, 1.f, 1.f, std::max(0.03f, p[TP_AMP_R]));
+    else if (kind == KIND_PLUCK || kind == KIND_LUTE || kind == KIND_HAMMERED) v.amp.set(0.001f, 1.f, 1.f, std::max(0.03f, p[TP_AMP_R]));
     else v.amp.set(p[TP_AMP_A], p[TP_AMP_D], p[TP_AMP_S], p[TP_AMP_R]);
     v.flt.set(p[TP_FLT_A], p[TP_FLT_D], p[TP_FLT_S], p[TP_FLT_R]);
     if (!wasActive || v.amp.stage == Adsr::Idle) { v.fL.reset(); v.fR.reset(); v.amp.value = 0.f; v.flt.value = 0.f; }
@@ -116,42 +123,14 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
             v.tEnv = p[TP_K5]; v.tCoef = std::exp(-4.6f / (expMap(p[TP_K6], 0.005f, 0.6f) * kSampleRate));
             break;
         }
-        case KIND_PLUCK: {
-            float damp = 0.05f + 0.85f * p[TP_K2];
-            float loopDelay = damp / (1.f - damp);
-            float D = (float)kSampleRate / f0 - loopDelay;
-            if (D < 4.f) D = 4.f;
-            if (D > kKsMax - 8) D = (float)(kKsMax - 8);
-            int N = (int)(D - 0.5f);
-            float frac = D - (float)N;
-            v.ksLen = N;
-            v.ksAp = (1.f - frac) / (1.f + frac);
-            v.ksApX = v.ksApY = v.ksLp = 0.f;
-            v.ksDamp = damp;
-            float t60 = expMap(p[TP_K4], 0.3f, 14.f) * std::pow(2.f, -(note - 52) / 24.f);
-            v.ksGain = std::pow(10.f, -3.f / (t60 * f0));
-            // excitation: velocity-dependent low-passed noise burst with a pick-position comb
-            float bright = expMap(p[TP_K1] * (0.55f + 0.45f * vel), 400.f, 14000.f);
-            float a = std::exp(-kTwoPi * bright / kSampleRate);
-            float lp = 0.f;
-            int pick = std::max(1, (int)(N * (0.05f + 0.45f * p[TP_K3])));
-            std::memset(v.ks, 0, sizeof(float) * kKsMax);
-            for (int i = 0; i < N; ++i) {
-                lp = (1.f - a) * v.rng.bi() + a * lp;
-                v.ks[i] = lp;
-            }
-            for (int i = N - 1; i >= pick; --i) v.ks[i] -= v.ks[i - pick];
-            float mean = 0.f; for (int i = 0; i < N; ++i) mean += v.ks[i]; mean /= (float)N;
-            float peak = 1e-6f; for (int i = 0; i < N; ++i) { v.ks[i] -= mean; peak = std::max(peak, std::fabs(v.ks[i])); }
-            for (int i = 0; i < N; ++i) v.ks[i] *= 0.9f / peak;
-            v.ksW = N;
-            v.body1.setPeak(105.f, 9.f * p[TP_K5], 2.5f); v.body1.reset();
-            v.body2.setPeak(240.f, 6.f * p[TP_K5], 2.f); v.body2.reset();
-            break;
-        }
         case KIND_ORGAN: {
             for (auto& ph : v.org) ph = v.rng.uni();
-            v.perc = p[TP_OSC2_LEVEL];
+            // percussion is single-trigger, as on a tonewheel organ: only when no other key is down
+            bool other = false;
+            for (auto& o : voices_) if (&o != &v && o.active && o.held && o.kind == KIND_ORGAN) other = true;
+            v.perc = other ? 0.f : p[TP_OSC2_LEVEL];
+            // each drawbar's busbar contact closes at a slightly different moment: the key click
+            for (int b = 0; b < 9; ++b) v.rankDet[b] = v.rng.uni() * 0.004f;
             break;
         }
         case KIND_PIANO: {
@@ -176,6 +155,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
                     float d = std::exp(-6.9f / (t * kSampleRate));
                     v.pD[idx] = d;
                     v.pDr[idx] = std::exp(-6.9f / (expMap(p[TP_K7], 0.06f, 1.2f) * kSampleRate / (1.f + 0.15f * k)));
+                    v.pW[idx] = w;
                     v.pC[idx] = std::cos(w) * d;
                     v.pS[idx] = std::sin(w) * d;
                     v.pRe[idx] = a; v.pIm[idx] = 0.f;
@@ -184,6 +164,7 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
                 n = k;
             }
             v.nPart = n;
+            v.pBase = f0; v.pRatio = 1.f;
             float sc = 0.9f / std::max(norm, 0.5f) * (0.5f + 1.1f * vel);
             for (int i = 0; i < 2 * n; ++i) v.pRe[i] *= sc;
             v.hammer = p[TP_K5] * vel * 0.6f;
@@ -217,7 +198,9 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
             v.sLoop = p[TP_K4] > 0.5f && !pads;
             break;
         }
-        default: break;
+        default:
+            if (kind == KIND_PLUCK || kind >= KIND_BOWED) startModel(v, note, vel, p, f0, wasActive);
+            break;
     }
 }
 
@@ -237,7 +220,9 @@ void Instrument::noteOff(int note, bool live, const float* p) {
             return;
         }
         if (sustain_) { v.sustained = true; v.held = false; return; }
-        v.held = false; v.amp.gate(false); v.flt.gate(false);
+        v.held = false;
+        if (v.kind == KIND_PLUCK || v.kind >= KIND_BOWED) releaseModel(v);
+        else { v.amp.gate(false); v.flt.gate(false); }
         return;
     }
     for (auto& v : voices_) {
@@ -245,10 +230,10 @@ void Instrument::noteOff(int note, bool live, const float* p) {
         v.held = false;
         if (v.kind == KIND_DRUMS) continue;           // drums are one-shots
         if (sustain_) { v.sustained = true; continue; }
+        if (v.kind == KIND_PLUCK || v.kind >= KIND_BOWED) { releaseModel(v); continue; }
         v.amp.gate(false); v.flt.gate(false);
         if (v.kind == KIND_PIANO)
             for (int i = 0; i < 2 * v.nPart; ++i) { float r = v.pDr[i] / v.pD[i]; v.pC[i] *= r; v.pS[i] *= r; v.pD[i] = v.pDr[i]; }
-        if (v.kind == KIND_PLUCK) v.ksGain *= 0.985f;  // finger mutes the string
     }
 }
 
@@ -258,6 +243,7 @@ void Instrument::setSustain(bool on) {
     for (auto& v : voices_) {
         if (v.active && v.sustained) {
             v.sustained = false;
+            if (v.kind == KIND_PLUCK || v.kind >= KIND_BOWED) { releaseModel(v); continue; }
             v.amp.gate(false); v.flt.gate(false);
             if (v.kind == KIND_PIANO)
                 for (int i = 0; i < 2 * v.nPart; ++i) { float r = v.pDr[i] / v.pD[i]; v.pC[i] *= r; v.pS[i] *= r; v.pD[i] = v.pDr[i]; }
@@ -270,6 +256,11 @@ void Instrument::releaseAll(bool sequencedOnly) {
         if (!v.active || (sequencedOnly && v.live)) continue;
         v.held = false; v.sustained = false;
         if (v.kind == KIND_DRUMS) continue;
+        if (v.kind == KIND_PLUCK || v.kind >= KIND_BOWED) {
+            // a stop/seek must silence ringing strings too
+            if (!sequencedOnly || !v.live) { bool u = v.undamped; v.undamped = false; releaseModel(v); v.undamped = u; }
+            continue;
+        }
         v.amp.gate(false); v.flt.gate(false);
         if (v.kind == KIND_PIANO)
             for (int i = 0; i < 2 * v.nPart; ++i) { float r = v.pDr[i] / v.pD[i]; v.pC[i] *= r; v.pS[i] *= r; v.pD[i] = v.pDr[i]; }
@@ -280,6 +271,7 @@ void Instrument::releaseAll(bool sequencedOnly) {
 void Instrument::killAll() {
     for (auto& v : voices_) { v.active = false; v.amp.kill(); v.flt.kill(); v.drum.active = false; }
     monoCount_ = 0;
+    rng_ = Rng(12345);   // a DSP reset makes the next render reproducible (noise, plucks, breath)
 }
 
 void Instrument::render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod) {
@@ -296,6 +288,7 @@ void Instrument::render(float* L, float* R, int n, const float* p, const SampleB
 
 void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float mod) {
     const int kind = v.kind;
+    if (kind == KIND_PLUCK || kind >= KIND_BOWED) { renderModel(v, L, R, n, p, bend, mod); return; }
     const float dtS = 1.f / kSampleRate;
     const float velGain = (1.f - p[TP_VEL_SENS]) + p[TP_VEL_SENS] * std::pow(v.vel, 1.4f);
     const int U = std::max(1, std::min(7, (int)(p[TP_UNISON] + 0.5f)));
@@ -326,6 +319,18 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
     const float barNorm = 0.6f / std::max(1.f, barSum);
     const float percCoef = std::exp(-4.6f / (0.28f * kSampleRate));
     const float clickLvl = p[TP_NOISE_LEVEL];
+    // tonewheel leakage: every wheel of the note bleeds faintly into the output, drawn or not
+    const float leak = p[TP_SUB_LEVEL] * 0.012f;
+    float barInc[9];
+    {
+        const float fNow = std::exp2(v.logFreq + bend / 12.f);
+        for (int b = 0; b < 9; ++b) {
+            float r = kOrganRatios[b];
+            // foldback: the wheels end near 6 kHz, upper drawbars repeat the octave below
+            while (fNow * r > 5900.f && r > 0.5f) r *= 0.5f;
+            barInc[b] = r;
+        }
+    }
 
     for (int i0 = 0; i0 < n; i0 += kControl) {
         const int m = std::min(kControl, n - i0);
@@ -353,6 +358,17 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
         v.fL.set(cutoff, p[TP_RESONANCE]);
         v.fR.a1 = v.fL.a1; v.fR.a2 = v.fL.a2; v.fR.a3 = v.fL.a3; v.fR.g = v.fL.g; v.fR.k = v.fL.k;
         const float ampLfo = 1.f - p[TP_LFO_AMP] * (0.5f + 0.5f * lfo);
+        if (kind == KIND_PIANO) {
+            // bend, trill, vibrato and glide re-tune every partial's rotation (control rate)
+            const float ratio = f / v.pBase;
+            if (std::fabs(ratio - v.pRatio) > 1e-6f) {
+                v.pRatio = ratio;
+                for (int q = 0; q < 2 * v.nPart; ++q) {
+                    float w = std::min(v.pW[q] * ratio, 3.1f);
+                    v.pC[q] = std::cos(w) * v.pD[q]; v.pS[q] = std::sin(w) * v.pD[q];
+                }
+            }
+        }
         const float dt1 = f * osc1Ratio * dtS, dt2 = f * osc1Ratio * osc2Ratio * dtS;
         if (kind == KIND_FORMANT) {
             float morph = clampf(p[TP_K1], 0.f, 1.f) * 4.f;
@@ -369,7 +385,7 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
         // ---- audio rate
         for (int k = 0; k < m; ++k) {
             const int i = i0 + k;
-            float sL = 0.f, sR = 0.f;
+            float sL = 0.f, sR = 0.f, direct = 0.f;
             switch (kind) {
                 case KIND_ANALOG:
                 case KIND_FORMANT: {
@@ -412,30 +428,25 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
                     sL = sR = out * 0.8f;
                     break;
                 }
-                case KIND_PLUCK: {
-                    int r = v.ksW - v.ksLen; if (r < 0) r += kKsMax;
-                    float x = v.ks[r];
-                    v.ksLp = (1.f - v.ksDamp) * x + v.ksDamp * v.ksLp;
-                    float y = v.ksAp * v.ksLp + v.ksApX - v.ksAp * v.ksApY;
-                    v.ksApX = v.ksLp; v.ksApY = y;
-                    v.ks[v.ksW] = y * v.ksGain;
-                    if (++v.ksW >= kKsMax) v.ksW = 0;
-                    float out = x + v.body1.process(x) * 0.35f + v.body2.process(x) * 0.25f - x * 0.6f * 0.f;
-                    sL = sR = out * 0.9f;
-                    break;
-                }
                 case KIND_ORGAN: {
                     float out = 0.f;
                     for (int b = 0; b < 9; ++b) {
-                        if (bars[b] <= 0.001f && !(b == 4 && v.perc > 0.001f)) { v.org[b] += f * kOrganRatios[b] * dtS; if (v.org[b] >= 1.f) v.org[b] -= 1.f; continue; }
-                        float s = sin01(v.org[b]);
-                        out += s * bars[b] * barNorm;
-                        if (b == 4) out += s * v.perc * 0.35f;
-                        v.org[b] += f * kOrganRatios[b] * dtS; if (v.org[b] >= 1.f) v.org[b] -= 1.f;
+                        const float inc = barInc[b] * f * dtS;
+                        // busbar contact: each drawbar's tone starts when its contact closes (key click)
+                        const bool on = v.time + k * dtS >= v.rankDet[b];
+                        const float lvl = on ? bars[b] * barNorm + leak : leak;
+                        if (lvl > 0.f || (b == 4 && v.perc > 0.001f)) {
+                            float s = sin01(v.org[b]);
+                            out += s * lvl;
+                            if (b == 4) out += s * v.perc * 0.35f;
+                            const float since = v.time + k * dtS - v.rankDet[b];
+                            if (clickLvl > 0.001f && on && since < 0.0025f && bars[b] > 0.01f)
+                                direct += v.rng.bi() * clickLvl * 0.3f * bars[b] * (1.f - since / 0.0025f);
+                        }
+                        v.org[b] += inc; if (v.org[b] >= 1.f) v.org[b] -= 1.f;
                     }
                     v.perc *= percCoef;
-                    if (clickLvl > 0.001f && v.time < 0.006f) out += v.rng.bi() * clickLvl * 0.25f * (1.f - v.time / 0.006f);
-                    out = fastTanh(out * 1.3f) * 0.85f;   // gentle tonewheel saturation
+                    out = fastTanh(out * 1.3f) * 0.85f;   // gentle tonewheel / preamp saturation
                     sL = sR = out;
                     break;
                 }
@@ -468,6 +479,7 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
             const float a = v.amp.next() * velGain * ampLfo * 0.32f;
             L[i] += sL * a;
             R[i] += sR * a;
+            if (direct != 0.f) { const float dg = velGain * 0.32f; L[i] += direct * dg; R[i] += direct * dg; }   // key click: before the envelope
         }
         v.time += m * dtS;
         if (!v.amp.active()) { v.active = false; v.held = false; return; }

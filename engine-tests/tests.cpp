@@ -104,6 +104,8 @@ static SampleBuffer* testSignal(float seconds) {
     return b;
 }
 
+static void modelSetup(ParamStore& ps, int slot, int kind, int variant = 0);
+
 // ---------------------------------------------------------------- tests
 TEST(song_roundtrip) {
     Song s = makeSong({noteTrack(3, KIND_ANALOG, {{0, 480, 60, 0.8f}, {960, 240, 64, 0.5f}})});
@@ -295,9 +297,11 @@ TEST(deleted_soloed_track_does_not_mute_the_mix) {
 
 TEST(quarter_tone_tuning_is_exact) {
     // Maqam Rast on C: E is a quarter tone low (-50 cents). A sine on E4 must measure 329.628 * 2^(-50/1200) = 320.24 Hz.
-    for (int kind : {KIND_ANALOG, KIND_FM, KIND_PLUCK, KIND_ORGAN, KIND_SAMPLER}) {
+    for (int kind : {KIND_ANALOG, KIND_FM, KIND_PLUCK, KIND_ORGAN, KIND_SAMPLER, KIND_BOWED, KIND_REED, KIND_FLUTE, KIND_BRASS,
+                     KIND_HAMMERED, KIND_LUTE, KIND_PIPE, KIND_COMBO, KIND_FREEREED}) {
         ParamStore ps; SamplePool pool;
         setDefaults(ps, 0, kind);
+        if (kind >= KIND_BOWED) modelSetup(ps, 0, kind);
         ps.track[0][TP_OSC1_WAVE].store(0.f); ps.track[0][TP_CUTOFF].store(18000.f);
         if (kind == KIND_ORGAN) { for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(k == 2 ? 1.f : 0.f); ps.track[0][TP_NOISE_LEVEL].store(0.f); }
         if (kind == KIND_FM) ps.track[0][TP_K2].store(0.f);
@@ -475,13 +479,14 @@ TEST(instruments_sound_different) {
 
 TEST(every_drum_sound_plays) {
     std::vector<int> notes = {36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 56, 57, 60, 61, 62, 63, 64,
-                              67, 68, 69, 70, 75, 80, 81, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95};
-    for (int kit = 0; kit < 5; ++kit) {
+                              67, 68, 69, 70, 75, 80, 81, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
+                              96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113};
+    for (int kit = 0; kit < 9; ++kit) {   // nine knob positions: 0, 1/8 ... 1
         int silent = 0;
         for (int n : notes) {
             ParamStore ps; SamplePool pool;
             setDefaults(ps, 0, KIND_DRUMS);
-            ps.track[0][TP_K1].store(kit / 4.f);
+            ps.track[0][TP_K1].store(kit / 8.f);
             Song s = makeSong({noteTrack(0, KIND_DRUMS, {{0, 100, n, 0.9f}})});
             auto r = offline(s, ps, pool, 480, 0.3f);
             if (peak(r.L) < 0.01f) { ++silent; std::printf("    kit %d note %d silent (%.4f)\n", kit, n, peak(r.L)); }
@@ -528,17 +533,20 @@ TEST(sampler_pitch_and_slices) {
 
 TEST(realtime_process_does_not_allocate) {
     auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
-    for (int s = 0; s < 8; ++s) {
+    // every instrument kind (sampler without a sample still allocates nothing) and every effect,
+    // including the rotary speaker
+    const int kTracks = KIND_COUNT;
+    for (int s = 0; s < kTracks; ++s) {
         for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(s, i, trackParamInfo(i).def);
-        eng.setTrackParam(s, TP_KIND, (float)(s % 7));
-        for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_DIST_ON, TP_SAT_ON, TP_FLT_ON, TP_CHO_ON, TP_DLY_ON, TP_REV_ON}) eng.setTrackParam(s, fx, 1.f);
+        eng.setTrackParam(s, TP_KIND, (float)s);
+        for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_DIST_ON, TP_SAT_ON, TP_FLT_ON, TP_CHO_ON, TP_DLY_ON, TP_REV_ON, TP_ROT_ON}) eng.setTrackParam(s, fx, 1.f);
         eng.setTrackParam(s, TP_SEND_A, 0.3f); eng.setTrackParam(s, TP_SEND_B, 0.3f);
     }
     std::vector<TrackData> tracks;
-    for (int s = 0; s < 8; ++s) {
+    for (int s = 0; s < kTracks; ++s) {
         std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
-        for (int k = 0; k < 64; ++k) notes.push_back({k * 120, 400, 40 + (k * 7 + s * 5) % 40, 0.8f});
-        TrackData t = noteTrack(s, s % 7, notes);
+        for (int k = 0; k < 64; ++k) notes.push_back({k * 120, 400, (s == KIND_DRUMS ? 84 : 40) + (k * 7 + s * 5) % (s == KIND_DRUMS ? 30 : 40), 0.8f});
+        TrackData t = noteTrack(s, s, notes);
         t.lanes.push_back({TP_PAN, {{0, -1.f}, {7680, 1.f}}});
         tracks.push_back(t);
     }
@@ -554,9 +562,11 @@ TEST(realtime_process_does_not_allocate) {
     for (int i = 0; i < 50; ++i) eng.audioCallback(L.data(), R.data(), 512, in.data());   // warm up
     gAllocs = 0; gCount = true;
     for (int i = 0; i < 2000; ++i) {
-        if (i % 37 == 0) eng.live({LiveEvent::NoteOn, (uint8_t)(i % 8), (uint8_t)(50 + i % 20), 0.9f});
-        if (i % 41 == 0) eng.live({LiveEvent::NoteOff, (uint8_t)(i % 8), (uint8_t)(50 + i % 20), 0.f});
-        if (i % 300 == 0) eng.live({LiveEvent::Bend, 1, 0, 0.5f});
+        if (i % 37 == 0) eng.live({LiveEvent::NoteOn, (uint8_t)(i % kTracks), (uint8_t)(50 + i % 20), 0.9f});
+        if (i % 41 == 0) eng.live({LiveEvent::NoteOff, (uint8_t)(i % kTracks), (uint8_t)(50 + i % 20), 0.f});
+        if (i % 300 == 0) for (int t = 0; t < kTracks; ++t) eng.live({LiveEvent::Bend, (uint8_t)t, 0, (i % 600 == 0) ? 0.5f : -1.f});
+        if (i % 500 == 0) for (int t = 0; t < kTracks; ++t) eng.live({LiveEvent::Trill, (uint8_t)t, 0, (i % 1000 == 0) ? 1.f : 0.f});
+        if (i % 700 == 0) eng.setTrackParam(KIND_ORGAN, TP_ROT_FAST, (i % 1400 == 0) ? 1.f : 0.f);
         eng.audioCallback(L.data(), R.data(), 512, in.data());
     }
     gCount = false;
@@ -733,6 +743,228 @@ TEST(polyphony_cpu_budget) {
     double audio = r.L.size() / (double)kSampleRate;
     std::printf("    16 tracks x 12 voices + 6 FX each: %.2f s of audio in %.2f s (%.1fx real time, host CPU)\n", audio, secs, audio / secs);
     CHECK(audio / secs > 1.0, "renders faster than real time on the host");
+}
+
+// ---------------------------------------------------------------- physical models
+// Representative settings per new kind (the knobs at 0.5 are already playable; these make each
+// test cover the model's main variant).
+static void modelSetup(ParamStore& ps, int slot, int kind, int variant) {
+    setDefaults(ps, slot, kind);
+    auto set = [&](int id, float v) { ps.track[slot][id].store(v); };
+    set(TP_CUTOFF, 18000.f);
+    switch (kind) {
+        case KIND_BOWED: set(TP_AMP_A, 0.08f); set(TP_AMP_S, 1.f); set(TP_AMP_R, 0.2f); set(TP_K4, variant / 4.f); break;
+        case KIND_REED: set(TP_AMP_A, 0.03f); set(TP_AMP_S, 1.f); set(TP_AMP_R, 0.1f); set(TP_K1, variant / 3.f); break;
+        case KIND_FLUTE: set(TP_AMP_A, 0.06f); set(TP_AMP_S, 1.f); set(TP_AMP_R, 0.1f); set(TP_K6, 0.f); break;
+        case KIND_BRASS: set(TP_AMP_A, 0.03f); set(TP_AMP_S, 1.f); set(TP_AMP_R, 0.1f); set(TP_K6, 0.f); break;
+        case KIND_HAMMERED: set(TP_K8, variant / 2.f); break;
+        case KIND_LUTE: set(TP_K1, variant / 5.f); break;
+        // pitch tests without the 16' ranks (they sound an octave down, by design)
+        case KIND_PIPE: set(TP_AMP_A, 0.01f); set(TP_AMP_S, 1.f); set(TP_AMP_R, 0.1f); set(TP_K1, 0.f); break;
+        case KIND_COMBO: set(TP_AMP_A, 0.003f); set(TP_AMP_S, 1.f); set(TP_K9, 0.f); set(TP_K1, 0.f); set(TP_K7, 0.f); break;
+        case KIND_FREEREED: set(TP_AMP_A, 0.04f); set(TP_AMP_S, 1.f); set(TP_K1, 0.f); set(TP_K6, 0.25f); break;
+        default: break;
+    }
+}
+static const int kNewKinds[] = {KIND_BOWED, KIND_REED, KIND_FLUTE, KIND_BRASS, KIND_HAMMERED, KIND_LUTE, KIND_PIPE, KIND_COMBO, KIND_FREEREED};
+static int variants(int kind) {
+    switch (kind) { case KIND_BOWED: return 5; case KIND_REED: return 4; case KIND_HAMMERED: return 3; case KIND_LUTE: return 6; default: return 1; }
+}
+static const char* kindName(int k) {
+    static const char* n[] = {"analog", "fm", "pluck", "organ", "piano", "formant", "drums", "sampler", "bowed", "reed", "flute",
+                              "brass", "hammered", "lute", "pipe", "combo", "freereed"};
+    return k >= 0 && k < KIND_COUNT ? n[k] : "?";
+}
+// median of YIN estimates over a window of frames
+static float medianPitch(const std::vector<float>& x, size_t from, size_t to) {
+    std::vector<float> v;
+    for (size_t f = from; f + 4096 < std::min(to, x.size()); f += 2048) { float hz = detectPitchYin(&x[f], 4096, 0.25f); if (hz > 0) v.push_back(hz); }
+    if (v.empty()) return 0.f;
+    std::sort(v.begin(), v.end());
+    return v[v.size() / 2];
+}
+
+TEST(physical_models_play_in_tune) {
+    // Every new model and variant: audible, and its pitch within a few cents of the note for low,
+    // middle and high notes, plus maqam Rast's quarter-flat E (-50 cents).
+    for (int kind : kNewKinds)
+        for (int var = 0; var < variants(kind); ++var)
+            for (int note : {50, 57, 64, 69, 76}) {
+                ParamStore ps; SamplePool pool;
+                modelSetup(ps, 0, kind, var);
+                Song s = makeSong({noteTrack(0, kind, {{0, 1920, note, 0.8f}})});
+                s.tuningCents[4] = -50.f; s.tuningCents[11] = -50.f;
+                auto r = offline(s, ps, pool, 1920, 0.f);
+                float hz = medianPitch(r.L, 7200, 40000);
+                float want = midiToHz((float)note + (note % 12 == 4 || note % 12 == 11 ? -0.5f : 0.f));
+                float cents = hz > 0 ? 1200.f * std::log2(hz / want) : 9999.f;
+                const bool struck = kind == KIND_HAMMERED || kind == KIND_LUTE;
+                double lvl = struck ? rms(r.L, 960, 9600) : rms(r.L, 4800, 40000);
+                std::printf("    %-8s v%d note %d: %.2f Hz (want %.2f, %+.2f c)  rms %.3f\n", kindName(kind), var, note, hz, want, cents, lvl);
+                CHECK(lvl > 0.01 && lvl < 0.5, "%s v%d note %d level %.4f", kindName(kind), var, note, lvl);
+                CHECK(std::fabs(cents) < 5.f, "%s v%d note %d is %+.1f cents off", kindName(kind), var, note, cents);
+            }
+}
+
+TEST(models_follow_bend_and_trill) {
+    // Live pitch bend (+2 semitones) and a trill must move the resonator itself for every melodic
+    // model, including the Karplus-Strong pluck and the lutes (oud slides, qanun trills).
+    for (int kind : {KIND_PIANO, KIND_PLUCK, KIND_BOWED, KIND_REED, KIND_FLUTE, KIND_BRASS, KIND_HAMMERED, KIND_LUTE, KIND_PIPE, KIND_COMBO, KIND_FREEREED}) {
+        ParamStore ps; SamplePool pool;
+        if (kind >= KIND_BOWED) modelSetup(ps, 0, kind); else { setDefaults(ps, 0, kind); ps.track[0][TP_K4].store(0.9f); if (kind == KIND_PIANO) ps.track[0][TP_K2].store(1.f); }
+        if (kind == KIND_HAMMERED || kind == KIND_LUTE) ps.track[0][TP_K4].store(1.f);
+        auto ren = std::make_unique<Renderer>(&ps, &pool, true);
+        ren->ensureTrack(0);
+        Song s = makeSong({});
+        ren->setSong(&s);
+        ren->handleLive({LiveEvent::NoteOn, 0, 57, 0.9f});
+        std::vector<float> L(kSampleRate), R(kSampleRate);
+        ren->process(L.data(), R.data(), 9600);
+        float before = detectPitchYin(&L[4800], 4096, 0.25f);
+        ren->handleLive({LiveEvent::Bend, 0, 0, 2.f});
+        ren->process(L.data(), R.data(), 9600);
+        float after = detectPitchYin(&L[4800], 4096, 0.25f);
+        float cents = 1200.f * std::log2(std::max(after, 1.f) / std::max(before, 1.f));
+        std::printf("    %-8s A3 %.1f Hz -> bend +2: %.1f Hz (%+.0f cents)\n", kindName(kind), before, after, cents);
+        CHECK(std::fabs(before - 220.f) < 2.f, "%s plays A3 before the bend (%.1f)", kindName(kind), before);
+        CHECK(std::fabs(cents - 200.f) < 8.f, "%s follows the bend (%+.0f cents)", kindName(kind), cents);
+        // trill: whole tone up and back, the pitch alternates
+        ren->handleLive({LiveEvent::Bend, 0, 0, 0.f});
+        ren->handleLive({LiveEvent::Trill, 0, 0, 2.f});
+        std::vector<float> T(kSampleRate), TR(kSampleRate);
+        ren->process(T.data(), TR.data(), kSampleRate / 2);
+        int lo = 0, hi = 0;
+        for (int f = 0; f + 2048 < kSampleRate / 2; f += 600) {
+            float hz = detectPitchYin(&T[f], 1536, 0.3f);
+            if (std::fabs(hz - 220.f) < 6.f) ++lo;
+            if (std::fabs(hz - 246.94f) < 7.f) ++hi;
+        }
+        CHECK(lo >= 3 && hi >= 3, "%s trills (A frames %d, B frames %d)", kindName(kind), lo, hi);
+    }
+}
+
+TEST(rotary_speaker_modulates_and_accelerates) {
+    // A steady organ tone through the rotary: slow and fast give amplitude modulation at the rotor
+    // speeds, the stereo channels differ, and switching to fast takes time (rotor inertia).
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_ORGAN);
+    for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(k == 5 ? 1.f : 0.f);   // a 2' sine: through the horn
+    ps.track[0][TP_NOISE_LEVEL].store(0.f); ps.track[0][TP_OSC2_LEVEL].store(0.f);
+    ps.track[0][TP_ROT_ON].store(1.f);
+    auto ren = std::make_unique<Renderer>(&ps, &pool, true);
+    ren->ensureTrack(0);
+    Song s = makeSong({});
+    ren->setSong(&s);
+    ren->handleLive({LiveEvent::NoteOn, 0, 69, 0.9f});
+    auto modRate = [](const std::vector<float>& x) {
+        // envelope (10 ms RMS) then count mean crossings over the window
+        std::vector<double> env;
+        for (size_t i = 0; i + 480 <= x.size(); i += 480) env.push_back(rms(x, i, i + 480));
+        double mean = 0; for (double e : env) mean += e; mean /= env.size();
+        int cross = 0; for (size_t i = 1; i < env.size(); ++i) if ((env[i - 1] - mean) * (env[i] - mean) < 0) ++cross;
+        double depth = 0; for (double e : env) depth = std::max(depth, std::fabs(e - mean) / mean);
+        return std::make_pair(cross / 2.0 / (env.size() * 0.01), depth);
+    };
+    std::vector<float> L(3 * kSampleRate), R(3 * kSampleRate);
+    ren->process(L.data(), R.data(), 3 * kSampleRate);
+    auto [slowHz, slowDepth] = modRate(L);
+    ps.track[0][TP_ROT_FAST].store(1.f);
+    std::vector<float> L2(kSampleRate / 4), R2(kSampleRate / 4);
+    ren->process(L2.data(), R2.data(), kSampleRate / 4);
+    auto [spinUpHz, d1] = modRate(L2);
+    std::vector<float> L3(3 * kSampleRate), R3(3 * kSampleRate);
+    ren->process(L3.data(), R3.data(), 3 * kSampleRate);
+    auto [fastHz, fastDepth] = modRate(L3);
+    double diff = 0; for (size_t i = 0; i < L3.size(); ++i) diff += std::fabs(L3[i] - R3[i]);
+    std::printf("    rotary: slow %.2f Hz (depth %.2f), first 250 ms after 'fast' %.2f Hz, fast %.2f Hz (depth %.2f)\n",
+                slowHz, slowDepth, spinUpHz, fastHz, fastDepth);
+    CHECK(slowHz > 0.4 && slowHz < 1.4 && slowDepth > 0.1, "slow rotor %.2f Hz depth %.2f", slowHz, slowDepth);
+    CHECK(fastHz > 5.5 && fastHz < 8.5, "fast rotor %.2f Hz", fastHz);
+    CHECK(spinUpHz < fastHz * 0.85, "the horn accelerates (%.2f Hz right after the switch)", spinUpHz);
+    CHECK(diff / L3.size() > 1e-3, "left and right microphones differ");
+}
+
+TEST(organ_click_leakage_and_single_trigger_percussion) {
+    ParamStore ps; SamplePool pool;
+    setDefaults(ps, 0, KIND_ORGAN);
+    for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(k == 2 ? 1.f : 0.f);
+    ps.track[0][TP_NOISE_LEVEL].store(0.f); ps.track[0][TP_OSC2_LEVEL].store(1.f);
+    // percussion sounds on the first key, not on a key pressed while another is held
+    Song a = makeSong({noteTrack(0, KIND_ORGAN, {{0, 1920, 60, 0.8f}})});
+    Song b = makeSong({noteTrack(0, KIND_ORGAN, {{0, 3840, 48, 0.8f}, {960, 960, 60, 0.8f}})});
+    auto ra = offline(a, ps, pool, 1920, 0.f), rb = offline(b, ps, pool, 1920, 0.f);
+    size_t at = (size_t)(960 * spt(120));
+    double p1 = goertzel(ra.L, 3 * 261.63f, 0, 4800), p2 = goertzel(rb.L, 3 * 261.63f, at, at + 4800);
+    std::printf("    percussion 3rd harmonic: first key %.4f, legato key %.4f\n", p1, p2);
+    CHECK(p1 > 4 * p2, "single-trigger percussion (%.4f vs %.4f)", p1, p2);
+    // key click adds a broadband burst at the start
+    ps.track[0][TP_OSC2_LEVEL].store(0.f);
+    auto quiet = offline(a, ps, pool, 1920, 0.f);
+    ps.track[0][TP_NOISE_LEVEL].store(1.f);
+    auto click = offline(a, ps, pool, 1920, 0.f);
+    auto hf = [](const std::vector<float>& x) { double e = 0; for (size_t i = 1; i < 480; ++i) e += (x[i] - x[i - 1]) * (x[i] - x[i - 1]); return std::sqrt(e / 480); };
+    double hfQ = hf(quiet.L), hfC = hf(click.L);
+    std::printf("    key click: high-frequency energy in the first 10 ms %.5f (click 0) vs %.5f (click 1)\n", hfQ, hfC);
+    CHECK(hfC > 3 * hfQ, "key click adds high-frequency energy (%.5f vs %.5f)", hfC, hfQ);
+    // leakage: undrawn wheels bleed in
+    ps.track[0][TP_NOISE_LEVEL].store(0.f); ps.track[0][TP_SUB_LEVEL].store(1.f);
+    auto leak = offline(a, ps, pool, 1920, 0.f);
+    double l0 = goertzel(quiet.L, 4 * 261.63f, 9600, 30000), l1 = goertzel(leak.L, 4 * 261.63f, 9600, 30000);
+    CHECK(l1 > 3 * l0, "leakage adds the undrawn 4' wheel (%.5f vs %.5f)", l1, l0);
+}
+
+TEST(per_kind_cpu_cost) {
+    // 12 sustained voices of one kind on one track, no effects: real-time factor per kind on this
+    // host. The physical models must stay in the same range as the existing engines.
+    std::map<int, double> rt;
+    for (int kind = 0; kind < KIND_COUNT; ++kind) {
+        if (kind == KIND_SAMPLER) continue;
+        ParamStore ps; SamplePool pool;
+        if (kind >= KIND_BOWED) modelSetup(ps, 0, kind); else setDefaults(ps, 0, kind);
+        if (kind == KIND_ANALOG) ps.track[0][TP_UNISON].store(3.f);
+        if (kind == KIND_HAMMERED || kind == KIND_LUTE || kind == KIND_PLUCK) ps.track[0][TP_K4].store(1.f);
+        std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
+        for (int k = 0; k < 12; ++k) notes.push_back({0, 3840 * 4, (kind == KIND_DRUMS ? 84 : 45) + k * 2, 0.7f});
+        Song s = makeSong({noteTrack(0, kind, notes)});
+        auto t0 = std::chrono::steady_clock::now();
+        auto r = offline(s, ps, pool, 3840 * 2, 0.f);
+        double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        rt[kind] = r.L.size() / (double)kSampleRate / secs;
+        std::printf("    %-8s 12 voices: %6.1fx real time (%.1f us per voice-second)\n", kindName(kind), rt[kind],
+                    secs / (r.L.size() / (double)kSampleRate) / 12.0 * 1e6);
+        CHECK(rt[kind] > 8.0, "%s 12 voices render at %.1fx real time", kindName(kind), rt[kind]);
+    }
+}
+
+TEST(models_stay_stable_under_random_settings) {
+    // Fuzz: random knobs, notes, velocities, bends and envelope times on every new model. Output
+    // must stay finite and bounded (coupled strings and self-oscillating loops must never blow up).
+    Rng rng(99);
+    int worstKind = -1; float worst = 0.f;
+    for (int kind : kNewKinds)
+        for (int trial = 0; trial < 16; ++trial) {
+            ParamStore ps; SamplePool pool;
+            setDefaults(ps, 0, kind);
+            for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(rng.uni());
+            ps.track[0][TP_AMP_A].store(0.001f + rng.uni() * 0.3f);
+            ps.track[0][TP_AMP_R].store(0.01f + rng.uni() * 1.f);
+            ps.track[0][TP_CUTOFF].store(rng.uni() < 0.5f ? 18000.f : 300.f + rng.uni() * 8000.f);
+            ps.track[0][TP_OSC1_OCT].store((float)((int)(rng.uni() * 3) - 1));
+            ps.track[0][TP_MONO].store(rng.uni() < 0.3f ? 1.f : 0.f);
+            ps.track[0][TP_GLIDE].store(rng.uni() * 0.2f);
+            std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
+            for (int k = 0; k < 6; ++k) notes.push_back({k * 600, 400 + (int)(rng.uni() * 2000), 28 + (int)(rng.uni() * 70), 0.05f + 0.95f * rng.uni()});
+            TrackData t = noteTrack(0, kind, notes);
+            t.lanes.push_back({TP_K1 + (int)(rng.uni() * 9), {{0, rng.uni()}, {3840, rng.uni()}}});
+            Song s = makeSong({t});
+            auto r = offline(s, ps, pool, 5760, 2.f);
+            bool finite = true; float pk = 0.f;
+            for (float x : r.L) { if (!std::isfinite(x)) finite = false; pk = std::max(pk, std::fabs(x)); }
+            if (pk > worst) { worst = pk; worstKind = kind; }
+            CHECK(finite, "%s trial %d produced NaN/inf", kindName(kind), trial);
+            CHECK(pk < 3.f, "%s trial %d peak %.2f", kindName(kind), trial, pk);
+        }
+    std::printf("    loudest random setting: %s peak %.2f\n", kindName(worstKind), worst);
 }
 
 int main(int argc, char** argv) {

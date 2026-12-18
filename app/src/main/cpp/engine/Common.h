@@ -37,7 +37,18 @@ const ParamInfo& masterParamInfo(int id);
 
 enum InstrumentKind : int {
     KIND_ANALOG = 0, KIND_FM = 1, KIND_PLUCK = 2, KIND_ORGAN = 3,
-    KIND_PIANO = 4, KIND_FORMANT = 5, KIND_DRUMS = 6, KIND_SAMPLER = 7
+    KIND_PIANO = 4, KIND_FORMANT = 5, KIND_DRUMS = 6, KIND_SAMPLER = 7,
+    // physical and specialised models
+    KIND_BOWED = 8,      // bowed string waveguide: violin, Arabic violin, rebab, cello, kamancheh
+    KIND_REED = 9,       // reed + bore waveguide: clarinet (cylindrical), sax, mizmar/zurna, duduk (conical)
+    KIND_FLUTE = 10,     // jet + bore waveguide: ney, kawala, flute, shakuhachi-like
+    KIND_BRASS = 11,     // lip valve + bore waveguide: trumpet, flugelhorn, trombone, horn
+    KIND_HAMMERED = 12,  // hammered multi-course strings: santur, cimbalom, dulcimer
+    KIND_LUTE = 13,      // plucked courses with body, buzz and sympathetic strings: oud, qanun, buzuq, saz, bouzouki
+    KIND_PIPE = 14,      // church pipe organ, stops as ranks
+    KIND_COMBO = 15,     // transistor combo organ
+    KIND_FREEREED = 16,  // accordion, harmonium, melodica
+    KIND_COUNT = 17
 };
 
 // Flush denormals to zero for the lifetime of the object (audio callback / offline render).
