@@ -97,8 +97,11 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
             StudioButton(label = Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name, active = mode == Mode.INSTRUMENT,
                 description = stringResource(R.string.playing_on, Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name)) { vm.audio.allNotesOff(); mode = Mode.INSTRUMENT }
             if (mode == Mode.INSTRUMENT && Stage.hasInstrument(id)) {
-                Segmented(listOf(false to stringResource(R.string.play_view_instrument), true to stringResource(R.string.play_view_pads)), padsView, Modifier.width(220.dp)) {
-                    vm.audio.allNotesOff(); padsView = it; vm.prefs.setInstrumentView(id, if (it) "pads" else "instrument")
+                // the view choice, remembered per instrument
+                fun choose(v: Boolean) { vm.audio.allNotesOff(); padsView = v; vm.prefs.setInstrumentView(id, if (v) "pads" else "instrument") }
+                Row(Modifier.testTag("viewToggle"), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    StudioButton(label = stringResource(R.string.play_view_instrument), active = !padsView, activeColor = C.sage) { choose(false) }
+                    StudioButton(label = stringResource(R.string.play_view_pads), active = padsView, activeColor = C.sage) { choose(true) }
                 }
             }
             if (melodic && mode != Mode.SAMPLER) {

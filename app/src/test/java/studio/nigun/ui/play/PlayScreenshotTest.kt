@@ -23,3 +23,19 @@ class PlayScreenshotLandscapeTest {
     @get:Rule val rule = createComposeRule()
     @Test fun allInstrumentsLandscape() = PlayShots.shoot(rule, "land")
 }
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "iw-w411dp-h860dp-port-xhdpi")
+class PlayScreenshotHebrewTest {
+    @get:Rule val rule = createComposeRule()
+    @Test fun hebrewPortrait() = PlayShots.shoot(rule, "he-port", listOf("darbuka", "oud", "qanun", "organ.tonewheel", "drumkit"))
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "en-w411dp-h860dp-port-xhdpi")
+class PlayScreenshotPadsTest {
+    @get:Rule val rule = createComposeRule()
+    @Test fun padsAndKeys() = PlayShots.shoot(rule, "port", listOf("darbuka", "drumkit", "oud", "riq"), pads = true)
+}

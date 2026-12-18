@@ -562,9 +562,9 @@ fun TablView(pc: Player, modifier: Modifier = Modifier) {
             label(name, r.center.x, r.bottom + 22.sp.toPx(), 15.sp.toPx(), C.text, bold = true, maxWidth = r.width * 3f)
         }
         // the two sticks resting where they strike
-        drawLine(Color(0xFF6B4428), lh.center - Offset(lh.width * 1.2f, -lh.height * 0.55f), lh.center - Offset(lh.width * 0.2f, -lh.height * 0.05f), 14f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFF6B4428), lh.center + Offset(lh.width * 0.25f, lh.height * 0.75f), lh.center - Offset(lh.width * 0.2f, -lh.height * 0.05f), 14f, androidx.compose.ui.graphics.StrokeCap.Round)
         drawCircle(Color(0xFF3A2416), 18f, lh.center - Offset(lh.width * 0.2f, -lh.height * 0.05f))
-        drawLine(Color(0xFFC9A26A), rh.center + Offset(rh.width * 1.2f, rh.height * 0.6f), rh.center + Offset(rh.width * 0.1f, 0f), 4f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFFC9A26A), rh.center + Offset(-rh.width * 0.2f, rh.height * 0.8f), rh.center + Offset(rh.width * 0.1f, 0f), 4f, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

@@ -24,6 +24,7 @@ object PlayShots {
     fun shoot(rule: ComposeContentTestRule, tag: String, ids: List<String> = Stage.drawn, themes: List<Boolean> = listOf(true, false), pads: Boolean = false) {
         val h = StudioHarness()
         h.vm.setKey(0, ScaleType.MAQAM_RAST)
+        ids.forEach { h.vm.prefs.setInstrumentView(it, if (pads) "pads" else "instrument") }
         var id by mutableStateOf(ids.first())
         var dark by mutableStateOf(true)
         rule.setContent { NigunTheme(dark) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSizeBg()) { PlayScreenContent(h.vm, id) } } }
@@ -31,7 +32,6 @@ object PlayShots {
             val drums = Stage.isPercussion(i)
             val t = h.project.tracks.first { if (drums) it.type == TrackType.DRUMS else it.type == TrackType.INSTRUMENT }
             h.vm.selectTrack(t.id)
-            h.vm.prefs.setInstrumentView(i, if (pads) "pads" else "instrument")
             id = i; dark = d
             rule.waitForIdle()
             rule.onRoot().captureRoboImage("build/outputs/roborazzi/play/$tag-${if (d) "dark" else "light"}-${if (pads) "pads-" else ""}$i.png", roborazziOptions = record)
