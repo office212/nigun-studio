@@ -12,7 +12,7 @@ import studio.nigun.StudioViewModel
  * transport at the current bar and stops it again when the preview ends.
  */
 class RhythmPreview private constructor(private val vm: StudioViewModel) {
-    data class State(val rhythmId: String, val mainLabel: String, val extra: PartKind?, val startedTransport: Boolean)
+    data class State(val rhythmId: String, val mainLabel: String, val extra: PartKind?, val startedTransport: Boolean, val anchor: Long = 0, val cycle: Long = 1)
 
     private val _state = MutableStateFlow<State?>(null)
     val state: StateFlow<State?> = _state
@@ -42,7 +42,7 @@ class RhythmPreview private constructor(private val vm: StudioViewModel) {
             vm.audio.flush()
             vm.audio.play(anchor, 0)
         }
-        _state.value = State(r.id, main.label, extra, started)
+        _state.value = State(r.id, main.label, extra, started, anchor, cycle)
     }
 
     fun toggle(r: Rhythm, main: RhythmPart = mainOf(r), extra: PartKind? = null) {
@@ -73,6 +73,11 @@ class RhythmPreview private constructor(private val vm: StudioViewModel) {
     }
 
     companion object {
+        /**
+         * The moving step marker on the previewed rhythm redraws every display frame. UI tests switch
+         * it off, because a never-ending frame loop keeps Compose from ever being idle.
+         */
+        @Volatile var livePlayhead = true
         private val map = WeakHashMap<StudioViewModel, RhythmPreview>()
         fun of(vm: StudioViewModel): RhythmPreview = synchronized(map) { map.getOrPut(vm) { RhythmPreview(vm) } }
     }

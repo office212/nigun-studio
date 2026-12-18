@@ -42,17 +42,16 @@ object RhythmOps {
         val fillPart = if (fill) r.parts(PartKind.FILL).firstOrNull() else null
         if (introPart != null) {
             val len = r.cycleTicks(introPart)
-            if (len <= length) { r.notes(introPart).forEach { out += it.copy(start = it.start) }; t = len }
+            if (len <= length) { out += r.notes(introPart); t = len }
         }
+        // the fill takes the last cycle of the clip; the groove runs up to it
         val fillLen = fillPart?.let { r.cycleTicks(it) } ?: 0L
-        while (t + cycle <= length) {
-            val isLast = t + cycle >= length
-            val useFill = fillPart != null && isLast && t + fillLen <= length
-            val part = if (useFill) fillPart!! else main
-            r.notes(part).forEach { n -> if (t + n.start < length) out += n.copy(start = t + n.start) }
-            t += if (useFill) fillLen else cycle
+        val fillStart = if (fillPart != null && fillLen <= length - t) length - fillLen else length
+        while (t < fillStart) {
+            r.notes(main).forEach { n -> if (t + n.start < fillStart) out += n.copy(start = t + n.start) }
+            t += cycle
         }
-        if (t < length) r.notes(main).forEach { n -> if (t + n.start < length) out += n.copy(start = t + n.start) }
+        if (fillStart < length) r.notes(fillPart!!).forEach { n -> out += n.copy(start = fillStart + n.start) }
         return out.sortedWith(compareBy({ it.start }, { it.pitch }))
     }
 
@@ -145,7 +144,7 @@ object RhythmOps {
      * transport is in). With no drum track, a temporary one is added. Never saved.
      */
     fun previewOverlay(base: Project, targetTrackId: String?, r: Rhythm, notes: List<Note>, cycle: Long, anchor: Long, hebrew: Boolean): (Project) -> Project {
-        val end = maxOf(base.contentEnd(), base.loopEnd, anchor) + cycle * 96
+        val end = maxOf(base.contentEnd(), base.loopEnd, anchor) + maxOf(cycle * 128, studio.nigun.model.PPQ * 4L * 200)
         val first = anchor - ((anchor + cycle - 1) / cycle) * cycle
         val expanded = ArrayList<Note>()
         var t = first

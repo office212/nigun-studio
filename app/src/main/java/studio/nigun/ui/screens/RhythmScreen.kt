@@ -44,6 +44,7 @@ import studio.nigun.rhythm.RhythmOps
 import studio.nigun.rhythm.RhythmPart
 import studio.nigun.rhythm.RhythmPreview
 import studio.nigun.ui.components.*
+import studio.nigun.ui.rememberPlayhead
 import studio.nigun.ui.theme.C
 
 /** A button other screens can place to open the rhythm library. */
@@ -242,7 +243,14 @@ private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew
                 }
             }
             Spacer(Modifier.width(6.dp))
-            PatternThumb(r, main, Modifier.width(112.dp).height(44.dp))
+            val pstate by ctl.state.collectAsState()
+            val playStep = if (previewing && pstate?.extra == null && RhythmPreview.livePlayhead) {
+                val pos by rememberPlayhead(vm)
+                val st = pstate!!
+                val local = Math.floorMod(pos.toLong() - st.anchor, st.cycle)
+                (local * main.steps / st.cycle).toInt()
+            } else -1
+            PatternThumb(r, main, Modifier.width(112.dp).height(44.dp), playStep = playStep)
             StudioButton(glyph = if (expanded) Glyph.CHEVRON_UP else Glyph.CHEVRON_DOWN, description = stringResource(R.string.rhythm_details)) {
                 ctl.expandedId.value = if (expanded) null else r.id
             }
@@ -328,7 +336,7 @@ private fun RhythmDetails(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, ma
  * marked. Always drawn left to right, also in Hebrew, like a score.
  */
 @Composable
-fun PatternThumb(r: Rhythm, part: RhythmPart, modifier: Modifier = Modifier, detailed: Boolean = false) {
+fun PatternThumb(r: Rhythm, part: RhythmPart, modifier: Modifier = Modifier, detailed: Boolean = false, playStep: Int = -1) {
     val roles = remember(part) { RhythmAnalysis.roles(part) }
     val lanes = remember(roles) {
         listOf(
@@ -348,6 +356,7 @@ fun PatternThumb(r: Rhythm, part: RhythmPart, modifier: Modifier = Modifier, det
             val rh = size.height / rows
             for (i in 0 until n step beat) if ((i / beat) % 2 == 0) drawRect(C.surface3,
                 Offset(i * cw, 0f), Size(cw * minOf(beat, n - i) - 1f, size.height))
+            if (playStep in 0 until n) drawRect(C.glow, Offset(playStep * cw, 0f), Size(cw, size.height))
             for (i in 0 until n step r.stepsPerBar) if (i > 0) drawLine(C.gridStrong, Offset(i * cw, 0f), Offset(i * cw, size.height), 2f)
             lanes.forEachIndexed { li, (role, lane) ->
                 val col = colors[role]

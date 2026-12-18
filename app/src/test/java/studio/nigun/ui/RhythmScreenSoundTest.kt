@@ -31,6 +31,8 @@ import studio.nigun.ui.theme.NigunTheme
 class RhythmScreenSoundTest {
     @get:Rule val compose = createComposeRule()
 
+    init { RhythmPreview.livePlayhead = false }
+
     private class Block(val startTick: Double, val endTick: Double, val peaks: FloatArray)
 
     /** Renders [seconds] and returns, per 10 ms block, the transport position and every track's peak. */
