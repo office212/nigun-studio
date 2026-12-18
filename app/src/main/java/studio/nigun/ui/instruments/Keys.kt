@@ -433,17 +433,18 @@ fun TonewheelOrganView(pc: Player, modifier: Modifier = Modifier) {
             Row(Modifier.weight(if (land) 0.62f else 0.7f).fillMaxHeight()) {
                 for (i in 0 until 9) Drawbar(pc, i, Modifier.weight(1f).fillMaxHeight())
             }
-            val tabs: @Composable (Modifier) -> Unit = { m ->
-                RockerTab(perc, pc.param(TrackParam.OSC2_LEVEL) > 0.01f, m) { pc.setParam(TrackParam.OSC2_LEVEL, if (pc.param(TrackParam.OSC2_LEVEL) > 0.01f) 0f else 0.6f) }
-                RockerTab(click, pc.param(TrackParam.NOISE_LEVEL) > 0.01f, m) { pc.setParam(TrackParam.NOISE_LEVEL, if (pc.param(TrackParam.NOISE_LEVEL) > 0.01f) 0f else 0.35f) }
-                RockerTab(vib, pc.param(TrackParam.LFO_PITCH) > 0.5f, m) { pc.setParam(TrackParam.LFO_PITCH, if (pc.param(TrackParam.LFO_PITCH) > 0.5f) 0f else 7f) }
-                if (rotOn != null) RockerTab(rot, pc.param(rotOn) > 0.5f, m) { pc.setParam(rotOn, if (pc.param(rotOn) > 0.5f) 0f else 1f) }
-                if (rotOn != null && rotFast != null) RockerTab(fast, pc.param(rotFast) > 0.5f, m) { pc.setParam(rotFast, if (pc.param(rotFast) > 0.5f) 0f else 1f) }
+            val tabList = buildList<@Composable (Modifier) -> Unit> {
+                add { m -> RockerTab(perc, pc.param(TrackParam.OSC2_LEVEL) > 0.01f, m) { pc.setParam(TrackParam.OSC2_LEVEL, if (pc.param(TrackParam.OSC2_LEVEL) > 0.01f) 0f else 0.6f) } }
+                add { m -> RockerTab(click, pc.param(TrackParam.NOISE_LEVEL) > 0.01f, m) { pc.setParam(TrackParam.NOISE_LEVEL, if (pc.param(TrackParam.NOISE_LEVEL) > 0.01f) 0f else 0.35f) } }
+                add { m -> RockerTab(vib, pc.param(TrackParam.LFO_PITCH) > 0.5f, m) { pc.setParam(TrackParam.LFO_PITCH, if (pc.param(TrackParam.LFO_PITCH) > 0.5f) 0f else 7f) } }
+                if (rotOn != null) add { m -> RockerTab(rot, pc.param(rotOn) > 0.5f, m) { pc.setParam(rotOn, if (pc.param(rotOn) > 0.5f) 0f else 1f) } }
+                if (rotOn != null && rotFast != null) add { m -> RockerTab(fast, pc.param(rotFast) > 0.5f, m) { pc.setParam(rotFast, if (pc.param(rotFast) > 0.5f) 0f else 1f) } }
             }
             Spacer(Modifier.width(8.dp))
+            // landscape: switches in rows of three, so labels keep their full width
             if (land) Column(Modifier.weight(0.38f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { tabs(Modifier.weight(1f)) }
-            } else Column(Modifier.weight(0.3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) { tabs(Modifier.fillMaxWidth()) }
+                tabList.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { row.forEach { it(Modifier.weight(1f)) }; repeat(3 - row.size) { Spacer(Modifier.weight(1f)) } } }
+            } else Column(Modifier.weight(0.3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) { tabList.forEach { it(Modifier.fillMaxWidth()) } }
         }
         var kb by remember { mutableStateOf(Size(1f, 1f)) }
         kt.geos = Organ.manuals(kb, pc.octave, 0f)

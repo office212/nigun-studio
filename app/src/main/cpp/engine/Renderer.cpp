@@ -283,7 +283,12 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
     if (masterChain_ && mp_[MP_MASTERING_ON] > 0.5f) {
         masterEq_.update(120.f, mp_[MP_MST_EQ_LOW_G], 1000.f, 0.f, 1.f, 3000.f, 0.f, 1.f, 9000.f, mp_[MP_MST_EQ_HIGH_G]);
         masterEq_.process(mixL_, mixR_, n);
-        masterComp_.process(mixL_, mixR_, n, mp_[MP_MST_COMP_THRESH], mp_[MP_MST_COMP_RATIO], 25.f, 250.f, 0.f);
+        // Glue compressor with automatic make-up: half of the gain reduction a signal 6 dB under full
+        // scale would get is given back, so a firmer setting sounds denser and louder rather than just
+        // quieter (without it the limiter behind cancelled most of the difference between presets).
+        const float th = mp_[MP_MST_COMP_THRESH], ra = std::max(1.f, mp_[MP_MST_COMP_RATIO]);
+        const float makeup = std::max(0.f, (-6.f - th) * (1.f - 1.f / ra)) * 0.5f;
+        masterComp_.process(mixL_, mixR_, n, th, ra, 25.f, 250.f, makeup);
         if (mp_[MP_MST_SAT_DRIVE] > 0.001f) masterSat_.process(mixL_, mixR_, n, mp_[MP_MST_SAT_DRIVE], 1.f);
         const float w = mp_[MP_MST_WIDTH];
         if (std::fabs(w - 1.f) > 0.001f)

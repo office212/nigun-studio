@@ -220,21 +220,21 @@ open class MixChainTest {
         assertTrue(noLim < onDb - 1.0)
         // mastering switch: the glue compressor and EQ leave the signal
         tap(node(str(R.string.mx_mastering)))
-        // mastering is off now; choose the "Loud" preset (turns the chain on with real values), compare
-        tap(node(str(R.string.mx_preset_loud)))
+        // mastering presets: "Clean" vs "Loud" (both set real values through the preset buttons), then the switch
+        tap(node(str(R.string.mx_preset_clean)))
         assertEquals(1f, NativeEngine.nativeGetMasterParam(MasterParam.MASTERING_ON.id))
+        val cleanR = measure().first
+        tap(node(str(R.string.mx_preset_loud)))
         val loudR = measure().first
         tap(node(str(R.string.mx_mastering)))
+        assertEquals(0f, NativeEngine.nativeGetMasterParam(MasterParam.MASTERING_ON.id))
         val offR = measure().first
-        fun low(x: FloatArray) = (60..180 step 20).sumOf { tone(x, it.toDouble()) }
-        fun air(x: FloatArray) = (7000..12000 step 500).sumOf { tone(x, it.toDouble()) }
         fun crest(x: FloatArray) = db(x.maxOf { abs(it) }.toDouble()) - db(rms(x))
-        val dLevel = db(rms(loudR)) - db(rms(offR))
-        val dLow = (db(low(loudR)) - db(rms(loudR))) - (db(low(offR)) - db(rms(offR)))
-        val dAir = (db(air(loudR)) - db(rms(loudR))) - (db(air(offR)) - db(rms(offR)))
-        val dCrest = crest(loudR) - crest(offR)
-        report("mastering preset+switch", String.format("Loud vs off: level %+.1f dB, lows %+.1f dB, air %+.1f dB, crest %+.1f dB", dLevel, dLow, dAir, dCrest))
-        assertTrue(listOf(dLevel, dLow, dAir, dCrest).maxOf { abs(it) } > 1.0)
+        report("mastering presets", String.format("Clean %.1f dBFS (crest %.1f), Loud %.1f dBFS (crest %.1f), mastering off %.1f dBFS",
+            db(rms(cleanR)), crest(cleanR), db(rms(loudR)), crest(loudR), db(rms(offR))))
+        assertTrue("Loud is louder than Clean", db(rms(loudR)) > db(rms(cleanR)) + 2.0)
+        assertTrue("Loud is denser", crest(loudR) < crest(cleanR) - 1.0)
+        assertTrue("the switch bypasses the chain", abs(db(rms(loudR)) - db(rms(offR))) > 1.0)
         val noMst = db(rms(offR))
 
         // master fader
