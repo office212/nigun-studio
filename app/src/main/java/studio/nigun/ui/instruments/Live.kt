@@ -1,0 +1,206 @@
+package studio.nigun.ui.instruments
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import studio.nigun.StudioViewModel
+import studio.nigun.audio.TrackParam
+import studio.nigun.model.Project
+import studio.nigun.model.ScaleType
+import studio.nigun.model.Track
+import studio.nigun.ui.components.Haptics
+
+/**
+ * Everything an instrument view sends to the engine goes through here. The default forwards to the
+ * view model's live API; tests wrap it to see which notes a gesture produced while still sounding
+ * through the real engine.
+ */
+open class LiveSink(val vm: StudioViewModel) {
+    open fun noteOn(note: Int, velocity: Float) = vm.noteOn(note, velocity)
+    open fun noteOff(note: Int) = vm.noteOff(note)
+    open fun bend(semis: Float) = vm.liveBend(semis)
+    open fun expression(v: Float) = vm.liveExpression(v)
+    open fun mod(v: Float) = vm.liveMod(v)
+    open fun sustain(on: Boolean) = vm.liveSustain(on)
+    open fun trill(semis: Float) = vm.liveTrill(semis)
+    open fun vibrato(depth: Float) = vm.liveVibrato(depth)
+    open fun slide(seconds: Float) = vm.liveSlide(seconds)
+    open fun allOff() = vm.audio.allNotesOff()
+    open fun setParam(trackId: String, p: TrackParam, v: Float) = vm.setParam(trackId, p, v)
+    open fun beginGesture() = vm.beginGesture()
+    open fun endGesture() = vm.endGesture()
+}
+
+/** One touch: position in the view, pressure (S Pen pressure when [stylus]), event time. */
+class Tp(val id: Long, val pos: Offset, val pressure: Float, val stylus: Boolean, val time: Long) {
+    val x get() = pos.x
+    val y get() = pos.y
+}
+
+/**
+ * Raw multi-touch for instruments: every finger (and the S Pen) reports down / move / up
+ * independently. The handlers are read through a holder so the gesture loop never restarts.
+ */
+fun Modifier.multiTouch(
+    key: Any? = Unit,
+    onDown: (Tp) -> Unit,
+    onMove: (Tp, Offset) -> Unit = { _, _ -> },
+    onUp: (Tp) -> Unit,
+): Modifier = composed {
+    // the gesture loop keeps running across recompositions (a held note must not be released
+    // because the screen redrew); it always calls the latest handlers
+    val down by rememberUpdatedState(onDown)
+    val move by rememberUpdatedState(onMove)
+    val up by rememberUpdatedState(onUp)
+    pointerInput(key) {
+        val active = HashMap<Long, Tp>()
+        try {
+            awaitPointerEventScope {
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    for (c in ev.changes) {
+                        val t = Tp(c.id.value, c.position, c.pressure.coerceIn(0f, 1f), c.type == PointerType.Stylus, c.uptimeMillis)
+                        when {
+                            c.changedToDownIgnoreConsumed() -> { active[t.id] = t; down(t) }
+                            c.changedToUpIgnoreConsumed() -> { active.remove(t.id); up(t) }
+                            c.pressed && c.positionChanged() -> { active[t.id] = t; move(t, c.previousPosition) }
+                        }
+                        c.consume()
+                    }
+                }
+            }
+        } finally {
+            active.values.toList().forEach { up(it) }
+            active.clear()
+        }
+    }
+}
+
+/**
+ * Strike velocity. Fingers: the instrument's own position curve, nudged by the contact pressure
+ * the panel reports. S Pen: the pen's pressure is the velocity (that is what it is good at).
+ */
+fun strikeVelocity(position: Float, t: Tp): Float {
+    val pos = position.coerceIn(0f, 1f)
+    val v = if (t.stylus) 0.12f + 0.88f * t.pressure * (0.75f + 0.25f * pos)
+    else pos * (0.88f + 0.24f * (t.pressure - 0.5f).coerceIn(-0.5f, 0.5f))
+    return v.coerceIn(0.08f, 1f)
+}
+
+/** A short animated mark: a skin ripple, a vibrating string, a cymbal shimmer. */
+class Hit(val key: Int, val pos: Offset, val strength: Float, val life: Long) { var t0 = -1L }
+
+/** Effects run on the frame clock only while something is animating, so idle screens cost nothing. */
+class Fx {
+    val hits = mutableStateListOf<Hit>()
+    var now by mutableLongStateOf(0L)
+    fun hit(key: Int, pos: Offset = Offset.Zero, strength: Float = 1f, life: Long = 650, replace: Boolean = false) {
+        if (replace) hits.removeAll { it.key == key }
+        if (hits.size > 24) hits.removeAt(0)
+        hits += Hit(key, pos, strength, life)
+    }
+    /** 0..1 progress of a hit, or null when it has not started yet. */
+    fun age(h: Hit): Float = if (h.t0 < 0) 0f else ((now - h.t0).toFloat() / h.life).coerceIn(0f, 1f)
+    fun latest(key: Int): Hit? = hits.lastOrNull { it.key == key }
+}
+
+@Composable
+fun FxDriver(fx: Fx) {
+    val running = fx.hits.isNotEmpty()
+    LaunchedEffect(running) {
+        while (fx.hits.isNotEmpty()) {
+            withFrameMillis { t ->
+                fx.now = t
+                fx.hits.forEach { if (it.t0 < 0) it.t0 = t }
+                fx.hits.removeAll { t - it.t0 > it.life }
+            }
+        }
+    }
+}
+
+/**
+ * Live state shared by the instrument views: the project (scale, tuning), the track, which notes
+ * sound, the last note (for the trill), octave, and the effects clock.
+ */
+class Player(val vm: StudioViewModel, val sink: LiveSink, val haptics: Haptics?) {
+    var project: Project by mutableStateOf(vm.project.value!!)
+    var track: Track? by mutableStateOf(null)
+    var octave by mutableIntStateOf(4)
+    /** note -> how many touches hold it */
+    val sounding = mutableStateMapOf<Int, Int>()
+    var lastNote by mutableIntStateOf(60)
+    var trillHeld = false
+    var trillNow by mutableStateOf(0f)
+    var sustainOn by mutableStateOf(false)
+    var slideOn by mutableStateOf(false)
+    val fx = Fx()
+
+    fun on(note: Int, velocity: Float, tap: Boolean = true) {
+        val v = velocity.coerceIn(0.05f, 1f)
+        sink.noteOn(note, v)
+        sounding[note] = (sounding[note] ?: 0) + 1
+        lastNote = note
+        if (trillHeld) { trillNow = trillInterval(note); sink.trill(trillNow) }
+        if (tap) haptics?.tap(v)
+    }
+
+    fun off(note: Int) {
+        sink.noteOff(note)
+        val c = (sounding[note] ?: 0) - 1
+        if (c <= 0) sounding.remove(note) else sounding[note] = c
+    }
+
+    fun isSounding(note: Int) = (sounding[note] ?: 0) > 0
+
+    fun releaseAll() {
+        sounding.keys.toList().forEach { sink.noteOff(it) }
+        sounding.clear()
+    }
+
+    val scale: ScaleType get() = project.scale
+    val root: Int get() = project.keyRoot
+    fun tuning(): FloatArray = project.tuning()
+    /** Pitch in (fractional) semitones that the engine plays for MIDI note [n] under the project tuning. */
+    fun tuned(n: Int): Float = n + tuning()[Math.floorMod(n, 12)] / 100f
+    fun inScale(n: Int) = scale == ScaleType.CHROMATIC || scale.contains(root, n)
+    fun tunedName(n: Int) = studio.nigun.model.tunedNoteName(n, tuning())
+
+    /** Interval from [n] to the next note of the scale or maqam, in tuned semitones (Rast E¼♭ -> F = 1.5). */
+    fun trillInterval(n: Int): Float {
+        val next = if (scale == ScaleType.CHROMATIC) n + 1 else (n + 1..n + 12).first { scale.contains(root, it) }
+        return tuned(next) - tuned(n)
+    }
+
+    /**
+     * For fretless instruments: the MIDI note whose tuned pitch is nearest to [pitch] and the bend
+     * that reaches [pitch] exactly from it (the engine tunes notes per pitch class).
+     */
+    fun nearestTuned(pitch: Float): Pair<Int, Float> {
+        val base = Math.round(pitch)
+        var best = base; var bestD = Float.MAX_VALUE
+        for (n in base - 1..base + 1) { val d = kotlin.math.abs(tuned(n) - pitch); if (d < bestD) { bestD = d; best = n } }
+        return best to (pitch - tuned(best))
+    }
+
+    /** Scale degree pitches (MIDI notes) from [from] to [to] inclusive. */
+    fun scaleNotes(from: Int, to: Int): List<Int> = (from..to).filter { inScale(it) }
+
+    fun param(p: TrackParam): Float = track?.param(p) ?: p.def
+    fun setParam(p: TrackParam, v: Float) { track?.let { sink.setParam(it.id, p, p.clamp(v)) } }
+}
