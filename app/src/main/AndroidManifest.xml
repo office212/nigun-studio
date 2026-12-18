@@ -57,6 +57,9 @@
             </intent-filter>
         </activity>
 
+        <!-- MediaPipe GPU delegate (OpenCL) on Android 12+; optional, falls back to GL/CPU -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
         <service
             android:name=".audio.AudioService"
             android:exported="false"
