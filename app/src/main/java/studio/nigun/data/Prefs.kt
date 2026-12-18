@@ -1,0 +1,23 @@
+package studio.nigun.data
+
+import android.content.Context
+
+/** Small persistent settings. */
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("nigun", Context.MODE_PRIVATE)
+
+    /** 0 = automatic latency tuning; 1..8 = fixed number of hardware bursts. */
+    var bufferBursts: Int get() = sp.getInt("bufferBursts", 0); set(v) = sp.edit().putInt("bufferBursts", v).apply()
+    /** Measured round-trip latency in frames at 48 kHz, or -1 when never calibrated. */
+    var roundTripFrames: Int get() = sp.getInt("roundTrip", -1); set(v) = sp.edit().putInt("roundTrip", v).apply()
+    var keepRecordingScreenOff: Boolean get() = sp.getBoolean("keepRec", true); set(v) = sp.edit().putBoolean("keepRec", v).apply()
+    var backgroundPlayback: Boolean get() = sp.getBoolean("bgPlay", false); set(v) = sp.edit().putBoolean("bgPlay", v).apply()
+    var haptics: Boolean get() = sp.getBoolean("haptics", true); set(v) = sp.edit().putBoolean("haptics", v).apply()
+    var hapticStrength: Float get() = sp.getFloat("hapticStrength", 0.6f); set(v) = sp.edit().putFloat("hapticStrength", v).apply()
+    var lastProjectId: String? get() = sp.getString("lastProject", null); set(v) = sp.edit().putString("lastProject", v).apply()
+    var cameraAsked: Boolean get() = sp.getBoolean("cameraAsked", false); set(v) = sp.edit().putBoolean("cameraAsked", v).apply()
+    var micAsked: Boolean get() = sp.getBoolean("micAsked", false); set(v) = sp.edit().putBoolean("micAsked", v).apply()
+    var demoCreated: Boolean get() = sp.getBoolean("demoCreated", false); set(v) = sp.edit().putBoolean("demoCreated", v).apply()
+    var monitoring: Boolean get() = sp.getBoolean("monitoring", false); set(v) = sp.edit().putBoolean("monitoring", v).apply()
+    var midiFollowsSelection: Boolean get() = sp.getBoolean("midiFollow", true); set(v) = sp.edit().putBoolean("midiFollow", v).apply()
+}

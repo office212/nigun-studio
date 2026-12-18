@@ -1,0 +1,526 @@
+package studio.nigun
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.File
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import studio.nigun.audio.AudioController
+import studio.nigun.audio.AudioService
+import studio.nigun.audio.MasterParam
+import studio.nigun.audio.NativeEngine
+import studio.nigun.audio.TrackParam
+import studio.nigun.composer.ComposeSettings
+import studio.nigun.composer.Composer
+import studio.nigun.composer.Role
+import studio.nigun.data.Prefs
+import studio.nigun.data.ProjectRepository
+import studio.nigun.data.ProjectSummary
+import studio.nigun.data.RecordingMarker
+import studio.nigun.edit.UndoStack
+import studio.nigun.instruments.Preset
+import studio.nigun.instruments.Presets
+import studio.nigun.model.*
+
+enum class Screen { PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT }
+
+enum class RecState { IDLE, AUDIO, MIDI }
+
+data class UiState(
+    val screen: Screen = Screen.ARRANGE,
+    val back: List<Screen> = emptyList(),
+    val selectedTrackId: String? = null,
+    val selectedClipId: String? = null,
+    val rec: RecState = RecState.IDLE,
+    val recStartTick: Long = 0,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
+    val message: Int? = null,
+    val messageArg: String = "",
+    val gridTicks: Long = PPQ.toLong(),
+    val hebrew: Boolean = true,
+)
+
+class StudioViewModel(app: Application) : AndroidViewModel(app) {
+    val prefs = Prefs(app)
+    val repo = ProjectRepository(File(app.filesDir, "projects"))
+    val audio = AudioController(app, prefs)
+    private val undo = UndoStack<Project>()
+    private val saveDispatcher = Executors.newSingleThreadExecutor { Thread(it, "nigun-save") }.asCoroutineDispatcher()
+
+    private val _project = MutableStateFlow<Project?>(null)
+    val project: StateFlow<Project?> = _project
+    private val _ui = MutableStateFlow(UiState(hebrew = app.resources.configuration.locales[0].language.let { it == "iw" || it == "he" }))
+    val ui: StateFlow<UiState> = _ui
+    private val _projects = MutableStateFlow<List<ProjectSummary>>(emptyList())
+    val projects: StateFlow<List<ProjectSummary>> = _projects
+    private val _recordedCount = MutableStateFlow(0)
+    val recordedCount: StateFlow<Int> = _recordedCount
+
+    private var saveJob: Job? = null
+    private var dirty = false
+    private var inGesture = false
+
+    init {
+        audio.onInterrupted = { viewModelScope.launch { if (_ui.value.rec != RecState.IDLE) stopRecording() } }
+        viewModelScope.launch(saveDispatcher) {
+            _projects.value = repo.list()
+            if (!prefs.demoCreated || _projects.value.isEmpty()) {
+                val demo = DemoProject.build(_ui.value.hebrew)
+                repo.save(demo)
+                prefs.demoCreated = true
+                prefs.lastProjectId = demo.id
+                _projects.value = repo.list()
+            }
+            val last = prefs.lastProjectId?.takeIf { repo.exists(it) } ?: _projects.value.firstOrNull()?.id
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                audio.start(false)
+                if (last != null) openProject(last) else navigate(Screen.PROJECTS, clear = true)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ navigation and messages
+    fun navigate(s: Screen, clear: Boolean = false) = _ui.update {
+        if (it.screen == s) it else it.copy(screen = s, back = if (clear) emptyList() else (it.back + it.screen).takeLast(12))
+    }
+    fun tab(s: Screen) = _ui.update { it.copy(screen = s, back = emptyList()) }
+    fun back(): Boolean {
+        val b = _ui.value.back
+        if (b.isEmpty()) return false
+        _ui.update { it.copy(screen = b.last(), back = b.dropLast(1)) }
+        return true
+    }
+    fun toast(res: Int, arg: String = "") = _ui.update { it.copy(message = res, messageArg = arg) }
+    fun clearMessage() = _ui.update { it.copy(message = null) }
+    fun setHebrew(h: Boolean) = _ui.update { it.copy(hebrew = h) }
+
+    // ------------------------------------------------------------------ project state
+    val dir: File get() = repo.dir(_project.value?.id ?: "none")
+
+    private fun setProject(p: Project, save: Boolean = true) {
+        val stamped = p.copy(modifiedAt = System.currentTimeMillis())
+        _project.value = stamped
+        audio.sync(stamped, repo.dir(stamped.id))
+        _ui.update { it.copy(canUndo = undo.canUndo, canRedo = undo.canRedo) }
+        if (save && !inGesture) requestSave()
+    }
+
+    /** One undoable edit. */
+    fun edit(f: (Project) -> Project) {
+        val cur = _project.value ?: return
+        val next = f(cur)
+        if (next == cur) return
+        if (!inGesture) undo.push(cur)
+        setProject(next)
+    }
+
+    /** Continuous edits (drags) become one undo step. */
+    fun beginGesture() { val cur = _project.value ?: return; inGesture = true; undo.beginGesture(cur) }
+    fun endGesture() {
+        val cur = _project.value ?: return
+        inGesture = false
+        undo.endGesture(cur)
+        _ui.update { it.copy(canUndo = undo.canUndo, canRedo = undo.canRedo) }
+        requestSave()
+    }
+
+    fun undo() { val cur = _project.value ?: return; undo.undo(cur)?.let { setProject(it) } }
+    fun redo() { val cur = _project.value ?: return; undo.redo(cur)?.let { setProject(it) } }
+
+    private fun requestSave() {
+        dirty = true
+        if (saveJob?.isActive == true) return
+        saveJob = viewModelScope.launch(saveDispatcher) {
+            while (dirty) {
+                dirty = false
+                _project.value?.let { runCatching { repo.save(it) } }
+            }
+        }
+    }
+
+    /** Synchronous save (activity stopping, process may die next). */
+    fun saveNow() { _project.value?.let { runCatching { repo.save(it) } } }
+
+    fun refreshProjects() = viewModelScope.launch(saveDispatcher) { _projects.value = repo.list() }
+
+    fun openProject(id: String) {
+        if (_ui.value.rec != RecState.IDLE) stopRecording()
+        audio.stopTransport()
+        saveNow()
+        var p = runCatching { repo.load(id) }.getOrNull() ?: run { toast(R.string.msg_open_failed); return }
+        p = recoverRecording(p)
+        undo.clear()
+        prefs.lastProjectId = p.id
+        _project.value = null
+        setProject(p, save = false)
+        audio.seek(p.playhead)
+        _ui.update { it.copy(selectedTrackId = p.tracks.firstOrNull()?.id, selectedClipId = null, screen = Screen.ARRANGE, back = emptyList()) }
+    }
+
+    fun newProject() {
+        val p = ProjectFactory.empty(app().getString(R.string.new_project_name, _projects.value.size + 1), _ui.value.hebrew)
+        repo.save(p); refreshProjects(); openProject(p.id)
+    }
+    fun newDemo() { val p = DemoProject.build(_ui.value.hebrew); repo.save(p); refreshProjects(); openProject(p.id) }
+    fun duplicateProject(id: String) = viewModelScope.launch(saveDispatcher) {
+        saveNow()
+        val src = repo.load(id)
+        repo.duplicate(id, src.name + " (2)")
+        _projects.value = repo.list()
+    }
+    fun deleteProject(id: String) = viewModelScope.launch(saveDispatcher) {
+        if (_project.value?.id == id) withContext(kotlinx.coroutines.Dispatchers.Main) {
+            audio.stopTransport(); _project.value = null; _ui.update { it.copy(screen = Screen.PROJECTS, back = emptyList()) }
+        }
+        repo.delete(id)
+        _projects.value = repo.list()
+    }
+    fun renameProject(name: String) = edit { it.copy(name = name.ifBlank { it.name }) }
+    fun importedProject(p: Project) { refreshProjects(); openProject(p.id) }
+
+    private fun app() = getApplication<Application>()
+
+    /** A recording interrupted by a crash or power loss is repaired and placed on its track. */
+    private fun recoverRecording(p: Project): Project {
+        val m = repo.readMarker(p.id) ?: return p
+        repo.clearMarker(p.id)
+        val f = File(repo.dir(p.id), m.file)
+        if (!f.exists()) return p
+        val frames = NativeEngine.nativeRepairWav(f.absolutePath)
+        if (frames <= m.latencyFrames + 480) return p
+        val t = p.track(m.trackId) ?: return p
+        val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
+        val lenTicks = ((frames - m.latencyFrames) / spt).toLong()
+        val clip = Clip(newId(), ClipKind.AUDIO, m.startTick, lenTicks, name = app().getString(R.string.recovered_take),
+            sampleId = m.sampleId, sampleOffset = m.latencyFrames)
+        toast(R.string.msg_recording_recovered)
+        return p.copy(samples = p.samples + SampleRef(m.sampleId, m.file, frames, "take"), nextSampleId = maxOf(p.nextSampleId, m.sampleId + 1))
+            .updateTrack(t.id) { it.copy(clips = it.clips + clip) }
+    }
+
+    // ------------------------------------------------------------------ selection
+    fun selectTrack(id: String?) = _ui.update { it.copy(selectedTrackId = id) }
+    fun selectClip(trackId: String?, clipId: String?) = _ui.update { it.copy(selectedTrackId = trackId ?: it.selectedTrackId, selectedClipId = clipId) }
+    fun setGrid(t: Long) = _ui.update { it.copy(gridTicks = t) }
+    val selectedTrack: Track? get() = _project.value?.track(_ui.value.selectedTrackId)
+    val selectedClip: Clip? get() = selectedTrack?.clips?.firstOrNull { it.id == _ui.value.selectedClipId }
+
+    // ------------------------------------------------------------------ transport
+    val position: Double get() = audio.position
+    val playing: Boolean get() = audio.playing
+
+    fun togglePlay() {
+        if (_ui.value.rec != RecState.IDLE) { stopRecording(); return }
+        if (audio.playing) stop() else play()
+    }
+    fun play() {
+        val p = _project.value ?: return
+        if (!audio.isRunning) audio.start()
+        audio.flush()
+        audio.play(p.playhead, 0)
+    }
+    fun stop() {
+        if (_ui.value.rec != RecState.IDLE) { stopRecording(); return }
+        audio.stopTransport()
+    }
+    /** Stop twice returns to the start. */
+    fun stopOrRewind() {
+        if (audio.playing || _ui.value.rec != RecState.IDLE) stop() else seek(0)
+    }
+    fun seek(tick: Long) {
+        val t = tick.coerceAtLeast(0)
+        audio.seek(t)
+        _project.value?.let { _project.value = it.copy(playhead = t); requestSave() }
+    }
+    fun toggleLoop() = edit { it.copy(loopEnabled = !it.loopEnabled) }
+    fun setLoop(start: Long, end: Long) = edit { it.copy(loopStart = start.coerceAtLeast(0), loopEnd = maxOf(start + PPQ, end), loopEnabled = true) }
+    fun toggleMetronome() = edit { it.copy(metronome = !it.metronome) }
+    fun setTempo(bpm: Float) = edit { it.copy(tempo = bpm.coerceIn(30f, 300f)) }
+    fun setTimeSig(num: Int, den: Int) = edit { it.copy(timeSigNum = num.coerceIn(1, 16), timeSigDen = den) }
+    fun setKey(root: Int, scale: ScaleType) = edit { it.copy(keyRoot = Math.floorMod(root, 12), scale = scale) }
+    fun setCountIn(bars: Int) = edit { it.copy(countInBars = bars.coerceIn(0, 2)) }
+    fun setMaster(param: MasterParam, v: Float) = edit { it.withMaster(param, v) }
+
+    // ------------------------------------------------------------------ tracks
+    fun addTrack(preset: Preset) {
+        val p = _project.value ?: return
+        if (p.freeSlot() == null) { toast(R.string.msg_track_limit); return }
+        val (np, t) = ProjectFactory.addTrack(p, preset, _ui.value.hebrew)
+        edit { np }
+        t?.let { selectTrack(it.id) }
+    }
+    fun addAudioTrack() {
+        val p = _project.value ?: return
+        val t = ProjectFactory.audioTrack(p, app().getString(R.string.audio_track_name, p.tracks.count { it.type == TrackType.AUDIO } + 1))
+            ?: run { toast(R.string.msg_track_limit); return }
+        edit { it.copy(tracks = it.tracks + t.copy(armed = true)) }
+        selectTrack(t.id)
+    }
+    fun deleteTrack(id: String) {
+        audio.allNotesOff()
+        edit { p -> p.copy(tracks = p.tracks.filter { it.id != id }) }
+        if (_ui.value.selectedTrackId == id) selectTrack(_project.value?.tracks?.firstOrNull()?.id)
+    }
+    fun duplicateTrack(id: String) {
+        val p = _project.value ?: return
+        val t = p.track(id) ?: return
+        val slot = p.freeSlot() ?: run { toast(R.string.msg_track_limit); return }
+        val copy = t.copy(id = newId(), slot = slot, name = t.name + " 2", clips = t.clips.map { it.copy(id = newId()) }, armed = false)
+        edit { it.copy(tracks = it.tracks.toMutableList().apply { add(indexOf(t) + 1, copy) }) }
+    }
+    fun moveTrack(id: String, delta: Int) = edit { p ->
+        val i = p.tracks.indexOfFirst { it.id == id }
+        val j = (i + delta).coerceIn(0, p.tracks.size - 1)
+        if (i < 0 || i == j) p else p.copy(tracks = p.tracks.toMutableList().apply { add(j, removeAt(i)) })
+    }
+    fun renameTrack(id: String, name: String) = edit { it.updateTrack(id) { t -> t.copy(name = name.ifBlank { t.name }) } }
+    fun setTrackColor(id: String, color: Int) = edit { it.updateTrack(id) { t -> t.copy(color = color) } }
+    fun setPreset(id: String, preset: Preset) = edit { it.updateTrack(id) { t -> ProjectFactory.applyPreset(t, preset) } }
+    fun toggleArm(id: String) = edit { p -> p.copy(tracks = p.tracks.map { if (it.id == id) it.copy(armed = !it.armed) else it.copy(armed = false) }) }
+
+    /** Parameter change. During a gesture (fader drag) it coalesces into one undo step. */
+    fun setParam(trackId: String, param: TrackParam, v: Float) = edit { it.updateTrack(trackId) { t -> t.withParam(param, v) } }
+    fun toggleParam(trackId: String, param: TrackParam) = edit { it.updateTrack(trackId) { t -> t.withParam(param, if (t.param(param) > 0.5f) 0f else 1f) } }
+
+    fun setAutomation(trackId: String, param: TrackParam, points: List<AutoPoint>) = edit { p ->
+        p.updateTrack(trackId) { t ->
+            val others = t.automation.filter { it.param != param.name }
+            t.copy(automation = if (points.isEmpty()) others else others + AutomationLane(param.name, points.sortedBy { it.tick }))
+        }
+    }
+
+    // ------------------------------------------------------------------ clips
+    fun addMidiClip(trackId: String, start: Long, length: Long): String {
+        val id = newId()
+        edit { p -> p.updateTrack(trackId) { t -> t.copy(clips = t.clips + Clip(id, ClipKind.MIDI, start.coerceAtLeast(0), length.coerceAtLeast(PPQ / 4L))) } }
+        selectClip(trackId, id)
+        return id
+    }
+    fun updateClip(trackId: String, clipId: String, f: (Clip) -> Clip) = edit { p ->
+        p.updateTrack(trackId) { t -> t.copy(clips = t.clips.map { if (it.id == clipId) f(it) else it }) }
+    }
+    /** Moves a clip to another track (same kind only). */
+    fun moveClipToTrack(fromId: String, toId: String, clipId: String, newStart: Long) = edit { p ->
+        val from = p.track(fromId) ?: return@edit p
+        val to = p.track(toId) ?: return@edit p
+        val clip = from.clips.firstOrNull { it.id == clipId } ?: return@edit p
+        val compatible = (clip.kind == ClipKind.AUDIO) == (to.type == TrackType.AUDIO)
+        if (!compatible || fromId == toId) p.updateTrack(fromId) { t -> t.copy(clips = t.clips.map { if (it.id == clipId) it.copy(start = newStart.coerceAtLeast(0)) else it }) }
+        else p.updateTrack(fromId) { t -> t.copy(clips = t.clips.filter { it.id != clipId }) }
+            .updateTrack(toId) { t -> t.copy(clips = t.clips + clip.copy(start = newStart.coerceAtLeast(0))) }
+    }
+    fun deleteClip(trackId: String, clipId: String) {
+        edit { p -> p.updateTrack(trackId) { t -> t.copy(clips = t.clips.filter { it.id != clipId }) } }
+        if (_ui.value.selectedClipId == clipId) selectClip(trackId, null)
+    }
+    fun duplicateClip(trackId: String, clipId: String) {
+        val newClipId = newId()
+        edit { p -> p.updateTrack(trackId) { t ->
+            val c = t.clips.firstOrNull { it.id == clipId } ?: return@updateTrack t
+            t.copy(clips = t.clips + c.copy(id = newClipId, start = c.end))
+        } }
+        selectClip(trackId, newClipId)
+    }
+    /** Splits at a song tick. MIDI notes are divided; audio clips keep their sample offset. */
+    fun splitClip(trackId: String, clipId: String, at: Long) = edit { p ->
+        p.updateTrack(trackId) { t ->
+            val c = t.clips.firstOrNull { it.id == clipId } ?: return@updateTrack t
+            if (at <= c.start + 10 || at >= c.end - 10) return@updateTrack t
+            val leftLen = at - c.start
+            val (a, b) = if (c.kind == ClipKind.MIDI) {
+                // flatten loop repetitions so both halves keep exactly what played
+                val flat = SnapshotEncoder.expandNotes(c.copy(start = 0)).filter { it.type == SnapshotEncoder.SEQ_ON }.map { e ->
+                    val n = c.notes.first { it.pitch == e.note && Math.floorMod(e.tick, c.loopLength.coerceAtLeast(1)) == it.start }
+                    Note(e.note, e.tick, n.length, e.velocity)
+                }
+                c.copy(length = leftLen, loopLength = leftLen, notes = flat.filter { it.start < leftLen }.map { it.copy(length = minOf(it.length, leftLen - it.start)) }) to
+                    c.copy(id = newId(), start = at, length = c.length - leftLen, loopLength = c.length - leftLen,
+                        notes = flat.filter { it.start >= leftLen }.map { it.copy(start = it.start - leftLen) })
+            } else {
+                val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
+                c.copy(length = leftLen, fadeOut = 0) to c.copy(id = newId(), start = at, length = c.length - leftLen, fadeIn = 0,
+                    sampleOffset = c.sampleOffset + (leftLen * spt).toLong())
+            }
+            t.copy(clips = t.clips.filter { it.id != clipId } + a + b)
+        }
+    }
+    fun setClipNotes(trackId: String, clipId: String, notes: List<Note>) = updateClip(trackId, clipId) { it.copy(notes = notes) }
+
+    // ------------------------------------------------------------------ live playing
+    private val liveSlot: Int? get() = (selectedTrack ?: _project.value?.tracks?.firstOrNull { it.armed })?.slot
+    fun noteOn(note: Int, velocity: Float) { liveSlot?.let { audio.noteOn(it, note, velocity) } }
+    fun noteOff(note: Int) { liveSlot?.let { audio.noteOff(it, note) } }
+    fun liveBend(semis: Float) { liveSlot?.let { audio.bend(it, semis) } }
+    fun liveExpression(v: Float) { liveSlot?.let { audio.expression(it, v) } }
+    fun liveMod(v: Float) { liveSlot?.let { audio.mod(it, v) } }
+    fun liveSustain(on: Boolean) { liveSlot?.let { audio.sustain(it, on) } }
+    fun noteOnSlot(slot: Int, note: Int, v: Float) = audio.noteOn(slot, note, v)
+    fun noteOffSlot(slot: Int, note: Int) = audio.noteOff(slot, note)
+
+    // ------------------------------------------------------------------ recording
+    private var recFile: String? = null
+    private var recSampleId = -1
+    private var recTrackId: String? = null
+    private var pollJob: Job? = null
+    private val midiEvents = ArrayList<Triple<Long, Int, Float>>()  // tick, note | on<<8, velocity
+
+    /** Target track for recording: the armed one, otherwise the selected one. */
+    fun recordTarget(): Track? = _project.value?.tracks?.firstOrNull { it.armed } ?: selectedTrack
+
+    fun startRecording() {
+        val p = _project.value ?: return
+        val t = recordTarget() ?: run { toast(R.string.msg_select_track); return }
+        if (!audio.isRunning) audio.start()
+        recTrackId = t.id
+        val start = p.playhead
+        if (t.type == TrackType.AUDIO) {
+            audio.setInputEnabled(true)
+            val id = p.nextSampleId
+            val rel = "audio/rec-${System.currentTimeMillis()}.wav"
+            repo.audioDir(p.id)
+            val path = File(repo.dir(p.id), rel).absolutePath
+            val comp = audio.recordingCompensationFrames()
+            repo.writeMarker(p.id, RecordingMarker(rel, t.id, start, id, comp))
+            if (!NativeEngine.nativeStartRecording(path, start.toDouble())) { repo.clearMarker(p.id); toast(R.string.msg_record_failed); return }
+            recFile = rel; recSampleId = id
+            if (p.loopEnabled) NativeEngine.nativeSetLoop(false, 0, 0)   // takes record linearly
+            AudioService.start(app(), recording = prefs.keepRecordingScreenOff)
+            _ui.update { it.copy(rec = RecState.AUDIO, recStartTick = start) }
+        } else {
+            midiEvents.clear(); _recordedCount.value = 0
+            NativeEngine.nativeSetMidiRecording(true)
+            _ui.update { it.copy(rec = RecState.MIDI, recStartTick = start) }
+            pollJob = viewModelScope.launch { while (isActive) { pollMidi(); delay(40) } }
+        }
+        audio.flush()
+        audio.play(start, p.countInBars)
+    }
+
+    private val tBuf = LongArray(512); private val pBuf = IntArray(512); private val vBuf = FloatArray(512)
+    private fun pollMidi() {
+        val n = NativeEngine.nativePollRecorded(tBuf, pBuf, vBuf)
+        for (i in 0 until n) midiEvents += Triple(tBuf[i], ((pBuf[i] shr 8) and 0x7F) or (((pBuf[i] shr 16) and 1) shl 8), vBuf[i])
+        if (n > 0) _recordedCount.value = midiEvents.count { (it.second shr 8) == 1 }
+    }
+
+    fun stopRecording() {
+        val p = _project.value ?: return
+        val state = _ui.value.rec
+        val endTick = audio.position.toLong()
+        audio.stopTransport()
+        _ui.update { it.copy(rec = RecState.IDLE) }
+        val trackId = recTrackId ?: return
+        when (state) {
+            RecState.AUDIO -> {
+                val res = NativeEngine.nativeStopRecording()
+                AudioService.stop(app())
+                if (p.loopEnabled) NativeEngine.nativeSetLoop(true, p.loopStart, p.loopEnd)
+                val frames = res[0].toLong()
+                val comp = repo.readMarker(p.id)?.latencyFrames ?: audio.recordingCompensationFrames()
+                repo.clearMarker(p.id)
+                val file = recFile ?: return
+                if (frames <= comp + 2400) { File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
+                val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
+                val start = res[1].toLong()
+                val clip = Clip(newId(), ClipKind.AUDIO, start, ((frames - comp) / spt).toLong(), name = app().getString(R.string.take_name),
+                    sampleId = recSampleId, sampleOffset = comp)
+                edit { pp -> pp.copy(samples = pp.samples + SampleRef(recSampleId, file, frames, "take"), nextSampleId = maxOf(pp.nextSampleId, recSampleId + 1))
+                    .updateTrack(trackId) { t -> t.copy(clips = t.clips + clip) } }
+                selectClip(trackId, clip.id)
+            }
+            RecState.MIDI -> {
+                pollJob?.cancel(); pollMidi()
+                NativeEngine.nativeSetMidiRecording(false)
+                val notes = buildNotes(midiEvents, endTick)
+                if (notes.isEmpty()) return
+                val bar = p.barTicks
+                val first = Math.floorDiv(notes.minOf { it.start }, bar) * bar
+                val last = ((notes.maxOf { it.end } + bar - 1) / bar) * bar
+                val clip = Clip(newId(), ClipKind.MIDI, first, maxOf(bar, last - first), name = app().getString(R.string.take_name),
+                    notes = notes.map { it.copy(start = it.start - first) })
+                edit { pp -> pp.updateTrack(trackId) { t -> t.copy(clips = t.clips + clip) } }
+                selectClip(trackId, clip.id)
+            }
+            RecState.IDLE -> {}
+        }
+        if (!prefs.monitoring) audio.setInputEnabled(false)
+    }
+
+    private fun buildNotes(ev: List<Triple<Long, Int, Float>>, end: Long): List<Note> {
+        val open = HashMap<Int, Pair<Long, Float>>()
+        val out = ArrayList<Note>()
+        for ((tick, packed, vel) in ev.sortedBy { it.first }) {
+            val note = packed and 0xFF
+            val on = (packed shr 8) == 1
+            if (on) {
+                open[note]?.let { (s, v) -> out += Note(note, s, maxOf(30, tick - s), v) }
+                open[note] = tick to vel
+            } else open.remove(note)?.let { (s, v) -> out += Note(note, s, maxOf(30, tick - s), v) }
+        }
+        open.forEach { (note, sv) -> out += Note(note, sv.first, maxOf(30, end - sv.first), sv.second) }
+        return out.sortedBy { it.start }
+    }
+
+    fun toggleRecord() { if (_ui.value.rec == RecState.IDLE) startRecording() else stopRecording() }
+
+    // ------------------------------------------------------------------ composer
+    fun compose(settings: ComposeSettings, asNewProject: Boolean) {
+        val c = Composer.compose(settings)
+        val h = _ui.value.hebrew
+        if (asNewProject) {
+            val now = System.currentTimeMillis()
+            val name = app().getString(R.string.composed_name, app().getString(genreLabel(settings.genre)))
+            val p = ProjectFactory.fromComposition(Project(id = newId(), name = name, createdAt = now, modifiedAt = now), c, h, true)
+            repo.save(p); refreshProjects(); openProject(p.id)
+        } else {
+            edit { ProjectFactory.fromComposition(it, c, h, false) }
+        }
+        seek(0)
+    }
+    fun vary(role: Role) {
+        val meta = _project.value?.composer ?: return
+        edit { ProjectFactory.applyVariation(it, role, Composer.vary(meta, role)) }
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+    fun onAppBackground() {
+        saveNow()
+        val recording = _ui.value.rec != RecState.IDLE
+        if (recording && prefs.keepRecordingScreenOff) return
+        if (recording) stopRecording()
+        if (audio.playing && prefs.backgroundPlayback) { AudioService.start(app(), recording = false); return }
+        audio.stopTransport()
+        audio.allNotesOff()
+        audio.stop()   // release the audio device and the CPU while in the background
+    }
+    fun onAppForeground() {
+        if (!audio.isRunning) audio.start(audio.inputOn || prefs.monitoring)
+        if (_ui.value.rec == RecState.IDLE) AudioService.stop(app())
+        audio.refreshInfo()
+    }
+
+    override fun onCleared() { saveNow(); super.onCleared() }
+}
+
+fun genreLabel(g: studio.nigun.composer.Genre): Int = when (g) {
+    studio.nigun.composer.Genre.POP -> R.string.genre_pop
+    studio.nigun.composer.Genre.ROCK -> R.string.genre_rock
+    studio.nigun.composer.Genre.HIPHOP -> R.string.genre_hiphop
+    studio.nigun.composer.Genre.EDM -> R.string.genre_edm
+    studio.nigun.composer.Genre.LOFI -> R.string.genre_lofi
+    studio.nigun.composer.Genre.BALLAD -> R.string.genre_ballad
+    studio.nigun.composer.Genre.MIZRAHI -> R.string.genre_mizrahi
+    studio.nigun.composer.Genre.JAZZ -> R.string.genre_jazz
+    studio.nigun.composer.Genre.REGGAETON -> R.string.genre_reggaeton
+    studio.nigun.composer.Genre.CINEMATIC -> R.string.genre_cinematic
+}
