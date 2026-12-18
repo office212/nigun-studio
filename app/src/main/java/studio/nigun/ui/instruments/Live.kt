@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
@@ -60,26 +62,33 @@ fun Modifier.multiTouch(
     onDown: (Tp) -> Unit,
     onMove: (Tp, Offset) -> Unit = { _, _ -> },
     onUp: (Tp) -> Unit,
-): Modifier = this.pointerInput(key) {
-    val active = HashMap<Long, Tp>()
-    try {
-        awaitPointerEventScope {
-            while (true) {
-                val ev = awaitPointerEvent()
-                for (c in ev.changes) {
-                    val t = Tp(c.id.value, c.position, c.pressure.coerceIn(0f, 1f), c.type == PointerType.Stylus, c.uptimeMillis)
-                    when {
-                        c.changedToDownIgnoreConsumed() -> { active[t.id] = t; onDown(t) }
-                        c.changedToUpIgnoreConsumed() -> { active.remove(t.id); onUp(t) }
-                        c.pressed && c.positionChanged() -> { active[t.id] = t; onMove(t, c.previousPosition) }
+): Modifier = composed {
+    // the gesture loop keeps running across recompositions (a held note must not be released
+    // because the screen redrew); it always calls the latest handlers
+    val down by rememberUpdatedState(onDown)
+    val move by rememberUpdatedState(onMove)
+    val up by rememberUpdatedState(onUp)
+    pointerInput(key) {
+        val active = HashMap<Long, Tp>()
+        try {
+            awaitPointerEventScope {
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    for (c in ev.changes) {
+                        val t = Tp(c.id.value, c.position, c.pressure.coerceIn(0f, 1f), c.type == PointerType.Stylus, c.uptimeMillis)
+                        when {
+                            c.changedToDownIgnoreConsumed() -> { active[t.id] = t; down(t) }
+                            c.changedToUpIgnoreConsumed() -> { active.remove(t.id); up(t) }
+                            c.pressed && c.positionChanged() -> { active[t.id] = t; move(t, c.previousPosition) }
+                        }
+                        c.consume()
                     }
-                    c.consume()
                 }
             }
+        } finally {
+            active.values.toList().forEach { up(it) }
+            active.clear()
         }
-    } finally {
-        active.values.toList().forEach(onUp)
-        active.clear()
     }
 }
 

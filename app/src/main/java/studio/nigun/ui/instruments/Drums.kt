@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -51,8 +50,11 @@ object DrumKitLayout {
         val land = size.width > size.height * 1.15f
         val bw = 1f; val bh = if (land) 0.62f else 1.36f
         val s = min(size.width / bw, size.height / bh)
-        val ox = (size.width - bw * s) / 2; val oy = (size.height - bh * s) / 2
-        fun P(k: PieceKind, x: Float, y: Float, r: Float, h: Float = r) = Piece(k, Offset(ox + x * s, oy + y * s), r * s, h * s)
+        // spread the kit over extra height (a tall phone) without enlarging the drums past the width
+        val sy = min(size.height / bh, s * 1.3f)
+        val sx = min(size.width / bw, s * 1.5f)
+        val ox = (size.width - bw * sx) / 2; val oy = (size.height - bh * sy) / 2
+        fun P(k: PieceKind, x: Float, y: Float, r: Float, h: Float = r) = Piece(k, Offset(ox + x * sx, oy + y * sy), r * s, h * s)
         val list = if (land) listOf(
             P(PieceKind.HAT_PEDAL, 0.095f, 0.565f, 0.075f, 0.045f),
             P(PieceKind.KICK_PEDAL, 0.49f, 0.57f, 0.06f, 0.045f),
@@ -294,7 +296,7 @@ fun RepeatPad(label: String, modifier: Modifier, intervalMs: Long, onTick: (Int)
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(down) {
         var i = 0
-        while (down) { onTick(i++); delay(intervalMs) }
+        while (down) { onTick(i++); kotlinx.coroutines.delay(intervalMs) }
     }
     Box(modifier.chromeButton(down).testTag("repeat.$label").multiTouch(Unit, onDown = { down = true }, onUp = { down = false }), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Text(label, color = if (down) C.onBrass else C.text, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, maxLines = 1)
@@ -504,7 +506,7 @@ object TablLayout {
     fun heads(size: Size): Pair<Rect, Rect> {
         val w = size.width; val h = size.height
         val land = w > h * 1.15f
-        val bodyW = if (land) w * 0.62f else w * 0.7f
+        val bodyW = if (land) w * 0.56f else w * 0.56f
         val ry = min(h * (if (land) 0.36f else 0.22f), bodyW * 0.45f)
         val rx = ry * 0.42f
         val cy = h * (if (land) 0.5f else 0.42f)
@@ -560,9 +562,9 @@ fun TablView(pc: Player, modifier: Modifier = Modifier) {
             label(name, r.center.x, r.bottom + 22.sp.toPx(), 15.sp.toPx(), C.text, bold = true, maxWidth = r.width * 3f)
         }
         // the two sticks resting where they strike
-        drawLine(Color(0xFF6B4428), lh.center - Offset(lh.width * 2.2f, -lh.height * 0.55f), lh.center - Offset(lh.width * 0.2f, -lh.height * 0.05f), 14f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFF6B4428), lh.center - Offset(lh.width * 1.2f, -lh.height * 0.55f), lh.center - Offset(lh.width * 0.2f, -lh.height * 0.05f), 14f, androidx.compose.ui.graphics.StrokeCap.Round)
         drawCircle(Color(0xFF3A2416), 18f, lh.center - Offset(lh.width * 0.2f, -lh.height * 0.05f))
-        drawLine(Color(0xFFC9A26A), rh.center + Offset(rh.width * 2.2f, rh.height * 0.6f), rh.center + Offset(rh.width * 0.1f, 0f), 4f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFFC9A26A), rh.center + Offset(rh.width * 1.2f, rh.height * 0.6f), rh.center + Offset(rh.width * 0.1f, 0f), 4f, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

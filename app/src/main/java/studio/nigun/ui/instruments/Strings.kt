@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ln
@@ -44,7 +43,7 @@ class NeckGeo(val box: Size, val strings: Int, neckFrac: Float, val spanSemis: F
     val L = if (vertical) box.height else box.width
     val A = if (vertical) box.width else box.height
     val neckLen = L * neckFrac
-    val margin = A * 0.1f
+    val margin = A * 0.19f
     fun pt(along: Float, across: Float) = if (vertical) Offset(across, along) else Offset(along, across)
     fun along(p: Offset) = if (vertical) p.y else p.x
     fun across(p: Offset) = if (vertical) p.x else p.y
@@ -256,7 +255,7 @@ fun NeckView(pc: Player, spec: NeckSpec, modifier: Modifier = Modifier) {
 /** Fingerboard, frets or maqam markers, the body and the strings, with vibrating strings. */
 fun DrawScope.drawNeckInstrument(g: NeckGeo, spec: NeckSpec, pc: Player, tuning: List<Int>, stopped: Map<Int, Float>, ringing: Set<Int>) {
     val fx = pc.fx
-    val boardC0 = g.margin * 0.35f; val boardC1 = g.A - g.margin * 0.35f
+    val boardC0 = g.A * 0.13f; val boardC1 = g.A * 0.87f
     // body (drawn first, under the strings)
     drawBody(g, spec)
     // fingerboard
@@ -304,14 +303,14 @@ fun DrawScope.drawNeckInstrument(g: NeckGeo, spec: NeckSpec, pc: Player, tuning:
         }
     }
     // strings: from the nut to the bridge
-    val bridgeAt = g.L * (when (spec.body) { BodyStyle.OUD -> 0.9f; BodyStyle.VIOLIN, BodyStyle.CELLO, BodyStyle.REBAB -> 0.86f; else -> 0.92f })
+    val bridgeAt = bridgeAlong(g, spec)
     tuning.forEachIndexed { s, _ ->
         val c = g.stringAt(s)
         val h = fx.hits.lastOrNull { it.key == 100 + s }
         val amp = if (h != null) (1f - fx.age(h)).pow(1.6f) * g.spacing * 0.22f * h.strength else 0f
         val st = stopped[s]
         val from = if (st != null && st > 0f) (if (spec.fretless) g.posOf(st) else g.posOf(fretSemis(pc, spec, tuning[0]).getOrNull(st.toInt() - 1)?.second ?: st)) else 0f
-        val width = when {
+        val width = density * 0.85f * when {
             spec.body == BodyStyle.ELECTRIC_BASS || spec.body == BodyStyle.CELLO -> 4.5f - s * 0.5f
             else -> (3.4f - s * 0.38f).coerceAtLeast(1.1f)
         }
@@ -337,85 +336,130 @@ fun DrawScope.drawNeckInstrument(g: NeckGeo, spec: NeckSpec, pc: Player, tuning:
     }
 }
 
+/** Where the strings end on the bridge (matches the drawn bridge). */
+fun bridgeAlong(g: NeckGeo, spec: NeckSpec): Float {
+    val a0 = g.neckLen * (if (spec.body == BodyStyle.OUD || spec.body == BodyStyle.SAZ) 0.9f else 0.94f); val a1 = g.L - 4f
+    return when (spec.body) {
+        BodyStyle.GUITAR, BodyStyle.BOUZOUKI -> a0 + (a1 - a0) * 0.818f
+        BodyStyle.ELECTRIC_BASS -> a0 + (a1 - a0) * 0.85f
+        BodyStyle.OUD -> a0 + (a1 - a0) * 0.875f
+        BodyStyle.SAZ -> a0 + (a1 - a0) * 0.855f
+        else -> g.L * 0.86f
+    }
+}
+
+/** Half-ellipse profile between [s] and [e] (0 outside): used to build body outlines. */
+private fun ell(t: Float, s: Float, e: Float): Float {
+    if (t < s || t > e) return 0f
+    val m = (s + e) / 2; val h = (e - s) / 2
+    return kotlin.math.sqrt((1f - ((t - m) / h).pow(2)).coerceAtLeast(0f))
+}
+
+/** Outline of a body from [a0] to [a1] along the strings, half-width profile w(t) * A/2 around the centre line. */
+private fun bodyPath(g: NeckGeo, a0: Float, a1: Float, w: (Float) -> Float): Path {
+    val p = Path(); val n = 60; val c = g.A / 2
+    for (i in 0..n) { val t = i / n.toFloat(); val q = g.pt(a0 + (a1 - a0) * t, c - w(t) * c); if (i == 0) p.moveTo(q.x, q.y) else p.lineTo(q.x, q.y) }
+    for (i in n downTo 0) { val t = i / n.toFloat(); val q = g.pt(a0 + (a1 - a0) * t, c + w(t) * c); p.lineTo(q.x, q.y) }
+    p.close(); return p
+}
+
+private fun profile(style: BodyStyle): (Float) -> Float = when (style) {
+    BodyStyle.GUITAR -> { t -> max(0.74f * ell(t, -0.02f, 0.47f), 0.97f * ell(t, 0.3f, 1f)) }
+    BodyStyle.ELECTRIC_BASS -> { t -> max(0.8f * ell(t, -0.1f, 0.5f), 0.97f * ell(t, 0.25f, 1f)) }
+    BodyStyle.BOUZOUKI -> { t -> 0.97f * ell(t, -0.12f, 1f) }
+    BodyStyle.OUD -> { t -> 0.98f * ell(t, -0.3f, 1f) * (0.82f + 0.18f * t) }
+    BodyStyle.SAZ -> { t -> 0.92f * ell(t, -0.2f, 1f) * (0.8f + 0.2f * t) }
+    BodyStyle.VIOLIN, BodyStyle.CELLO -> { t -> max(max(0.8f * ell(t, -0.02f, 0.44f), 0.96f * ell(t, 0.5f, 1f)), 0.62f * ell(t, 0.2f, 0.75f)) }
+    BodyStyle.REBAB -> { t -> 0.86f * ell(t, -0.25f, 1.15f) }
+}
+
 private fun DrawScope.drawBody(g: NeckGeo, spec: NeckSpec) {
-    val a0 = g.neckLen; val a1 = g.L
-    val c0 = 0f; val c1 = g.A
+    val a0 = g.neckLen * (if (spec.body == BodyStyle.OUD || spec.body == BodyStyle.SAZ) 0.9f else 0.94f); val a1 = g.L - 4f
     val mid = g.A / 2
+    val prof = profile(spec.body)
+    val outline = bodyPath(g, a0, a1, prof)
+    val bounds = outline.getBounds()
+    // contact shadow
+    drawPath(bodyPath(g, a0 + 10f, a1 + 6f, prof), Color.Black.copy(alpha = 0.45f))
+    fun inner(k: Float) = bodyPath(g, a0 + (a1 - a0) * (1 - k) / 2 * 0.2f, a1 - (a1 - a0) * (1 - k) / 2 * 0.2f) { t -> prof(t) * k }
     when (spec.body) {
         BodyStyle.GUITAR, BodyStyle.BOUZOUKI -> {
-            val top = g.rect(a0 - g.L * 0.02f, a1, c0, c1)
-            wood(top, Mat.spruce, 2, vertical = !g.vertical, grain = 0.5f)
-            // binding
-            drawRect(Color(0xFF2A1A0E), top.topLeft, top.size, style = Stroke(5f))
-            // sound hole with rosette rings
-            val hole = g.pt(a0 + g.L * (if (spec.body == BodyStyle.GUITAR) 0.075f else 0.06f), mid)
-            val hr = g.A * (if (spec.body == BodyStyle.GUITAR) 0.3f else 0.2f)
+            drawPath(outline, Brush.radialGradient(listOf(Color(0xFF6A3A1A), Color(0xFF2A1408)), bounds.center, bounds.maxDimension * 0.6f))
+            val top = inner(0.96f)
+            drawPath(top, Brush.radialGradient(listOf(shade(Mat.spruce.first, 0.12f), Mat.spruce.first, Mat.spruce.second), bounds.center, bounds.maxDimension * 0.65f))
+            drawPath(top, Color(0xFF2A1A0E), style = Stroke(3f))
+            val hole = g.pt(a0 + (a1 - a0) * (if (spec.body == BodyStyle.GUITAR) 0.3f else 0.36f), mid)
+            val hr = g.A * (if (spec.body == BodyStyle.GUITAR) 0.17f else 0.12f)
             for (k in 0 until 6) drawCircle(if (k % 2 == 0) Color(0xFF3A2414) else Color(0xFFE9DCC0), hr * (1.32f - k * 0.04f), hole, style = Stroke(hr * 0.035f))
             drawCircle(Brush.radialGradient(listOf(Color(0xFF0A0604), Color(0xFF1E120A)), hole, hr), hr, hole)
-            // pickguard (tortoise) and bridge
-            if (spec.body == BodyStyle.BOUZOUKI) drawCircle(Brush.radialGradient(listOf(Color(0xFF6A3A1A), Color(0xFF2A1408)), hole, hr * 1.6f), hr * 0.6f, hole + g.pt(hr * 1.2f, hr * 1.1f) - g.pt(0f, 0f))
-            val br = g.rect(g.L * 0.905f, g.L * 0.935f, g.margin * 0.5f, g.A - g.margin * 0.5f)
-            drawRoundRect(Brush.linearGradient(Mat.rosewood.toList()), br.topLeft, br.size, CornerRadius(6f))
-            drawRect(Color(0xFFF3ECDA), g.rect(g.L * 0.918f, g.L * 0.922f, g.margin * 0.7f, g.A - g.margin * 0.7f).topLeft, g.rect(g.L * 0.918f, g.L * 0.922f, g.margin * 0.7f, g.A - g.margin * 0.7f).size)
+            if (spec.body == BodyStyle.BOUZOUKI) { val pg = hole + (g.pt(hr * 1.6f, hr * 1.2f) - g.pt(0f, 0f)); drawCircle(Brush.radialGradient(listOf(Color(0xFF6A3A1A), Color(0xFF2A1408)), pg, hr), hr * 0.7f, pg) }
+            val br = g.rect(a0 + (a1 - a0) * 0.8f, a0 + (a1 - a0) * 0.84f, g.A * 0.2f, g.A * 0.8f)
+            drawRoundRect(Brush.linearGradient(Mat.rosewood.toList(), br.topLeft, br.bottomRight), br.topLeft, br.size, CornerRadius(8f))
+            val sd = g.rect(a0 + (a1 - a0) * 0.815f, a0 + (a1 - a0) * 0.822f, g.A * 0.24f, g.A * 0.76f)
+            drawRect(Color(0xFFF3ECDA), sd.topLeft, sd.size)
         }
         BodyStyle.ELECTRIC_BASS -> {
-            val top = g.rect(a0 - g.L * 0.02f, a1, c0, c1)
-            drawRect(Brush.radialGradient(listOf(Color(0xFFE0A040), Color(0xFF9A3A10), Color(0xFF2A0C04)), top.center, top.maxDimension * 0.6f), top.topLeft, top.size)
-            for (pa in listOf(0.78f, 0.86f)) {
-                val pu = g.rect(g.L * pa, g.L * (pa + 0.035f), g.margin * 0.4f, g.A - g.margin * 0.4f)
+            drawPath(outline, Brush.radialGradient(listOf(Color(0xFFE6A84A), Color(0xFFA0401A), Color(0xFF2A0C04)), bounds.center, bounds.maxDimension * 0.55f))
+            drawPath(outline, Color.White.copy(alpha = 0.25f), style = Stroke(3f))
+            for (pa in listOf(0.45f, 0.62f)) {
+                val a = a0 + (a1 - a0) * pa
+                val pu = g.rect(a, a + g.L * 0.035f, g.A * 0.2f, g.A * 0.8f)
                 drawRoundRect(Color(0xFF141414), pu.topLeft, pu.size, CornerRadius(8f))
-                for (s in 0 until g.strings) drawCircle(Mat.chromeMetal[1], 4f, g.pt(g.L * (pa + 0.0175f), g.stringAt(s)))
+                for (s in 0 until g.strings) drawCircle(Mat.chromeMetal[1], 4f, g.pt(a + g.L * 0.0175f, g.stringAt(s)))
             }
-            val br = g.rect(g.L * 0.93f, g.L * 0.97f, g.margin * 0.5f, g.A - g.margin * 0.5f)
-            drawRect(Brush.linearGradient(Mat.chromeMetal), br.topLeft, br.size)
+            val br = g.rect(a0 + (a1 - a0) * 0.82f, a0 + (a1 - a0) * 0.88f, g.A * 0.22f, g.A * 0.78f)
+            drawRect(Brush.linearGradient(Mat.chromeMetal, br.topLeft, br.bottomRight), br.topLeft, br.size)
         }
         BodyStyle.OUD -> {
-            // bowl seen from the front: spruce soundboard, three carved rosettes, the bridge
-            val top = g.rect(a0, a1, c0, c1)
-            drawRect(Brush.radialGradient(listOf(Mat.oudBowl.first, Mat.oudBowl.second), top.center, top.maxDimension * 0.7f), top.topLeft, top.size)
-            val sb = g.rect(a0 + 4f, a1 - 4f, g.margin * 0.15f, g.A - g.margin * 0.15f)
-            wood(sb, Mat.spruce, 4, vertical = !g.vertical, radius = 22f, grain = 0.45f)
-            val big = g.pt(a0 + (a1 - a0) * 0.3f, mid)
-            val br = g.A * 0.22f
-            drawCircle(Color(0xFF2A1A0E).copy(alpha = 0.85f), br, big)
-            for (k in 0 until 12) star8(polar(big, br * 0.6f, k * PI.toFloat() / 6), br * 0.24f, Color(0xFFE8D2A0), 1.4f)
-            star8(big, br * 0.45f, Color(0xFFE8D2A0), 1.8f)
+            // the ribbed bowl shows at the edge, spruce soundboard with three carved rosettes
+            drawPath(outline, Brush.radialGradient(listOf(Mat.oudBowl.first, Mat.oudBowl.second), bounds.center, bounds.maxDimension * 0.6f))
+            val sb = inner(0.93f)
+            drawPath(sb, Brush.radialGradient(listOf(shade(Mat.spruce.first, 0.1f), Mat.spruce.first, Mat.spruce.second), bounds.center, bounds.maxDimension * 0.6f))
+            drawPath(sb, Color(0xFF3A2414), style = Stroke(2.5f))
+            val big = g.pt(a0 + (a1 - a0) * 0.36f, mid)
+            val br = g.A * 0.16f
+            drawCircle(Color(0xFF2A1A0E).copy(alpha = 0.88f), br, big)
+            for (k in 0 until 8) star8(polar(big, br * 0.62f, k * PI.toFloat() / 4), br * 0.26f, Color(0xFFE8D2A0), 1.4f)
+            star8(big, br * 0.42f, Color(0xFFE8D2A0), 1.8f)
             drawCircle(Color(0xFFE8D2A0), br, big, style = Stroke(2.5f))
             for (k in listOf(-1f, 1f)) {
-                val sm = g.pt(a0 + (a1 - a0) * 0.62f, mid + k * g.A * 0.26f)
-                drawCircle(Color(0xFF2A1A0E).copy(alpha = 0.85f), br * 0.38f, sm); star8(sm, br * 0.3f, Color(0xFFE8D2A0), 1.2f)
+                val sm = g.pt(a0 + (a1 - a0) * 0.6f, mid + k * g.A * 0.27f)
+                drawCircle(Color(0xFF2A1A0E).copy(alpha = 0.88f), br * 0.36f, sm); star8(sm, br * 0.28f, Color(0xFFE8D2A0), 1.2f)
             }
-            val bridge = g.rect(g.L * 0.89f, g.L * 0.915f, g.margin * 0.6f, g.A - g.margin * 0.6f)
-            drawRoundRect(Brush.linearGradient(Mat.walnut.toList()), bridge.topLeft, bridge.size, CornerRadius(5f))
+            // the pick guard under the risha
+            val pg = g.pt(a0 + (a1 - a0) * 0.66f, mid)
+            drawOval(Color(0xFF3A1C0C).copy(alpha = 0.35f), Rect(pg, g.A * 0.09f).topLeft, Rect(pg, g.A * 0.09f).size)
+            val bridge = g.rect(a0 + (a1 - a0) * 0.86f, a0 + (a1 - a0) * 0.89f, g.A * 0.18f, g.A * 0.82f)
+            drawRoundRect(Brush.linearGradient(Mat.walnut.toList(), bridge.topLeft, bridge.bottomRight), bridge.topLeft, bridge.size, CornerRadius(5f))
         }
         BodyStyle.SAZ -> {
-            val top = g.rect(a0, a1, c0, c1)
-            wood(top, Mat.mahogany, 9, vertical = !g.vertical, radius = 30f, grain = 0.7f)
-            val sb = g.rect(a0 + g.L * 0.02f, a1 - 6f, g.margin * 0.3f, g.A - g.margin * 0.3f)
-            wood(sb, Mat.spruce, 12, vertical = !g.vertical, radius = 24f, grain = 0.4f)
-            for (k in listOf(-1f, 1f)) drawCircle(Color(0xFF1A0E06), g.A * 0.05f, g.pt(a0 + (a1 - a0) * 0.35f, mid + k * g.A * 0.22f))
-            val bridge = g.rect(g.L * 0.93f, g.L * 0.95f, g.margin * 0.5f, g.A - g.margin * 0.5f)
+            drawPath(outline, Brush.radialGradient(listOf(Mat.mahogany.first, Mat.mahogany.second), bounds.center, bounds.maxDimension * 0.6f))
+            val sb = inner(0.9f)
+            drawPath(sb, Brush.radialGradient(listOf(Mat.spruce.first, Mat.spruce.second), bounds.center, bounds.maxDimension * 0.6f))
+            for (k in listOf(-1f, 1f)) drawCircle(Color(0xFF1A0E06), g.A * 0.04f, g.pt(a0 + (a1 - a0) * 0.4f, mid + k * g.A * 0.24f))
+            val bridge = g.rect(a0 + (a1 - a0) * 0.84f, a0 + (a1 - a0) * 0.87f, g.A * 0.25f, g.A * 0.75f)
             drawRect(Color(0xFF3A2414), bridge.topLeft, bridge.size)
         }
         BodyStyle.VIOLIN, BodyStyle.CELLO, BodyStyle.REBAB -> {
             val tone = if (spec.body == BodyStyle.REBAB) Mat.walnut else if (spec.body == BodyStyle.CELLO) Mat.mahogany else (Color(0xFFC0602A) to Color(0xFF5A1E08))
-            val top = g.rect(a0 - g.L * 0.03f, a1, c0, c1)
-            drawRoundRect(Brush.radialGradient(listOf(shade(tone.first, 0.25f), tone.first, tone.second), top.center, top.maxDimension * 0.65f), top.topLeft, top.size, CornerRadius(40f))
+            drawPath(outline, Brush.radialGradient(listOf(shade(tone.first, 0.3f), tone.first, tone.second), bounds.center - Offset(bounds.width * 0.1f, bounds.height * 0.1f), bounds.maxDimension * 0.6f))
+            drawPath(inner(0.95f), Color(0xFF1A0A04).copy(alpha = 0.6f), style = Stroke(2f))   // purfling
             if (spec.body == BodyStyle.REBAB) {
-                // skin-covered resonator
-                val c = g.pt(a0 + (a1 - a0) * 0.55f, mid); skin(c, g.A * 0.42f, Mat.goatSkin)
+                val c = g.pt(a0 + (a1 - a0) * 0.55f, mid); skin(c, g.A * 0.36f, Mat.goatSkin)
             } else {
-                // f-holes
                 for (k in listOf(-1f, 1f)) {
-                    val cc = g.A / 2 + k * g.A * 0.36f
+                    val cc = mid + k * g.A * 0.26f
                     val p = Path()
-                    val p0 = g.pt(g.L * 0.78f, cc); val p1 = g.pt(g.L * 0.86f, cc + k * 6f); val p2 = g.pt(g.L * 0.94f, cc)
+                    val p0 = g.pt(a0 + (a1 - a0) * 0.46f, cc); val p1 = g.pt(a0 + (a1 - a0) * 0.58f, cc + k * g.A * 0.05f); val p2 = g.pt(a0 + (a1 - a0) * 0.7f, cc)
                     p.moveTo(p0.x, p0.y); p.quadraticTo(p1.x, p1.y, p2.x, p2.y)
                     drawPath(p, Color(0xFF140804), style = Stroke(5f, cap = StrokeCap.Round))
-                    drawCircle(Color(0xFF140804), 5f, p0); drawCircle(Color(0xFF140804), 5f, p2)
+                    drawCircle(Color(0xFF140804), 6f, p0); drawCircle(Color(0xFF140804), 6f, p2)
                 }
+                // tailpiece
+                val tp = g.rect(a0 + (a1 - a0) * 0.74f, a1 - (a1 - a0) * 0.03f, g.A * 0.36f, g.A * 0.64f)
+                drawRoundRect(Brush.linearGradient(Mat.ebony.toList(), tp.topLeft, tp.bottomRight), tp.topLeft, tp.size, CornerRadius(14f))
             }
-            val bridge = g.rect(g.L * 0.855f, g.L * 0.865f, g.margin * 0.4f, g.A - g.margin * 0.4f)
+            val bridge = g.rect(g.L * 0.855f, g.L * 0.865f, g.A * 0.2f, g.A * 0.8f)
             drawRect(Mat.maple.first, bridge.topLeft, bridge.size)
         }
     }
@@ -465,9 +509,13 @@ fun BowedView(pc: Player, spec: NeckSpec, modifier: Modifier = Modifier) {
     }
     // a bow resting without motion fades, like real bow pressure without speed
     LaunchedEffect(bowing) {
+        var lastMoveFrame = 0L; var lastDecay = 0L
         while (bowing) {
-            delay(50)
-            if (pc.fx.now >= 0 && System.nanoTime() / 1_000_000 - motion[3].toLong() > 140) {
+            val t = withFrameMillis { it }
+            if (motion[3] < 0f) { motion[3] = 0f; lastMoveFrame = t }       // the bow moved since the last frame
+            if (lastMoveFrame == 0L) lastMoveFrame = t
+            if (t - lastMoveFrame > 140 && t - lastDecay >= 50) {
+                lastDecay = t
                 motion[2] *= 0.6f
                 pc.sink.expression((0.15f + motion[2] * 0.5f).coerceIn(0.15f, 1.2f))
             }
@@ -480,7 +528,7 @@ fun BowedView(pc: Player, spec: NeckSpec, modifier: Modifier = Modifier) {
                 fingers[t.id] = s to magnet(s, geo.semisAt(geo.along(t.pos))); refreshStop(s)
             } else if (bowId[0] < 0) {
                 bowId[0] = t.id; bowing = true; bowPos = t.pos
-                motion[0] = geo.along(t.pos); motion[1] = t.time.toFloat(); motion[2] = 0f; motion[3] = (System.nanoTime() / 1_000_000).toFloat()
+                motion[0] = geo.along(t.pos); motion[1] = t.time.toFloat(); motion[2] = 0f; motion[3] = -1f
                 startBow(s, t)
             }
         }, onMove = { t, _ ->
@@ -493,7 +541,7 @@ fun BowedView(pc: Player, spec: NeckSpec, modifier: Modifier = Modifier) {
             val dt = (t.time - motion[1]).coerceAtLeast(1f)
             val speed = abs(a - motion[0]) / dt
             motion[2] = motion[2] * 0.55f + speed * 0.45f
-            motion[0] = a; motion[1] = t.time.toFloat(); motion[3] = (System.nanoTime() / 1_000_000).toFloat()
+            motion[0] = a; motion[1] = t.time.toFloat(); motion[3] = -1f
             pc.sink.expression((0.2f + motion[2] * 0.6f).coerceIn(0.15f, 1.2f))
             pc.fx.hit(100 + s, Offset.Zero, (motion[2] * 0.6f).coerceIn(0.2f, 1f), 260, replace = true)
         }, onUp = { t ->
@@ -505,8 +553,6 @@ fun BowedView(pc: Player, spec: NeckSpec, modifier: Modifier = Modifier) {
         val g = NeckGeo(size, tuning.size, spec.neckFrac, 12f)
         drawNeckInstrument(g, spec, pc, tuning, stopped, if (bowString >= 0) setOf(bowString) else emptySet())
         // bow zone hint and the bow itself where it touches the strings
-        val zone = g.rect(g.neckLen + g.L * 0.07f, g.L * 0.84f, 0f, g.A)
-        drawRect(Color.White.copy(alpha = 0.04f), zone.topLeft, zone.size)
         bowPos?.let { p ->
             val a = g.along(p)
             val hair0 = g.pt(a, -g.A * 0.2f); val hair1 = g.pt(a, g.A * 1.2f)

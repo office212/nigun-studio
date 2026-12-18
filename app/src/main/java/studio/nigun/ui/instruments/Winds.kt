@@ -74,7 +74,9 @@ object Winds {
     class Geo(val box: Size, spec: WindSpec) {
         val vertical = box.height > box.width * 1.15f
         val body: Rect = if (vertical) Rect(0f, 0f, box.width * 0.56f, box.height) else Rect(0f, 0f, box.width, box.height * 0.56f)
-        val breath: Rect = if (vertical) Rect(box.width * 0.6f, box.height * 0.1f, box.width, box.height * 0.9f) else Rect(box.width * 0.12f, box.height * 0.6f, box.width * 0.88f, box.height)
+        val breath: Rect = if (vertical) Rect(box.width * 0.6f, box.height * 0.22f, box.width, box.height) else Rect(box.width * 0.12f, box.height * 0.6f, box.width * 0.76f, box.height)
+        /** where the sounding note is shown */
+        val noteAt: Offset = if (vertical) Offset(box.width * 0.8f, box.height * 0.16f) else Offset(box.width * 0.88f, box.height * 0.8f)
         val register: Rect? = if (spec.registerKey) (if (vertical) Rect(box.width * 0.6f, 0f, box.width, box.height * 0.09f) else Rect(0f, box.height * 0.6f, box.width * 0.11f, box.height)) else null
         val L = if (vertical) body.height else body.width
         val W = if (vertical) body.width else body.height
@@ -167,8 +169,7 @@ fun WindView(pc: Player, spec: WindSpec, modifier: Modifier = Modifier) {
         // the note that the fingering gives, shown large (with its maqam accidental)
         val d = Winds.degree(spec, covered.toBooleanArray(), register, breath)
         val n = pc.scale.degreeToPitch(pc.root, d, 12 * (pc.octave + spec.octaveOffset))
-        val np = if (g.vertical) Offset(g.breath.center.x, g.breath.top - 0f).let { Offset(it.x, size.height * 0.045f + (if (g.register != null) g.register.bottom else 0f)) } else Offset(size.width * 0.06f, size.height * 0.08f)
-        label(pc.tunedName(n), if (g.vertical) np.x else size.width - size.width * 0.08f, np.y + 18f, 22.sp.toPx(), if (sounding >= 0) C.brass else C.text2, bold = true)
+        label(pc.tunedName(n), g.noteAt.x, g.noteAt.y, 26.sp.toPx(), if (sounding >= 0) C.brass else C.text2, bold = true, maxWidth = size.width * 0.38f)
         // breath pad
         val br = g.breath
         drawRoundRect(C.well, br.topLeft, br.size, CornerRadius(22f))
