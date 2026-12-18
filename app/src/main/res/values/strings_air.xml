@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_title">Air instruments</string>
+    <string name="air_privacy">Hand tracking runs on this phone only. No image leaves the phone and nothing is stored.</string>
+
+    <string name="air_perm_title">Camera access is off</string>
+    <string name="air_perm_body">Air instruments follow your hands through the camera. Without camera access you can still play every sound with the touch instruments.</string>
+    <string name="air_perm_allow">Allow camera</string>
+    <string name="air_perm_blocked">Camera access was declined. To turn it on, open the app settings, then Permissions, then Camera.</string>
+    <string name="air_perm_settings">Open app settings</string>
+    <string name="air_use_touch">Use touch instruments</string>
+    <string name="air_no_camera">No usable camera was found on this device.</string>
+
+    <string name="air_inst_keys">Keys</string>
+    <string name="air_inst_drums">Drums</string>
+    <string name="air_inst_guitar">Guitar</string>
+    <string name="air_inst_theremin">Theremin</string>
+
+    <string name="air_hand_n">Hand %1$d</string>
+    <string name="air_hand_tracking">%1$d%% sure</string>
+    <string name="air_hand_lost">Hand lost</string>
+    <string name="air_reset_tracking">Reset tracking</string>
+    <string name="air_calibrate">Calibrate</string>
+    <string name="air_recalibrate">Recalibrate</string>
+    <string name="air_calib_keys_table">Rest all fingertips on the table and hold still for 1.5 seconds.</string>
+    <string name="air_calib_keys_air">Hold your hands flat in front of the camera, fingers straight, still for 1.5 seconds.</string>
+    <string name="air_calib_running">Hold still…</string>
+    <string name="air_calib_failed">No hand was seen. Show your hand and try again.</string>
+    <string name="air_calib_done">Calibrated</string>
+    <string name="air_calib_needed">Not calibrated yet: put your hands in place and press Calibrate.</string>
+    <string name="air_calib_drums">Hover your hands above the pads and press Recalibrate: the pads move to just below your fingertips.</string>
+    <string name="air_calib_guitar">Hold your strumming fingertip where you want the strum line and press Recalibrate.</string>
+    <string name="air_calib_theremin">Hold your pitch hand at a comfortable height and press Recalibrate: that height becomes the key\'s root note.</string>
+
+    <string name="air_how_keys">Lift a finger and tap it down to play. The faster the tap, the louder the note.</string>
+    <string name="air_how_drums">Strike down with your index finger inside a pad. Speed sets the loudness.</string>
+    <string name="air_how_guitar">One hand chooses the chord by height, the other strums through the line. Down strums play low to high, up strums high to low.</string>
+    <string name="air_how_theremin">Raise your right hand for higher pitch. Move your hands apart for more volume. Open or close the hand to change the tone.</string>
+
+    <string name="air_mode">Surface</string>
+    <string name="air_mode_table">Table</string>
+    <string name="air_mode_air">In the air</string>
+    <string name="air_octaves">Octaves</string>
+    <string name="air_scale_keys">Only keys in the scale</string>
+    <string name="air_scale_keys_sub">One key per note of %1$s</string>
+    <string name="air_pads">Pads</string>
+    <string name="air_drum_hint">The selected track is not a drum track, so the pads play its pitched sound.</string>
+    <string name="air_select_drums">Play on %1$s</string>
+    <string name="air_chord_side">Chord hand</string>
+    <string name="air_left">Left</string>
+    <string name="air_right">Right</string>
+    <string name="air_sevenths">Seventh chords</string>
+    <string name="air_range">Range in octaves</string>
+    <string name="air_snap">Snap to the scale</string>
+    <string name="air_snap_sub">Steps through %1$s instead of gliding</string>
+    <string name="air_volume">Volume from</string>
+    <string name="air_vol_distance">Distance between hands</string>
+    <string name="air_vol_size">Hand near the camera</string>
+    <string name="air_pad_kick">Kick</string>
+    <string name="air_pad_snare">Snare</string>
+    <string name="air_pad_hat">Hi-hat</string>
+    <string name="air_pad_open_hat">Open hat</string>
+    <string name="air_pad_crash">Crash</string>
+    <string name="air_pad_tom">Tom</string>
+
+    <string name="air_camera">Camera</string>
+    <string name="air_front">Front, play facing the screen</string>
+    <string name="air_back">Back, aimed at the table</string>
+    <string name="air_lens">Lens</string>
+    <string name="air_lens_mm">%1$s mm</string>
+    <string name="air_lock">Lock exposure, white balance and focus</string>
+    <string name="air_lock_sub">Keeps the picture steady so tracking does not jump. Turn on once the light is right.</string>
+    <string name="air_hfr">60 frames per second</string>
+    <string name="air_hfr_sub">Half the camera delay. Needs good light.</string>
+    <string name="air_smoothing">Smoothing</string>
+    <string name="air_confidence">Confidence threshold</string>
+
+    <string name="air_latency">Latency</string>
+    <string name="air_fps">Frame rate</string>
+    <string name="air_delegate">Runs on</string>
+    <string name="air_delegate_gpu">GPU</string>
+    <string name="air_delegate_cpu">CPU (GPU unavailable)</string>
+    <string name="air_delegate_loading">Loading the hand model…</string>
+    <string name="air_cam_to_app">Camera to app</string>
+    <string name="air_detect">Hand detection</string>
+    <string name="air_gesture">Gesture decision</string>
+    <string name="air_audio_out">Audio output</string>
+    <string name="air_total">Motion to sound, estimated</string>
+    <string name="air_not_measured">not measured</string>
+    <string name="air_ms">%1$s ms</string>
+    <string name="air_fps_value">%1$s fps</string>
+    <string name="air_clock_unknown">This camera\'s clock differs from the system clock, so camera-to-app time cannot be measured. Detection is timed from when the app receives the frame, and the total leaves out the camera\'s own delay.</string>
+    <string name="air_latency_note">The estimate adds the measured stages. Exposure time inside the camera is not included. Drum hits are recognised when the stroke stops, about one frame after the fastest moment.</string>
+    <string name="air_bt_warning">Bluetooth headphones add their own delay. Wired or USB-C headphones are much faster.</string>
+    <string name="air_track">Playing on %1$s</string>
+    <string name="air_no_track">No track selected. Choose a track in the Song screen.</string>
+    <string name="air_record_hint">Press Record in the transport bar: what you play here is recorded on the track like any MIDI take.</string>
+    <string name="air_model_error">The hand model could not start: %1$s</string>
+</resources>
