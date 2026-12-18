@@ -31,7 +31,7 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT }
+enum class Screen { PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, CAMERA_DIAG }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
