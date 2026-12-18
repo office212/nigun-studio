@@ -74,7 +74,7 @@ void Renderer::resetAll() {
     for (auto& tp : trackPtr_) {
         TrackState* ts = tp.load(std::memory_order_acquire);
         if (!ts) continue;
-        ts->inst.killAll(); ts->eq.reset(); ts->comp.reset(); ts->filter.reset(); ts->delay.clear(); ts->reverb.clear();
+        ts->inst.killAll(); ts->eq.reset(); ts->comp.reset(); ts->filter.reset(); ts->delay.clear(); ts->reverb.clear(); ts->rotary.reset();
         ts->silentSlices = 0;
     }
     busA_.clear(); busB_.clear(); loudness_.reset();
@@ -247,6 +247,7 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         if (p[TP_DIST_ON] > 0.5f) ts->dist.process(tL_, tR_, n, p[TP_DIST_DRIVE], p[TP_DIST_TONE], p[TP_DIST_MIX]);
         if (p[TP_SAT_ON] > 0.5f) ts->sat.process(tL_, tR_, n, p[TP_SAT_DRIVE], p[TP_SAT_MIX]);
         if (p[TP_FLT_ON] > 0.5f) ts->filter.process(tL_, tR_, n, (int)p[TP_FLT_FX_TYPE], p[TP_FLT_FX_CUTOFF], p[TP_FLT_FX_RESO]);
+        if (p[TP_ROT_ON] > 0.5f) ts->rotary.process(tL_, tR_, n, p[TP_ROT_FAST] > 0.5f, p[TP_ROT_MIX]);
         if (p[TP_CHO_ON] > 0.5f) ts->chorus.process(tL_, tR_, n, p[TP_CHO_RATE], p[TP_CHO_DEPTH], p[TP_CHO_MIX]);
         if (p[TP_DLY_ON] > 0.5f)
             ts->delay.process(tL_, tR_, n, (float)(p[TP_DLY_BEATS] * 60.0 / mp_[MP_TEMPO]), p[TP_DLY_FEEDBACK], p[TP_DLY_MIX], p[TP_DLY_PINGPONG] > 0.5f);

@@ -58,6 +58,7 @@ public:
     Distortion dist;
     Saturation sat;
     FilterFx filter;
+    Rotary rotary;
     Chorus chorus;
     Delay delay;
     Reverb reverb;

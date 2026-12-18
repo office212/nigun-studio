@@ -5,10 +5,12 @@
 #include "Common.h"
 #include "Drums.h"
 #include "Song.h"
+#include "Waveguide.h"
 
 namespace nigun {
 
 constexpr int kKsMax = 4096;
+constexpr int kWgAux = 2048;         // three auxiliary waveguide lines per voice (courses, sympathetic strings)
 constexpr int kPianoPartials = 28;   // per string, two strings per note
 
 struct Voice {
@@ -43,6 +45,28 @@ struct Voice {
     double sPos = 0, sRate = 1; int64_t sStart = 0, sEnd = 0; bool sLoop = false;
     // drums
     DrumVoice drum;
+    // ---- physical models (bowed, reed, flute, brass, hammered, lute; pluck uses dl[0] over ks)
+    DelayBuf dl[4];
+    float dlLen[4] = {0, 0, 0, 0};       // current delay of each line (samples), slewed per sample
+    float dlGain[4] = {0, 0, 0, 0};      // loop gain per line
+    float dlDet[4] = {1, 1, 1, 1};       // frequency ratio of each line to the note (course detune, octave strings)
+    OnePole lp[4];                       // loop filters
+    DcBlock dc[2];
+    Biquad body[4]; float bodyG[4] = {0, 0, 0, 0}; float bodyDry = 1.f;
+    Biquad lip;                          // brass lip resonator / reed formant
+    OnePole tone;                        // post filter (darkness)
+    int variant = 0;                     // model variant (body type, reed type, lute type ...)
+    int strings = 1;                     // active strings in a course
+    float z1 = 0, z2 = 0, z3 = 0, z4 = 0; // small per-model states
+    float excCount = 0;                  // samples left of an excitation (mallet contact, pick)
+    float excLen = 1, excAmp = 0;
+    float tailE = 0;                     // output energy follower, frees voices whose tail has died away
+    float scoop = 0;                     // attack pitch scoop in semitones, decays to zero
+    float chiff = 0; Svf chiffF;         // attack noise (pipe chiff, flute chiff, reed onset)
+    float ph[12] = {0}, rankEnv[12] = {0}, rankDet[12] = {0};
+    float vibPh = 0;
+    float relMute = 0.985f;              // loop gain factor applied when the note is released
+    bool undamped = false;               // strings ring on after note-off (santur)
 };
 
 class Instrument {
@@ -69,9 +93,14 @@ private:
     void startVoice(Voice& v, int note, float vel, bool live, const float* p, const SampleBuffer* smp,
                     const TrackData* td, bool retrigger);
     void renderVoice(Voice& v, float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float mod);
+    // physical and specialised models (PhysicalModels.cpp)
+    void startModel(Voice& v, int note, float vel, const float* p, float f0, bool wasActive);
+    void renderModel(Voice& v, float* L, float* R, int n, const float* p, float bend, float mod);
+    void releaseModel(Voice& v);
 
     Voice voices_[kMaxVoices];
     float* ksPool_ = nullptr;
+    float* wgPool_ = nullptr;
     uint32_t ageCounter_ = 0;
     bool sustain_ = false;
     int monoStack_[16]; int monoCount_ = 0;

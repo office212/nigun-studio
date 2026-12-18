@@ -3,6 +3,7 @@
 #pragma once
 #include <vector>
 #include "Common.h"
+#include "Waveguide.h"
 
 namespace nigun {
 
@@ -73,6 +74,24 @@ private:
     Smoother time_;
     float lpL_ = 0, lpR_ = 0;
     bool primed_ = false;
+};
+
+// Rotary speaker: the signal is split at 800 Hz; the treble goes to a spinning horn (strong
+// Doppler and amplitude modulation), the bass to a rotating drum (mostly amplitude). Two virtual
+// microphones 90 degrees apart give the stereo image. Slow/fast changes speed with the inertia of
+// the real rotors: the light horn gets there in about a second, the heavy drum takes several.
+class Rotary {
+public:
+    Rotary();
+    void process(float* L, float* R, int n, bool fast, float mix);
+    void reset();
+    float hornHz() const { return hornHz_; }
+    float drumHz() const { return drumHz_; }
+private:
+    std::vector<float> mem_;
+    DelayBuf hornL_, hornR_, drumL_, drumR_;
+    Svf split_;
+    float hornPh_ = 0.f, drumPh_ = 0.25f, hornHz_ = 0.8f, drumHz_ = 0.67f;
 };
 
 class Reverb {
