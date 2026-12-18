@@ -10,3 +10,4 @@ captures/
 *.keystore
 !debug-ci.keystore
 engine-tests/build/
+.claude/

@@ -473,6 +473,83 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleRecord() { if (_ui.value.rec == RecState.IDLE) startRecording() else stopRecording() }
 
+    // ------------------------------------------------------------------ audio clip processing
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy
+
+    private fun sampleFile(p: Project, id: Int): File? = p.samples.firstOrNull { it.id == id }?.let { File(repo.dir(p.id), it.file) }
+
+    /** op 0 = noise reduction(a = amount), op 1 = pitch correction(a = strength). Always from the original take. */
+    fun processAudioClip(trackId: String, clipId: String, op: Int, amount: Float) {
+        val p = _project.value ?: return
+        val clip = p.track(trackId)?.clips?.firstOrNull { it.id == clipId } ?: return
+        val srcId = if (clip.originalSampleId >= 0) clip.originalSampleId else clip.sampleId
+        val src = sampleFile(p, srcId) ?: return
+        _busy.value = true
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val rel = "audio/proc-${System.currentTimeMillis()}.wav"
+            val out = File(repo.dir(p.id), rel)
+            val ok = if (op == 0) NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f)
+            else NativeEngine.nativeProcessFile(1, src.absolutePath, out.absolutePath, p.keyRoot.toFloat(), p.scale.mask().toFloat(), amount, 25f)
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                _busy.value = false
+                if (!ok) { toast(R.string.msg_record_failed); return@withContext }
+                val cur = _project.value ?: return@withContext
+                val id = cur.nextSampleId
+                val frames = cur.samples.firstOrNull { it.id == srcId }?.frames ?: 0
+                edit { pp -> pp.copy(samples = pp.samples + SampleRef(id, rel, frames, "processed"), nextSampleId = id + 1)
+                    .updateTrack(trackId) { t -> t.copy(clips = t.clips.map { if (it.id == clipId) it.copy(sampleId = id, originalSampleId = srcId) else it }) } }
+            }
+        }
+    }
+    fun revertAudioClip(trackId: String, clipId: String) = updateClip(trackId, clipId) { if (it.originalSampleId >= 0) it.copy(sampleId = it.originalSampleId, originalSampleId = -1) else it }
+    fun normalizeClip(trackId: String, clipId: String) {
+        val clip = _project.value?.track(trackId)?.clips?.firstOrNull { it.id == clipId } ?: return
+        val peak = NativeEngine.nativeSamplePeak(clip.sampleId)
+        if (peak > 1e-4f) updateClip(trackId, clipId) { it.copy(gainDb = (-1f - 20f * kotlin.math.log10(peak)).coerceIn(-24f, 24f)) }
+    }
+
+    // ------------------------------------------------------------------ sampler
+    private val _samplerRec = MutableStateFlow(false)
+    val samplerRecording: StateFlow<Boolean> = _samplerRec
+    private var samplerRel: String? = null
+
+    fun startSamplerRecording() {
+        val p = _project.value ?: return
+        if (!audio.isRunning) audio.start()
+        audio.setInputEnabled(true)
+        val rel = "audio/sample-${System.currentTimeMillis()}.wav"
+        repo.audioDir(p.id)
+        if (!NativeEngine.nativeStartRecording(File(repo.dir(p.id), rel).absolutePath, -1e18)) { toast(R.string.msg_record_failed); return }
+        samplerRel = rel
+        _samplerRec.value = true
+    }
+    fun stopSamplerRecording(trackId: String) {
+        if (!_samplerRec.value) return
+        _samplerRec.value = false
+        val res = NativeEngine.nativeStopRecording()
+        if (!prefs.monitoring) audio.setInputEnabled(false)
+        val rel = samplerRel ?: return
+        val frames = res[0].toLong()
+        if (frames < 2400) { toast(R.string.msg_recording_too_short); return }
+        assignSample(trackId, rel, frames, "sample")
+    }
+    /** Puts a WAV (already inside the project folder) on a sampler track, with 8 equal slices. */
+    fun assignSample(trackId: String, rel: String, frames: Long, name: String) {
+        val p = _project.value ?: return
+        val id = p.nextSampleId
+        edit { pp -> pp.copy(samples = pp.samples + SampleRef(id, rel, frames, name), nextSampleId = id + 1)
+            .updateTrack(trackId) { t -> t.copy(samplerSampleId = id, slices = List(8) { it / 8f })
+                .withParam(TrackParam.K1, 0f).withParam(TrackParam.K2, 1f) } }
+    }
+    fun setSlices(trackId: String, slices: List<Float>) = edit { it.updateTrack(trackId) { t -> t.copy(slices = slices.sorted()) } }
+    fun autoSlice(trackId: String, max: Int) {
+        val t = _project.value?.track(trackId) ?: return
+        audio.flush()
+        val s = NativeEngine.nativeDetectSlices(t.samplerSampleId, max)
+        if (s.isNotEmpty()) setSlices(trackId, s.toList())
+    }
+
     // ------------------------------------------------------------------ composer
     fun compose(settings: ComposeSettings, asNewProject: Boolean) {
         val c = Composer.compose(settings)

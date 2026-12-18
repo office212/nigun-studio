@@ -319,7 +319,11 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             const float mg = mp_[MP_MONITOR_GAIN] * ig;
             for (int i = 0; i < n; ++i) { outL[i] += input[i] * mg; outR[i] += input[i] * mg; }
         }
-        if (captureOn_ && captureRing_ && playing_) {
+        if (captureOn_ && captureRing_ && captureStart_ < -1e17) {
+            // free capture (sampler): independent of the transport
+            captureBegan_ = true;
+            for (int i = 0; i < n; ++i) if (captureRing_->push(input[i] * ig)) ++captured_;
+        } else if (captureOn_ && captureRing_ && playing_) {
             for (int sgi = 0; sgi < nseg; ++sgi) {
                 const Segment& sg = segs[sgi];
                 for (int i = 0; i < sg.frames; ++i) {

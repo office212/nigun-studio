@@ -69,6 +69,7 @@ fun TransportBar(vm: StudioViewModel, compact: Boolean) {
     LaunchedEffect(Unit) { while (true) { withFrameNanos { }; playing = vm.playing } }
     var settings by remember { mutableStateOf(false) }
     val recording = ui.rec != RecState.IDLE
+    val micGate = rememberMicGate(vm)
     val pulse = rememberInfiniteTransition(label = "rec").animateFloat(0.55f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "a")
 
     Row(
@@ -80,7 +81,11 @@ fun TransportBar(vm: StudioViewModel, compact: Boolean) {
         StudioButton(
             glyph = Glyph.RECORD, active = recording, activeColor = C.record.copy(alpha = if (recording) pulse.value else 1f),
             description = stringResource(R.string.record),
-        ) { vm.toggleRecord() }
+        ) {
+            if (recording) vm.toggleRecord()
+            else if (vm.recordTarget()?.type == studio.nigun.model.TrackType.AUDIO) micGate { vm.toggleRecord() }
+            else vm.toggleRecord()
+        }
         // LCD: position, time, tempo, key; tap for song settings
         Column(
             Modifier.clip(RoundedCornerShape(10.dp)).background(C.well).clickable(role = Role.Button) { settings = true }

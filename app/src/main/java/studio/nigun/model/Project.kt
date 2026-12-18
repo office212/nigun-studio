@@ -40,6 +40,8 @@ data class Clip(
     val fadeOut: Long = 0,
     /** composer role ("chords", "bass", "drums", "melody") so variations can find their clip */
     val role: String? = null,
+    /** audio: the unprocessed recording, kept so noise reduction / pitch correction can be undone */
+    val originalSampleId: Int = -1,
 ) {
     val end: Long get() = start + length
 }
