@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rhythm_browser">מקצבים</string>
+    <string name="rhythm_title">ספריית מקצבים</string>
+    <string name="rhythm_count">%1$d מתוך %2$d מקצבים</string>
+    <string name="rhythm_search_hint">חיפוש שם בעברית, באנגלית או בערבית, סגנון, 7/8…</string>
+    <string name="rhythm_all">הכול</string>
+    <string name="rhythm_meter">משקל</string>
+    <string name="rhythm_tempo">טמפו</string>
+    <string name="rhythm_bpm_range">%1$d–%2$d BPM</string>
+    <string name="rhythm_preview">השמעה של %1$s</string>
+    <string name="rhythm_stop_preview">עצירת ההשמעה</string>
+    <string name="rhythm_previewing">בהשמעה</string>
+    <string name="rhythm_apply">החלה</string>
+    <string name="rhythm_apply_edit">החלה ועריכה</string>
+    <string name="rhythm_mode_replace">החלפת הקליפ</string>
+    <string name="rhythm_mode_add">הוספה בסמן הניגון</string>
+    <string name="rhythm_opt_intro">פתיחה בהתחלה</string>
+    <string name="rhythm_opt_fill">מילוי בתיבה האחרונה</string>
+    <string name="rhythm_opt_tempo">טמפו מוצע (%1$d BPM)</string>
+    <string name="rhythm_opt_meter">קביעת משקל השיר ל-%1$s</string>
+    <string name="rhythm_opt_kit">החלפת המערכת למערכת המוצעת</string>
+    <string name="rhythm_bars">אורך (תיבות)</string>
+    <string name="rhythm_variation">וריאציה</string>
+    <string name="rhythm_audition">שמיעה בהקשר</string>
+    <string name="rhythm_part_main">גרוב</string>
+    <string name="rhythm_part_fill">מילוי</string>
+    <string name="rhythm_part_intro">פתיחה</string>
+    <string name="rhythm_part_ending">סיום</string>
+    <string name="rhythm_structure">מבנה</string>
+    <string name="rhythm_applied">המקצב נכתב: %1$s</string>
+    <string name="rhythm_empty">אין מקצב שמתאים. נקו מסנן או נסו שם אחר.</string>
+    <string name="rhythm_clear_filters">ניקוי מסננים</string>
+    <string name="rhythm_target">מנגן על: %1$s</string>
+    <string name="rhythm_target_new">מנגן על ערוץ תופים חדש</string>
+    <string name="rhythm_details">פרטים</string>
+    <string name="rhythm_also_known">שמות נוספים: %1$s</string>
+    <string name="rhythm_while_playing">הקישו ▶ כדי לשמוע מקצב מעל השיר. הקישו על אחר כדי להחליף בלי לעצור.</string>
+    <string name="rhythm_add_track">ערוץ תופים חדש</string>
+</resources>

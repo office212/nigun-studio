@@ -169,3 +169,67 @@ object RhythmOps {
         }
     }
 }
+
+/** Step-sequencer helpers: fills and intros for any drum clip, library rhythm or hand-made. */
+object ClipRhythm {
+    /** The library rhythm a clip was written from (its name starts with the rhythm's name), if any. */
+    fun sourceOf(c: Clip): Rhythm? = RhythmLibrary.all
+        .flatMap { r -> listOf(r.en to r, r.he to r) }
+        .filter { (n, _) -> c.name.startsWith(n) }
+        .maxByOrNull { it.first.length }?.second
+
+    /** Reads one loop of a clip as a rhythm on a [step]-tick grid, so the generators can work on it. */
+    fun asRhythm(c: Clip, p: Project, step: Long): Rhythm {
+        val cycle = c.loopLength.coerceAtLeast(step)
+        val steps = (cycle / step).toInt().coerceAtLeast(1)
+        val lines = HashMap<Int, CharArray>()
+        for (n in c.notes) {
+            val i = ((n.start + step / 2) / step).toInt()
+            if (i !in 0 until steps) continue
+            val ch = when { n.velocity >= 0.9f -> 'X'; n.velocity >= 0.68f -> 'x'; n.velocity >= 0.42f -> 'o'; else -> '.' }
+            lines.getOrPut(n.pitch) { CharArray(steps) { '-' } }[i] = ch
+        }
+        val oriental = c.notes.any { it.pitch in 84..87 }
+        // the whole loop is one "bar" of a meter that fits it exactly
+        val (num, den) = when {
+            cycle % p.barTicks == 0L && cycle == p.barTicks -> p.timeSigNum to p.timeSigDen
+            cycle % studio.nigun.model.PPQ == 0L -> (cycle / studio.nigun.model.PPQ).toInt() to 4
+            cycle % (studio.nigun.model.PPQ / 2) == 0L -> (cycle / (studio.nigun.model.PPQ / 2)).toInt() to 8
+            else -> (cycle / (studio.nigun.model.PPQ / 4)).toInt().coerceAtLeast(1) to 16
+        }
+        val tempo = p.tempo.toInt()
+        return Rhythm("clip", c.name, c.name, if (oriental) Style.ARABIC else Style.POP, num, den, steps,
+            tempo, tempo, tempo, parts = listOf(RhythmPart(PartKind.MAIN, "A", lines.mapValues { String(it.value) })))
+    }
+
+    enum class Where { FIRST, LAST }
+
+    /**
+     * Puts a fill (in the last loop) or an intro (in the first) into a clip. The clip's loop is
+     * written out so that only that one bar changes; it stays a normal editable clip.
+     */
+    fun insert(c: Clip, p: Project, kind: PartKind, step: Long): Clip {
+        if (c.notes.isEmpty()) return c
+        val cycle = c.loopLength.coerceAtLeast(1)
+        val src = sourceOf(c)?.takeIf { it.cycleTicks() == cycle }
+        val r = src ?: asRhythm(c, p, step)
+        val fam = Autogen.family(r)
+        val part = src?.parts(kind)?.firstOrNull() ?: when (kind) {
+            PartKind.FILL -> Autogen.fill(r, r.main, fam)
+            PartKind.INTRO -> Autogen.intro(r, fam)
+            PartKind.ENDING -> Autogen.ending(r, fam)
+            PartKind.MAIN -> r.main
+        }
+        val partNotes = r.notes(part)
+        val partLen = r.cycleTicks(part)
+        val length = maxOf(c.length, cycle * 2, partLen)
+        // write the loop out over the whole clip, then swap one cycle
+        val out = ArrayList<Note>()
+        var t = 0L
+        while (t < length) { for (n in c.notes) if (n.start < cycle && t + n.start < length) out += n.copy(start = t + n.start); t += cycle }
+        val from = if (kind == PartKind.INTRO) 0L else (length - partLen).coerceAtLeast(0)
+        out.removeAll { it.start >= from && it.start < from + partLen }
+        partNotes.forEach { n -> if (from + n.start < length) out += n.copy(start = from + n.start) }
+        return c.copy(notes = out.sortedWith(compareBy({ it.start }, { it.pitch })), loopLength = length, length = length)
+    }
+}

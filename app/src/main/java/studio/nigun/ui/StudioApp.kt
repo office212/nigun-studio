@@ -90,6 +90,7 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
         Screen.CALIBRATION -> CalibrationScreen(vm)
         Screen.AIR -> AirScreen(vm)
         Screen.ABOUT -> AboutScreen(vm)
+        Screen.RHYTHMS -> RhythmScreen(vm)
     }
 }
 
