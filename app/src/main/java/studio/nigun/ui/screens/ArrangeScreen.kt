@@ -303,6 +303,8 @@ fun ArrangeScreen(vm: StudioViewModel) {
                 }
             }
         }
+        vm.selectedTrack?.let { st -> if (st.type == TrackType.AUDIO && vm.selectedClip == null)
+            Row(Modifier.fillMaxWidth().background(C.surface).padding(6.dp)) { AudioTrackImport(vm, st) } }
         // ---- selected clip actions
         val sel = vm.selectedClip
         if (sel != null) {

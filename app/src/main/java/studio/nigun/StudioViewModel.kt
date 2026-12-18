@@ -545,6 +545,28 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             .updateTrack(trackId) { t -> t.copy(samplerSampleId = id, slices = List(8) { it / 8f })
                 .withParam(TrackParam.K1, 0f).withParam(TrackParam.K2, 1f) } }
     }
+    /** Imported files keep their native rate on disk; the frame count is converted to 48 kHz. */
+    fun assignImported(trackId: String, rel: String, rawFrames: Long, name: String) {
+        val p = _project.value ?: return
+        val frames = framesAt48k(File(repo.dir(p.id), rel), rawFrames)
+        assignSample(trackId, rel, frames, name)
+    }
+    fun importAudioClip(trackId: String, rel: String, rawFrames: Long, name: String) {
+        val p = _project.value ?: return
+        val frames = framesAt48k(File(repo.dir(p.id), rel), rawFrames)
+        val id = p.nextSampleId
+        val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
+        val clip = Clip(newId(), ClipKind.AUDIO, p.playhead, (frames / spt).toLong(), name = name, sampleId = id)
+        edit { pp -> pp.copy(samples = pp.samples + SampleRef(id, rel, frames, name), nextSampleId = id + 1)
+            .updateTrack(trackId) { t -> t.copy(clips = t.clips + clip) } }
+        selectClip(trackId, clip.id)
+    }
+    private fun framesAt48k(f: File, raw: Long): Long = runCatching {
+        val b = ByteArray(28); f.inputStream().use { it.read(b) }
+        val rate = java.nio.ByteBuffer.wrap(b, 24, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).int
+        if (rate in 8000..384000) raw * 48000L / rate else raw
+    }.getOrDefault(raw)
+
     fun setSlices(trackId: String, slices: List<Float>) = edit { it.updateTrack(trackId) { t -> t.copy(slices = slices.sorted()) } }
     fun autoSlice(trackId: String, max: Int) {
         val t = _project.value?.track(trackId) ?: return
