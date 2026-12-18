@@ -3,6 +3,7 @@ package studio.nigun.ui.screens
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -187,7 +188,7 @@ internal fun rememberLiveMeters(vm: StudioViewModel, spectrum: Boolean = false):
     m.wantSpectrum = spectrum
     LaunchedEffect(m) {
         var last = 0L
-        while (true) {
+        while (studio.nigun.ui.theme.LiveUi.enabled) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.25f)
                 last = now
@@ -362,8 +363,11 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
 private fun MasterStrip(vm: StudioViewModel, p: Project, meters: LiveMeters, wide: Boolean, height: Dp) {
     val vol = p.master(MasterParam.MASTER_VOLUME_DB)
     Column(
-        Modifier.width(if (wide) 110.dp else 104.dp).then(if (wide) Modifier.height(height) else Modifier)
-            .clip(RoundedCornerShape(12.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2A2620), Color(0xFF17191C))))
+        // Always a bounded height: in portrait this strip sits inside a vertically scrolling page, and
+        // an unbounded verticalScroll inside it crashed the Mix screen on phones held upright.
+        Modifier.width(if (wide) 110.dp else 104.dp).height(height)
+            .clip(RoundedCornerShape(12.dp)).background(Brush.verticalGradient(listOf(C.brass.copy(alpha = 0.16f), C.surface)))
+            .border(1.dp, C.brass.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .padding(6.dp).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

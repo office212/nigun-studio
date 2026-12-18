@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Studio</string>
+    <string name="home_now">Now in the studio</string>
+    <string name="home_open_song">Open song</string>
+    <string name="home_play_instrument">Play an instrument</string>
+    <string name="home_all_instruments">All instruments</string>
+    <string name="home_rhythms">Rhythms</string>
+    <string name="home_rhythms_desc">Hundreds of grooves, from maqsum to freylekhs</string>
+    <string name="home_tuning">Maqam &amp; tuning</string>
+    <string name="home_tuning_desc">Quarter tones, maqamat and your own tuning</string>
+    <string name="home_compose">Compose a sketch</string>
+    <string name="home_compose_desc">Chords, bass, drums and melody you can edit</string>
+    <string name="home_record">Record</string>
+    <string name="home_record_desc">Microphone into the timeline</string>
+    <string name="home_recent">Recent projects</string>
+    <string name="home_all_projects">All projects</string>
+    <string name="home_tools">Tools</string>
+    <string name="home_theme_light">Light theme</string>
+    <string name="home_theme_dark">Dark theme</string>
+    <string name="home_bars">%1$d bars</string>
+    <string name="home_tracks">%1$d tracks</string>
+    <string name="tuning_title">Maqam &amp; tuning</string>
+    <string name="tuning_desc">The engine plays every note through this tuning: keyboards, piano roll, the composer, recordings and MIDI all follow it. Quarter tones are ±50 cents.</string>
+    <string name="tuning_family_western">Western</string>
+    <string name="tuning_family_maqam">Arabic maqamat</string>
+    <string name="tuning_family_jewish">Jewish modes</string>
+    <string name="tuning_tonic">Tonic</string>
+    <string name="tuning_traditional">Traditional tonic</string>
+    <string name="tuning_degrees">Degrees</string>
+    <string name="tuning_custom">Tune each degree yourself</string>
+    <string name="tuning_custom_on">Custom tuning on</string>
+    <string name="tuning_reset">Back to the maqam\'s tuning</string>
+    <string name="tuning_play_scale">Play the scale</string>
+    <string name="tuning_stop">Stop</string>
+    <string name="tuning_cents">%1$+.0f cents</string>
+    <string name="tuning_on_track">Tuning applies to tracks with tuning on; drums are never tuned.</string>
+    <string name="tuning_quarter_flat">quarter-flat</string>
+    <string name="tuning_quarter_sharp">quarter-sharp</string>
+</resources>

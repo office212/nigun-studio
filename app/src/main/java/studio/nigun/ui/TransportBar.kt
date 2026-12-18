@@ -37,7 +37,7 @@ import studio.nigun.ui.theme.NumberStyle
 fun rememberPlayhead(vm: StudioViewModel): State<Double> {
     val pos = remember { mutableDoubleStateOf(vm.project.value?.playhead?.toDouble() ?: 0.0) }
     LaunchedEffect(Unit) {
-        while (true) {
+        while (studio.nigun.ui.theme.LiveUi.enabled) {
             withFrameNanos { }
             pos.doubleValue = if (vm.playing || vm.ui.value.rec != RecState.IDLE) vm.position else (vm.project.value?.playhead?.toDouble() ?: 0.0)
         }
@@ -66,7 +66,7 @@ fun TransportBar(vm: StudioViewModel, compact: Boolean) {
     val p = project ?: return
     val pos by rememberPlayhead(vm)
     var playing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { withFrameNanos { }; playing = vm.playing } }
+    LaunchedEffect(Unit) { while (studio.nigun.ui.theme.LiveUi.enabled) { withFrameNanos { }; playing = vm.playing } }
     var settings by remember { mutableStateOf(false) }
     val recording = ui.rec != RecState.IDLE
     val micGate = rememberMicGate(vm)

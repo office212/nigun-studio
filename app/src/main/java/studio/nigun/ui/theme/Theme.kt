@@ -119,3 +119,11 @@ object AppFonts {
 }
 
 @Suppress("unused") private val keep = Color.Transparent
+
+/**
+ * Live, frame-driven displays (meters, playhead, visualisers) poll every display frame while this
+ * is true. UI tests switch it off so the test clock can idle; the app never changes it.
+ */
+object LiveUi {
+    @Volatile var enabled = true
+}
