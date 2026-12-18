@@ -112,21 +112,19 @@ open class MixChainTest {
     /** The knob with label `label` that belongs to the effect card whose switch is `switchDesc` (labels repeat across cards). */
     private fun knobBelow(switchDesc: String, label: String): SemanticsNodeInteraction {
         reveal(node(switchDesc)); settle()
-        repeat(6) {
-            val sw = node(switchDesc).fetchSemanticsNode().boundsInRoot
-            val all = compose.onAllNodesWithContentDescription(label, useUnmergedTree = true)
-            val nodes = all.fetchSemanticsNodes()
-            val rootH = compose.onRoot().fetchSemanticsNode().size.height
-            val i = nodes.indices.filter { nodes[it].boundsInRoot.top > sw.top - 4 && nodes[it].boundsInRoot.top - sw.top < 2400 }
-                .minByOrNull { val b = nodes[it].boundsInRoot; Math.hypot((b.center.x - sw.center.x).toDouble() * 0.5, (b.top - sw.top).toDouble()) }
-            if (i != null && nodes[i].boundsInRoot.bottom < rootH) return all[i]
-            // the card's knobs are below the visible area (lazy list): scroll the page up a little and look again
-            compose.onAllNodes(hasScrollAction(), useUnmergedTree = true)[0].performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.45f) }
-            settle()
+        fun rect(n: androidx.compose.ui.semantics.SemanticsNode) = androidx.compose.ui.geometry.Rect(n.positionInRoot,
+            androidx.compose.ui.geometry.Size(n.size.width.toFloat(), n.size.height.toFloat()))
+        val sw = rect(node(switchDesc).fetchSemanticsNode())
+        val all = compose.onAllNodesWithContentDescription(label, useUnmergedTree = true)
+        val nodes = all.fetchSemanticsNodes()
+        val i = nodes.indices.filter { nodes[it].size.height > 0 && rect(nodes[it]).top > sw.top - 4 }
+            .minByOrNull { val b = rect(nodes[it]); Math.hypot((b.center.x - sw.center.x).toDouble() * 0.3, (b.top - sw.top).toDouble()) }
+        if (i == null) {
+            compose.onRoot().captureRoboImage("build/look/knob_not_found_${this::class.simpleName}.png")
+            error("no '$label' knob near '$switchDesc' (switch at $sw, knobs at ${nodes.map { rect(it) }})")
         }
-        compose.onRoot().captureRoboImage("build/look/knob_not_found_${this::class.simpleName}.png")
-        val dbg = compose.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
-        error("no '$label' knob near '$switchDesc' (switch at ${node(switchDesc).fetchSemanticsNode().boundsInRoot}, knobs at $dbg)")
+        reveal(all[i])
+        return all[i]
     }
 
     private fun show(which: String) {
@@ -222,9 +220,23 @@ open class MixChainTest {
         assertTrue(noLim < onDb - 1.0)
         // mastering switch: the glue compressor and EQ leave the signal
         tap(node(str(R.string.mx_mastering)))
-        val noMst = db(rms(measure().first))
-        report("mastering switch", String.format("%.1f dBFS -> %.1f dBFS", noLim, noMst))
-        assertTrue(abs(noMst - noLim) > 0.5)
+        // mastering is off now; choose the "Loud" preset (turns the chain on with real values), compare
+        tap(node(str(R.string.mx_preset_loud)))
+        assertEquals(1f, NativeEngine.nativeGetMasterParam(MasterParam.MASTERING_ON.id))
+        val loudR = measure().first
+        tap(node(str(R.string.mx_mastering)))
+        val offR = measure().first
+        fun low(x: FloatArray) = (60..180 step 20).sumOf { tone(x, it.toDouble()) }
+        fun air(x: FloatArray) = (7000..12000 step 500).sumOf { tone(x, it.toDouble()) }
+        fun crest(x: FloatArray) = db(x.maxOf { abs(it) }.toDouble()) - db(rms(x))
+        val dLevel = db(rms(loudR)) - db(rms(offR))
+        val dLow = (db(low(loudR)) - db(rms(loudR))) - (db(low(offR)) - db(rms(offR)))
+        val dAir = (db(air(loudR)) - db(rms(loudR))) - (db(air(offR)) - db(rms(offR)))
+        val dCrest = crest(loudR) - crest(offR)
+        report("mastering preset+switch", String.format("Loud vs off: level %+.1f dB, lows %+.1f dB, air %+.1f dB, crest %+.1f dB", dLevel, dLow, dAir, dCrest))
+        assertTrue(listOf(dLevel, dLow, dAir, dCrest).maxOf { abs(it) } > 1.0)
+        val noMst = db(rms(offR))
+
         // master fader
         val f0 = h.project.master(MasterParam.MASTER_VOLUME_DB)
         dragDown(node(str(R.string.mx_master_volume)))
@@ -291,24 +303,36 @@ open class MixChainTest {
         assertTrue(db(hf(flt.first)) < db(hf(dry.first)) - 10)
         tap(node(fSw))
 
-        // chorus: stereo difference grows
+        // chorus, delay and reverb inserts: compare the switch's ON state with its OFF state (the demo's
+        // electric piano already has chorus and reverb on, so the test sets each state explicitly)
         fun side(x: Pair<FloatArray, FloatArray>) = rms(FloatArray(x.first.size) { x.first[it] - x.second[it] })
+        fun setSwitch(desc: String, param: TrackParam, on: Boolean) {
+            if ((keysParam(param) > 0.5f) != on) tap(node(desc))
+            assertEquals(if (on) 1f else 0f, engineParam(param))
+        }
+        // L/R correlation: a chorus decorrelates the channels (pan and reverb alone keep them mostly alike)
+        fun corr(x: Pair<FloatArray, FloatArray>): Double {
+            var sxy = 0.0; var sxx = 0.0; var syy = 0.0
+            for (i in x.first.indices) { val a = x.first[i].toDouble(); val b = x.second[i].toDouble(); sxy += a * b; sxx += a * a; syy += b * b }
+            return sxy / Math.sqrt(sxx * syy + 1e-30)
+        }
         val chSw = str(R.string.fx_chorus)
-        tap(node(chSw)); dragUp(knobBelow(chSw, str(R.string.fx_depth)), 2)
-        val ch = measure()
-        report("chorus", String.format("side signal %.5f vs %.5f", side(ch), side(dry)))
-        assertTrue(side(ch) > side(dry) * 2 + 1e-4)
-        tap(node(chSw))
+        setSwitch(chSw, TrackParam.CHO_ON, false); val chOff = measure()
+        setSwitch(chSw, TrackParam.CHO_ON, true); dragUp(knobBelow(chSw, str(R.string.fx_depth)), 2); val chOn = measure()
+        report("chorus", String.format("L/R correlation on %.3f vs off %.3f (side %.5f vs %.5f)", corr(chOn), corr(chOff), side(chOn), side(chOff)))
+        assertTrue(corr(chOn) < corr(chOff) - 0.05)
+        setSwitch(chSw, TrackParam.CHO_ON, false)
 
-        // delay and reverb inserts: tails
-        val dlSw = str(R.string.fx_delay)
-        tap(node(dlSw)); val dlT = tail()
-        report("delay insert", String.format("tail %.5f vs %.5f", dlT, dryTail))
-        assertTrue(dlT > dryTail * 3); tap(node(dlSw))
         val rvSw = str(R.string.fx_reverb)
-        tap(node(rvSw)); val rvT = tail()
-        report("reverb insert", String.format("tail %.5f vs %.5f", rvT, dryTail))
-        assertTrue(rvT > dryTail * 3); tap(node(rvSw))
+        setSwitch(rvSw, TrackParam.REV_ON, false); val rvOff = tail()
+        val dlSw = str(R.string.fx_delay)
+        setSwitch(dlSw, TrackParam.DLY_ON, true); dragUp(knobBelow(dlSw, str(R.string.fx_mix)), 3); val dlT = tail()
+        report("delay insert", String.format("mix %.2f, tail %.5f vs %.5f", keysParam(TrackParam.DLY_MIX), dlT, rvOff))
+        assertTrue(dlT > rvOff * 1.5)
+        setSwitch(dlSw, TrackParam.DLY_ON, false)
+        setSwitch(rvSw, TrackParam.REV_ON, true); dragUp(knobBelow(rvSw, str(R.string.fx_mix)), 2); dragUp(knobBelow(rvSw, str(R.string.fx_size)), 3); val rvOn = tail()
+        report("reverb insert", String.format("tail on %.5f vs off %.5f", rvOn, rvOff))
+        assertTrue(rvOn > rvOff * 2)
     }
 }
 

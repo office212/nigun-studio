@@ -337,7 +337,6 @@ class InstrumentPlayTest {
      * tuning) only on structural changes, so choosing a maqam alone leaves the engine in the old
      * tuning until the next structural edit. Fix: include p.tuning() in the structural check.
      */
-    @org.junit.Ignore("AudioController.sync does not treat a tuning change as structural; reported for the engine/audio owner")
     @Test fun maqamChangeAloneReachesTheEngine() {
         h = StudioHarness()
         h.vm.selectTrack(h.project.tracks.first().id)
