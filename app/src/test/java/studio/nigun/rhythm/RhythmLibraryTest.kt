@@ -76,6 +76,7 @@ class RhythmLibraryTest {
         val nearestId = arrayOfNulls<String>(shapes.size)
         val bad = ArrayList<String>()
         val sameAtOtherSpeed = ArrayList<String>()
+        val closePairs = ArrayList<String>()
         var pairs = 0
         for (i in shapes.indices) for (j in i + 1 until shapes.size) {
             pairs++
@@ -84,11 +85,13 @@ class RhythmLibraryTest {
             if (d < nearest[i]) { nearest[i] = d; nearestId[i] = rb.id }
             if (d < nearest[j]) { nearest[j] = d; nearestId[j] = ra.id }
             if (d < 2) bad += "${ra.id} ~ ${rb.id} (distance $d)"
+            if (d == 2) closePairs += "${ra.id}~${rb.id}"
             else if (RhythmAnalysis.lowerBound(a, b) == 0 && RhythmAnalysis.scaleDistance(a, b) == 0) sameAtOtherSpeed += "${ra.id} = ${rb.id} x speed"
         }
         val hist = nearest.groupBy { minOf(it, 8) }.toSortedMap().map { (k, v) -> "${if (k == 8) ">=8" else k}: ${v.size}" }
         println("rhythms ${lib.size}, pairs compared $pairs, nearest-neighbour distance histogram $hist")
         println("same pattern at another speed: $sameAtOtherSpeed")
+        println("distance-2 pairs (${closePairs.size}): $closePairs")
         writeDoc(nearest, nearestId, pairs, sameAtOtherSpeed)
         assertTrue("too similar:\n" + bad.joinToString("\n"), bad.isEmpty())
         assertTrue("hundreds of rhythms (${lib.size})", lib.size >= 250)
@@ -147,8 +150,9 @@ class RhythmLibraryTest {
         sb.appendLine()
         sb.appendLine("## How uniqueness is measured")
         sb.appendLine()
-        sb.appendLine("Each rhythm's main groove is reduced to its onsets per drum role (low: kick/doum; back: snare/clap/tek/slap; " +
-            "time: hats/ride/riq/ka/shakers; colour: toms, congas, bells...), velocities ignored. The pattern is cut to its shortest " +
+        sb.appendLine("Each rhythm's main groove is reduced to its onsets per drum role (low: kick/doum/bass strokes; back: snare/clap/rim/tek/slap; " +
+            "time: closed hats/ride/riq jingles/ka/shakers; open: open hat/crash/open sagat/poyk cymbal; hand: toms/congas/bongos/tabla; " +
+            "bell: cowbell/agogo/claves/triangle), velocities ignored; several instruments in one role count as one onset. The pattern is cut to its shortest " +
             "repeating period, both are laid on a common grid in musical time (the gcd of their step sizes over the lcm of their " +
             "periods, so a 2/4 pattern repeats twice against a 4/4 bar and a 7/8 one against 4/4 until both cycles meet), and the number " +
             "of differing onsets is taken at the best of every possible rotation (so a time-shifted copy counts as identical). " +

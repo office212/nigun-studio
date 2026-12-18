@@ -53,10 +53,12 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
     val p = project ?: return
     // kit rows, plus a row for every other drum the clip uses (e.g. riq or poyk from a library rhythm)
     val rows = remember(track.param(TrackParam.K1), clip.notes) {
-        val base = DrumKits.rowsForKit(track.param(TrackParam.K1))
+        // an oriental groove shows the darbuka/riq rows first, whatever the kit
+        val oriental = clip.notes.any { it.pitch >= Dn.DOUM }
+        val base = DrumKits.rowsForKit(if (oriental) 1f else track.param(TrackParam.K1))
         val extra = clip.notes.map { it.pitch }.distinct().filter { n -> base.none { it.note == n } }.sorted()
             .map { n -> Dn.names[n]?.let { DrumRow(n, it.first, it.second) } ?: DrumRow(n, "Drum $n", "תוף $n") }
-        base + extra
+        if (oriental) base.take(4) + extra + base.drop(4) else base + extra
     }
     val step = remember(clip.notes, p.beatTicks) { gridFor(clip, p.beatTicks / 4) }
     val stepsPerBeat = (p.beatTicks / step).toInt().coerceAtLeast(1)

@@ -63,6 +63,26 @@ class RhythmScreenLookTest {
         assertTrue("$name: clipped text $clipped", clipped.isEmpty())
     }
 
+    /** The step sequencer after a library rhythm with riq and slaps was applied: every drum it uses has a row. */
+    @Config(sdk = [34], qualifiers = "iw-w891dp-h412dp-land-xhdpi") @Test fun stepSequencerShowsLibraryRhythm() {
+        val h = StudioHarness()
+        val vm = h.vm
+        val r = RhythmLibrary.byId("maqsum")!!
+        val drums = h.project.tracks.first { it.type == studio.nigun.model.TrackType.DRUMS }
+        vm.selectTrack(drums.id)
+        RhythmPreview.of(vm).apply(r, r.mains[3], studio.nigun.rhythm.RhythmOps.Options(fill = true))
+        val track = vm.project.value!!.track(drums.id)!!
+        val clip = track.clips.first()
+        compose.mainClock.autoAdvance = false // the sequencer's playhead redraws every frame
+        compose.setContent { NigunTheme(dark = true) { studio.nigun.ui.screens.StepSequencer(vm, track, clip) } }
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        val dir = File("build/rhythm-shots").apply { mkdirs() }
+        System.setProperty("roborazzi.test.record", "true")
+        compose.onRoot().captureRoboImage(File(dir, "steps-maqsum-riq.png").absolutePath)
+        val pitches = clip.notes.map { it.pitch }.toSet()
+        assertTrue(pitches.containsAll(listOf(studio.nigun.rhythm.Dn.RIQ_DOUM, studio.nigun.rhythm.Dn.RIQ_TAK)))
+    }
+
     @Config(sdk = [34], qualifiers = "en-w412dp-h891dp-xhdpi") @Test fun darkEnglishPortrait() = shoot("dark-en-portrait", true)
     @Config(sdk = [34], qualifiers = "en-w412dp-h891dp-xhdpi") @Test fun lightEnglishPortrait() = shoot("light-en-portrait", false)
     @Config(sdk = [34], qualifiers = "iw-w412dp-h891dp-xhdpi") @Test fun darkHebrewPortrait() = shoot("dark-he-portrait", true)
