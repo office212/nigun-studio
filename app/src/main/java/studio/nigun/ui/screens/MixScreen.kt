@@ -302,7 +302,7 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
             size = knob, format = ::fmtPan, onStart = vm::beginGesture, onEnd = vm::endGesture) { vm.setParam(t.id, TrackParam.PAN, it) }
     }
     val fxButton: @Composable () -> Unit = {
-        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.FX, label = if (wide) null else stringResource(R.string.mx_fx_short),
+        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.FX, label = null,
             active = t.anyFx(), description = stringResource(R.string.track_fx) + " · " + t.name) {
             vm.selectClip(t.id, null); vm.selectTrack(t.id); vm.navigate(Screen.FX)
         }

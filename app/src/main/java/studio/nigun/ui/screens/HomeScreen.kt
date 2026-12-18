@@ -113,7 +113,7 @@ fun HomeScreen(vm: StudioViewModel) {
                 ) {
                     Text(s.name, color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(4.dp))
-                    Text(String.format("%.0f BPM · ", s.tempo) + stringResource(R.string.home_tracks, s.tracks), color = C.text2, style = NumberStyle.copy(fontSize = 12.sp), maxLines = 1)
+                    Text(String.format("%.0f BPM · ", s.tempo) + stringResource(R.string.home_tracks, s.tracks), color = C.text2, style = NumberStyle.copy(fontSize = 12.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 1)
                     Text(DateUtils.getRelativeTimeSpanString(s.modifiedAt).toString(), color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
             }

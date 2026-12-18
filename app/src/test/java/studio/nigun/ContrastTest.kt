@@ -33,3 +33,35 @@ class ContrastTest {
         check(Palette.WARN, Palette.SURFACE, 3.0, "meter yellow")
     }
 }
+
+/** The same measurements for both finished themes, dark and light, with each theme's own colours. */
+class ThemeContrastTest {
+    private fun check(fg: Long, bg: Long, min: Double, what: String) {
+        val c = Palette.contrast(fg, bg)
+        println(String.format("%-52s %5.2f:1 (min %.1f)", what, c, min))
+        assertTrue("$what contrast $c < $min", c >= min)
+    }
+
+    @Test fun bothThemes() {
+        for (t in listOf(Palette.DARK, Palette.LIGHT)) {
+            val n = if (t.dark) "dark" else "light"
+            for ((bgName, bg) in listOf("bg" to t.bg, "surface" to t.surface, "surface2" to t.surface2, "surface3" to t.surface3,
+                    "panelTop" to t.panelTop, "panelBottom" to t.panelBottom)) {
+                check(t.text, bg, 7.0, "$n text on $bgName")
+                check(t.text2, bg, 4.5, "$n text2 on $bgName")
+                check(t.brass, bg, 4.5, "$n brass text on $bgName")
+                check(t.sage, bg, 4.5, "$n sage text on $bgName")
+                check(t.record, bg, 4.5, "$n record text on $bgName")
+            }
+            check(t.text3, t.bg, 4.5, "$n text3 hint on bg")
+            check(t.onBrass, t.brass, 4.5, "$n onBrass on brass button")
+            check(t.onRecord, t.record, 4.5, "$n onRecord on record button")
+            for (c in t.track) check(t.onTrack, c, 4.5, "$n clip label on track ${java.lang.Long.toHexString(c)}")
+            for (c in t.track) check(c, t.surface, 3.0, "$n track mark on surface ${java.lang.Long.toHexString(c)}")
+            check(t.warn, t.surface, 3.0, "$n warn on surface")
+            // LCD inset is dark in both themes
+            check(Palette.LCD_TEXT, t.wellTop, 4.5, "$n LCD text on well")
+            check(Palette.LCD_TEXT_2, t.wellTop, 4.5, "$n LCD secondary on well")
+        }
+    }
+}

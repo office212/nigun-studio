@@ -69,8 +69,9 @@ object C {
 enum class ThemeMode { DARK, LIGHT, SYSTEM }
 
 /** Numbers use tabular figures so counters never jitter. */
-val NumberStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium)
-val LcdStyle = TextStyle(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+/** Numbers with units ("-15.0 dB", "192 (4.0 ms)") always read left to right, also inside Hebrew text. */
+val NumberStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
+val LcdStyle = TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
 
 @Composable
 fun NigunTheme(dark: Boolean = true, content: @Composable () -> Unit) {

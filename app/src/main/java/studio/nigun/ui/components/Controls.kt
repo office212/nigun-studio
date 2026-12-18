@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -79,19 +80,21 @@ fun StudioButton(
     ) {
         if (glyph != null) GlyphIcon(glyph, fg, Modifier.then(if (mirrorInRtl && rtl) Modifier.graphicsLayer(scaleX = -1f) else Modifier), size = 22.dp)
         if (glyph != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (label != null) FitText(label, color = fg, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 /** Segmented single choice. */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.clip(RoundedCornerShape(10.dp)).background(C.well).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    val dark = C.colors.dark
+    val trough = if (dark) Modifier.background(C.well) else Modifier.background(C.surface3).border(1.dp, C.outline.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+    Row(modifier.clip(RoundedCornerShape(10.dp)).then(trough).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (on) C.surface3 else Color.Transparent)
+                    .background(if (on) (if (dark) C.surface3 else C.surface) else Color.Transparent)
                     .clickable(role = Role.RadioButton) { onSelect(v) }
                     .semantics { stateDescription = if (on) "selected" else "" }
                     .padding(horizontal = 6.dp),
@@ -285,4 +288,22 @@ fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, su
             Box(Modifier.padding(3.dp).size(24.dp).clip(RoundedCornerShape(50)).background(if (checked) C.onBrass else C.text2))
         }
     }
+}
+
+
+/**
+ * One line of text that shrinks (down to [minScale] of its size) rather than being cut off when the
+ * space it gets is too narrow, e.g. a long Hebrew or English label on a button in a tight row.
+ */
+@Composable
+fun FitText(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
+            style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelLarge, minScale: Float = 0.7f) {
+    var scale by remember(text) { mutableFloatStateOf(1f) }
+    var ready by remember(text) { mutableStateOf(false) }
+    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, maxLines = 1, softWrap = false,
+        overflow = TextOverflow.Ellipsis, style = style.copy(fontSize = style.fontSize * scale),
+        onTextLayout = { r ->
+            val over = r.didOverflowWidth || r.multiParagraph.maxIntrinsicWidth > r.size.width + 0.5f
+            if (over && scale > minScale) scale = maxOf(minScale, scale * 0.93f) else ready = true
+        })
 }

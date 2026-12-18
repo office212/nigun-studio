@@ -250,7 +250,7 @@ private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew
                 val local = Math.floorMod(pos.toLong() - st.anchor, st.cycle)
                 (local * main.steps / st.cycle).toInt()
             } else -1
-            PatternThumb(r, main, Modifier.width(112.dp).height(44.dp), playStep = playStep)
+            PatternThumb(r, main, Modifier.width(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 80.dp else 112.dp).height(44.dp), playStep = playStep)
             StudioButton(glyph = if (expanded) Glyph.CHEVRON_UP else Glyph.CHEVRON_DOWN, description = stringResource(R.string.rhythm_details)) {
                 ctl.expandedId.value = if (expanded) null else r.id
             }
