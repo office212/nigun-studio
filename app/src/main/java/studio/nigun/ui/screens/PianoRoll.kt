@@ -313,6 +313,7 @@ private fun DrawScope.drawRoll(
 ) {
     val gridBottom = size.height - laneH
     val col = C.trackColor(t.color)
+    val tuning = p.tuning()
     drawRect(C.bg, Offset.Zero, size)
     // rows
     var pitch = floor(topPitch).toInt()
@@ -324,9 +325,12 @@ private fun DrawScope.drawRoll(
         if (inScale && p.scale != ScaleType.CHROMATIC) drawRect(C.brass.copy(alpha = 0.04f), Offset(keyW, y), Size(size.width - keyW, rowH))
         drawLine(C.grid, Offset(keyW, y + rowH), Offset(size.width, y + rowH), 1f)
         // keyboard
-        drawRect(if (black) Color(0xFF111214) else Color(0xFFE7E1D6), Offset(0f, y), Size(keyW - 2f, rowH - 1f))
-        if (Math.floorMod(pitch, 12) == 0) drawContext.canvas.nativeCanvas.drawText(noteName(pitch), 4f, y + rowH - 5f,
-            android.graphics.Paint().apply { textSize = 10.sp.toPx(); color = android.graphics.Color.rgb(30, 30, 30); isAntiAlias = true })
+        drawRect(if (black) C.keyBlack else C.keyWhite, Offset(0f, y), Size(keyW - 2f, rowH - 1f))
+        val cents = tuning[Math.floorMod(pitch, 12)]
+        if (Math.floorMod(pitch, 12) == 0 || (cents != 0f && inScale)) drawContext.canvas.nativeCanvas.drawText(tunedNoteName(pitch, tuning), 4f, y + rowH - 5f,
+            android.graphics.Paint().apply { textSize = 10.sp.toPx(); color = if (black) android.graphics.Color.rgb(232, 163, 61) else android.graphics.Color.rgb(30, 30, 30); isAntiAlias = true })
+        // quarter-tone rows: a brass edge so maqam degrees off the equal-tempered grid stand out
+        if (cents != 0f && inScale) drawRect(C.brass, Offset(keyW, y), Size(3f, rowH))
         pitch--; y += rowH
     }
     // vertical grid
@@ -340,7 +344,7 @@ private fun DrawScope.drawRoll(
         if (x >= keyW && (grid * ppt > 6 || beat)) drawLine(if (strong) C.gridStrong else if (beat) C.grid else C.grid.copy(alpha = 0.5f), Offset(x, 0f), Offset(x, gridBottom), if (strong) 2f else 1f)
         g += grid
     }
-    if (endX < size.width) drawRect(Color(0x99000000), Offset(endX, 0f), Size(size.width - endX, gridBottom))
+    if (endX < size.width) drawRect(C.shadow, Offset(endX, 0f), Size(size.width - endX, gridBottom))
     // loop period marker
     if (c.loopLength < c.length) {
         val lx = keyW + (c.loopLength - scrollX) * ppt

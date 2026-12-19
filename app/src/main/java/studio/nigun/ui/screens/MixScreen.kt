@@ -3,6 +3,7 @@ package studio.nigun.ui.screens
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -187,7 +188,7 @@ internal fun rememberLiveMeters(vm: StudioViewModel, spectrum: Boolean = false):
     m.wantSpectrum = spectrum
     LaunchedEffect(m) {
         var last = 0L
-        while (true) {
+        while (studio.nigun.ui.theme.LiveUi.enabled) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.25f)
                 last = now
@@ -212,7 +213,7 @@ internal fun LiveMeter(meters: LiveMeters, slot: Int, modifier: Modifier = Modif
         for (ch in 0..1) {
             val i = slot * 2 + ch
             val x = ch * (bw + 2f)
-            drawRect(Color(0xFF0B0C0E), Offset(x, top), Size(bw, height))
+            drawRect(C.wellColor, Offset(x, top), Size(bw, height))
             val lv = h(meters.level[i]) * height
             val yellow = h(0.5f) * height; val red = h(0.89f) * height
             drawRect(C.sage, Offset(x, top + height - minOf(lv, yellow)), Size(bw, minOf(lv, yellow)))
@@ -301,7 +302,7 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
             size = knob, format = ::fmtPan, onStart = vm::beginGesture, onEnd = vm::endGesture) { vm.setParam(t.id, TrackParam.PAN, it) }
     }
     val fxButton: @Composable () -> Unit = {
-        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.FX, label = if (wide) null else stringResource(R.string.mx_fx_short),
+        StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.FX, label = null,
             active = t.anyFx(), description = stringResource(R.string.track_fx) + " · " + t.name) {
             vm.selectClip(t.id, null); vm.selectTrack(t.id); vm.navigate(Screen.FX)
         }
@@ -332,8 +333,8 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
     }
     val name: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(color))
-        Text(t.name, Modifier.fillMaxWidth().padding(top = 4.dp).clickable { vm.selectTrack(t.id) }, color = C.text,
-            style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        FitText(t.name, Modifier.fillMaxWidth().padding(top = 4.dp).clickable { vm.selectTrack(t.id) }, color = C.text,
+            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         // automation overrides the fader / pan knob during playback: say so instead of leaving the user puzzled
         val autoParams = automated.filter { it == TrackParam.VOLUME_DB.name || it == TrackParam.PAN.name || it == TrackParam.FLT_FX_CUTOFF.name }
         if (autoParams.isNotEmpty()) Pill(stringResource(R.string.mx_automated), C.warn, Modifier.padding(top = 2.dp))
@@ -362,8 +363,11 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
 private fun MasterStrip(vm: StudioViewModel, p: Project, meters: LiveMeters, wide: Boolean, height: Dp) {
     val vol = p.master(MasterParam.MASTER_VOLUME_DB)
     Column(
-        Modifier.width(if (wide) 110.dp else 104.dp).then(if (wide) Modifier.height(height) else Modifier)
-            .clip(RoundedCornerShape(12.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2A2620), Color(0xFF17191C))))
+        // Always a bounded height: in portrait this strip sits inside a vertically scrolling page, and
+        // an unbounded verticalScroll inside it crashed the Mix screen on phones held upright.
+        Modifier.width(if (wide) 110.dp else 104.dp).height(height)
+            .clip(RoundedCornerShape(12.dp)).background(Brush.verticalGradient(listOf(C.brass.copy(alpha = 0.16f), C.surface)))
+            .border(1.dp, C.brass.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .padding(6.dp).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -477,7 +481,7 @@ internal fun SpectrumView(meters: LiveMeters, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.mx_spectrum)
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
     val labelStyle = NumberStyle.copy(fontSize = 11.sp, color = C.text2)
-    Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF0B0C0E)).semantics { contentDescription = label }) {
+    Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(C.wellColor).semantics { contentDescription = label }) {
         meters.frame
         val w = size.width; val h = size.height
         fun x(f: Float): Float = w * (log10(f / 20f) / 3f).coerceIn(0f, 1f)   // frequency axes read left to right in both languages

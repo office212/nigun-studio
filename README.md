@@ -9,8 +9,19 @@ on any arm64 phone with Android 8.0 (API 26) or newer.
 * A C++ audio engine on [Oboe](https://github.com/google/oboe) (AAudio, low-latency exclusive
   streams) with sample-accurate scheduling on the audio thread — no UI timers, no allocation in
   the callback (enforced by a test)
-* All instruments are synthesised (virtual analog, FM, Karplus-Strong strings, drawbar organ,
-  modal piano, formant choir, drum synthesis). No samples are shipped.
+* All instruments are synthesised (virtual analog, FM, Karplus-Strong strings, physical models of
+  bowed, reed, flute, brass, hammered and plucked instruments, tonewheel/pipe/combo organs with a
+  rotary speaker, modal piano, formant choir, drum synthesis). No samples are shipped.
+  180 presets, 42 instruments — oud, qanun, buzuq, saz, santur, rebab, Arabic violin, ney, kawala,
+  mizmar, darbuka, riq, daf, bendir, mazhar, sagat, klezmer clarinet, accordion and more
+  ([docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)).
+* Quarter tones and maqamat (Rast, Bayati, Hijaz, Saba, Nahawand, Kurd, Ajam, Sikah …) and Jewish
+  modes, with per-degree tuning that every instrument, the piano roll and the composer follow.
+* 270 editable rhythms — Arabic iqa'at, Turkish/Balkan, Mizrahi, Hasidic and klezmer, Western
+  ([docs/RHYTHMS.md](docs/RHYTHMS.md)).
+* Light and dark themes, Hebrew and English.
+
+![Home, Hebrew, dark](docs/screenshots/screens/he-port-dark-home.png) ![Maqam & tuning, English, light](docs/screenshots/screens/en-port-light-tuning.png)
 * Camera hand tracking (CameraX + MediaPipe Hand Landmarker) runs on the phone only.
 
 ## Install without building
@@ -38,10 +49,18 @@ cmake -S engine-tests -B engine-tests/build && cmake --build engine-tests/build 
 ```
 
 The engine tests are plain C++ and run on any Linux/macOS machine (no Android needed).
+`testDebugUnitTest` also builds the engine for the host (CMake) and runs Robolectric UI tests that drive
+the real screens, ViewModel, JNI and C++ engine together and measure the rendered sound; screenshots
+of every screen land in `app/build/outputs/roborazzi/`.
 
 ### Signing
 
-`scripts/make-release-key.sh` creates a keystore and prints the four repository secrets the
+**The release key already exists** and is stored only in the repository secrets; v0.1.5 and every
+later release are signed with it (certificate SHA-256
+`398d4870a9f0dc82e8a80ecc1bb05fcd7f0d41827893aaf66715c84a341d258f`). Do not create a new key or rename
+the secrets: Android installs an update over an existing app only if it carries the same signature.
+
+For a fork: `scripts/make-release-key.sh` creates a keystore and prints the four repository secrets the
 workflow reads: `NIGUN_KEYSTORE_BASE64`, `NIGUN_KEYSTORE_PASSWORD`, `NIGUN_KEY_ALIAS`,
 `NIGUN_KEY_PASSWORD`. Locally you can instead create `keystore.properties` (gitignored) with
 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
@@ -57,10 +76,13 @@ Every dependency has a licence compatible with shipping inside an MIT app.
 | AndroidX: Compose (BOM 2024.12.01), Activity, Lifecycle, Core | UI | Apache-2.0 |
 | CameraX 1.4.1 | camera for air instruments | Apache-2.0 |
 | MediaPipe Tasks Vision 0.10.26.1 + `hand_landmarker.task` model | on-device hand landmarks | Apache-2.0 |
-| JUnit 4 (tests only) | unit tests | EPL-1.0 (not shipped) |
+| Heebo (The Heebo Project Authors) | body font | SIL OFL 1.1 (`licenses/OFL-Heebo.txt`) |
+| Frank Ruhl Libre (The Frank Ruhl Libre Project Authors) | display font | SIL OFL 1.1 (`licenses/OFL-FrankRuhlLibre.txt`) |
+| JUnit 4, Robolectric, Roborazzi, Compose UI test (tests only) | unit and UI tests | EPL-1.0 / MIT / Apache-2.0 (not shipped) |
 
-No icon packs or fonts are bundled: icons are drawn in code (`ui/components/Glyphs.kt`) and the
-system font is used with tabular figures for numbers. No audio samples are bundled.
+No icon packs or images are bundled: icons and instrument illustrations are drawn in code
+(`ui/components/Glyphs.kt`, `ui/components/InstrumentArt.kt`, `ui/instruments/`). Fonts are the two
+OFL fonts above (SIL OFL allows bundling them in an MIT app; they keep their own licence). No audio samples are bundled.
 Model provenance is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`.
 
 ## Architecture

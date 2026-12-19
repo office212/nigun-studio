@@ -19,7 +19,7 @@ import studio.nigun.ui.theme.C
 @Composable
 fun ScreenHeader(vm: StudioViewModel, title: String, showBack: Boolean = true, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().background(C.bg).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (showBack) StudioButton(glyph = Glyph.BACK, description = stringResource(R.string.back)) { if (!vm.back()) vm.tab(studio.nigun.Screen.MORE) }
+        if (showBack) StudioButton(glyph = Glyph.BACK, description = stringResource(R.string.back), mirrorInRtl = true) { if (!vm.back()) vm.tab(studio.nigun.Screen.HOME) }
         Text(title, Modifier.weight(1f).padding(horizontal = 10.dp), style = MaterialTheme.typography.titleLarge, color = C.text, maxLines = 1)
         actions()
     }

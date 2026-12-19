@@ -22,3 +22,13 @@ pretends otherwise.
     deliberately does not have).
 14. **Tablet / foldable two-pane layouts** (arrange and piano roll side by side).
 15. **Instrumented UI tests on a device farm** (only JVM and native unit tests run in CI).
+16. **Sampled oriental instruments** from verified CC0 recordings, as an alternative to the
+    physical models.
+17. **Maqam modulation inside a song** (one tuning per project today) and an upper/lower jins that
+    differs between ascent and descent (e.g. Saba, Bayati's descent).
+18. **Tuning import** from Scala (.scl) files.
+19. **Per-note ornaments in the piano roll** (trill/vibrato are live-play and composer notes today).
+20. **Camera: two-hand modes** (e.g. one hand plays, the other bends) and an on-device test
+    recording mode to replay a hand session for debugging.
+21. **Rhythm editor for new user rhythms** saved to a personal library (editing today happens in
+    the drum clip after applying a rhythm).

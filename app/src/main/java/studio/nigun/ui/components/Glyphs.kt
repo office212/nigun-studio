@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 /** Original line icons drawn on a 24-unit grid. No third-party icon set. */
 enum class Glyph { PLAY, STOP, RECORD, LOOP, METRONOME, UNDO, REDO, PLUS, SONG, EDIT, KEYS, MIXER, MORE, MIC, CLOSE, BACK, CHECK,
     DRUMS, WAVE, PEN, ERASER, SELECT, MAGNET, ZOOM_IN, ZOOM_OUT, SPARK, TRASH, COPY, SCISSORS, SHARE, FOLDER, CAMERA, GEAR, HAND,
-    CHEVRON_DOWN, CHEVRON_UP, DOTS, HEADPHONES, KNOB, FX, INFO, DICE }
+    CHEVRON_DOWN, CHEVRON_UP, DOTS, HEADPHONES, KNOB, FX, INFO, DICE, SUN, MOON, HOME }
 
 @Composable
 fun GlyphIcon(g: Glyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -83,6 +83,9 @@ fun DrawScope.drawGlyph(g: Glyph, c: Color) {
         Glyph.KNOB -> { circle(12f, 12f, 7.5f); line(12f, 12f, 7.5f, 7.5f) }
         Glyph.FX -> { drawPath(p(5f, 19f, 7.5f, 7f, 12f, 7f), c, style = st); line(5.5f, 12f, 10f, 12f); line(13f, 11f, 19f, 19f); line(19f, 11f, 13f, 19f) }
         Glyph.INFO -> { circle(12f, 12f, 8.5f); line(12f, 11f, 12f, 16.5f); circle(12f, 7.8f, 1.1f, true) }
+        Glyph.SUN -> { circle(12f, 12f, 4.2f); for (k in 0 until 8) { val a = k * Math.PI / 4; line((12 + 7 * Math.cos(a)).toFloat(), (12 + 7 * Math.sin(a)).toFloat(), (12 + 9.5 * Math.cos(a)).toFloat(), (12 + 9.5 * Math.sin(a)).toFloat()) } }
+        Glyph.MOON -> drawPath(Path().apply { moveTo(15f * u, 4f * u); quadraticTo(6f * u, 6f * u, 6.5f * u, 13f * u); quadraticTo(8f * u, 20.5f * u, 16f * u, 19.5f * u); quadraticTo(19f * u, 19f * u, 20f * u, 16.5f * u); quadraticTo(12f * u, 17f * u, 11f * u, 10.5f * u); quadraticTo(11f * u, 6f * u, 15f * u, 4f * u) }, c, style = st)
+        Glyph.HOME -> { drawPath(p(4f, 11.5f, 12f, 4.5f, 20f, 11.5f), c, style = st); drawPath(p(6.5f, 10f, 6.5f, 19.5f, 17.5f, 19.5f, 17.5f, 10f), c, style = st); drawRoundRect(c, Offset(10.3f * u, 13.5f * u), Size(3.4f * u, 6f * u), CornerRadius(1f * u)) }
         Glyph.DICE -> { drawRoundRect(c, Offset(4f * u, 4f * u), Size(16f * u, 16f * u), CornerRadius(3f * u), style = st); circle(8.5f, 8.5f, 1.4f, true); circle(15.5f, 15.5f, 1.4f, true); circle(12f, 12f, 1.4f, true); circle(15.5f, 8.5f, 1.4f, true); circle(8.5f, 15.5f, 1.4f, true) }
     }
 }

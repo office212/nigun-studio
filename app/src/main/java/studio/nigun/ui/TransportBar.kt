@@ -37,7 +37,7 @@ import studio.nigun.ui.theme.NumberStyle
 fun rememberPlayhead(vm: StudioViewModel): State<Double> {
     val pos = remember { mutableDoubleStateOf(vm.project.value?.playhead?.toDouble() ?: 0.0) }
     LaunchedEffect(Unit) {
-        while (true) {
+        while (studio.nigun.ui.theme.LiveUi.enabled) {
             withFrameNanos { }
             pos.doubleValue = if (vm.playing || vm.ui.value.rec != RecState.IDLE) vm.position else (vm.project.value?.playhead?.toDouble() ?: 0.0)
         }
@@ -66,7 +66,7 @@ fun TransportBar(vm: StudioViewModel, compact: Boolean) {
     val p = project ?: return
     val pos by rememberPlayhead(vm)
     var playing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { withFrameNanos { }; playing = vm.playing } }
+    LaunchedEffect(Unit) { while (studio.nigun.ui.theme.LiveUi.enabled) { withFrameNanos { }; playing = vm.playing } }
     var settings by remember { mutableStateOf(false) }
     val recording = ui.rec != RecState.IDLE
     val micGate = rememberMicGate(vm)
@@ -91,10 +91,10 @@ fun TransportBar(vm: StudioViewModel, compact: Boolean) {
             Modifier.clip(RoundedCornerShape(10.dp)).background(C.well).clickable(role = Role.Button) { settings = true }
                 .semantics { contentDescription = "position" }.padding(horizontal = 12.dp, vertical = 3.dp).widthIn(min = 128.dp),
         ) {
-            Text(formatPosition(p, pos), style = LcdStyle, color = if (recording) C.record else C.brass, maxLines = 1)
+            Text(formatPosition(p, pos), style = LcdStyle, color = if (recording) C.lcdRecord else C.lcdText, maxLines = 1)
             Text(
                 "${formatTime(p, pos)}  ${p.tempo.toInt()} · ${p.timeSigNum}/${p.timeSigDen}" + if (!compact) "" else "",
-                style = NumberStyle.copy(fontSize = 11.sp), color = C.text2, maxLines = 1,
+                style = NumberStyle.copy(fontSize = 11.sp), color = C.lcdText2, maxLines = 1,
             )
         }
         StudioButton(glyph = Glyph.LOOP, active = p.loopEnabled, description = stringResource(R.string.loop)) { vm.toggleLoop() }

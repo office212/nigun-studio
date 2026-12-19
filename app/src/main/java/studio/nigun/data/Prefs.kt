@@ -19,5 +19,10 @@ class Prefs(context: Context) {
     var micAsked: Boolean get() = sp.getBoolean("micAsked", false); set(v) = sp.edit().putBoolean("micAsked", v).apply()
     var demoCreated: Boolean get() = sp.getBoolean("demoCreated", false); set(v) = sp.edit().putBoolean("demoCreated", v).apply()
     var monitoring: Boolean get() = sp.getBoolean("monitoring", false); set(v) = sp.edit().putBoolean("monitoring", v).apply()
+    /** "dark", "light" or "system" */
+    var theme: String get() = sp.getString("theme", "dark") ?: "dark"; set(v) = sp.edit().putString("theme", v).apply()
+    /** per-instrument view choice: key = preset family or instrument id, value = "instrument" or "pads" */
+    fun instrumentView(key: String): String? = sp.getString("view.$key", null)
+    fun setInstrumentView(key: String, v: String) = sp.edit().putString("view.$key", v).apply()
     var midiFollowsSelection: Boolean get() = sp.getBoolean("midiFollow", true); set(v) = sp.edit().putBoolean("midiFollow", v).apply()
 }

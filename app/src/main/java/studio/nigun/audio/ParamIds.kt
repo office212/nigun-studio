@@ -11,7 +11,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     SOLO(0.0f, 0.0f, 1.0f),
     SEND_A(0.0f, 0.0f, 1.0f),
     SEND_B(0.0f, 0.0f, 1.0f),
-    KIND(0.0f, 0.0f, 7.0f),
+    KIND(0.0f, 0.0f, 16.0f),
     OSC1_WAVE(1.0f, 0.0f, 4.0f),
     OSC1_OCT(0.0f, -2.0f, 2.0f),
     OSC1_LEVEL(0.8f, 0.0f, 1.0f),
@@ -49,6 +49,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     MONO(0.0f, 0.0f, 1.0f),
     VEL_SENS(0.7f, 0.0f, 1.0f),
     GAIN(0.0f, -24.0f, 12.0f),
+    TUNED(1.0f, 0.0f, 1.0f),
     K1(0.5f, 0.0f, 1.0f),
     K2(0.5f, 0.0f, 1.0f),
     K3(0.5f, 0.0f, 1.0f),
@@ -98,7 +99,10 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     REV_ON(0.0f, 0.0f, 1.0f),
     REV_SIZE(0.6f, 0.0f, 1.0f),
     REV_DAMP(0.4f, 0.0f, 1.0f),
-    REV_MIX(0.25f, 0.0f, 1.0f);
+    REV_MIX(0.25f, 0.0f, 1.0f),
+    ROT_ON(0.0f, 0.0f, 1.0f),
+    ROT_FAST(0.0f, 0.0f, 1.0f),
+    ROT_MIX(1.0f, 0.0f, 1.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)

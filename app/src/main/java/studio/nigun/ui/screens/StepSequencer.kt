@@ -27,8 +27,16 @@ import studio.nigun.R
 import studio.nigun.StudioViewModel
 import studio.nigun.audio.TrackParam
 import studio.nigun.edit.NoteOps
+import androidx.compose.ui.platform.testTag
+import studio.nigun.Screen
 import studio.nigun.instruments.DrumKits
+import studio.nigun.instruments.DrumRow
 import studio.nigun.instruments.Presets
+import studio.nigun.rhythm.ClipRhythm
+import studio.nigun.rhythm.Dn
+import studio.nigun.rhythm.PartKind
+import studio.nigun.rhythm.RhythmLibrary
+import studio.nigun.rhythm.RhythmPreview
 import studio.nigun.model.*
 import studio.nigun.ui.components.*
 import studio.nigun.ui.rememberPlayhead
@@ -43,9 +51,18 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
     val project by vm.project.collectAsState()
     val ui by vm.ui.collectAsState()
     val p = project ?: return
-    val rows = DrumKits.rowsForKit(track.param(TrackParam.K1))
-    val step = p.beatTicks / 4
-    val steps = (clip.loopLength / step).toInt().coerceIn(1, 128)
+    // kit rows, plus a row for every other drum the clip uses (e.g. riq or poyk from a library rhythm)
+    val rows = remember(track.param(TrackParam.K1), clip.notes) {
+        // an oriental groove shows the darbuka/riq rows first, whatever the kit
+        val oriental = clip.notes.any { it.pitch >= Dn.DOUM }
+        val base = DrumKits.rowsForKit(if (oriental) 1f else track.param(TrackParam.K1))
+        val extra = clip.notes.map { it.pitch }.distinct().filter { n -> base.none { it.note == n } }.sorted()
+            .map { n -> Dn.names[n]?.let { DrumRow(n, it.first, it.second) } ?: DrumRow(n, "Drum $n", "תוף $n") }
+        if (oriental) base.take(4) + extra + base.drop(4) else base + extra
+    }
+    val step = remember(clip.notes, p.beatTicks) { gridFor(clip, p.beatTicks / 4) }
+    val stepsPerBeat = (p.beatTicks / step).toInt().coerceAtLeast(1)
+    val steps = (clip.loopLength / step).toInt().coerceIn(1, 192)
     val density = LocalDensity.current
     val cellW = with(density) { 40.dp.toPx() }
     val cellH = with(density) { 48.dp.toPx() }
@@ -58,18 +75,41 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(C.bg).horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            RhythmBrowserButton(vm)
             Box {
-                StudioButton(label = stringResource(R.string.load_pattern)) { patternMenu = true }
+                StudioButton(label = stringResource(R.string.load_pattern), glyph = Glyph.CHEVRON_DOWN) { patternMenu = true }
                 DropdownMenu(patternMenu, { patternMenu = false }, containerColor = C.surface2) {
-                    DrumKits.patterns.forEach { pat ->
-                        DropdownMenuItem({ Text(if (ui.hebrew) pat.he else pat.en) }, {
+                    // a few of each style here; the full library is one tap away
+                    RhythmLibrary.styles.forEach { style ->
+                        DropdownMenuItem({ Text(style.label(ui.hebrew), color = C.brass, style = MaterialTheme.typography.labelMedium) }, {
                             patternMenu = false
-                            val bar = p.barTicks
-                            vm.updateClip(track.id, clip.id) { c -> c.copy(notes = DrumKits.notesFor(pat, bar), loopLength = bar, length = maxOf(c.length, bar)) }
-                            Presets.byId(pat.kit)?.let { if (track.presetId != pat.kit && pat.kit == "drums.world") vm.setPreset(track.id, it) }
+                            RhythmPreview.of(vm).filter.value = RhythmLibrary.Filter(styles = setOf(style))
+                            vm.navigate(Screen.RHYTHMS)
                         }, Modifier.heightIn(min = 48.dp))
+                        RhythmLibrary.all.filter { it.style == style }.take(4).forEach { r ->
+                            DropdownMenuItem({ Text("   " + r.name(ui.hebrew) + "  " + r.meter, color = C.text) }, {
+                                patternMenu = false
+                                vm.edit { pr ->
+                                    var np = pr.updateTrack(track.id) { t ->
+                                        t.copy(clips = t.clips.map { c ->
+                                            if (c.id != clip.id) c
+                                            else c.copy(notes = r.notes(r.main), loopLength = r.cycleTicks(), length = maxOf(c.length, r.cycleTicks()), name = r.name(ui.hebrew))
+                                        })
+                                    }
+                                    if (r.kit == "drums.world" && track.presetId != r.kit)
+                                        Presets.byId(r.kit)?.let { pre -> np = np.updateTrack(track.id) { t -> ProjectFactory.applyPreset(t, pre) } }
+                                    np
+                                }
+                            }, Modifier.heightIn(min = 48.dp))
+                        }
                     }
                 }
+            }
+            StudioButton(Modifier.testTag("steps_fill"), label = stringResource(R.string.rhythm_part_fill), glyph = Glyph.PLUS) {
+                vm.updateClip(track.id, clip.id) { c -> ClipRhythm.insert(c, p, PartKind.FILL, step) }
+            }
+            StudioButton(Modifier.testTag("steps_intro"), label = stringResource(R.string.rhythm_part_intro), glyph = Glyph.PLUS) {
+                vm.updateClip(track.id, clip.id) { c -> ClipRhythm.insert(c, p, PartKind.INTRO, step) }
             }
             StudioButton(label = stringResource(R.string.clear)) { vm.setClipNotes(track.id, clip.id, emptyList()) }
             StudioButton(label = "×2") {
@@ -116,7 +156,7 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
                                     if (!dragged) {
                                         if (idx >= 0) vm.setClipNotes(track.id, clip.id, c0.notes.filterIndexed { i, _ -> i != idx })
                                         else {
-                                            vm.setClipNotes(track.id, clip.id, c0.notes + Note(rows[r].note, s * step, (step * 0.9).toLong(), 0.8f))
+                                            vm.setClipNotes(track.id, clip.id, c0.notes + Note(rows[r].note, s * step, (step * 0.9).toLong().coerceAtLeast(1), 0.8f))
                                             vm.noteOn(rows[r].note, 0.8f); vm.noteOff(rows[r].note)
                                         }
                                     }
@@ -128,7 +168,7 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
                         val playStep = if (local >= 0 && local < clip.length) ((local % clip.loopLength) / step).toInt() else -1
                         val col = C.trackColor(track.color)
                         for (s in 0 until steps) {
-                            val beatGroup = (s / 4) % 2 == 0
+                            val beatGroup = (s / stepsPerBeat) % 2 == 0
                             for (r in rows.indices) {
                                 val x = s * cellW; val y = r * cellH
                                 drawRoundRect(if (s == playStep) C.surface3 else if (beatGroup) C.surface2 else C.surface, Offset(x + 2f, y + 2f), Size(cellW - 4f, cellH - 4f), CornerRadius(6f))
@@ -149,4 +189,18 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
             }
         }
     }
+}
+
+/**
+ * The grid a clip is written on: 16ths, or 8th / 16th triplets for swing and compound grooves,
+ * whichever holds (nearly) all of its notes.
+ */
+internal fun gridFor(clip: Clip, sixteenth: Long): Long {
+    if (clip.notes.isEmpty()) return sixteenth
+    val candidates = listOf(sixteenth, sixteenth * 4 / 3, sixteenth * 2 / 3, sixteenth / 2).filter { it > 0 && clip.loopLength % it == 0L }
+    for (g in candidates) {
+        val on = clip.notes.count { n -> val r = n.start % g; r <= g / 8 || g - r <= g / 8 }
+        if (on >= clip.notes.size * 0.9) return g
+    }
+    return sixteenth
 }

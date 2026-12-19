@@ -92,7 +92,8 @@ class ProjectFormatTest {
         // proves the Kotlin encoder and the C++ parser agree byte for byte.
         val bytes = SnapshotEncoder.encode(DemoProject.build(false))
         val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        assertEquals(0x3153474E, bb.int); assertEquals(1, bb.int); assertEquals(4, bb.int); assertEquals(4, bb.int)
+        assertEquals(0x3153474E, bb.int); assertEquals(2, bb.int); assertEquals(4, bb.int); assertEquals(4, bb.int)
+        assertEquals(12, bb.int); repeat(12) { bb.float }
         assertEquals(6, bb.int)
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "engine-tests").exists() }
         val fixture = File(root, "engine-tests/fixtures/demo_snapshot.bin")

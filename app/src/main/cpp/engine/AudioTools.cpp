@@ -106,7 +106,7 @@ float detectPitchYin(const float* x, int n, float threshold) {
     return (float)kSampleRate / t;
 }
 
-SampleBuffer correctPitch(const SampleBuffer& in, int root, int scaleMask, float strength, float speedMs) {
+SampleBuffer correctPitch(const SampleBuffer& in, int root, int scaleMask, float strength, float speedMs, const float* cents) {
     const int64_t len = in.frames;
     std::vector<float> mono((size_t)len);
     for (int64_t i = 0; i < len; ++i) mono[(size_t)i] = 0.5f * (in.left[(size_t)i] + in.right[(size_t)i]);
@@ -125,7 +125,8 @@ SampleBuffer correctPitch(const SampleBuffer& in, int root, int scaleMask, float
                 int nnote = base + c;
                 int pc = ((nnote - root) % 12 + 12) % 12;
                 if (!(scaleMask & (1 << pc))) continue;
-                float diff = (float)nnote - midi;
+                float tuned = (float)nnote + (cents ? cents[((nnote % 12) + 12) % 12] * 0.01f : 0.f);
+                float diff = tuned - midi;
                 if (std::fabs(diff) < std::fabs(bestDiff)) bestDiff = diff;
             }
         }

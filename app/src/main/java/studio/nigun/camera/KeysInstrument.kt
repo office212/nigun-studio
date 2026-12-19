@@ -23,8 +23,13 @@ class KeysInstrument : AirInstrument {
     /** One key per scale degree of the project key, so every key is in the scale. */
     @Volatile var scaleAware = false
 
-    /** Calibration hold time. */
+    /** Calibration hold time: this long with a hand in view and not moving much. */
     var calibNanos = 1_500_000_000L
+    /** Calibration gives up after this long (finishing with what it has if it saw enough). */
+    var calibTimeoutNanos = 8_000_000_000L
+    /** Mean fingertip movement per frame (image heights) above which the hand counts as moving / restarts the hold. */
+    var calibMovingStep = 0.012f
+    var calibRestartStep = 0.045f
     /** Depth thresholds in hand sizes (see class doc). Press must be reached after the finger was above release. */
     var tablePress = -0.10f
     var tableRelease = -0.30f
@@ -43,6 +48,15 @@ class KeysInstrument : AirInstrument {
     override var calibState = CalibState.NONE; private set
     private var calibStart = 0L
     private var calibNow = 0L
+    private var calibAsked = 0L
+    private var calibHands = 0
+    private var calibTips = 0
+    private var calibMoving = false
+    private var calibFail: CalibFail? = null
+    private var calibEverSawHand = false
+    private var usedDefault = false
+    private val lastTips = Array(2) { FloatArray(10) }
+    private val lastTipsValid = BooleanArray(2)
 
     // Per hand slot, per finger rest position captured at calibration: offset from the line in image
     // heights (table) and tip-to-knuckle height in hand sizes (air).
@@ -68,18 +82,48 @@ class KeysInstrument : AirInstrument {
 
     override val calibProgress: Float
         get() = when (calibState) {
-            CalibState.RUNNING -> clamp01((calibNow - calibStart).toFloat() / calibNanos)
+            CalibState.RUNNING -> if (accFrames == 0) 0f else clamp01((calibNow - calibStart).toFloat() / calibNanos)
             CalibState.DONE -> 1f
             else -> 0f
         }
 
     val isCalibrated get() = calibrated
 
+    override val needsCalibration: Boolean get() = !calibrated
+
+    override val calibInfo: CalibInfo?
+        get() = when (calibState) {
+            CalibState.NONE -> null
+            else -> CalibInfo(calibHands, calibTips, calibMoving, calibNow - calibAsked, calibTimeoutNanos,
+                if (calibState == CalibState.FAILED) calibFail else null, usedDefault && calibState == CalibState.DONE)
+        }
+
     override fun calibrate(tNanos: Long, present: Array<TrackedHand?>, key: MusicKey) {
         calibState = CalibState.RUNNING
-        calibStart = tNanos; calibNow = tNanos
+        calibAsked = tNanos
+        calibFail = null; calibEverSawHand = false; calibHands = 0; calibTips = 0; calibMoving = false
+        lastTipsValid.fill(false)
+        restartHold(tNanos)
+    }
+
+    private fun restartHold(t: Long) {
+        calibStart = t; calibNow = t
         accFrames = 0; accLx = 0f; accLy = 0f; accRx = 0f; accRy = 0f
         for (s in 0..1) { accTableY[s].fill(0f); accTableX[s].fill(0f); accAir[s].fill(0f); accN[s].fill(0) }
+    }
+
+    /**
+     * Skips calibration: a keyboard line across the middle of the picture with every finger at its default
+     * rest, so the person can always reach the playing state (and recalibrate later).
+     */
+    override fun useDefault() {
+        x0 = 0.08f; y0 = 0.62f; x1 = 0.92f; y1 = 0.62f
+        for (s in 0..1) { restTable[s].fill(0f); restAir[s].fill(-0.75f) }
+        for (s in 0..1) for (f in 0..4) fingers[s][f].apply { armed = false; down = true; prevDepth = Float.NaN; peak = 0f; note = -1 }
+        held.clear()
+        calibrated = true
+        usedDefault = true
+        calibState = CalibState.DONE
     }
 
     override fun update(tNanos: Long, present: Array<TrackedHand?>, key: MusicKey, sink: NoteSink) {
@@ -154,6 +198,30 @@ class KeysInstrument : AirInstrument {
 
     private fun accumulate(t: Long, present: Array<TrackedHand?>) {
         calibNow = t
+        // What the camera sees now, and whether the hands are still enough.
+        var hands = 0; var tips = 0; var move = 0f; var moveN = 0
+        for (h in present) {
+            if (h == null) continue
+            hands++
+            val last = lastTips[h.slot]
+            for (f in 0..4) {
+                val x = h.x(Lm.TIPS[f]); val y = h.y(Lm.TIPS[f])
+                if (x in 0f..1f && y in 0f..1f) tips++
+                if (lastTipsValid[h.slot]) { move += kotlin.math.hypot(x - last[f * 2], y - last[f * 2 + 1]); moveN++ }
+                last[f * 2] = x; last[f * 2 + 1] = y
+            }
+            lastTipsValid[h.slot] = true
+        }
+        for (h in 0..1) if (present[h] == null) lastTipsValid[h] = false
+        val step = if (moveN > 0) move / moveN else 0f
+        calibHands = hands; calibTips = tips; calibMoving = step > calibMovingStep
+        if (hands > 0) calibEverSawHand = true
+        val timedOut = t - calibAsked >= calibTimeoutNanos
+        if (!timedOut) {
+            // The hold starts when a hand shows up, and starts over if the hands move a lot.
+            if (hands == 0 && accFrames == 0) { calibStart = t; return }
+            if (step > calibRestartStep) { restartHold(t); return }
+        }
         var minX = Float.MAX_VALUE; var minY = 0f; var maxX = -Float.MAX_VALUE; var maxY = 0f
         var any = false
         for (h in present) {
@@ -170,8 +238,13 @@ class KeysInstrument : AirInstrument {
             }
         }
         if (any) { accFrames++; accLx += minX; accLy += minY; accRx += maxX; accRy += maxY }
-        if (t - calibStart < calibNanos) return
-        if (accFrames < 3) { calibState = CalibState.FAILED; return }
+        if (t - calibStart < calibNanos && !timedOut) return
+        if (accFrames < 3) {
+            if (!timedOut) return
+            calibFail = if (calibEverSawHand) CalibFail.KEPT_MOVING else CalibFail.NO_HAND
+            calibState = CalibState.FAILED
+            return
+        }
         var lx = accLx / accFrames; var ly = accLy / accFrames; var rx = accRx / accFrames; var ry = accRy / accFrames
         // A narrow keyboard is unplayable: widen to at least 60% of the frame, keeping the slope.
         val minSpan = 0.6f
@@ -193,6 +266,7 @@ class KeysInstrument : AirInstrument {
         }
         for (s in 0..1) for (f in 0..4) fingers[s][f].apply { armed = false; down = true; prevDepth = Float.NaN; peak = 0f }
         calibrated = true
+        usedDefault = false
         calibState = CalibState.DONE
     }
 

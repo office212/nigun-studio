@@ -49,10 +49,10 @@ fun ProjectsScreen(vm: StudioViewModel) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(s.name, color = C.text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                            Text(s.name, color = C.text, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                             if (isCurrent) { Spacer(Modifier.width(8.dp)); Pill(stringResource(R.string.current), C.brass) }
                         }
-                        Text(stringResource(R.string.project_meta, s.tracks, s.tempo, s.bars), color = C.text2, style = NumberStyle)
+                        Text(stringResource(R.string.project_meta, s.tracks, s.tempo, s.bars), color = C.text2, style = NumberStyle.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
                         Text(stringResource(R.string.edited_at, DateUtils.getRelativeTimeSpanString(s.modifiedAt).toString()), color = C.text2, style = MaterialTheme.typography.bodySmall)
                     }
                     if (isCurrent) StudioButton(glyph = Glyph.PEN, description = stringResource(R.string.rename)) { renaming = true }

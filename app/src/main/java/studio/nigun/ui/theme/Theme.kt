@@ -3,7 +3,11 @@ package studio.nigun.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -11,51 +15,93 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/**
+ * Current colours. Every property reads Compose snapshot state, so composables and Canvas draws
+ * that use them are invalidated when the theme switches: the change is instant and needs no
+ * activity restart.
+ */
 object C {
-    val bg = Color(Palette.BG)
-    val surface = Color(Palette.SURFACE)
-    val surface2 = Color(Palette.SURFACE_2)
-    val surface3 = Color(Palette.SURFACE_3)
-    val outline = Color(Palette.OUTLINE)
-    val grid = Color(Palette.GRID)
-    val gridStrong = Color(Palette.GRID_STRONG)
-    val text = Color(Palette.TEXT)
-    val text2 = Color(Palette.TEXT_2)
-    val text3 = Color(Palette.TEXT_3)
-    val brass = Color(Palette.BRASS)
-    val onBrass = Color(Palette.ON_BRASS)
-    val copper = Color(Palette.COPPER)
-    val sage = Color(Palette.SAGE)
-    val record = Color(Palette.RECORD)
-    val onRecord = Color(Palette.ON_RECORD)
-    val warn = Color(Palette.WARN)
-    val track = Palette.TRACK.map { Color(it) }
-    fun trackColor(i: Int) = track[Math.floorMod(i, track.size)]
+    var colors: ThemeColors by mutableStateOf(Palette.DARK)
+    val isDark: Boolean get() = colors.dark
+
+    val bg get() = Color(colors.bg)
+    val surface get() = Color(colors.surface)
+    val surface2 get() = Color(colors.surface2)
+    val surface3 get() = Color(colors.surface3)
+    val outline get() = Color(colors.outline)
+    val grid get() = Color(colors.grid)
+    val gridStrong get() = Color(colors.gridStrong)
+    val text get() = Color(colors.text)
+    val text2 get() = Color(colors.text2)
+    val text3 get() = Color(colors.text3)
+    val brass get() = Color(colors.brass)
+    val onBrass get() = Color(colors.onBrass)
+    val copper get() = Color(colors.copper)
+    val sage get() = Color(colors.sage)
+    val record get() = Color(colors.record)
+    val onRecord get() = Color(colors.onRecord)
+    val warn get() = Color(colors.warn)
+    val onTrack get() = Color(colors.onTrack)
+    val track: List<Color> get() = colors.track.map { Color(it) }
+    fun trackColor(i: Int) = Color(colors.track[Math.floorMod(i, colors.track.size)])
+    val keyWhite get() = Color(colors.keyWhite)
+    val keyBlack get() = Color(colors.keyBlack)
+    val keyLabel get() = Color(colors.keyLabel)
+    val shadow get() = Color(colors.shadow)
+    val glow get() = Color(colors.glow)
+    val rim get() = Color(colors.rim)
+    val rimLow get() = Color(colors.rimLow)
+    /** LCD and meter wells stay dark in both themes, like hardware displays. */
+    val lcdText get() = Color(Palette.LCD_TEXT)
+    val lcdText2 get() = Color(Palette.LCD_TEXT_2)
+    val lcdRecord get() = Color(Palette.DARK.record)
 
     /** Raised panel: slightly lighter at the top, like a brushed panel under a soft key light. */
-    val panel = Brush.verticalGradient(listOf(Color(0xFF1F2226), Color(0xFF17191C)))
-    val panelPressed = Brush.verticalGradient(listOf(Color(0xFF15171A), Color(0xFF1C1F23)))
-    val well = Brush.verticalGradient(listOf(Color(0xFF0B0C0E), Color(0xFF121417)))
-    val highlight = Color(0x14FFFFFF)
+    val panel get() = Brush.verticalGradient(listOf(Color(colors.panelTop), Color(colors.panelBottom)))
+    val panelPressed get() = Brush.verticalGradient(listOf(Color(colors.panelPressedTop), Color(colors.panelPressedBottom)))
+    val well get() = Brush.verticalGradient(listOf(Color(colors.wellTop), Color(colors.wellBottom)))
+    val wellColor get() = Color(colors.wellTop)
+    val highlight get() = Color(colors.rim)
+    val knobTop get() = if (colors.dark) Color(0xFF383C43) else Color(0xFFFFFDF9)
+    val knobBottom get() = if (colors.dark) Color(0xFF1A1C20) else Color(0xFFD9CEBB)
 }
 
+enum class ThemeMode { DARK, LIGHT, SYSTEM }
+
 /** Numbers use tabular figures so counters never jitter. */
-val NumberStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium)
-val LcdStyle = TextStyle(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+/** Numbers with units ("-15.0 dB", "192 (4.0 ms)") always read left to right, also inside Hebrew text. */
+val NumberStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
+val LcdStyle = TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
 
 @Composable
-fun NigunTheme(content: @Composable () -> Unit) {
-    val scheme = darkColorScheme(
+fun NigunTheme(dark: Boolean = true, content: @Composable () -> Unit) {
+    val pal = if (dark) Palette.DARK else Palette.LIGHT
+    if (C.colors !== pal) C.colors = pal
+    val scheme = if (dark) darkColorScheme(
         primary = C.brass, onPrimary = C.onBrass, secondary = C.sage, onSecondary = C.bg,
         tertiary = C.copper, background = C.bg, onBackground = C.text, surface = C.surface, onSurface = C.text,
         surfaceVariant = C.surface2, onSurfaceVariant = C.text2, outline = C.outline, error = C.record, onError = C.onRecord,
         surfaceContainer = C.surface, surfaceContainerHigh = C.surface2, surfaceContainerHighest = C.surface3,
         surfaceContainerLow = C.surface, surfaceContainerLowest = C.bg,
+    ) else lightColorScheme(
+        primary = C.brass, onPrimary = C.onBrass, secondary = C.sage, onSecondary = C.surface,
+        tertiary = C.copper, background = C.bg, onBackground = C.text, surface = C.surface, onSurface = C.text,
+        surfaceVariant = C.surface2, onSurfaceVariant = C.text2, outline = C.outline, error = C.record, onError = C.onRecord,
+        surfaceContainer = C.surface, surfaceContainerHigh = C.surface2, surfaceContainerHighest = C.surface3,
+        surfaceContainerLow = C.surface, surfaceContainerLowest = C.bg,
     )
+    MaterialTheme(colorScheme = scheme, typography = studioTypography(), content = content)
+}
+
+fun studioTypography(): Typography {
     val base = Typography()
-    val sans = FontFamily.SansSerif
-    val type = Typography(
-        titleLarge = base.titleLarge.copy(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, letterSpacing = 0.sp),
+    val sans = AppFonts.body
+    val display = AppFonts.display
+    return Typography(
+        displaySmall = base.displaySmall.copy(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, letterSpacing = (-0.5).sp),
+        headlineMedium = base.headlineMedium.copy(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, letterSpacing = (-0.3).sp),
+        headlineSmall = base.headlineSmall.copy(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 22.sp),
+        titleLarge = base.titleLarge.copy(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, letterSpacing = 0.sp),
         titleMedium = base.titleMedium.copy(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
         titleSmall = base.titleSmall.copy(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
         bodyLarge = base.bodyLarge.copy(fontFamily = sans, fontSize = 16.sp),
@@ -65,5 +111,20 @@ fun NigunTheme(content: @Composable () -> Unit) {
         labelMedium = base.labelMedium.copy(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 12.sp),
         labelSmall = base.labelSmall.copy(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 11.sp),
     )
-    MaterialTheme(colorScheme = scheme, typography = type, content = content)
+}
+
+/** Font families; see Fonts.kt (bundled OFL fonts when present, system sans otherwise). */
+object AppFonts {
+    var display: FontFamily = FontFamily.SansSerif
+    var body: FontFamily = FontFamily.SansSerif
+}
+
+@Suppress("unused") private val keep = Color.Transparent
+
+/**
+ * Live, frame-driven displays (meters, playhead, visualisers) poll every display frame while this
+ * is true. UI tests switch it off so the test clock can idle; the app never changes it.
+ */
+object LiveUi {
+    @Volatile var enabled = true
 }

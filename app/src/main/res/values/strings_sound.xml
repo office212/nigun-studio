@@ -65,4 +65,116 @@
     <string name="snd_to_volume">→ Volume</string>
     <string name="snd_triad">triad</string>
     <string name="snd_strum">strum</string>
+    <string name="snd_leakage">Leakage</string>
+    <string name="snd_stops">Stops</string>
+    <string name="snd_footages">Footages</string>
+    <string name="snd_registers">Registers</string>
+    <string name="snd_reed_width">Reed width</string>
+    <string name="snd_vib_depth">Vibrato depth</string>
+    <string name="snd_vib_rate">Vibrato rate</string>
+    <string name="snd_percussive">Percussive</string>
+    <string name="snd_musette_detune">Musette detune</string>
+    <string name="snd_cassotto">Cassotto</string>
+    <string name="snd_reed_opening">Reed opening</string>
+    <string name="snd_air_noise">Air</string>
+    <string name="snd_bow_pressure">Bow pressure</string>
+    <string name="snd_bow_position">Bow position</string>
+    <string name="snd_bow_speed">Bow speed</string>
+    <string name="snd_body_type">Body</string>
+    <string name="snd_rosin">Rosin</string>
+    <string name="snd_body_res">Body resonance</string>
+    <string name="snd_bite">Bite</string>
+    <string name="snd_reed_type">Reed</string>
+    <string name="snd_reed_stiffness">Reed stiffness</string>
+    <string name="snd_breath_noise">Breath noise</string>
+    <string name="snd_bell">Bell / nasal</string>
+    <string name="snd_growl">Growl</string>
+    <string name="snd_reed_closure">Reed closure</string>
+    <string name="snd_jet_offset">Jet offset</string>
+    <string name="snd_chiff">Chiff</string>
+    <string name="snd_scoop">Scoop</string>
+    <string name="snd_end_reflection">Open end</string>
+    <string name="snd_tremolo">Breath tremolo</string>
+    <string name="snd_lip_tension">Lip tension</string>
+    <string name="snd_pressure">Pressure</string>
+    <string name="snd_brassiness">Brassiness</string>
+    <string name="snd_mute">Mute</string>
+    <string name="snd_fall_in">Fall-in</string>
+    <string name="snd_tongue">Tongue</string>
+    <string name="snd_mallet_hardness">Mallet hardness</string>
+    <string name="snd_strings_course">Strings per course</string>
+    <string name="snd_course_detune">Course detune</string>
+    <string name="snd_strike_position">Strike position</string>
+    <string name="snd_side_string">Bridge side string</string>
+    <string name="snd_damper">Damper</string>
+    <string name="snd_instrument">Instrument</string>
+    <string name="snd_plectrum">Plectrum</string>
+    <string name="snd_buzz">Buzz</string>
+    <string name="snd_sympathetic">Sympathetic strings</string>
+    <string name="snd_plectrum_noise">Plectrum noise</string>
+    <string name="snd_finger_damping">Finger damping</string>
+    <string name="snd_rotary">Rotary speaker</string>
+    <string name="snd_rot_on">Rotor</string>
+    <string name="snd_rot_speed">Speed</string>
+    <string name="snd_rot_mix">Mix</string>
+    <string name="snd_bow_breath_env">Bow / breath envelope</string>
+    <string name="fam_ORIENTAL_STRINGS">Oriental strings</string>
+    <string name="fam_ORIENTAL_WIND">Oriental winds</string>
+    <string name="fam_ORIENTAL_PERCUSSION">Oriental percussion</string>
+    <string name="fam_KLEZMER">Hasidic &amp; klezmer</string>
+    <string-array name="snd_pipe_stops">
+        <item>Bourdon 16\'</item>
+        <item>Principal 8\'</item>
+        <item>Flute 8\'</item>
+        <item>Octave 4\'</item>
+        <item>Flute 4\'</item>
+        <item>Fifteenth 2\'</item>
+        <item>Mixture IV</item>
+        <item>Trumpet 8\'</item>
+        <item>Wind &amp; chiff</item>
+    </string-array>
+    <string-array name="snd_reed_registers">
+        <item>Bassoon 16\'</item>
+        <item>Clarinet 8\'</item>
+        <item>Musette +</item>
+        <item>Musette −</item>
+        <item>Piccolo 4\'</item>
+    </string-array>
+    <string-array name="snd_bowed_bodies">
+        <item>Violin</item>
+        <item>Viola / Arabic violin</item>
+        <item>Cello</item>
+        <item>Rebab</item>
+        <item>Kamancheh</item>
+    </string-array>
+    <string-array name="snd_reed_types">
+        <item>Clarinet</item>
+        <item>Saxophone</item>
+        <item>Mizmar</item>
+        <item>Duduk</item>
+    </string-array>
+    <string-array name="snd_hammer_bodies">
+        <item>Santur</item>
+        <item>Cimbalom</item>
+        <item>Dulcimer</item>
+    </string-array>
+    <string-array name="snd_lute_types">
+        <item>Oud</item>
+        <item>Qanun</item>
+        <item>Buzuq</item>
+        <item>Saz</item>
+        <item>Bouzouki</item>
+        <item>Mandolin</item>
+    </string-array>
+    <string-array name="snd_kits">
+        <item>Acoustic</item>
+        <item>Wedding</item>
+        <item>808</item>
+        <item>Jazz</item>
+        <item>909</item>
+        <item>Rock</item>
+        <item>Lo-fi</item>
+        <item>Oriental</item>
+        <item>World</item>
+    </string-array>
 </resources>

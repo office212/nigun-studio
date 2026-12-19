@@ -31,12 +31,12 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT }
+enum class Screen { HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
 data class UiState(
-    val screen: Screen = Screen.ARRANGE,
+    val screen: Screen = Screen.HOME,
     val back: List<Screen> = emptyList(),
     val selectedTrackId: String? = null,
     val selectedClipId: String? = null,
@@ -48,6 +48,8 @@ data class UiState(
     val messageArg: String = "",
     val gridTicks: Long = PPQ.toLong(),
     val hebrew: Boolean = true,
+    /** dark / light / system */
+    val theme: String = "dark",
 )
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
@@ -74,6 +76,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private var inGesture = false
 
     init {
+        _ui.update { it.copy(theme = prefs.theme) }
         audio.onInterrupted = { viewModelScope.launch { if (_ui.value.rec != RecState.IDLE) stopRecording() } }
         viewModelScope.launch(saveDispatcher) {
             _projects.value = repo.list()
@@ -106,6 +109,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun toast(res: Int, arg: String = "") = _ui.update { it.copy(message = res, messageArg = arg) }
     fun clearMessage() = _ui.update { it.copy(message = null) }
     fun setHebrew(h: Boolean) = _ui.update { it.copy(hebrew = h) }
+    fun setTheme(mode: String) { prefs.theme = mode; _ui.update { it.copy(theme = mode) } }
 
     // ------------------------------------------------------------------ project state
     val dir: File get() = repo.dir(_project.value?.id ?: "none")
@@ -167,7 +171,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         _project.value = null
         setProject(p, save = false)
         audio.seek(p.playhead)
-        _ui.update { it.copy(selectedTrackId = p.tracks.firstOrNull()?.id, selectedClipId = null, screen = Screen.ARRANGE, back = emptyList()) }
+        _ui.update { it.copy(selectedTrackId = p.tracks.firstOrNull()?.id, selectedClipId = null, screen = if (it.screen == Screen.PROJECTS) Screen.HOME else it.screen, back = emptyList()) }
     }
 
     fun newProject() {
@@ -359,6 +363,61 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setClipNotes(trackId: String, clipId: String, notes: List<Note>) = updateClip(trackId, clipId) { it.copy(notes = notes) }
 
+    /** The rhythm library browser. */
+    fun openRhythms() = navigate(Screen.RHYTHMS)
+
+    /** Opens an instrument to play: reuses a track that already has this instrument, otherwise adds one. */
+    fun playInstrument(preset: Preset) {
+        val p = _project.value ?: return
+        val existing = p.tracks.firstOrNull { it.presetId == preset.id }
+            ?: p.tracks.firstOrNull { t -> Presets.byId(t.presetId)?.instrumentId == preset.instrumentId }
+        if (existing != null) selectTrack(existing.id) else addTrack(preset)
+        tab(Screen.PLAY)
+    }
+
+    // ------------------------------------------------------------------ tuning
+    /** Custom cents per pitch class (C..B); null returns to the scale's own tuning. */
+    fun setCustomCents(cents: List<Float>?) = edit { it.copy(customCents = cents?.map { c -> c.coerceIn(-150f, 150f) }) }
+
+    private val _scalePreview = MutableStateFlow(false)
+    val scalePreview: StateFlow<Boolean> = _scalePreview
+    private var previewReturnTick = 0L
+
+    /**
+     * Plays the current scale up and down (two octaves span) on the selected melodic track's sound,
+     * through the engine (sample-accurate), without changing the saved project.
+     */
+    fun previewScale(on: Boolean) {
+        val p = _project.value ?: return
+        if (!on) {
+            audio.overlay = null; audio.resync(); audio.stopTransport(); audio.seek(previewReturnTick)
+            _scalePreview.value = false
+            return
+        }
+        val src = selectedTrack?.takeIf { it.type == TrackType.INSTRUMENT } ?: p.tracks.firstOrNull { it.type == TrackType.INSTRUMENT }
+        val slot = p.freeSlot() ?: return
+        val step = PPQ / 2L
+        val iv = p.scale.intervals
+        val up = (0..iv.size).map { k -> p.scale.degreeToPitch(p.keyRoot, k, 48 + 12) }
+        val seq = up + up.reversed().drop(1)
+        val notes = seq.mapIndexed { i, n -> Note(n, i * step, step - 40, 0.8f) }
+        val length = ((seq.size * step + p.barTicks - 1) / p.barTicks) * p.barTicks
+        val start = p.playhead
+        previewReturnTick = start
+        val preset = Presets.byId(src?.presetId) ?: Presets.byId("wind.ney") ?: Presets.defaultInstrument
+        audio.overlay = { proj ->
+            val t = Track(id = "scale-preview", name = "preview", type = TrackType.INSTRUMENT, slot = slot, presetId = preset.id,
+                params = preset.toParamMap() + (TrackParam.TUNED.name to 1f),
+                clips = listOf(Clip("scale-preview-clip", ClipKind.MIDI, start, length, notes = notes)))
+            proj.copy(tracks = proj.tracks.map { it.withParam(TrackParam.MUTE, 1f) } + t, loopEnabled = true, loopStart = start, loopEnd = start + length)
+        }
+        audio.resync()
+        if (!audio.isRunning) audio.start()
+        audio.flush()
+        audio.play(start, 0)
+        _scalePreview.value = true
+    }
+
     // ------------------------------------------------------------------ live playing
     private val liveSlot: Int? get() = (selectedTrack ?: _project.value?.tracks?.firstOrNull { it.armed })?.slot
     fun noteOn(note: Int, velocity: Float) { liveSlot?.let { audio.noteOn(it, note, velocity) } }
@@ -367,6 +426,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun liveExpression(v: Float) { liveSlot?.let { audio.expression(it, v) } }
     fun liveMod(v: Float) { liveSlot?.let { audio.mod(it, v) } }
     fun liveSustain(on: Boolean) { liveSlot?.let { audio.sustain(it, on) } }
+    /** Ornaments while playing: trill toward the next note of the scale (in tuned semitones), vibrato depth, slide time. */
+    fun liveTrill(semis: Float) { liveSlot?.let { audio.trill(it, semis) } }
+    fun liveVibrato(depth: Float) { liveSlot?.let { audio.vibrato(it, depth) } }
+    fun liveSlide(seconds: Float) { liveSlot?.let { audio.slide(it, seconds) } }
     fun noteOnSlot(slot: Int, note: Int, v: Float) = audio.noteOn(slot, note, v)
     fun noteOffSlot(slot: Int, note: Int) = audio.noteOff(slot, note)
 
@@ -493,7 +556,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val rel = "audio/proc-${System.currentTimeMillis()}.wav"
             val out = File(repo.dir(p.id), rel)
             val ok = if (op == 0) NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f)
-            else NativeEngine.nativeProcessFile(1, src.absolutePath, out.absolutePath, p.keyRoot.toFloat(), p.scale.mask().toFloat(), amount, 25f)
+            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scale.mask(), amount, 25f, p.tuning())
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 _busy.value = false
                 if (!ok) { toast(R.string.msg_record_failed); return@withContext }
@@ -625,4 +688,6 @@ fun genreLabel(g: studio.nigun.composer.Genre): Int = when (g) {
     studio.nigun.composer.Genre.JAZZ -> R.string.genre_jazz
     studio.nigun.composer.Genre.REGGAETON -> R.string.genre_reggaeton
     studio.nigun.composer.Genre.CINEMATIC -> R.string.genre_cinematic
+    studio.nigun.composer.Genre.ARABIC -> R.string.genre_arabic
+    studio.nigun.composer.Genre.HASIDIC -> R.string.genre_hasidic
 }

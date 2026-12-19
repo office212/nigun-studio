@@ -11,7 +11,9 @@ SampleBuffer reduceNoise(const SampleBuffer& in, float amount);
 
 // Gentle pitch correction toward the notes of a scale. scaleMask bit k = pitch class (root+k)
 // is in the scale. strength 0..1 (fraction of the correction applied), speedMs: smoothing.
-SampleBuffer correctPitch(const SampleBuffer& in, int root, int scaleMask, float strength, float speedMs);
+// `cents` (12 entries, pitch classes C..B, may be null) is the project's tuning: targets are the tuned
+// degrees, so a maqam's quarter tones are kept rather than pulled to equal temperament.
+SampleBuffer correctPitch(const SampleBuffer& in, int root, int scaleMask, float strength, float speedMs, const float* cents = nullptr);
 
 // YIN fundamental estimate for a mono frame, 0 if unvoiced. Exposed for tests.
 float detectPitchYin(const float* x, int n, float threshold = 0.12f);

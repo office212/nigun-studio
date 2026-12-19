@@ -16,12 +16,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -45,7 +47,7 @@ import studio.nigun.ui.theme.NumberStyle
 fun Modifier.panel(radius: Dp = 12.dp, pressed: Boolean = false) = this
     .clip(RoundedCornerShape(radius))
     .background(if (pressed) C.panelPressed else C.panel)
-    .border(1.dp, Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x08FFFFFF))), RoundedCornerShape(radius))
+    .border(1.dp, Brush.verticalGradient(listOf(C.rim, C.rimLow)), RoundedCornerShape(radius))
 
 /** Square or wide button, 48dp minimum, with an optional glyph and label. */
 @Composable
@@ -57,8 +59,11 @@ fun StudioButton(
     activeColor: Color = C.brass,
     enabled: Boolean = true,
     description: String? = label,
+    /** Mirror the glyph in right-to-left layouts (direction arrows). */
+    mirrorInRtl: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val fg = when { !enabled -> C.text3; active -> if (activeColor == C.brass) C.onBrass else C.bg; else -> C.text }
@@ -73,21 +78,23 @@ fun StudioButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (glyph != null) GlyphIcon(glyph, fg, size = 22.dp)
+        if (glyph != null) GlyphIcon(glyph, fg, Modifier.then(if (mirrorInRtl && rtl) Modifier.graphicsLayer(scaleX = -1f) else Modifier), size = 22.dp)
         if (glyph != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (label != null) FitText(label, color = fg, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 /** Segmented single choice. */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.clip(RoundedCornerShape(10.dp)).background(C.well).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    val dark = C.colors.dark
+    val trough = if (dark) Modifier.background(C.well) else Modifier.background(C.surface3).border(1.dp, C.outline.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+    Row(modifier.clip(RoundedCornerShape(10.dp)).then(trough).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (on) C.surface3 else Color.Transparent)
+                    .background(if (on) (if (dark) C.surface3 else C.surface) else Color.Transparent)
                     .clickable(role = Role.RadioButton) { onSelect(v) }
                     .semantics { stateDescription = if (on) "selected" else "" }
                     .padding(horizontal = 6.dp),
@@ -142,8 +149,8 @@ fun Knob(
             val n = toNorm(value).coerceIn(0f, 1f)
             drawArc(C.surface3, start, sweep, false, Offset(c.x - r + 4, c.y - r + 4), Size(2 * r - 8, 2 * r - 8), style = Stroke(5f, cap = StrokeCap.Round))
             drawArc(color, start, sweep * n, false, Offset(c.x - r + 4, c.y - r + 4), Size(2 * r - 8, 2 * r - 8), style = Stroke(5f, cap = StrokeCap.Round))
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFF34383E), Color(0xFF1A1C20)), c.y - r, c.y + r), r * 0.68f, c)
-            drawCircle(Color(0x22FFFFFF), r * 0.68f, c, style = Stroke(1.2f))
+            drawCircle(Brush.verticalGradient(listOf(C.knobTop, C.knobBottom), c.y - r, c.y + r), r * 0.68f, c)
+            drawCircle(C.rim, r * 0.68f, c, style = Stroke(1.2f))
             val a = (start + sweep * n) * PI / 180.0
             drawLine(C.text, Offset(c.x + (r * 0.2f * cos(a)).toFloat(), c.y + (r * 0.2f * sin(a)).toFloat()),
                 Offset(c.x + (r * 0.58f * cos(a)).toFloat(), c.y + (r * 0.58f * sin(a)).toFloat()), 4f, StrokeCap.Round)
@@ -193,7 +200,7 @@ fun Fader(
             drawLine(if (db == 0f) C.text2 else C.outline, Offset(w / 2 + 9f, y), Offset(w / 2 + (if (db == 0f) 20f else 15f), y), 2f)
         }
         val y = bot - toPos(valueDb) * (bot - top)
-        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF4A4F57), Color(0xFF24272C)), y - 14f, y + 14f),
+        drawRoundRect(Brush.verticalGradient(listOf(C.knobTop, C.knobBottom), y - 14f, y + 14f),
             Offset(w / 2 - 18f, y - 14f), Size(36f, 28f), androidx.compose.ui.geometry.CornerRadius(5f))
         drawLine(C.brass, Offset(w / 2 - 14f, y), Offset(w / 2 + 14f, y), 3f)
     }
@@ -281,4 +288,23 @@ fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, su
             Box(Modifier.padding(3.dp).size(24.dp).clip(RoundedCornerShape(50)).background(if (checked) C.onBrass else C.text2))
         }
     }
+}
+
+
+/**
+ * One line of text that shrinks (down to [minScale] of its size) rather than being cut off when the
+ * space it gets is too narrow, e.g. a long Hebrew or English label on a button in a tight row.
+ */
+@Composable
+fun FitText(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
+            style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelLarge, minScale: Float = 0.7f,
+            textAlign: androidx.compose.ui.text.style.TextAlign? = null) {
+    var scale by remember(text) { mutableFloatStateOf(1f) }
+    var ready by remember(text) { mutableStateOf(false) }
+    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, maxLines = 1, softWrap = false,
+        overflow = TextOverflow.Ellipsis, textAlign = textAlign, style = style.copy(fontSize = style.fontSize * scale),
+        onTextLayout = { r ->
+            val over = r.didOverflowWidth || r.multiParagraph.maxIntrinsicWidth > r.size.width + 0.5f
+            if (over && scale > minScale) scale = maxOf(minScale, scale * 0.93f) else ready = true
+        })
 }

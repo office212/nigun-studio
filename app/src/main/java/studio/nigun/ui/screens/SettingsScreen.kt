@@ -60,12 +60,23 @@ fun SettingsScreen(vm: StudioViewModel) {
     Column(Modifier.fillMaxSize()) {
         MxHeader(vm, stringResource(R.string.more_settings))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeCard(vm)
             LanguageCard(vm)
             AudioCard(vm, p)
             BackgroundCard(vm)
             HapticsCard(vm)
             MidiCard(vm)
         }
+    }
+}
+
+// ------------------------------------------------------------------ appearance
+@Composable
+private fun ThemeCard(vm: StudioViewModel) {
+    val ui by vm.ui.collectAsState()
+    MxCard(stringResource(R.string.st_theme)) {
+        Segmented(listOf("dark" to stringResource(R.string.st_theme_dark), "light" to stringResource(R.string.st_theme_light),
+            "system" to stringResource(R.string.st_theme_system)), ui.theme) { vm.setTheme(it) }
     }
 }
 
