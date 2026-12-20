@@ -300,7 +300,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // more bow weight and speed: sharper slip corners, a brighter string
             v.tone.setCutoff(expMap(vel, 1200.f, 14000.f));
             // intonation listener (see renderModel): fresh crossing history, the learned correction stays
-            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
+            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f; v.ph[6] = v.ph[7] = 0.f;
             if (!wasActive) v.ph[5] = 0.f;
             const float pan = clampf((note - 64) / 48.f, -1.f, 1.f) * 0.1f;
             v.panL = panGainL(pan); v.panR = panGainR(pan);
@@ -323,7 +323,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.chiff = p[TP_K5] * (0.4f + 0.6f * vel) * (1.f + 0.15f * v.rng.bi());
             v.excG[0] = 1.f + 0.04f * v.rng.bi();   // this breath's pressure
             v.excG[1] = 1.f + 0.2f * v.rng.bi();    // and its airiness
-            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
+            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f; v.ph[6] = v.ph[7] = 0.f;
             if (!wasActive) v.ph[5] = 0.f;
             v.chiffF.set(std::min(10000.f, f0 * 3.5f), 0.6f);
             // the ney rises into the note (a little differently each time)
@@ -522,6 +522,24 @@ void Instrument::releaseModel(Voice& v) {
     }
 }
 
+// The player's ear on a self-tuned model (bowed string, ney): one measured period of the string or bore.
+// Without vibrato each period trims the length a little at once. With vibrato the player hears the
+// centre of the vibrato, not each swing: the errors (against the vibrato-free pitch) are averaged over a
+// whole vibrato cycle and the mean is corrected at the cycle's end, so the listener never chases the
+// vibrato (round 5: chasing it, the tarab violin's 34 c vibrato sat beside the half-flat, not on it).
+static inline void intonationHeard(Voice& v, float err, bool vibOn, float limit) {
+    if (std::fabs(err) >= 0.06f) return;
+    if (!vibOn) { v.ph[5] = clampf(v.ph[5] - 0.03f * err, -limit, limit); return; }
+    v.ph[6] += err; v.ph[7] += 1.f;
+}
+static inline void intonationCycle(Voice& v, bool vibOn, bool cycleEnd, float limit) {
+    if (!vibOn) { v.ph[6] = v.ph[7] = 0.f; return; }
+    if (cycleEnd && v.ph[7] >= 4.f) {
+        v.ph[5] = clampf(v.ph[5] - 0.7f * v.ph[6] / v.ph[7], -limit, limit);
+        v.ph[6] = v.ph[7] = 0.f;
+    }
+}
+
 // ------------------------------------------------------------------------------------------------
 void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p, float bend, float mod) {
     const int kind = v.kind;
@@ -589,7 +607,11 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
         const float lfoRaw = lfo;
         lfo *= lfoFade * (shape == 0 ? 1.f + 0.25f * v.vibDepth : 1.f);
         v.lfoPh += p[TP_LFO_RATE] * (shape == 0 ? 1.f + 0.15f * v.vibDrift : 1.f) * m * dtS;
-        if (v.lfoPh >= 1.f) { v.lfoPh -= 1.f; v.lfoSh = v.rng.bi(); }
+        bool lfoCycle = false;
+        if (v.lfoPh >= 1.f) { v.lfoPh -= 1.f; v.lfoSh = v.rng.bi(); lfoCycle = true; }
+        // the intonation listeners aim at the centre of the vibrato (see intonationHeard)
+        const float vibCents = lfo * p[TP_LFO_PITCH];
+        const bool vibOn = std::fabs(p[TP_LFO_PITCH]) * lfoFade > 1.f && p[TP_LFO_RATE] > 0.5f;
         v.scoop *= std::exp(-(float)m / (0.09f * kSampleRate));
         const float logF = v.logFreq + std::round(p[TP_OSC1_OCT]) + (bend + v.scoop) / 12.f + lfo * p[TP_LFO_PITCH] / 1200.f;
         const float f = std::exp2(logF);
@@ -632,9 +654,9 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 // kamancheh's high notes), so the measured period of the string trims the length, as a
                 // violinist's finger settles on the pitch (ph[5]: relative correction, learned slowly)
                 const float Dt = ((float)kSampleRate / f - onePoleDelay(v.lp[0].a, w) + 0.15f + 0.15f * (bScale - 1.f)) * (1.f + v.ph[5]);
-                const float Ptarget = (float)kSampleRate / f;
+                const float Ptarget = (float)kSampleRate / f * std::exp2(vibCents / 1200.f);   // vibrato-free period
+                intonationCycle(v, vibOn, lfoCycle, 0.025f);
                 const bool listen = v.noteT > 0.06f && v.slideT >= 1.f && v.amp.stage != Adsr::Release && v.amp.stage != Adsr::Idle;
-                const float listenRate = 0.03f;
                 v.fR.set(std::min(f, 16000.f), 0.3f);   // band around the fundamental: no DC, few harmonics
                 float Db = std::max(2.5f, beta * Dt), Dn = clampf(Dt - Db, 2.5f, (float)(kKsMax - 8));
                 Db = std::min(Db, (float)(kWgAux - 8));
@@ -682,7 +704,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                         if (v.ph[4] >= 0.f && listen) {
                             const float P = cross - v.ph[4];
                             const float err = (P - Ptarget) / Ptarget;
-                            if (std::fabs(err) < 0.06f) v.ph[5] = clampf(v.ph[5] - listenRate * err, -0.025f, 0.025f);
+                            intonationHeard(v, err, vibOn, 0.025f);
                         }
                         v.ph[3] -= cross; v.ph[4] = 0.f;
                     }
@@ -748,6 +770,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 // how hard and how aimed the breath is; the measured period trims the bore (ph[5])
                 const float Db = clampf((period - lpd + jetFix) * (1.f + v.ph[5]), 2.5f, (float)(kKsMax - 8));
                 const bool listen = v.noteT > 0.06f && v.slideT >= 1.f && v.amp.stage != Adsr::Release && v.amp.stage != Adsr::Idle;
+                const float periodC = period * std::exp2(vibCents / 1200.f);   // vibrato-free period (the listener's aim)
+                intonationCycle(v, vibOn, lfoCycle, 0.012f);
                 v.fR.set(std::min(f, 16000.f), 0.3f);
                 // the jet responds only to the low partials (it is a slow, unstable air sheet): a
                 // pitch-tracking lowpass in the jet path keeps the flute in its first register
@@ -809,8 +833,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     if (v.ph[2] < 0.f && yl >= 0.f) {
                         const float cross = v.ph[3] - 1.f + v.ph[2] / (v.ph[2] - yl);
                         if (v.ph[4] >= 0.f && listen) {
-                            const float err = (cross - v.ph[4] - period) / period;
-                            if (std::fabs(err) < 0.06f) v.ph[5] = clampf(v.ph[5] - 0.03f * err, -0.012f, 0.012f);
+                            const float err = (cross - v.ph[4] - periodC) / periodC;
+                            intonationHeard(v, err, vibOn, 0.012f);
                         }
                         v.ph[3] -= cross; v.ph[4] = 0.f;
                     }

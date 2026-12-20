@@ -119,15 +119,23 @@ data class Project(
      * back keeps it. Qanun mandals write here too. Missing in older projects (= none).
      */
     val maqamOffsets: Map<String, List<Float>> = emptyMap(),
+    /**
+     * The same for a scale that is not a maqam (major, minor, the shtaygers), by ScaleType name: 12 offsets
+     * in cents by semitone above the key, set by the quarter-tone buttons (a half-flat E in a Hasidic tune).
+     * Missing in older projects (= none).
+     */
+    val scaleOffsets: Map<String, List<Float>> = emptyMap(),
 ) {
     /**
      * Effective tuning (cents per pitch class) the engine plays with: the hand-set table if any, else the
      * maqam's tuning in the project's school (both forms; see [MaqamTuning.table]) plus the player's offsets,
-     * else the scale's own (24-tone) offsets.
+     * else the scale's own (24-tone) offsets plus the player's ([scaleOffsets]).
      */
     fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray()
         ?: Maqamat.forScale(scale)?.let { m -> MaqamTuning.table(m, keyRoot, school, descent, maqamOffsets[m.id]) }
-        ?: scale.tuningCents(keyRoot)
+        ?: scale.tuningCents(keyRoot).also { t ->
+            scaleOffsets[scale.name]?.takeIf { it.size == 12 }?.let { o -> for (k in 0 until 12) t[Math.floorMod(keyRoot + k, 12)] += o[k] }
+        }
     val beatTicks: Long get() = PPQ * 4L / timeSigDen
     val barTicks: Long get() = beatTicks * timeSigNum
     fun master(p: MasterParam): Float = when (p) {

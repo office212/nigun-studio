@@ -444,6 +444,8 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     fun trill(slot: Int, semis: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_TRILL, slot, 0, semis)
     fun vibrato(slot: Int, depth: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_VIBRATO, slot, 0, depth)
     fun slide(slot: Int, seconds: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_SLIDE, slot, 0, seconds)
+    /** Retunes pitch class [pc] to [cents] at once (the project edit that carries it follows; quarter-tone buttons, 24-tone keys). */
+    fun liveTune(pc: Int, cents: Float) = NativeEngine.nativeLive(NativeEngine.LIVE_TUNE, Math.floorMod(pc, 12), 0, cents)
     fun allNotesOff() = NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
 
     fun setMonitoring(on: Boolean) {
