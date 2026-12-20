@@ -55,5 +55,11 @@ class Prefs(context: Context) {
     /** Output profile choice (audio/OutputProfile): "AUTO", "SPEAKER" or "HEADPHONES". */
     /** Touch curve for finger velocity (ui/instruments/TouchCurve): 0 soft, 1 normal, 2 hard. */
     var touchCurve: Int get() = sp.getInt("touch.curve", 1); set(v) = sp.edit().putInt("touch.curve", v).apply()
+    /** Play screen piano key size (ui/perform/KeySize name): COMFORT (wide keys, the default) or THREE_OCTAVES */
+    var keySize: String get() = sp.getString("perform.keySize", "COMFORT") ?: "COMFORT"; set(v) = sp.edit().putString("perform.keySize", v).apply()
+    /** the Play screen keyboard follows the hand (moves when an edge key is played) */
+    var keysFollow: Boolean get() = sp.getBoolean("perform.keysFollow", true); set(v) = sp.edit().putBoolean("perform.keysFollow", v).apply()
+    /** sliding a finger along the keys glides on instruments that play one note at a time */
+    var glide: Boolean get() = sp.getBoolean("perform.glide", true); set(v) = sp.edit().putBoolean("perform.glide", v).apply()
     var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }

@@ -138,19 +138,25 @@ object TouchCurve {
 object TouchSize {
     // the Activity records every finger that goes down (MainActivity.dispatchTouchEvent); the
     // instrument looks its size up by the event's time
-    private val times = LongArray(8); private val sizes = FloatArray(8); private var n = 0
+    private val times = LongArray(8); private val sizes = FloatArray(8); private val nanos = LongArray(8); private var n = 0
     @Synchronized fun record(me: android.view.MotionEvent) {
         val a = me.actionMasked
         if (a != android.view.MotionEvent.ACTION_DOWN && a != android.view.MotionEvent.ACTION_POINTER_DOWN) return
-        if (me.getToolType(me.actionIndex) != android.view.MotionEvent.TOOL_TYPE_FINGER) return
-        val v = normalise(me.getTouchMajor(me.actionIndex), me.getSize(me.actionIndex))
-        times[n % 8] = me.eventTime; sizes[n % 8] = v; n++
+        val finger = me.getToolType(me.actionIndex) == android.view.MotionEvent.TOOL_TYPE_FINGER
+        val v = if (finger) normalise(me.getTouchMajor(me.actionIndex), me.getSize(me.actionIndex)) else -1f
+        // the panel's own timestamp at nanosecond resolution (Android 14+), for the touch-to-engine measurement
+        val ns = if (android.os.Build.VERSION.SDK_INT >= 34) me.eventTimeNanos else me.eventTime * 1_000_000L
+        times[n % 8] = me.eventTime; sizes[n % 8] = v; nanos[n % 8] = ns; n++
     }
     /** normalised contact size of the finger that went down at [uptime], or -1 */
-    @Synchronized fun at(uptime: Long): Float {
-        for (i in 0 until minOf(n, 8)) if (kotlin.math.abs(times[i] - uptime) <= 1) return sizes[i]
-        return -1f
+    @Synchronized fun at(uptime: Long): Float = newest(uptime)?.let { sizes[it] } ?: -1f
+    /** the newest record of a touch-down at [uptime] (two fingers landing in the same millisecond: the later one) */
+    private fun newest(uptime: Long): Int? {
+        for (k in 1..minOf(n, 8)) { val i = (n - k) % 8; if (kotlin.math.abs(times[i] - uptime) <= 1) return i }
+        return null
     }
+    /** the touch-down at [uptime] in nanoseconds (uptime base), or -1 when the Activity did not see it */
+    @Synchronized fun downNanos(uptime: Long): Long = newest(uptime)?.let { nanos[it] } ?: -1L
     private var lo = Float.NaN
     private var hi = Float.NaN
     @Synchronized fun normalise(touchMajor: Float, size: Float): Float {

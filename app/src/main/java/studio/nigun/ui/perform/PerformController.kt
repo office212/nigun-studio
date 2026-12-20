@@ -37,7 +37,29 @@ class PerformController(private val vm: StudioViewModel) {
         private set
 
     /** where the Play screen's keyboard is on the 88 keys (kept while you visit other screens) */
-    val window = KeyWindow(firstNote = 36)
+    private var keySizeState by mutableStateOf(runCatching { KeySize.valueOf(vm.prefs.keySize) }.getOrDefault(KeySize.COMFORT))
+    // three octaves start at C2 as in round 5 (chord zone and melody together); big keys around the melody's
+    // range (about G3..F5 once laid out: the window keeps its centre when its width is set)
+    val window = KeyWindow(firstNote = if (keySizeState == KeySize.COMFORT) 50 else 36).also { it.follow = vm.prefs.keysFollow }
+    /** Round 6: wide keys (the default) or three octaves. Kept across restarts. */
+    var keySize: KeySize
+        get() = keySizeState
+        set(v) { keySizeState = v; vm.prefs.keySize = v.name }
+    /** The keyboard follows the hand (More, "Keys"). Kept across restarts. */
+    var keysFollow: Boolean
+        get() = window.follow
+        set(v) { window.follow = v; vm.prefs.keysFollow = v }
+    private var glideState by mutableStateOf(vm.prefs.glide)
+    /** Sliding along the keys glides (portamento) on the instruments that play one note at a time. Kept across restarts. */
+    var glide: Boolean
+        get() = glideState
+        set(v) { glideState = v; vm.prefs.glide = v; applyGlide() }
+    /** The melody instrument plays one note at a time (violin, ney, clarinet, voice, leads): it can glide and play legato. */
+    val melodyGlides: Boolean get() = (Presets.byId(melodyPresetId)?.params?.get(studio.nigun.audio.TrackParam.MONO) ?: 0f) > 0.5f
+    /** Glide in effect now: switched on and the instrument can glide. */
+    val glideActive: Boolean get() = glide && melodyGlides
+    /** Glide off (or an instrument that cannot glide): the engine goes back to the preset's own legato. */
+    fun applyGlide() { if (!glideActive) vm.audio.slide(PerformSlots.LIVE_SLOT, 0f) }
     private var kbLayout by mutableStateOf(runCatching { KeyboardLayout.valueOf(vm.prefs.keyboardLayout) }.getOrDefault(KeyboardLayout.PIANO))
     /** What the melody keyboard shows (PlayParts.kt): the piano, the maqam's notes, or all 24 quarter tones. Kept across restarts. */
     var keyboardLayout: KeyboardLayout
@@ -76,7 +98,7 @@ class PerformController(private val vm: StudioViewModel) {
         applyMelody()
     }
 
-    private fun applyMelody() { vm.arranger.setMelodyPreset(melodyPresetId) }
+    private fun applyMelody() { vm.arranger.setMelodyPreset(melodyPresetId); applyGlide() }
 
     /** Start plays the open song (a demo or your own) instead of a band; the whole keyboard is melody. */
     var songMode by mutableStateOf(false)

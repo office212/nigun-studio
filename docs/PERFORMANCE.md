@@ -28,9 +28,8 @@ The app reports, live, whether the MMAP path is actually in use (`StreamInfo.mma
 app, its burst size and the resulting milliseconds. Settings shows all of it.
 
 Things that add latency, to know about:
-- The master **limiter has a 3 ms lookahead** (Effects.cpp, master chain, owned by another worker):
-  every note comes out 3 ms later than it would without it. On a 4 ms burst that is most of a burst.
-  Worth a "live" mode with a zero-lookahead limiter (or a shorter lookahead) for live playing.
+- The master **limiter's lookahead**: round 6 shortened it to 1 ms for live playing (the audio is
+  delayed 59 samples = 1.2 ms instead of 155 = 3.2 ms); exports keep the 3 ms window. See section 7.
 - A note handed to the engine waits for the next callback: on average half a burst.
 - Bluetooth outputs add 100-250 ms (the app warns).
 
@@ -199,3 +198,98 @@ split complex arrays, the limiter's interpolator) are plain loops that the NDK's
 for NEON (checked with the NDK's clang, `-Rpass=loop-vectorize`: the head and tail multiply-accumulate
 loops are vectorised 4 wide). Expect the shares above or lower; the convolution adds about 1 % of one core, the whole
 round-4 chain (convolution, limiter, speaker profile) about 2 %.
+
+
+## 7. Playing feel (round 6): latency, touch velocity, glide, key size
+
+All numbers below come from the tests named, on the development host (JVM + host-built engine), not
+from the S25 Ultra. Reproduce: `./engine-tests/build/engine_tests live_` and
+`./gradlew :app:testDebugUnitTest --tests 'studio.nigun.ui.perform.PlayFeelTest' --tests 'studio.nigun.ui.perform.DrawnInstrumentVelocityTest'`.
+
+### Touch to sound, piece by piece
+
+| Step | Before (round 5) | Now | How it is measured |
+|---|---|---|---|
+| Touch event -> note handed to the Play screen's sink | same call stack | same call stack, **median 0.56-0.87 ms, p95 4-11 ms on the loaded host JVM** | `PlayFeelTest.touchReaches...`: a real MotionEvent into the app's view, `System.nanoTime` before dispatch and in the sink; the test asserts the note arrives *before `dispatchTouchEvent` returns* (no frame, no recomposition, no main-thread hop) |
+| -> note in the engine's queue | posted under a `std::mutex` shared with MIDI and the band | **lock-free MPSC ring** (`Mpsc` in `engine/Common.h`), median 0.76-1.3 ms after the touch on the host | same test; engine test `live_queue_is_lock_free_and_loses_nothing` (4 threads x 20 000 events, none lost or reordered) |
+| Waiting for the next callback | on average half a burst | unchanged (half a burst: 1 ms at a 96-frame burst) | |
+| Note-on -> first non-zero sample in that callback | instrument starts at frame 0-1, then **155 samples of limiter delay (3.2 ms)** | instrument starts at frame 0-1 (hammered model: 93, its own hammer travel; bowed: 25), then **59 samples (1.2 ms)** | engine test `live_note_sounds_in_the_first_burst` (9 engine families, 96-frame callbacks: first sample at frame 59-152 now, 155-248 before); `PlayFeelTest`: 40 of 40 key presses sound in the first 96-frame callback after the touch, first sample at frame 0..61 |
+| Buffer | 2 bursts, `LatencyTuner` grows it on underruns | unchanged (Oboe's own minimum; MMAP exclusive + LowLatency + performance hint were already on) | |
+
+Saved on every note: **2.0 ms** (limiter window), plus no lock between a touch and the audio thread. The
+limiter keeps its guarantee with the 1 ms window: engine test
+`live_limiter_window_is_1ms_and_still_never_over_ceiling` (drums + bass driven +15 dB: -1.08 dBTP
+against the -1 dBTP ceiling, 16x reference). Settings now gets the touch -> engine part to the
+microsecond on Android 14+ (`MotionEvent.getEventTimeNanos`; whole milliseconds before).
+
+### Touch velocity, end to end (light tap high on the key vs firm strike at its front)
+
+Real MotionEvents with the finger's contact size (34 px vs 96 px of touch major), through the Play
+screen keyboard, the engine and its master chain; peak level of 20 ms windows. Velocities sent:
+0.14 / 0.45 / 0.98 (light / medium / firm).
+
+| Instrument | Light -> firm |
+|---|---|
+| Grand piano | 28.5 dB |
+| Electric piano (tine) | 17.1 dB |
+| Nylon guitar | 18.7 dB |
+| Violin (sampled) | 30.8 dB |
+| Arabic violin | 19.4 dB |
+| Oud | 30.3 dB |
+| Qanun (recorded) | 17.1 dB |
+| Ney | 19.8 dB |
+| Clarinet / klezmer clarinet | 17.3 / 16.6 dB |
+| Marimba | 16.5 dB |
+| Mizrahi lead | 19.0 dB |
+| Organ (jazz) | 1.5 dB: no touch dynamics, by design (swell pedal = expression) |
+| Maqam keyboard: oud / Arabic violin / qanun | 20.1 / 18.8 / 16.0 dB |
+| Drawn piano / drum kit snare | 28.9 / 11.4 dB |
+| Drawn darbuka, doum (recorded pack) | **3.0 dB** (velocity 0.31 -> 1.00 reaches the engine; the recorded strokes barely change with it) |
+
+Every melodic family lands between 16 and 31 dB; the drum kit 11 dB. **Weak spot:** the recorded
+darbuka hardly responds to velocity (3 dB); with the synthesised stand-in it was 13 dB. That is the
+percussion pack's velocity mapping (sound work, not this round's playing-feel work). The spread (piano and oud near
+30 dB, qanun and marimba near 16) is in the instruments' own velocity response (sound models and
+packs, not touched here). Note: the first hit of a fresh process can sound on the stand-in while a
+pack loads (the tests load the packs first).
+
+### Legato, glide and vibrato
+
+- **Glide** (Play screen, beside the bend wheel; shown only for instruments that play one note at a time:
+  violins, ney, clarinets, saxes, voices, leads; on by default; kept across restarts). A finger sliding
+  along the piano keys or the maqam keys strikes the next note *before* letting go of the last one, and
+  sends the engine a glide time equal to the time the finger took between the two keys (30-150 ms), so
+  the pitch follows the finger. Chord-zone keys always strike. The piano and other polyphonic
+  instruments never glide (no button, no glide sent: `PlayFeelTest.pianoNeverGlides...`).
+- Proof (`PlayFeelTest.slidingAlongTheKeysGlidesOnMonoInstruments`, Arabic violin, E4 -> A4 in 190 ms):
+  with Glide the pitch passes between the semitones (10 frames of 5 ms off the semitone grid, largest
+  step between frames 43-138 cents) and the level never dips more than 0.8 dB (no new attack); with
+  Glide off the pitch only sits on semitones (0 frames between, steps of 199 cents). Listen:
+  `docs/audio/feel/violin-slide-glide.wav` and `violin-slide-strike.wav`.
+- Before: the Play screen had no glide at all (the Slide ornament lived on the single-instrument
+  screen only), and its sink sent glide to the selected track instead of the Play screen's slot.
+- **Vibrato** by moving a held finger up or down its key (existing; verified): a steady synth lead
+  A4 held still: 0 cents of pitch spread; finger rocking 0.25-0.45 of the key's height: 45 cents
+  (`wobblingAHeldFingerAddsVibrato`).
+- Overlapping fingers on a mono instrument = legato: unchanged (engine).
+
+### Key size and scrolling (S25 Ultra, 1 dp = 0.178 mm)
+
+| Layout | Keyboard | White keys | White key |
+|---|---|---|---|
+| Landscape, big keys (new default), chord buttons hidden | 833 x 215 dp | 15 | 55.5 dp = **9.9 mm** |
+| Landscape, big keys, chord buttons shown | 645 x 215 dp | 12 | 53.7 dp = **9.6 mm** |
+| Landscape, More keys, hidden / shown (round 5) | 833 / 645 dp | 23 / 21 | 36.2 / 30.7 dp = 6.5 / 5.5 mm |
+| Portrait, big keys | 343 x 377 dp | 7 | 49 dp = **8.7 mm** |
+| Portrait, More keys (round 5) | 343 dp | 9 | 38 dp = 6.8 mm |
+
+- **More -> Keys**: Big keys / More keys, and "Keyboard follows my hand" (kept across restarts).
+- **Follows the hand**: playing the outermost white key (or the black key beside it) moves the
+  keyboard a third of its width that way once every finger is up (a held key never slides away),
+  in a 160 ms glide, on whole keys. Off = locked. With left-hand chords on the keyboard the keys stay
+  put, the split a third in from the left.
+- **The strip over the keys** (octave names): drag it and the keys follow the finger, settling on whole
+  keys; a quick swipe moves exactly one octave (left = higher). It never plays a note.
+- The mini-map and the octave buttons are unchanged.
+- Screenshots: `docs/screenshots/s25/*-play-piano-*.png` (big keys), `*-3oct-*` (More keys),
+  `*-play-violin-glide.png` (the Glide switch).

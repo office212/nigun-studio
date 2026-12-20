@@ -29,6 +29,9 @@ TrackState::TrackState() {
 Renderer::Renderer(ParamStore* params, SamplePool* pool, bool realtime)
     : params_(params), pool_(pool), realtime_(realtime) {
     for (auto& t : trackPtr_) t.store(nullptr);
+    // live playing: the master limiter looks 1 ms ahead instead of 3 (2 ms less touch-to-sound latency;
+    // docs/PERFORMANCE.md section 1). Exports (realtime = false) keep the 3 ms window.
+    if (realtime_) limiter_.setLookahead(Limiter::kLiveLook);
     masterVol_.setTime(0.02f);
     masterVol_.reset(1.f);
     std::memset(scope, 0, sizeof(scope));

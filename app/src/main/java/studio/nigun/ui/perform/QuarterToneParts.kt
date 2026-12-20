@@ -243,6 +243,7 @@ private class LayoutTouch(val vm: StudioViewModel, val pc: Player, val q24: Bool
     val pressed = mutableStateMapOf<Int, Int>()                 // key id -> touches
     private val held = HashMap<Long, Pair<Int, Int>>()          // pointer -> (key id, MIDI note)
     private val startY = HashMap<Long, Float>()
+    private val lastStep = HashMap<Long, Long>()
     private fun noteFor(k: LayoutKey): Int = if (q24) vm.perform.quarterStepNote(k.id) else k.id
     private fun vel(k: LayoutKey, t: Tp) = strikeVelocity(0.32f + 0.68f * ((t.y - k.rect.top) / k.rect.height).coerceIn(0f, 1f), t)
     private fun press(k: LayoutKey) { pressed[k.id] = (pressed[k.id] ?: 0) + 1 }
@@ -251,7 +252,7 @@ private class LayoutTouch(val vm: StudioViewModel, val pc: Player, val q24: Bool
         val k = LayoutKeys.keyAt(keys, t.pos) ?: return
         val n = noteFor(k)
         pc.on(n, vel(k, t)); studio.nigun.audio.TouchLatency.noteSent(t.time)
-        held[t.id] = k.id to n; startY[t.id] = t.y; press(k)
+        held[t.id] = k.id to n; startY[t.id] = t.y; lastStep[t.id] = t.time; press(k)
     }
     fun move(t: Tp) {
         val (oldId, oldNote) = held[t.id] ?: return
@@ -263,13 +264,18 @@ private class LayoutTouch(val vm: StudioViewModel, val pc: Player, val q24: Bool
         }
         val n = noteFor(k)
         val v = vel(k, t)
-        if (pc.slideOn) { pc.on(n, v, tap = false); pc.off(oldNote) } else { pc.off(oldNote); pc.on(n, v) }
+        if (pc.slideOn) {
+            // legato glide, as long as the finger took to get here (the maqam's own steps, quarter tones included)
+            pc.sink.slide(ScrollKeyTouch.glideSeconds(t.time - (lastStep[t.id] ?: t.time)))
+            pc.on(n, v, tap = false); pc.off(oldNote)
+        } else { pc.off(oldNote); pc.on(n, v) }
+        lastStep[t.id] = t.time
         release(oldId); press(k)
         held[t.id] = k.id to n; startY[t.id] = t.y
     }
     fun up(t: Tp) {
         held.remove(t.id)?.let { (id, n) -> pc.off(n); release(id) }
-        startY.remove(t.id)
+        startY.remove(t.id); lastStep.remove(t.id)
         if (held.isEmpty()) pc.sink.vibrato(0f)
     }
 }

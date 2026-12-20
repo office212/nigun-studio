@@ -354,14 +354,25 @@ Limiter::Limiter() {
     static const float q[4] = {0.5098f, 0.6013f, 0.9000f, 2.5629f};   // 8th-order Butterworth
     for (int c = 0; c < 2; ++c) for (int k = 0; k < 4; ++k) band_[c][k].setLowpass(20000.f, q[k]);
 }
+void Limiter::setLookahead(int samples) {
+    samples = std::max(16, std::min(kLook, samples));
+    if (samples == look_) return;
+    look_ = samples;
+    for (float& x : hold_) x = 1.f;
+    holdSum_ = look_;
+    dqHead_ = dqTail_ = 0;
+    std::memset(dl_, 0, sizeof(dl_)); std::memset(dr_, 0, sizeof(dr_));
+    pos_ = 0;
+}
 void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGainDb) {
+    const int W = look_;
     const float ceil = dbToGain(ceilingDb);
     const float aim = dbToGain(ceilingDb - 0.1f);   // detector margin (8x estimate, 20 kHz band limit)
     const float in = dbToGain(inputGainDb);
     const float relFast = std::exp(-1.f / (0.06f * kSampleRate));     // an isolated peak lets go in ~60 ms
     const float relSlow = std::exp(-1.f / (0.3f * kSampleRate));      // sustained heavy limiting releases slower: no pumping
     const float slowCoef = std::exp(-1.f / (0.4f * kSampleRate));
-    const float invW = 1.f / kLook;
+    const float invW = 1.f / W;
     float maxGr = 0.f, sumGr = 0.f;
     for (int i = 0; i < n; ++i) {
         float xl = L[i] * in, xr = R[i] * in;
@@ -382,12 +393,12 @@ void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGai
         const float req = pk > aim ? aim / pk : 1.f;
         // sliding minimum of the needed gain over the last kLook samples (monotonic queue)
         while (dqTail_ != dqHead_) {
-            const int back = (dqTail_ + kLook) % (kLook + 1);
+            const int back = (dqTail_ + W) % (W + 1);
             if (dqV_[back] >= req) dqTail_ = back; else break;
         }
-        dqT_[dqTail_] = t_; dqV_[dqTail_] = req; dqTail_ = (dqTail_ + 1) % (kLook + 1);
-        while (dqT_[dqHead_] <= t_ - kLook) dqHead_ = (dqHead_ + 1) % (kLook + 1);
-        const int slot = (int)(t_ % kLook);
+        dqT_[dqTail_] = t_; dqV_[dqTail_] = req; dqTail_ = (dqTail_ + 1) % (W + 1);
+        while (dqT_[dqHead_] <= t_ - W) dqHead_ = (dqHead_ + 1) % (W + 1);
+        const int slot = (int)(t_ % W);
         const float h = dqV_[dqHead_];
         holdSum_ += (double)h - (double)hold_[slot];
         hold_[slot] = h;
@@ -398,7 +409,7 @@ void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGai
         // that sample's need
         const float outL = dl_[pos_], outR = dr_[pos_];
         dl_[pos_] = xl; dr_[pos_] = xr;
-        if (++pos_ >= kLook - 1 + kTaps / 2) pos_ = 0;
+        if (++pos_ >= W - 1 + kTaps / 2) pos_ = 0;
         if (g <= gain_) gain_ = g;
         else {
             // the longer the limiter has been working, the slower it lets go

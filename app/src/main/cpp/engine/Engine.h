@@ -100,8 +100,7 @@ private:
 
     Spsc<EngineCommand, 256> commands_;
     std::mutex commandMutex_;
-    Spsc<LiveEvent, 2048> live_;
-    std::mutex liveMutex_;
+    Mpsc<LiveEvent, 2048> live_;   // touches, MIDI and the band post here without a lock
 
     struct Retired { SampleBuffer* buf; uint64_t epoch; };
     std::vector<Retired> retiredSamples_;

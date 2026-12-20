@@ -18,7 +18,11 @@ object TouchLatency {
 
     /** Call right after a touch has been turned into a note for the engine. */
     @JvmStatic fun noteSent(eventUptimeMs: Long) {
-        val d = (SystemClock.uptimeMillis() - eventUptimeMs).toFloat()
+        // round 6: to the microsecond where the system gives the touch's own nanosecond time (Android 14+);
+        // otherwise whole milliseconds
+        val ns = studio.nigun.ui.instruments.TouchSize.downNanos(eventUptimeMs)
+        val d = if (ns > 0 && android.os.Build.VERSION.SDK_INT >= 34) (SystemClock.uptimeNanos() - ns) / 1e6f
+            else (SystemClock.uptimeMillis() - eventUptimeMs).toFloat()
         if (d < 0f || d > 1000f) return
         synchronized(this) { samples[next] = d; next = (next + 1) % samples.size; if (count < samples.size) count++ }
     }
