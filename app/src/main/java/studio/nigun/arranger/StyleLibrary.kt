@@ -17,6 +17,16 @@ object StyleLibrary {
         val r = studio.nigun.rhythm.RhythmLibrary.all.firstOrNull { StyleContent.rhythmStyleId(it) == id } ?: return null
         return forRhythm(r).also { rhythmStyles[id] = it }
     }
+    /**
+     * The style as it plays now: rebuilt with the player's ornament-layer switches for its rhythm
+     * (rhythm/RhythmLayers); the library style itself when there are none.
+     */
+    fun current(id: String?): BandStyle? {
+        val s = byId(id) ?: return null
+        val rid = s.rhythmId ?: return s
+        if (studio.nigun.rhythm.RhythmLayers.overrides(rid).isEmpty()) return s
+        return StyleContent.rebuild(s) ?: s
+    }
     /** The style to open the Play screen with on a fresh install. */
     val defaultId: String get() = StyleContent.DEFAULT_ID
     /** A whole band for any rhythm of the library (drums from the rhythm, band from its style family). */

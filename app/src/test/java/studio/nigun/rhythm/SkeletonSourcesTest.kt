@@ -44,6 +44,13 @@ class SkeletonSourcesTest {
         Ref("samai_thaqil", 10, "D - - T - D D T - -", "$maqamWorld (Sama'i Thaqil)"),
         Ref("dawr_hindi", 7, "D T T D - T -", "$maqamWorld (Dawr Hindi)"),
         Ref("jurjina", 10, "D - T T - D - T - -", "$maqamWorld (Jurjina)"),
+        // verified 2026-12 against the notation images of the MaqamWorld iqa' pages (maqamworld.com/en/iqaa/<name>.php)
+        Ref("nawari", 8, "T D - T D - T -", "$maqamWorld (Nawari: T D s T | D s T s; Levantine folk and dabke)"),
+        Ref("dabke_wedding", 8, "T D - T D - T -", "$maqamWorld (Nawari, the dabke skeleton) under the wedding tabl"),
+        Ref("zaffa", 16, "D - T k T - T - D - T - T - - -", "$maqamWorld (Zaffa: D T-Ka T T | D T T s)"),
+        Ref("zaffa_wedding", 16, "D - T k T - T - D - T - T - - -", "$maqamWorld (Zaffa) under the wedding tabl and sagat"),
+        Ref("samai_darij", 3, "D T T", "$maqamWorld (Sama'i Darij 3/4: D T T)"),
+        Ref("wahda_kabira", 16, "D - - T - - T - D - - - T - - -", "$maqamWorld (Wahda Kabira 8/4: D. T. T | D s T s)"),
         Ref("ciftetelli", 16, "D - - T - - T - D - D - T - - -", "$turkish (Çiftetelli 8/4, 3+3+2 then D D T)"),
         Ref("aqsaq", 9, "D - T - D - T - T", "$turkish (Aksak 9/8, 2+2+2+3); $maqamWorld (Aqsaq)"),
         Ref("laz", 7, "D - D - T - -", "Black Sea / Greek dance method books (Laz 7/8, 2+2+3)"),
@@ -89,6 +96,14 @@ class SkeletonSourcesTest {
         }
         println(report)
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /** Every core rhythm names its source in the library itself (shown with the rhythm). */
+    @Test fun coreRhythmsNameTheirSource() {
+        for (ref in refs.filter { !it.byRole }) {
+            val r = RhythmLibrary.byId(ref.id)!!
+            assertTrue("${ref.id} names its source", !r.source.isNullOrBlank())
+        }
     }
 
     /** Where a rhythm declares its structure string, it says the same as the source. */

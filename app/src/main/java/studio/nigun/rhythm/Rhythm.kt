@@ -92,8 +92,62 @@ enum class PartKind { MAIN, FILL, INTRO, ENDING }
  * One part of a rhythm: per drum note, a step string. 'X' accent 1.0, 'x' 0.8, 'o' 0.55, '.' ghost 0.3,
  * '-' rest. The string may span several bars (length = stepsPerBar * bars).
  */
-data class RhythmPart(val kind: PartKind, val label: String, val lines: Map<Int, String>, val generated: Boolean = false) {
+data class RhythmPart(
+    val kind: PartKind, val label: String, val lines: Map<Int, String>, val generated: Boolean = false,
+    /** the lines without any ornament layer (null = [lines] has no layer in it) */
+    val base: Map<Int, String>? = null,
+    /** ornament layers ([Rhythm.layers] ids) merged into [lines] by default */
+    val layerIds: Set<String> = emptySet(),
+) {
     val steps: Int get() = lines.values.firstOrNull()?.length ?: 0
+}
+
+/**
+ * A layer of ornaments a player adds over the skeleton (ka fills, tek-ka sixteenths, rolls, riq
+ * shakes, sagat...). Written on the rhythm's grid, one cycle long or tiled. A stroke of the layer
+ * is added only where the same instrument does not already strike (a darbuka has one hand at a
+ * time on that step), so switching a layer on never moves or removes a skeleton stroke, and
+ * switching it off gives back exactly the part without it. [defaultOn]: the MAIN variation labels
+ * that play it unless the player switches it.
+ */
+data class OrnamentLayer(
+    val id: String,
+    val en: String,
+    val he: String,
+    val lines: Map<Int, String>,
+    val defaultOn: Set<String> = emptySet(),
+) {
+    companion object {
+        /** Strokes of one instrument exclude each other on a step (one hand, one skin). */
+        fun instrumentOf(n: Int): Int = when (n) {
+            Dn.DOUM, Dn.TEK, Dn.KA, Dn.SLAP, Dn.DARBUKA_ROLL, Dn.DARBUKA_POP -> 1
+            Dn.RIQ, Dn.RIQ_DOUM, Dn.RIQ_TAK -> 2
+            Dn.TABL_DOUM, Dn.TABL_TAK -> 3
+            Dn.SAGAT_OPEN, Dn.SAGAT_CLOSED -> 4
+            Dn.DAF_DOUM, Dn.DAF_TAK, Dn.DAF_JINGLE -> 5
+            Dn.BENDIR_DOUM, Dn.BENDIR_TAK -> 6
+            Dn.MAZHAR_DOUM, Dn.MAZHAR_JINGLE -> 7
+            else -> 1000 + n
+        }
+
+        /** [lines] with [layer] laid over them (tiled to their length). */
+        fun overlay(lines: Map<Int, String>, layer: OrnamentLayer): Map<Int, String> {
+            val len = lines.values.firstOrNull()?.length ?: return lines
+            val g = LinkedHashMap<Int, CharArray>()
+            lines.forEach { (n, s) -> g[n] = s.toCharArray() }
+            for ((n, s) in layer.lines) {
+                if (s.isEmpty()) continue
+                val inst = instrumentOf(n)
+                for (i in 0 until len) {
+                    val c = s[i % s.length]
+                    if (c == '-') continue
+                    if (g.any { (m, a) -> instrumentOf(m) == inst && a[i] != '-' }) continue
+                    g.getOrPut(n) { CharArray(len) { '-' } }[i] = c
+                }
+            }
+            return g.mapValues { String(it.value) }
+        }
+    }
 }
 
 data class Rhythm(
@@ -119,6 +173,10 @@ data class Rhythm(
     /** Skeleton in dum/tek notation on the rhythm's own grid, e.g. "D T - T D - T -" */
     val structure: String? = null,
     val parts: List<RhythmPart>,
+    /** ornament layers the player can switch on and off (see [OrnamentLayer]) */
+    val layers: List<OrnamentLayer> = emptyList(),
+    /** where the skeleton comes from (book, page), for the rhythm's info */
+    val source: String? = null,
 ) {
     val meter: String get() = "$num/$den"
     val barTicks: Long get() = PPQ * 4L * num / den
@@ -149,6 +207,26 @@ data class Rhythm(
             velocity(c)?.let { out += Note(pitch, stepTick(i), len, it) }
         }
         return out.sortedWith(compareBy({ it.start }, { it.pitch }))
+    }
+
+    fun layer(id: String): OrnamentLayer? = layers.firstOrNull { it.id == id }
+
+    /** [part] with exactly the layers [on] (and no other) over its skeleton. */
+    fun resolve(part: RhythmPart, on: Set<String>): RhythmPart {
+        if (layers.isEmpty() || part.kind != PartKind.MAIN) return part
+        var l = part.base ?: part.lines
+        for (ly in layers) if (ly.id in on) l = OrnamentLayer.overlay(l, ly)
+        return part.copy(lines = l, base = part.base ?: part.lines, layerIds = on.filter { layer(it) != null }.toSet())
+    }
+
+    /** The layers [part] plays with the player's switches [overrides] (layer id -> on/off; absent = the part's default). */
+    fun layersOn(part: RhythmPart, overrides: Map<String, Boolean>): Set<String> =
+        layers.map { it.id }.filter { overrides[it] ?: (it in part.layerIds) }.toSet()
+
+    /** The whole rhythm with the player's layer switches applied to every main variation. */
+    fun withLayers(overrides: Map<String, Boolean>): Rhythm {
+        if (overrides.isEmpty() || layers.isEmpty()) return this
+        return copy(parts = parts.map { p -> if (p.kind == PartKind.MAIN) resolve(p, layersOn(p, overrides)) else p })
     }
 
     companion object {

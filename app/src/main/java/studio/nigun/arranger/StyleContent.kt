@@ -26,9 +26,16 @@ internal object StyleContent {
 
     fun fromRhythm(r: Rhythm): BandStyle = Derived.band(r)
 
+    /** [s] built again (its rhythm now read through RhythmLayers). */
+    fun rebuild(s: BandStyle): BandStyle? = when {
+        s.id.startsWith("rhythm.") -> RhythmLibrary.byId(s.rhythmId)?.let { Derived.band(studio.nigun.rhythm.RhythmLayers.apply(it)) }
+        else -> build().firstOrNull { it.id == s.id }
+    }
+
     // ------------------------------------------------------------ shared helpers
 
-    fun rhythm(id: String): Rhythm = RhythmLibrary.byId(id) ?: error("no rhythm $id")
+    /** The rhythm with the player's ornament-layer switches (RhythmLayers) applied. */
+    fun rhythm(id: String): Rhythm = studio.nigun.rhythm.RhythmLayers.apply(RhythmLibrary.byId(id) ?: error("no rhythm $id"))
 
     fun drums(id: String, preset: String? = null, order: List<String>? = null, en: String = "Drums", he: String = "תופים", db: Float = 0f): RhythmDrums {
         val r = rhythm(id)
