@@ -85,10 +85,12 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
             }
         }
         if (spec.choke >= 0) chokeGroup(spec.choke, nullptr);
+        const int hand = pickHand(note, spec);
         Voice* v = allocVoice(note);
         v->kind = KIND_DRUMS; v->note = note; v->vel = vel; v->live = live; v->held = false;
         v->age = ++ageCounter_; v->active = true;
-        v->drum.trigger(spec, vel, rng_.next());
+        v->drum.trigger(spec, vel, rng_.next(), hand);
+        v->held = v->drum.isHeld();   // rolls and shakes last until their note-off
         return;
     }
     if (p[TP_MONO] > 0.5f) {
@@ -105,6 +107,19 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
         if (x.active && x.note == note && x.live == live && x.kind == kind) { v = &x; break; }
     if (!v) v = allocVoice(note);
     startVoice(*v, note, vel, live, p, smp, td, true);
+}
+
+// A player alternates hands in fast passages: an edge stroke that follows the same hand's stroke on
+// the same instrument within 160 ms is played by the other hand. Doums and slaps keep their own hand.
+int Instrument::pickHand(int note, const DrumSpec& spec) {
+    const int fam = drumHandFamily(note);
+    if (fam < 0) return HAND_NATURAL;
+    int hand = spec.naturalHand;
+    const bool fast = handPrev_[fam] >= 0 && drumClock_ - handLast_[fam] < (int64_t)(0.16f * kSampleRate);
+    if (drumStrokeAlternates(note) && fast && handPrev_[fam] == hand) hand = 1 - hand;
+    handPrev_[fam] = (int8_t)hand;
+    handLast_[fam] = drumClock_;
+    return hand;
 }
 
 void Instrument::startVoice(Voice& v, int note, float vel, bool live, const float* p, const SampleBuffer* smp,
@@ -322,7 +337,8 @@ void Instrument::noteOff(int note, bool live, const float* p) {
     for (auto& v : voices_) {
         if (!v.active || v.note != note || v.live != live || !v.held) continue;
         v.held = false;
-        if (v.kind == KIND_DRUMS || (v.kind == KIND_SAMPLED && v.msOneShot)) continue;   // drums are one-shots
+        if (v.kind == KIND_DRUMS) { v.drum.release(); continue; }   // one-shots; a roll stops rolling
+        if (v.kind == KIND_SAMPLED && v.msOneShot) continue;   // drums are one-shots
         if (sustain_) { v.sustained = true; continue; }
         if (v.kind == KIND_SAMPLED && v.msUndamped) continue;   // no damper: rings out
         if (isModelKind(v.kind)) { releaseModel(v); continue; }
@@ -351,7 +367,8 @@ void Instrument::releaseAll(bool sequencedOnly) {
     for (auto& v : voices_) {
         if (!v.active || (sequencedOnly && v.live)) continue;
         v.held = false; v.sustained = false;
-        if (v.kind == KIND_DRUMS || (v.kind == KIND_SAMPLED && v.msOneShot)) continue;
+        if (v.kind == KIND_DRUMS) { v.drum.release(); continue; }
+        if (v.kind == KIND_SAMPLED && v.msOneShot) continue;
         if (isModelKind(v.kind)) {
             // a stop/seek must silence ringing strings too
             if (!sequencedOnly || !v.live) { bool u = v.undamped; v.undamped = false; releaseModel(v); v.undamped = u; }
@@ -366,6 +383,8 @@ void Instrument::releaseAll(bool sequencedOnly) {
 
 void Instrument::killAll() {
     for (auto& v : voices_) { v.active = false; v.amp.kill(); v.flt.kill(); v.drum.active = false; }
+    drumClock_ = 0;
+    for (int i = 0; i < 8; ++i) { handLast_[i] = 0; handPrev_[i] = -1; }
     monoCount_ = 0;
     rng_ = Rng(12345);   // a DSP reset makes the next render reproducible (noise, plucks, breath)
     std::memset(erBuf_, 0, sizeof(erBuf_)); erW_ = 0; erLp_ = 0.f; erActive_ = false;
@@ -374,6 +393,7 @@ void Instrument::killAll() {
 }
 
 void Instrument::render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod) {
+    drumClock_ += n;
     std::memset(tmpL_, 0, sizeof(float) * n);
     std::memset(tmpR_, 0, sizeof(float) * n);
     for (auto& v : voices_) {

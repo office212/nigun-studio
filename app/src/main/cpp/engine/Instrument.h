@@ -144,6 +144,12 @@ private:
     float tuning_[12] = {0};
     float tmpL_[kMaxBlock], tmpR_[kMaxBlock];
     uint8_t rr_[128] = {0};              // round-robin counter per key
+    // hand percussion: which hand played each instrument's last stroke and when (samples), so fast
+    // passages alternate hands (Drums.h drumHandFamily)
+    int64_t drumClock_ = 0;
+    int64_t handLast_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    int8_t handPrev_[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    int pickHand(int note, const DrumSpec& spec);
     // a small room around multisampled instruments: a few early reflections (decorrelates mono samples)
     static constexpr int kErSize = 2048;
     float erBuf_[kErSize] = {0};

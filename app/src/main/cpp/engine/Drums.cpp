@@ -4,6 +4,73 @@ namespace nigun {
 
 static inline float semis(float s) { return std::exp2(s / 12.f); }
 
+// Ideal circular membrane: mode (m, n) has frequency proportional to j_mn, the n-th zero of the Bessel
+// function J_m, and a stroke at radius r excites it in proportion to J_m(j_mn r) (Fletcher & Rossing
+// 1998, ch. 3.5; Rossing 2000, ch. 2). Index: (0,1) (1,1) (2,1) (0,2) (3,1) (1,2) (4,1) (2,2) (0,3) (5,1).
+static const float kBesselZero[10] = {2.4048f, 3.8317f, 5.1356f, 5.5201f, 6.3802f, 7.0156f, 7.5883f, 8.4172f, 8.6537f, 8.7715f};
+static const int kBesselOrder[10] = {0, 1, 2, 0, 3, 1, 4, 2, 0, 5};
+
+static float besselJ(int m, float xf) {
+    // power series, accurate to well below 1e-4 for x < 10 (all a membrane needs)
+    const double x = xf, h = 0.5 * x;
+    double term = 1.0;
+    for (int k = 1; k <= m; ++k) term *= h / k;
+    double sum = term;
+    const double h2 = h * h;
+    for (int k = 1; k < 40; ++k) {
+        term *= -h2 / (k * (double)(k + m));
+        sum += term;
+        if (std::fabs(term) < 1e-10) break;
+    }
+    return (float)sum;
+}
+// How strongly a stroke at radius r drives membrane mode b (with a floor: a real hand covers an area,
+// so no mode is ever exactly at a node).
+static float strikeGain(int b, float r) {
+    if (b < 0 || b > 9) return 1.f;
+    return 0.12f + std::fabs(besselJ(kBesselOrder[b], kBesselZero[b] * clampf(r, 0.f, 1.f)));
+}
+
+// Darbuka partials measured from the VCSL darbuka (CC0): doum 144 Hz; edge strokes 470, 728/757
+// (a split pair), 1079, 1204, 1398, 1690 Hz; ~300 Hz in the ka and slap. The (m, n) labels and the
+// 2150 Hz mode are this model's assignments, not measurements (docs/PERCUSSION.md).
+struct DarbMode { float f; int8_t b; float glide; };
+static const DarbMode kDarb[10] = {{144.f, 0, 0.35f}, {300.f, 0, 0.6f}, {470.f, 1, 1.f}, {728.f, 2, 1.f}, {757.f, 2, 1.f},
+                                   {1079.f, 3, 1.f}, {1204.f, 4, 1.f}, {1398.f, 5, 1.f}, {1690.f, 6, 1.f}, {2150.f, 7, 1.f}};
+// Frame drum mode ratios measured from the VCSL small frame drum (132, 226, 310, 389, 433, 536, 559,
+// 770 Hz); labels assigned by this model.
+static const float kFrameRatio[8] = {1.f, 1.71f, 2.35f, 2.95f, 3.28f, 4.06f, 4.23f, 5.83f};
+static const int8_t kFrameBessel[8] = {0, 1, 2, 3, 4, 5, 6, 8};
+
+// see the end of makeDrumSpec; index = note - 84
+static const float kLevelTrim[DN_RIQ_SHAKE - DN_DOUM + 1] = {
+    -11.2f, -20.3f, -16.5f, -19.1f, -24.0f, -12.7f, -6.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,   // 84-95
+    -6.3f, -16.4f, -10.5f, -16.3f, -21.5f, -9.8f, -6.5f, -11.2f, -26.2f, -21.0f, -21.8f, -20.6f,   // 96-107
+    -17.3f, 0.0f, 0.0f, -11.9f, -10.0f, -7.8f, -12.3f, -9.2f, -8.9f, -20.0f,   // 108-117
+};
+
+int drumHandFamily(int note) {
+    switch (note) {
+        case DN_DOUM: case DN_TEK: case DN_KA: case DN_SLAP: case DN_DARBUKA_ROLL: case DN_DARBUKA_POP: case DN_DOHOLLA: return 0;
+        case DN_RIQ: case DN_RIQ_DOUM: case DN_RIQ_TAK: case DN_RIQ_TIK: case DN_RIQ_SHAKE: return 1;
+        case DN_DAF_DOUM: case DN_DAF_TAK: case DN_DAF_JINGLE: return 2;
+        case DN_BENDIR_DOUM: case DN_BENDIR_TAK: return 3;
+        case DN_MAZHAR_DOUM: case DN_MAZHAR_JINGLE: return 4;
+        case DN_TABL_DOUM: case DN_TABL_TAK: return 5;
+        case DN_KATEM_DOUM: case DN_KATEM_TAK: return 6;
+        case DN_SAGAT_OPEN: case DN_SAGAT_CLOSED: return 7;
+        default: return -1;
+    }
+}
+
+bool drumStrokeAlternates(int note) {
+    switch (note) {
+        case DN_TEK: case DN_KA: case DN_DARBUKA_POP: case DN_RIQ: case DN_RIQ_TAK: case DN_RIQ_TIK: case DN_DAF_TAK:
+        case DN_BENDIR_TAK: case DN_KATEM_TAK: case DN_SAGAT_OPEN: case DN_SAGAT_CLOSED: return true;
+        default: return false;
+    }
+}
+
 void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, float vel, DrumSpec& s) {
     s = DrumSpec();
     const float tr = semis(tune);
@@ -21,15 +88,58 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
         s.pitchEnv = pe; s.pitchTime = pt;
     };
     auto mode = [&](int i, float f, float amp, float dec) { s.modes[i] = {f * tr, dec * decayMul, amp}; };
-    auto jingles = [&](float amp, float dec, float base, int hits, float gap) {
-        s.metalAmp = amp; s.metalDecay = dec * decayMul; s.metalBase = base * tr; s.metalHp = 6000.f * bright;
-        s.metalBursts = hits; s.metalGap = gap;
-    };
     auto metal = [&](float amp, float dec, float base, float hp) {
         s.metalAmp = amp; s.metalDecay = dec * decayMul; s.metalBase = base * tr; s.metalHp = hp * bright;
     };
     auto noise = [&](float amp, float dec, float f, float q, int mode) {
         s.noiseAmp = amp; s.noiseDecay = dec * decayMul; s.noiseFreq = f * bright; s.noiseQ = q; s.noiseMode = mode;
+    };
+    // ---- hand percussion helpers
+    // hand(): a hand or stick stroke with a contact pulse at radius r, and the usual variation
+    auto hand = [&](float r, float contact, float tension, float tensionTime) {
+        s.position = r; s.contact = contact * (1.25f - 0.5f * tone); s.tension = tension; s.tensionTime = tensionTime;
+        s.varPos = 0.05f; s.varTime = 0.0012f; s.varPitch = 0.003f; s.varLevel = 0.7f; s.varForce = 0.1f;
+    };
+    // darbuka(): the measured darbuka modes with per-stroke amplitudes and decays (seconds)
+    auto darbuka = [&](float scale, const float* amp, const float* dec, float ring) {
+        for (int i = 0; i < 10; ++i)
+            s.modes[i] = {kDarb[i].f * scale * tr, dec[i] * ring * decayMul, amp[i], kDarb[i].glide, kDarb[i].b};
+    };
+    // aluminium (Egyptian) darbuka: the shell rings (two partials, unweighted by the head position)
+    auto shell = [&](float a1, float a2) {
+        if (!oriental) return;
+        s.modes[10] = {3420.f * tr, 0.32f * decayMul, a1, 0.f, -1};
+        s.modes[11] = {5150.f * tr, 0.22f * decayMul, a2, 0.f, -1};
+    };
+    // frame(): a frame drum head (measured ratios), amplitudes from the strike radius r and an air-
+    // radiation roll-off; higher modes decay faster
+    auto frame = [&](float f0, float r, float dec, int count, float rolloff) {
+        for (int i = 0; i < count && i < 8; ++i) {
+            const float a = strikeGain(kFrameBessel[i], r) / (1.f + rolloff * i);
+            s.modes[i] = {f0 * kFrameRatio[i] * tr, dec * decayMul / std::pow(kFrameRatio[i], 0.6f), a, 1.f, kFrameBessel[i]};
+        }
+        s.position = r;
+    };
+    auto jingles = [&](int pairs, float base, float spread, float dec, float amp, float rate, float time, float nz) {
+        s.jPairs = pairs; s.jBase = base * tr; s.jSpread = spread; s.jDecay = dec * decayMul; s.jAmp = amp;
+        s.jRate = rate; s.jTime = time * decayMul; s.jNoise = nz;
+    };
+    auto riqJingles = [&](float amp, float time) { jingles(5, 6400.f, 0.05f, 0.12f, amp, 320.f, time, 0.25f); };
+    auto dafRings = [&](float amp, float time) {
+        jingles(6, 3300.f, 0.12f, 0.05f, amp, 650.f, time, 0.7f); s.jRatio2 = 1.53f; s.jRatio3 = 2.4f;
+    };
+    auto mazharJingles = [&](float amp, float time) {
+        jingles(6, 4300.f, 0.06f, 0.22f, amp, 260.f, time, 0.3f); s.jRatio2 = 1.41f; s.jRatio3 = 2.25f;
+    };
+    // the plates of a pair of finger cymbals (VCSL finger cymbals: 3102/3171, 6712/6895, 9293,
+    // 10708, 11931/11998 Hz: the split pairs are the two plates, beating)
+    auto sagat = [&]() {
+        static const float f[10] = {3102, 3171, 6712, 6895, 9293, 9400, 10708, 10850, 11931, 11998};
+        static const float a[10] = {0.55f, 1.f, 1.3f, 0.9f, 0.7f, 0.5f, 1.1f, 0.7f, 0.9f, 0.7f};
+        static const float d[10] = {3.2f, 3.0f, 1.8f, 1.6f, 1.1f, 1.0f, 0.9f, 0.8f, 0.7f, 0.6f};
+        for (int i = 0; i < 10; ++i) s.modes[i] = {f[i] * tr, d[i] * decayMul, a[i], 0.f, -1};
+        s.contact = 0.00005f; s.handPitch = 1.017f;   // the other hand's pair is tuned a little higher
+        s.varPitch = 0.001f; s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0008f;
     };
 
     switch (note) {
@@ -107,7 +217,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             s.modes[0] = {1180.f * tr, 1.1f * decayMul, 0.8f}; s.modes[1] = {2650.f * tr, 0.8f * decayMul, 0.4f};
             s.modes[2] = {1730.f * tr, 0.7f * decayMul, 0.3f}; metal(0.25f, 0.9f, 1.4f, 5000); s.gain = 0.4f; s.pan = 0.4f;
             break;
-        case 54: case 88:  // tambourine / riq jingles
+        case 54:  // tambourine
             metal(0.5f, 0.22f, 2.1f, 6500); noise(0.6f, 0.14f, 8500, 1.0f, 2); s.bursts = 2; s.burstGap = 0.018f;
             s.gain = 0.4f; s.pan = -0.3f;
             break;
@@ -139,31 +249,6 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             s.modes[1] = {6650.f * tr, (note == 81 ? 1.2f : 0.1f) * decayMul, 0.4f};
             s.modes[2] = {9100.f * tr, (note == 81 ? 0.8f : 0.08f) * decayMul, 0.25f}; s.gain = 0.3f; s.pan = 0.45f;
             break;
-        // ---- Middle Eastern and world percussion (outside the General MIDI map)
-        case 84: {  // darbuka doum: deep ringing centre stroke, Bessel overtones, palm thump
-            const float ring = oriental ? 1.35f : 1.f;   // aluminium (Egyptian) body rings longer than clay
-            mode(0, 104.f, 1.f, 0.62f * ring); mode(1, 165.f, 0.32f, 0.3f * ring); mode(2, 224.f, 0.16f, 0.18f); mode(3, 352.f, 0.08f, 0.1f);
-            s.pitchEnv = 0.12f; s.pitchTime = 0.035f;
-            noise(0.09f, 0.025f, 700, 0.8f, 0); s.clickAmp = 0.1f; s.gain = 1.05f;
-            break;
-        }
-        case 85:  // darbuka tek: edge stroke, high head modes and (aluminium) shell ring
-            mode(0, 1180.f, 0.5f, 0.09f); mode(1, 1760.f, 0.45f, 0.07f); mode(2, 2650.f, 0.3f, 0.05f);
-            mode(3, oriental ? 3420.f : 610.f, oriental ? 0.28f : 0.22f, oriental ? 0.3f : 0.06f);
-            noise(0.5f, 0.02f, 5200, 1.f, 2); s.clickAmp = 0.45f; s.gain = 0.7f; s.pan = 0.15f;
-            break;
-        case 86:  // darbuka ka: the other hand, softer and a little lower
-            mode(0, 1080.f, 0.32f, 0.07f); mode(1, 1630.f, 0.26f, 0.05f); mode(2, 2450.f, 0.14f, 0.04f);
-            noise(0.28f, 0.016f, 3800, 1.f, 2); s.clickAmp = 0.18f; s.gain = 0.5f; s.pan = -0.15f;
-            break;
-        case 87:  // darbuka slap ("pa"): closed hand, short membrane, loud crack
-            membrane(330.f, 0.06f, 0.6f, 0.006f, 1.7f, 0.4f); noise(0.95f, 0.045f, 3000, 0.8f, 2); s.clickAmp = 0.55f;
-            s.gain = 0.72f;
-            break;
-        case 89: case 90:  // frame drum (tof) low / high
-            membrane(note == 89 ? 72.f : 150.f, note == 89 ? 0.7f : 0.3f, 0.15f, 0.02f, 1.62f, 0.3f);
-            noise(0.12f, 0.05f, 1200, 0.7f, 2); s.gain = 0.9f;
-            break;
         case 91:  // tabla dayan "na": near-harmonic ringing modes
             s.modes[0] = {520.f * tr, 0.5f * decayMul, 0.8f}; s.modes[1] = {1040.f * tr, 0.35f * decayMul, 0.45f};
             s.modes[2] = {1565.f * tr, 0.25f * decayMul, 0.3f}; s.clickAmp = 0.3f; s.gain = 0.55f; s.pan = 0.2f;
@@ -180,60 +265,6 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
         case 95:  // udu: hollow pot with rising pitch
             membrane(140.f, 0.45f, -0.35f, 0.12f, 2.0f, 0.15f); s.gain = 0.8f;
             break;
-        // ---- oriental frame drums, cymbals and wedding drums (96-113)
-        case 96:  // riq doum: small fish-skin frame drum, short, with its jingles
-            mode(0, 192.f, 0.8f, 0.17f); mode(1, 305.f, 0.3f, 0.08f); mode(2, 410.f, 0.12f, 0.05f);
-            jingles(0.32f, 0.16f, 2.3f, 2, 0.016f); s.clickAmp = 0.15f; s.gain = 0.75f; s.pan = -0.1f;
-            break;
-        case 97:  // riq tak: rim stroke, bright skin edge and a burst of jingles
-            mode(0, 920.f, 0.35f, 0.05f); mode(1, 1480.f, 0.2f, 0.03f);
-            noise(0.45f, 0.02f, 4500, 1.f, 2); jingles(0.7f, 0.2f, 2.5f, 3, 0.013f); s.clickAmp = 0.3f; s.gain = 0.55f; s.pan = 0.1f;
-            break;
-        case 98:  // daf doum: large Persian frame drum, deep, with the ring jingles sizzling inside
-            mode(0, 66.f, 1.f, 0.75f); mode(1, 105.f, 0.35f, 0.4f); mode(2, 141.f, 0.15f, 0.25f); mode(3, 152.f, 0.12f, 0.2f);
-            s.pitchEnv = 0.08f; s.pitchTime = 0.05f;
-            noise(0.12f, 0.04f, 600, 0.8f, 0); jingles(0.22f, 0.4f, 1.9f, 4, 0.022f); s.gain = 1.1f;
-            break;
-        case 99:  // daf tak: fingers at the edge, the ring jingles answer
-            mode(0, 320.f, 0.6f, 0.12f); mode(1, 512.f, 0.3f, 0.06f); mode(2, 690.f, 0.15f, 0.04f);
-            noise(0.4f, 0.025f, 3000, 0.9f, 2); jingles(0.5f, 0.3f, 1.9f, 3, 0.02f); s.gain = 0.7f; s.pan = 0.12f;
-            break;
-        case 100:  // daf jingle shake
-            jingles(0.65f, 0.45f, 1.9f, 7, 0.028f); noise(0.25f, 0.25f, 8000, 0.7f, 1); s.noiseAttack = 0.01f;
-            s.gain = 0.45f; s.pan = 0.2f;
-            break;
-        case 101:  // bendir doum: frame drum with snares under the skin, buzzing with the head
-            mode(0, 86.f, 1.f, 0.6f); mode(1, 137.f, 0.3f, 0.3f); mode(2, 184.f, 0.14f, 0.2f);
-            s.buzzAmp = 0.55f; s.buzzFreq = 2600.f; s.clickAmp = 0.12f; s.gain = 1.0f;
-            break;
-        case 102:  // bendir tak: edge stroke, buzz on top
-            mode(0, 300.f, 0.6f, 0.1f); mode(1, 472.f, 0.3f, 0.06f);
-            s.buzzAmp = 0.75f; s.buzzFreq = 3300.f; noise(0.3f, 0.02f, 3500, 0.9f, 2); s.gain = 0.7f; s.pan = 0.1f;
-            break;
-        case 103:  // mazhar doum: big frame drum with heavy jingles
-            mode(0, 78.f, 1.f, 0.5f); mode(1, 124.f, 0.3f, 0.25f); mode(2, 168.f, 0.12f, 0.15f);
-            jingles(0.55f, 0.35f, 1.55f, 3, 0.02f); s.gain = 1.0f;
-            break;
-        case 104:  // mazhar jingles: dense heavy zils
-            jingles(0.85f, 0.5f, 1.55f, 6, 0.024f); noise(0.3f, 0.3f, 6500, 0.7f, 1); s.gain = 0.45f; s.pan = -0.15f;
-            break;
-        case 105:  // sagat open: finger cymbals ringing, two plates beating
-            mode(0, 2420.f, 0.6f, 1.4f); mode(1, 2466.f, 0.5f, 1.25f); mode(2, 5870.f, 0.35f, 0.8f); mode(3, 8930.f, 0.2f, 0.5f);
-            noise(0.2f, 0.01f, 9000, 0.8f, 1); s.gain = 0.32f; s.pan = 0.3f;
-            break;
-        case 106:  // sagat closed: plates pressed together, a short clack
-            mode(0, 2420.f, 0.5f, 0.07f); mode(1, 2466.f, 0.4f, 0.06f); mode(2, 5870.f, 0.3f, 0.05f);
-            noise(0.5f, 0.03f, 6000, 0.8f, 2); s.gain = 0.38f; s.pan = 0.3f;
-            break;
-        case 107:  // darbuka roll: fast tek strokes alternating hands ("trrr")
-            mode(0, 1150.f, 0.45f, 0.06f); mode(1, 1730.f, 0.35f, 0.05f); mode(2, 2600.f, 0.2f, 0.04f);
-            noise(0.4f, 0.015f, 4800, 1.f, 2); s.clickAmp = 0.25f;
-            s.bursts = 8; s.burstGap = 0.031f; s.burstModes = true; s.burstAlt = 0.68f; s.gain = 0.6f;
-            break;
-        case 108:  // darbuka pop / snap: high closed slap, finger snap
-            mode(0, 640.f, 0.7f, 0.045f); mode(1, 1310.f, 0.5f, 0.03f); mode(2, 2080.f, 0.25f, 0.02f);
-            noise(0.95f, 0.028f, 2600, 1.2f, 2); s.clickAmp = 0.9f; s.gain = 0.65f; s.pan = 0.1f;
-            break;
         case 109:  // poyk: klezmer bass drum, loose head beaten with a padded stick
             membrane(58.f, 0.7f, 0.3f, 0.04f, 1.47f, 0.3f); noise(0.25f, 0.05f, 320, 0.8f, 0); s.clickAmp = 0.3f;
             s.gain = 1.15f;
@@ -242,17 +273,145 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             metal(0.6f, 0.45f, 1.05f, 4500); mode(0, 380.f, 0.15f, 0.2f); noise(0.3f, 0.2f, 7000, 0.6f, 1);
             s.gain = 0.45f; s.pan = 0.25f;
             break;
-        case 111:  // doholla doum: the bass darbuka
-            mode(0, 74.f, 1.f, 0.85f); mode(1, 118.f, 0.3f, 0.4f); mode(2, 160.f, 0.12f, 0.25f); mode(3, 250.f, 0.06f, 0.12f);
-            s.pitchEnv = 0.1f; s.pitchTime = 0.05f; noise(0.1f, 0.03f, 500, 0.8f, 0); s.gain = 1.15f;
+        // ---- Arabic and Middle Eastern hand percussion: modal models (docs/PERCUSSION.md)
+        case DN_DOUM: {  // darbuka doum: centre stroke, the air-coupled (0,1) mode rings at 144 Hz
+            static const float a[10] = {1.f, 0.12f, 0.07f, 0.05f, 0.04f, 0.06f, 0.025f, 0.03f, 0.02f, 0.015f};
+            static const float d[10] = {1.05f, 0.35f, 0.3f, 0.22f, 0.22f, 0.18f, 0.15f, 0.13f, 0.11f, 0.09f};
+            darbuka(1.f, a, d, oriental ? 1.f : 0.72f); shell(0.02f, 0.012f);
+            hand(0.3f, 0.0032f, 0.018f, 0.12f);
+            noise(0.18f, 0.03f, 1400, 0.7f, 2); s.gain = 1.3f;
             break;
-        case 112:  // tabl doum: big double-headed drum, wooden beater
-            membrane(55.f, 0.6f, 0.5f, 0.03f, 1.52f, 0.3f); s.clickAmp = 0.6f; noise(0.25f, 0.04f, 400, 0.8f, 0);
-            s.drive = 0.2f; s.gain = 1.2f;
+        }
+        case DN_TEK: case DN_DARBUKA_ROLL: {  // tek: ring finger at the rim, the head's upper modes; roll: fingers of both hands
+            static const float a[10] = {0.06f, 0.05f, 0.55f, 1.f, 0.5f, 1.6f, 1.5f, 1.1f, 1.6f, 0.8f};
+            static const float d[10] = {0.4f, 0.26f, 0.28f, 0.26f, 0.26f, 0.21f, 0.19f, 0.17f, 0.14f, 0.11f};
+            darbuka(1.f, a, d, oriental ? 1.f : 0.75f); shell(0.25f, 0.15f);
+            hand(0.9f, 0.0005f, 0.004f, 0.05f); s.handPos = -0.06f; s.handContact = 1.35f;
+            noise(0.35f, 0.012f, 4500, 0.8f, 2); s.gain = 1.0f; s.pan = 0.08f;
+            if (note == DN_DARBUKA_ROLL) {
+                s.roll = true; s.rollRate = 24.f; s.rollMin = 4; s.contact *= 1.25f; s.gain = 0.85f; s.pan = 0.f;
+            }
             break;
-        case 113:  // tabl tak: thin stick on the other head
-            mode(0, 262.f, 0.5f, 0.08f); mode(1, 432.f, 0.3f, 0.05f); noise(0.9f, 0.05f, 3500, 0.9f, 2); s.clickAmp = 0.5f;
-            s.gain = 0.7f; s.pan = 0.15f;
+        }
+        case DN_KA: {  // ka: the left hand's fingers at the rim, duller, fewer high modes, shorter
+            static const float a[10] = {0.05f, 0.25f, 0.45f, 1.f, 0.6f, 0.6f, 0.55f, 0.4f, 0.4f, 0.2f};
+            static const float d[10] = {0.4f, 0.26f, 0.29f, 0.27f, 0.27f, 0.22f, 0.2f, 0.17f, 0.14f, 0.12f};
+            darbuka(1.f, a, d, oriental ? 1.f : 0.75f); shell(0.18f, 0.08f);
+            hand(0.86f, 0.0008f, 0.003f, 0.05f); s.naturalHand = HAND_LEFT;
+            noise(0.5f, 0.01f, 5200, 0.8f, 2); s.gain = 0.9f; s.pan = -0.08f;
+            break;
+        }
+        case DN_SLAP: {  // slap: the open hand slaps and stays, muting the head; a loud crack
+            static const float a[10] = {1.f, 0.15f, 1.2f, 0.7f, 0.7f, 0.4f, 0.6f, 0.25f, 0.3f, 0.15f};
+            static const float d[10] = {0.5f, 0.3f, 0.25f, 0.2f, 0.2f, 0.15f, 0.15f, 0.12f, 0.1f, 0.08f};
+            darbuka(1.f, a, d, 1.f); shell(0.1f, 0.06f);
+            hand(0.55f, 0.0015f, 0.01f, 0.05f); s.dampAt = 0.05f; s.dampMul = 0.6f;
+            noise(0.9f, 0.035f, 2800, 0.6f, 2); s.gain = 0.95f;
+            break;
+        }
+        case DN_DARBUKA_POP: {  // pop / snap: cupped closed slap, the head choked at once, air popping out
+            static const float a[10] = {0.8f, 0.6f, 0.5f, 0.25f, 0.2f, 0.3f, 0.15f, 0.1f, 0.1f, 0.05f};
+            static const float d[10] = {0.4f, 0.3f, 0.2f, 0.15f, 0.15f, 0.12f, 0.1f, 0.1f, 0.08f, 0.06f};
+            darbuka(1.f, a, d, 1.f);
+            hand(0.5f, 0.0012f, 0.008f, 0.04f); s.dampAt = 0.03f; s.dampMul = 0.5f;
+            noise(1.1f, 0.04f, 2600, 0.9f, 2); s.clickAmp = 0.3f; s.gain = 0.85f; s.pan = 0.05f;
+            break;
+        }
+        case DN_DOHOLLA: {  // doholla: the bass darbuka, a bigger head and cavity, looser
+            static const float a[10] = {1.f, 0.14f, 0.07f, 0.05f, 0.04f, 0.06f, 0.025f, 0.03f, 0.02f, 0.015f};
+            static const float d[10] = {1.3f, 0.45f, 0.35f, 0.26f, 0.26f, 0.2f, 0.17f, 0.15f, 0.12f, 0.1f};
+            darbuka(0.64f, a, d, 1.f);
+            hand(0.3f, 0.0042f, 0.03f, 0.15f);
+            noise(0.16f, 0.035f, 900, 0.7f, 2); s.gain = 1.35f;
+            break;
+        }
+        case 89: case 90:  // frame drum (tof) low / high
+            if (note == 89) { frame(72.f, 0.35f, 0.75f, 8, 0.35f); hand(0.35f, 0.003f, 0.04f, 0.15f); noise(0.12f, 0.04f, 1200, 0.7f, 2); s.gain = 1.0f; }
+            else { frame(150.f, 0.8f, 0.3f, 8, 0.2f); hand(0.8f, 0.0012f, 0.01f, 0.06f); noise(0.25f, 0.015f, 3200, 0.8f, 2); s.gain = 0.85f; }
+            break;
+        // riq: small fish-skin frame drum, five pairs of brass jingles
+        case DN_RIQ_DOUM:
+            frame(190.f, 0.35f, 0.3f, 7, 0.3f); hand(0.35f, 0.0025f, 0.01f, 0.06f);
+            riqJingles(0.35f, 0.05f); noise(0.12f, 0.02f, 1200, 0.7f, 2); s.gain = 1.0f; s.pan = -0.05f;
+            break;
+        case DN_RIQ_TAK:
+            frame(190.f, 0.9f, 0.12f, 8, 0.15f); hand(0.9f, 0.0008f, 0.003f, 0.04f);
+            riqJingles(0.9f, 0.07f); noise(0.3f, 0.01f, 4000, 0.8f, 2); s.gain = 0.8f; s.pan = 0.05f;
+            break;
+        case DN_RIQ_TIK:  // the holding hand's ring finger flicks the rim: light, dry, a few jingles
+            frame(190.f, 0.95f, 0.06f, 8, 0.1f); hand(0.95f, 0.0005f, 0.f, 0.04f); s.naturalHand = HAND_LEFT;
+            riqJingles(0.4f, 0.04f); noise(0.5f, 0.006f, 6000, 0.8f, 2); s.gain = 0.55f; s.pan = -0.08f;
+            break;
+        case DN_RIQ:  // riq jingles: a flick of the frame, the zils alone
+            riqJingles(1.f, 0.08f); s.jRate = 400.f; s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0012f;
+            noise(0.05f, 0.01f, 8000, 0.7f, 1); s.gain = 0.6f; s.pan = -0.15f;
+            break;
+        case DN_RIQ_SHAKE:  // riq shake: the jingles rattle for as long as the note is held
+            riqJingles(0.8f, 0.045f); s.shake = true; s.rollRate = 11.f; s.rollMin = 3; s.varLevel = 0.6f; s.varTime = 0.001f;
+            s.gain = 0.5f; s.pan = -0.15f;
+            break;
+        // daf: large frame drum with iron rings inside the frame
+        case DN_DAF_DOUM:
+            frame(66.f, 0.3f, 0.9f, 8, 0.35f); hand(0.3f, 0.004f, 0.06f, 0.2f);
+            dafRings(0.3f, 0.12f); noise(0.12f, 0.04f, 600, 0.8f, 0); s.gain = 1.2f;
+            break;
+        case DN_DAF_TAK:
+            frame(66.f, 0.9f, 0.2f, 8, 0.15f); hand(0.9f, 0.001f, 0.01f, 0.06f);
+            dafRings(0.7f, 0.12f); noise(0.4f, 0.02f, 3000, 0.9f, 2); s.gain = 0.85f; s.pan = 0.1f;
+            break;
+        case DN_DAF_JINGLE:  // the rings shaken
+            dafRings(0.9f, 0.1f); s.shake = true; s.rollRate = 9.f; s.rollMin = 3; s.varLevel = 0.6f; s.varTime = 0.001f;
+            noise(0.1f, 0.1f, 8000, 0.7f, 1); s.noiseAttack = 0.01f; s.gain = 0.55f; s.pan = 0.15f;
+            break;
+        // bendir: frame drum with snare strings under the head
+        case DN_BENDIR_DOUM:
+            frame(86.f, 0.3f, 0.7f, 8, 0.35f); hand(0.3f, 0.0035f, 0.04f, 0.15f);
+            s.buzzAmp = 0.6f; s.buzzFreq = 2600.f; s.buzzThresh = 0.12f; noise(0.1f, 0.03f, 900, 0.7f, 2); s.gain = 1.15f;
+            break;
+        case DN_BENDIR_TAK:
+            frame(86.f, 0.9f, 0.2f, 8, 0.15f); hand(0.9f, 0.001f, 0.01f, 0.06f);
+            s.buzzAmp = 0.8f; s.buzzFreq = 3300.f; s.buzzThresh = 0.05f; noise(0.3f, 0.015f, 3500, 0.9f, 2); s.gain = 0.85f; s.pan = 0.1f;
+            break;
+        // mazhar: a big heavy riq, large jingles
+        case DN_MAZHAR_DOUM:
+            frame(78.f, 0.3f, 0.55f, 8, 0.35f); hand(0.3f, 0.0035f, 0.04f, 0.15f);
+            mazharJingles(0.55f, 0.1f); s.gain = 1.15f;
+            break;
+        case DN_MAZHAR_JINGLE:
+            mazharJingles(1.f, 0.14f); s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0012f;
+            noise(0.15f, 0.08f, 6500, 0.7f, 1); s.gain = 0.6f; s.pan = -0.15f;
+            break;
+        // katem: a deep frame drum without jingles, a low long doum
+        case DN_KATEM_DOUM:
+            frame(58.f, 0.3f, 1.3f, 8, 0.4f); hand(0.3f, 0.005f, 0.05f, 0.2f);
+            noise(0.1f, 0.04f, 500, 0.8f, 0); s.gain = 1.3f;
+            break;
+        case DN_KATEM_TAK:
+            frame(58.f, 0.88f, 0.3f, 8, 0.15f); hand(0.88f, 0.0012f, 0.012f, 0.08f);
+            noise(0.3f, 0.02f, 2500, 0.9f, 2); s.gain = 0.9f; s.pan = 0.1f;
+            break;
+        // sagat: a pair of finger cymbals on each hand
+        case DN_SAGAT_OPEN:
+            sagat(); noise(0.3f, 0.012f, 7000, 0.7f, 1); s.gain = 0.42f; s.pan = 0.3f;
+            break;
+        case DN_SAGAT_CLOSED:  // plates pressed together after the clash: a short clack
+            sagat(); s.dampAt = 0.004f; s.dampMul = 0.02f; noise(0.6f, 0.02f, 4500, 0.8f, 2); s.gain = 0.5f; s.pan = 0.3f;
+            break;
+        // tabl baladi: big double-headed drum, padded beater (doum) and a thin stick (tak)
+        case DN_TABL_DOUM: {
+            static const float f[8] = {55.f, 79.f, 94.f, 129.f, 152.f, 171.f, 210.f, 240.f};
+            static const int8_t b[8] = {0, 0, 1, 2, 3, 4, 5, 6};
+            for (int i = 0; i < 8; ++i)
+                s.modes[i] = {f[i] * tr, 0.8f * decayMul / std::pow(f[i] / 55.f, 0.6f), strikeGain(b[i], 0.25f) / (1.f + 0.4f * i),
+                              i == 1 ? 0.5f : 1.f, b[i]};
+            hand(0.25f, 0.006f, 0.08f, 0.12f); s.position = 0.25f; s.varTime = 0.0008f;
+            noise(0.3f, 0.03f, 300, 0.8f, 0); s.clickAmp = 0.25f; s.drive = 0.15f; s.gain = 1.35f;
+            break;
+        }
+        case DN_TABL_TAK:
+            frame(62.f, 0.85f, 0.25f, 8, 0.15f); hand(0.85f, 0.0003f, 0.01f, 0.05f); s.naturalHand = HAND_LEFT;
+            s.modes[8] = {2300.f * tr, 0.03f * decayMul, 0.25f, 0.f, -1};   // the stick's own ring
+            noise(0.7f, 0.025f, 3500, 0.9f, 2); s.gain = 0.85f; s.pan = 0.15f;
             break;
         default: {  // anything else: a tuned membrane following the note, so every pad makes sound
             float f = midiToHz((float)note) * 0.5f;
@@ -261,42 +420,158 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
         }
     }
     if (kit == KIT_LOFI) { s.noiseFreq *= 0.6f; s.metalHp *= 0.7f; }
-    // Harder hits are brighter, as on a real drum head.
+    // Harder hits are brighter, as on a real drum head: shorter contact, brighter contact noise.
     s.noiseFreq *= 0.75f + 0.35f * vel;
     s.pitchEnv *= 0.7f + 0.5f * vel;
+    if (s.contact > 0.f) s.contact *= 1.3f - 0.45f * vel;
+    // Level trims (dB), measured: each synthesised hand-percussion stroke is as loud as the recorded
+    // stroke of its family in the percussion pack (RMS of the first 300 ms at velocity 0.9), so kits
+    // that mix recorded and synthesised strokes do not jump (docs/PERCUSSION.md, engine test
+    // percussion_levels_match_the_recordings).
+    if (note >= DN_DOUM && note <= DN_RIQ_SHAKE) s.gain *= dbToGain(kLevelTrim[note - DN_DOUM]);
 }
 
-void DrumVoice::trigger(const DrumSpec& s, float velocity, uint32_t seed) {
-    spec = s;
+// ---------------------------------------------------------------- voice
+
+static inline void rotation(float f, float r, float& c, float& s) {
+    const float w = kTwoPi * std::min(f, 0.45f * kSampleRate) / kSampleRate;
+    c = r * std::cos(w); s = r * std::sin(w);
+}
+static inline float radiusFor(float t60) { return std::exp(-6.9f / (std::max(t60, 0.002f) * kSampleRate)); }
+
+void DrumVoice::trigger(const DrumSpec& sp, float velocity, uint32_t seed, int hnd) {
+    spec = sp;
     vel = velocity;
     t = 0.f;
     rng = Rng(seed);
-    for (int i = 0; i < 4; ++i) {
-        modePh[i] = 0.f;
-        modeEnv[i] = s.modes[i].amp;
-        modeCoef[i] = std::exp(-6.9f / (std::max(s.modes[i].decay, 0.002f) * kSampleRate));
+    // ---- this hit's variation (deterministic for a seed): force, pitch, level, position, timing
+    force = clampf(velocity * (1.f + spec.varForce * rng.bi()), 0.05f, 1.2f);
+    const float pitchVar = 1.f + spec.varPitch * rng.bi();
+    level = dbToGain(spec.varLevel * rng.bi());
+    delay = (int)(spec.varTime * rng.uni() * kSampleRate);
+    hand = hnd == HAND_NATURAL ? spec.naturalHand : hnd;
+    const int other = 1 - spec.naturalHand;
+    // per hand (0 right, 1 left): the natural hand plays the stroke as specified, the other one differs
+    float posH[2];
+    const float pos = spec.position >= 0.f ? clampf(spec.position + spec.varPos * rng.bi(), 0.f, 1.f) : -1.f;
+    for (int h = 0; h < 2; ++h) {
+        const bool o = h == other;
+        // the other hand: weaker, fleshier (longer contact), a little further in
+        const float sign = o ? (h == HAND_LEFT ? 1.f : -1.f) : 0.f;
+        levelH[h] = std::pow(spec.handLevel, sign);
+        contactH[h] = spec.contact * std::pow(spec.handContact, sign);
+        noiseFH[h] = spec.noiseFreq * std::pow(spec.handNoise, sign) * (1.f + 0.5f * (force - velocity));
+        posH[h] = pos >= 0.f ? clampf(pos + spec.handPos * sign, 0.f, 1.f) : -1.f;
     }
-    noiseEnv = 0.f;
-    noiseCoef = std::exp(-6.9f / (std::max(s.noiseDecay, 0.002f) * kSampleRate));
+    const float handPitch = hand == spec.naturalHand ? 1.f : spec.handPitch;
+    const float jitter = spec.position >= 0.f ? 0.12f : 0.04f;   // fingers never land the same way twice
+    nModes = 0;
+    glides = spec.pitchEnv != 0.f || spec.tension != 0.f;
+    for (int i = 0; i < kDrumModes; ++i) {
+        const auto& m = spec.modes[i];
+        mx[i] = my[i] = 0.f;
+        if (m.amp <= 0.f || m.freq <= 0.f || m.freq * (1.f + std::max(0.f, spec.pitchEnv)) > 0.45f * kSampleRate) {
+            wR[i] = wL[i] = 0.f; mf[i] = 0.f; mc[i] = ms[i] = 0.f; mr[i] = mrDamp[i] = 0.f;
+            continue;
+        }
+        nModes = i + 1;
+        mf[i] = m.freq * pitchVar * handPitch;
+        mr[i] = radiusFor(m.decay);
+        mrDamp[i] = radiusFor(m.decay * spec.dampMul);
+        for (int h = 0; h < 2; ++h) {
+            float w = m.amp * (1.f + jitter * rng.bi());
+            if (posH[h] >= 0.f && spec.position >= 0.f && m.bessel >= 0)
+                w *= clampf(strikeGain(m.bessel, posH[h]) / strikeGain(m.bessel, spec.position), 0.25f, 4.f);
+            (h == 0 ? wR : wL)[i] = w;
+        }
+        rotation(mf[i], mr[i], mc[i], ms[i]);
+    }
+    coefCount = 0; damped = false;
+    tensionNow = 0.f;
+    tensionCoef = std::exp(-1.f / (std::max(spec.tensionTime, 0.005f) * kSampleRate));
+    pulseLen = 0; pulsePos = 0; pulseAmp = 0.f; pulseW = wR;
+    noiseEnv = 0.f; noiseAge = 1.f; noiseLevel = 1.f;
+    noiseCoef = std::exp(-6.9f / (std::max(spec.noiseDecay, 0.002f) * kSampleRate));
     for (int i = 0; i < 6; ++i) metalPh[i] = rng.uni();
-    metalEnv = s.metalAmp;
-    metalCoef = std::exp(-6.9f / (std::max(s.metalDecay, 0.002f) * kSampleRate));
-    clickEnv = s.clickAmp;
+    metalEnv = spec.metalAmp;
+    metalCoef = std::exp(-6.9f / (std::max(spec.metalDecay, 0.002f) * kSampleRate));
+    spec.metalBase *= pitchVar;
+    clickEnv = 0.f; clickAge = 0.f;
     noiseFilter.reset(); metalBp.reset(); metalHp.reset(); toneLp.reset();
-    noiseFilter.set(s.noiseFreq, s.noiseQ > 1.f ? 1.f - 0.5f / s.noiseQ : 0.2f);
-    metalBp.set(std::min(10000.f, s.metalHp * 1.35f), 0.35f);
-    metalHp.set(s.metalHp, 0.1f);
-    toneLp.set(s.lofi > 0 ? 6500.f : 18000.f, 0.1f);
-    burstLeft = s.bursts - 1;
-    burstTimer = s.burstGap;
+    noiseFilter.set(noiseFH[hand], spec.noiseQ > 1.f ? 1.f - 0.5f / spec.noiseQ : 0.2f);
+    metalBp.set(std::min(10000.f, spec.metalHp * 1.35f), 0.35f);
+    metalHp.set(spec.metalHp, 0.1f);
+    toneLp.set(spec.lofi > 0 ? 6500.f : 18000.f, 0.1f);
+    burstLeft = spec.bursts - 1;
+    burstTimer = spec.burstGap;
     burstIdx = 0;
-    metalLeft = s.metalBursts - 1;
-    metalTimer = s.metalGap * (0.7f + 0.6f * rng.uni());
+    metalLeft = spec.metalBursts - 1;
+    metalTimer = spec.metalGap * (0.7f + 0.6f * rng.uni());
     metalLevel = 1.f;
-    buzzF.reset(); buzzF.set(s.buzzFreq, 0.3f);
+    buzzF.reset(); buzzF.set(spec.buzzFreq, 0.3f);
+    modeNorm0 = 1e-6f;
+    // jingle pairs: each pair's three modes, tuned per instrument (a fixed seed from the base pitch),
+    // so the same riq always has the same zils; only the collisions change from hit to hit
+    nJ = 0;
+    jEnergy = 0.f;
+    if (spec.jPairs > 0) {
+        Rng jr2((uint32_t)(spec.jBase * 16.f) + 77u);
+        const int pairs = std::min(spec.jPairs, kJingleModes / 3);
+        for (int p = 0; p < pairs; ++p) {
+            const float f0 = spec.jBase * (1.f + spec.jSpread * jr2.bi());
+            const float fr[3] = {f0, f0 * spec.jRatio2 * (1.f + 0.02f * jr2.bi()), f0 * spec.jRatio3 * (1.f + 0.02f * jr2.bi())};
+            const float dm[3] = {1.f, 0.8f, 0.6f};
+            for (int k = 0; k < 3; ++k) {
+                const int j = p * 3 + k;
+                jx[j] = jy[j] = 0.f;
+                jr[j] = radiusFor(spec.jDecay * dm[k]);
+                rotation(fr[k] * pitchVar, jr[j], jc[j], js[j]);
+            }
+            jNext[p] = 0.f;
+        }
+        nJ = pairs * 3;
+        jEnergyCoef = std::exp(-1.f / (std::max(spec.jTime, 0.005f) * kSampleRate));
+        jClick = 0.f; jNoiseF.reset(); jNoiseF.set(std::min(16000.f, spec.jBase * 1.4f), 0.2f);
+    }
+    rolling = spec.roll || spec.shake;
+    held = rolling;
+    rollIdx = 0; rollT = 0.f;
+    rollNext = 1.f / std::max(spec.rollRate, 1.f);
     holdCount = 0;
     fade = 1.f; choking = false;
     active = true;
+    strike(1.f, hand);
+}
+
+void DrumVoice::throwJingles(float amount) {
+    if (nJ == 0) return;
+    jEnergy = std::min(1.5f, std::max(jEnergy, amount) + 0.15f * amount);
+    // the frame moves at once: every pair's first collision follows within a few milliseconds
+    for (int p = 0; p < nJ / 3; ++p) jNext[p] = std::min(jNext[p], 0.0005f + 0.004f * rng.uni());
+}
+
+// One stroke: amp relative to the note's velocity (rolls shape it), played by hand hnd.
+void DrumVoice::strike(float amp, int hnd) {
+    const float f = force * amp;
+    if (!spec.shake) {
+        const float c = contactH[hnd] * (1.15f - 0.3f * std::min(f, 1.f));   // harder: shorter contact, brighter
+        pulseLen = std::max(1, (int)(c * kSampleRate));
+        pulsePos = 0;
+        pulseInc = 1.f / (float)pulseLen;
+        // half-sine force normalised to unit area: a mode much slower than the contact gets amplitude w
+        pulseNorm = pulseLen == 1 ? 1.f : kPi / (2.f * (float)pulseLen);
+        pulseAmp = amp * levelH[hnd];
+        pulseW = hnd == HAND_LEFT ? wL : wR;
+        modeNorm0 = std::max(modeNorm0 * 0.5f, std::fabs(pulseW[0]) * pulseAmp);
+        tensionNow += spec.tension * f * f;
+        if (spec.noiseAmp > 0.f) {
+            noiseLevel = amp * levelH[hnd];
+            noiseAge = 0.f;
+            if (rollIdx > 0) noiseFilter.set(noiseFH[hnd], spec.noiseQ > 1.f ? 1.f - 0.5f / spec.noiseQ : 0.2f);
+        }
+        clickEnv = spec.clickAmp * amp; clickAge = 0.f;
+    }
+    if (nJ > 0) throwJingles(spec.jAmp * amp * levelH[hnd] * (0.85f + 0.3f * rng.uni()));
 }
 
 bool DrumVoice::render(float* L, float* R, int n) {
@@ -305,42 +580,81 @@ bool DrumVoice::render(float* L, float* R, int n) {
     const float dt = 1.f / kSampleRate;
     const float panL = std::sqrt(0.5f * (1.f - spec.pan));
     const float panR = std::sqrt(0.5f * (1.f + spec.pan));
-    const float g = spec.gain * (0.25f + 0.75f * vel * vel) * 0.8f;
-    const float attackRate = dt / std::max(spec.noiseAttack, 0.0002f);
+    const float g = spec.gain * (0.25f + 0.75f * vel * vel) * 0.8f * level;
+    const float attackTime = std::max(spec.noiseAttack, std::max(contactH[0], 0.0002f));
     const int holdLen = spec.lofi > 0 ? 3 : 1;
+    const float noiseRes = spec.noiseQ > 1.f ? 1.f - 0.5f / spec.noiseQ : 0.2f;
+    (void)noiseRes;
+    int i = 0;
+    if (delay > 0) { i = std::min(delay, n); delay -= i; }   // micro-timing: this hit lands a little late
     float energy = 0.f;
-    for (int i = 0; i < n; ++i) {
-        float x = 0.f;
-        float pe = 1.f + spec.pitchEnv * std::exp(-t / spec.pitchTime);
-        for (int m = 0; m < 4; ++m) {
-            if (modeEnv[m] < 1e-5f) continue;
-            float f = spec.modes[m].freq * pe;
-            modePh[m] += f * dt;
-            if (modePh[m] >= 1.f) modePh[m] -= 1.f;
-            x += sin01(modePh[m]) * modeEnv[m];
-            modeEnv[m] *= modeCoef[m];
+    for (; i < n; ++i) {
+        // ---- scheduled strokes (rolls alternate hands; shakes re-throw the jingles)
+        if (rolling) {
+            rollT += dt;
+            rollNext -= dt;
+            if (rollNext <= 0.f) {
+                if ((held || rollIdx + 1 < spec.rollMin) && rollT < spec.rollMax) {
+                    ++rollIdx;
+                    const int h = (rollIdx & 1) ? 1 - spec.naturalHand : spec.naturalHand;
+                    // a roll swells into the next beat; the hands are never quite even
+                    const float shape = 0.72f + 0.28f * std::min(1.f, rollT / 0.35f);
+                    const float a = shape * (spec.shake && (rollIdx & 1) ? 0.7f : 1.f) * (0.92f + 0.16f * rng.uni());
+                    strike(a, h);
+                    rollNext = (1.f / std::max(spec.rollRate, 1.f)) * (1.f + 0.1f * rng.bi()) * (h == HAND_LEFT ? 1.04f : 0.96f);
+                } else {
+                    rolling = false;
+                }
+            }
         }
+        // ---- the head: modal resonators driven by the contact force
+        float exc = 0.f;
+        if (pulsePos < pulseLen) {
+            exc = pulseLen == 1 ? pulseAmp : pulseAmp * pulseNorm * sin01(0.5f * ((float)pulsePos + 0.5f) * pulseInc);
+            ++pulsePos;
+        }
+        if (glides && (coefCount++ & 7) == 0) {
+            const float pe = spec.pitchEnv * std::exp(-t / spec.pitchTime) + tensionNow;
+            for (int m = 0; m < nModes; ++m)
+                if (mf[m] > 0.f) rotation(mf[m] * (1.f + spec.modes[m].glide * pe), damped ? mrDamp[m] : mr[m], mc[m], ms[m]);
+        }
+        tensionNow *= tensionCoef;
+        if (!damped && spec.dampAt > 0.f && t >= spec.dampAt) {
+            damped = true;
+            for (int m = 0; m < nModes; ++m) if (mf[m] > 0.f) rotation(mf[m], mrDamp[m], mc[m], ms[m]);
+            if (glides) coefCount = 0;
+        }
+        float x = 0.f, y0 = 0.f;
+        for (int m = 0; m < nModes; ++m) {
+            const float a = mx[m], b = my[m];
+            const float nx = mc[m] * a - ms[m] * b + exc * pulseW[m];
+            const float ny = ms[m] * a + mc[m] * b;
+            mx[m] = nx; my[m] = ny;
+            x += ny;
+            if (m == 0) y0 = ny;
+        }
+        // ---- contact noise: rises over the contact, then decays (skin, fingers, the stick's crack)
         if (spec.noiseAmp > 0.f) {
-            // attack ramp then exponential decay; bursts retrigger (hand claps)
-            if (t < spec.noiseAttack) noiseEnv = std::min(1.f, noiseEnv + attackRate);
+            if (noiseAge < attackTime) noiseEnv = std::min(noiseLevel, noiseEnv + noiseLevel * dt / attackTime);
             else noiseEnv *= noiseCoef;
+            noiseAge += dt;
             x += noiseFilter.process(rng.bi(), spec.noiseMode) * noiseEnv * spec.noiseAmp;
         }
-        if (burstLeft > 0) {
+        if (burstLeft > 0) {   // hand claps: the noise re-strikes
             burstTimer -= dt;
             if (burstTimer <= 0.f) {
                 ++burstIdx;
-                float lvl = (burstIdx & 1) ? spec.burstAlt : 1.f;
-                noiseEnv = lvl;
-                if (spec.burstModes) {
-                    for (int m = 0; m < 4; ++m) modeEnv[m] = spec.modes[m].amp * lvl * (0.85f + 0.3f * rng.uni());
-                    clickEnv = spec.clickAmp * lvl;
-                }
-                burstTimer = spec.burstGap * (spec.burstModes ? 0.85f + 0.3f * rng.uni() : 1.f);
+                noiseEnv = 1.f;
+                burstTimer = spec.burstGap;
                 --burstLeft;
             }
         }
-        if (spec.buzzAmp > 0.f) x += buzzF.process(rng.bi(), 2) * spec.buzzAmp * std::min(1.f, modeEnv[0] * 1.5f);
+        // ---- snares against the head: they buzz while the head swings into them hard enough
+        if (spec.buzzAmp > 0.f) {
+            const float drive = std::max(0.f, y0 / modeNorm0 - spec.buzzThresh);
+            x += buzzF.process(rng.bi(), 2) * spec.buzzAmp * std::min(1.f, drive * 2.f);
+        }
+        // ---- kit metal (hats, cymbals)
         if (metalLeft > 0) {
             metalTimer -= dt;
             if (metalTimer <= 0.f) {
@@ -361,9 +675,36 @@ bool DrumVoice::render(float* L, float* R, int n) {
             x += m * metalEnv;
             metalEnv *= metalCoef;
         }
+        // ---- jingles: random collisions while the frame's energy lasts, each one rings its pair
+        if (nJ > 0) {
+            if (jEnergy > 0.002f) {
+                for (int p = 0; p < nJ / 3; ++p) {
+                    jNext[p] -= dt;
+                    if (jNext[p] <= 0.f) {
+                        const float u = rng.uni();
+                        const float a = jEnergy * (0.25f + 0.75f * u * u) * (rng.next() & 1 ? 1.f : -1.f);
+                        jx[p * 3] += a; jx[p * 3 + 1] += 0.6f * a; jx[p * 3 + 2] += 0.35f * a;
+                        jClick = std::max(jClick, std::fabs(a));
+                        const float rate = spec.jRate * std::min(1.f, 0.25f + jEnergy * 2.f);
+                        jNext[p] = -std::log(std::max(rng.uni(), 1e-4f)) / rate + 0.0007f;
+                    }
+                }
+                jEnergy *= jEnergyCoef;
+            }
+            float j = 0.f;
+            for (int k = 0; k < nJ; ++k) {
+                const float a = jx[k], b = jy[k];
+                jx[k] = jc[k] * a - js[k] * b;
+                jy[k] = js[k] * a + jc[k] * b;
+                j += jy[k];
+            }
+            if (jClick > 1e-5f) { j += jNoiseF.process(rng.bi(), 1) * jClick * spec.jNoise; jClick *= 0.97f; }
+            x += j * 0.5f;
+        }
         if (clickEnv > 1e-4f) {
-            x += clickEnv * (rng.bi() * 0.5f + (t < 0.0004f ? 1.f : -0.3f));
+            x += clickEnv * (rng.bi() * 0.5f + (clickAge < 0.0004f ? 1.f : -0.3f));
             clickEnv *= 0.985f;
+            clickAge += dt;
         }
         if (spec.drive > 0.f) x = fastTanh(x * (1.f + 3.f * spec.drive)) / (1.f + spec.drive);
         if (spec.lofi > 0.f) {
@@ -377,7 +718,7 @@ bool DrumVoice::render(float* L, float* R, int n) {
         energy += std::fabs(x);
         t += dt;
     }
-    if (t > 0.05f && energy < 1e-5f * n && burstLeft <= 0 && metalLeft <= 0) active = false;
+    if (t > 0.05f && energy < 1e-5f * n && burstLeft <= 0 && metalLeft <= 0 && !rolling && jEnergy < 0.002f) active = false;
     if (choking && fade < 1e-3f) active = false;
     return active;
 }
