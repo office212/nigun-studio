@@ -217,6 +217,9 @@ public:
     // onTrimMemory: level is Android's ComponentCallbacks2 level; keepMask = packs the tracks use.
     // Returns the PCM bytes released or dropped from memory.
     size_t trim(int level, uint32_t keepMask);
+    // Reads any asset through the same reader / directories as the packs (impulse responses ...);
+    // maxBytes = 0: the whole file.
+    bool readAsset(const char* name, std::vector<uint8_t>& out, size_t maxBytes = 0);
     // Installs a set built in memory (tests). Takes ownership.
     void install(int id, SampleSet* set);
     // statistics for tests and the UI

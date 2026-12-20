@@ -99,6 +99,33 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     val interruptions: StateFlow<Int> = _interruptions
 
     var onInterrupted: (() -> Unit)? = null
+
+    // ------------------------------------------------------------------ output profile
+    private val _outputProfile = MutableStateFlow(runCatching { OutputProfile.valueOf(prefs.outputProfile) }.getOrDefault(OutputProfile.AUTO))
+    /** The user's choice: AUTO (follow the output device, the default), SPEAKER or HEADPHONES. */
+    val outputProfile: StateFlow<OutputProfile> = _outputProfile
+    private val _activeProfile = MutableStateFlow(OutputProfile.HEADPHONES)
+    /** What the engine plays with now (SPEAKER or HEADPHONES): the choice, or AUTO resolved by the device. */
+    val activeProfile: StateFlow<OutputProfile> = _activeProfile
+
+    /** Overrides (or returns to AUTO) the output profile; remembered across launches. */
+    fun setOutputProfile(p: OutputProfile) {
+        prefs.outputProfile = p.name
+        _outputProfile.value = p
+        applyOutputProfile()
+    }
+
+    private fun currentOutputTypes(): List<Int> = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
+
+    /** Resolves the profile from the connected outputs and sends it to the engine (cross-faded there, 60 ms). */
+    private fun applyOutputProfile() {
+        val resolved = OutputProfile.resolve(_outputProfile.value, currentOutputTypes())
+        _activeProfile.value = resolved
+        if (!created) return
+        val v = OutputProfile.engineValue(resolved)
+        NativeEngine.nativeSetMasterParam(MasterParam.OUTPUT_PROFILE.id, v)
+        lastMaster?.set(MasterParam.OUTPUT_PROFILE.id, v)
+    }
     private var inputEnabled = false
     private var created = false
 
@@ -120,6 +147,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         created = true
         registerCallbacks()
         preload(SampleSetIds.all, urgent = false)
+        applyOutputProfile()
     }
 
     private fun buildTag(): String {
@@ -267,9 +295,11 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         })
         am.registerAudioDeviceCallback(object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+                applyOutputProfile()   // (GET_DEVICES_OUTPUTS lists sinks only)
                 if (added.any { it.isSink && it.type in headphoneTypes }) restartSoon()
             }
             override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+                applyOutputProfile()
                 if (removed.any { it.isSink && it.type in headphoneTypes }) restartSoon()
             }
         }, main)
@@ -350,6 +380,8 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         if (packChanged) pollLoadingSoon()
         val master = FloatArray(MasterParam.entries.size) { p.master(MasterParam.entries[it]) }
         master[MasterParam.MONITOR_ON.id] = if (prefs.monitoring) 1f else 0f
+        // the output profile belongs to the device, not to the project
+        master[MasterParam.OUTPUT_PROFILE.id] = OutputProfile.engineValue(_activeProfile.value)
         val pm = lastMaster
         for (i in master.indices) if (pm == null || pm[i] != master[i]) NativeEngine.nativeSetMasterParam(i, master[i])
         lastMaster = master

@@ -3,6 +3,13 @@
 
 namespace nigun {
 
+// Wet level of the convolution spaces (their responses have unit energy): matched to the classic
+// reverb at its default size, so a send sounds as loud whichever space plays (engine test
+// reverb_spaces_match_level).
+static constexpr float kConvWetGain = 0.5f;
+// Speaker profile: +2 dB into the limiter.
+static const float kSpeakerDrive = 1.2589254f;
+
 ParamStore::ParamStore() {
     for (auto& t : track)
         for (int i = 0; i < TP_COUNT; ++i) t[i].store(trackParamInfo(i).def, std::memory_order_relaxed);
@@ -26,6 +33,16 @@ Renderer::Renderer(ParamStore* params, SamplePool* pool, bool realtime)
     masterVol_.reset(1.f);
     std::memset(scope, 0, sizeof(scope));
     for (int i = 0; i < MP_COUNT; ++i) mp_[i] = masterParamInfo(i).def;
+    preMem_.assign(8192, 0.f);
+    pre_.init(preMem_.data(), 8192);
+    preSm_.setTime(0.05f);
+    convHp_.setHighpass(120.f, 0.6f);
+    for (int c = 0; c < 2; ++c) {
+        spkHp_[0][c].setHighpass(165.f, 0.54f);    // 4th-order Butterworth (two stages, Q 0.54 and 1.31)
+        spkHp_[1][c].setHighpass(165.f, 1.31f);
+        spkPres_[c].setPeak(3000.f, 1.5f, 0.7f);
+    }
+    spkSideHp_.setHighpass(220.f, 0.71f);
 }
 
 Renderer::~Renderer() = default;
@@ -79,6 +96,7 @@ void Renderer::resetAll() {
         ts->silentSlices = 0;
     }
     busA_.clear(); busB_.clear(); loudness_.reset();
+    conv_.reset(); pre_.clear(); convHp_.reset(); damp_[0].reset(); damp_[1].reset();
 }
 
 double Renderer::samplesPerTick() const {
@@ -317,13 +335,16 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
     }
 
     // ---- send buses
-    busA_.process(aL_, aR_, n, mp_[MP_BUS_A_SIZE], mp_[MP_BUS_A_DAMP], 1.f, true);
+    reverbBus(n);
     busB_.process(bL_, bR_, n, (float)(mp_[MP_BUS_B_BEATS] * 60.0 / mp_[MP_TEMPO]), mp_[MP_BUS_B_FEEDBACK], 1.f, true, true);
     for (int i = 0; i < n; ++i) { mixL_[i] += aL_[i] + bL_[i]; mixR_[i] += aR_[i] + bR_[i]; }
 
     // ---- master chain
     if (masterChain_ && mp_[MP_MASTERING_ON] > 0.5f) {
-        masterEq_.update(120.f, mp_[MP_MST_EQ_LOW_G], 1000.f, 0.f, 1.f, 3000.f, 0.f, 1.f, 9000.f, mp_[MP_MST_EQ_HIGH_G]);
+        // The user's low and high shelves, plus two fixed, gentle moves of a mastering engineer: a
+        // -1 dB dip around 300 Hz (where a band's parts pile up into "boxiness") and +1 dB of air
+        // above 12 kHz (a soft, wide bell, so nothing hisses).
+        masterEq_.update(120.f, mp_[MP_MST_EQ_LOW_G], 300.f, -1.f, 0.8f, 14000.f, 1.f, 0.5f, 9000.f, mp_[MP_MST_EQ_HIGH_G]);
         masterEq_.process(mixL_, mixR_, n);
         // Glue compressor with automatic make-up: half of the gain reduction a signal 6 dB under full
         // scale would get is given back, so a firmer setting sounds denser and louder rather than just
@@ -339,6 +360,7 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
                 mixL_[i] = m + sd; mixR_[i] = m - sd;
             }
     }
+    if (masterChain_) outputProfile(n);
     const float mv = dbToGain(mp_[MP_MASTER_VOLUME_DB]);
     if (!masterPrimed_) { masterVol_.reset(mv); masterPrimed_ = true; }
     for (int i = 0; i < n; ++i) { float g = masterVol_.next(mv); mixL_[i] *= g; mixR_[i] *= g; }
@@ -393,6 +415,102 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
                 }
             }
         }
+    }
+}
+
+// The reverb send. A measured (or generated) space through the convolver, or the classic FDN; while
+// a space is still loading the classic one plays, so the reverb is never missing. A change of space
+// ramps the return down (20 ms), switches, and ramps it back up.
+void Renderer::reverbBus(int n) {
+    const int type = (int)(mp_[MP_BUS_A_TYPE] + 0.5f);
+    SpaceBank& bank = SpaceBank::instance();
+    const ConvKernel* ker = type > 0 ? bank.get(type) : nullptr;
+    if (type > 0 && !ker) bank.request(type);
+    const int want = ker ? type : 0;
+    if (busAMode_ < 0) busAMode_ = want;        // first slice: no ramp
+    const float step = (float)n / (0.02f * kSampleRate);
+    float f0 = busAFade_, f1;
+    if (want != busAMode_ && f0 <= 0.f) {
+        // silent since the previous block: switch now. A cleared reverb would see the running signal
+        // start as a step (a click in its tail): its input fades in too
+        if (want == 0) { busA_.clear(); busAInFade_ = 0.f; }
+        else if (busAMode_ == 0) { conv_.reset(); pre_.clear(); convHp_.reset(); busAInFade_ = 0.f; }
+        busAMode_ = want;
+    }
+    if (want != busAMode_) {
+        f1 = std::max(0.f, f0 - step);          // ramp the old space down first
+    } else if (busAMode_ > 0 && f0 <= 0.f && !conv_.settledOn(ker)) {
+        f1 = 0.f;    // silent until the convolver has taken the new space and the old one has played out
+    } else {
+        f1 = std::min(1.f, f0 + step);
+    }
+    busAFade_ = f1;
+    if (busAInFade_ < 1.f) {
+        const float i0 = busAInFade_, i1 = std::min(1.f, i0 + step);
+        for (int i = 0; i < n; ++i) {
+            const float x = i0 + (i1 - i0) * (float)(i + 1) / (float)n;
+            const float g = x * x * (3.f - 2.f * x);
+            aL_[i] *= g; aR_[i] *= g;
+        }
+        busAInFade_ = i1;
+    }
+    if (busAMode_ == 0) {
+        busA_.process(aL_, aR_, n, mp_[MP_BUS_A_SIZE], mp_[MP_BUS_A_DAMP], 1.f, true);
+    } else {
+        const ConvKernel* k = bank.get(busAMode_);
+        // input: mono, low cut, pre-delay (the convolution adds its own 256-sample block)
+        const float preTarget = std::max(0.f, mp_[MP_BUS_A_PREDELAY] * 0.001f * kSampleRate - (float)Convolver::latency());
+        for (int i = 0; i < n; ++i) {
+            pre_.write(convHp_.process(0.5f * (aL_[i] + aR_[i])));
+            const float d = preSm_.next(preTarget);
+            cIn_[i] = d < 2.f ? pre_.tap(1) : pre_.read(d + 1.f);
+        }
+        conv_.process(cIn_, cL_, cR_, n, k, mp_[MP_BUS_A_SIZE]);
+        // return: damping as a high shelf at 4.5 kHz (0.45, the default, is the space as measured), width
+        const float damp = mp_[MP_BUS_A_DAMP];
+        if (damp != dampFor_) {
+            dampFor_ = damp;
+            const float g = clampf((0.45f - damp) * 20.f, -12.f, 3.f);
+            for (auto& b : damp_) { Biquad t; t.setShelf(4500.f, g, true); b.b0 = t.b0; b.b1 = t.b1; b.b2 = t.b2; b.a1 = t.a1; b.a2 = t.a2; }
+        }
+        const float w = mp_[MP_BUS_A_WIDTH];
+        for (int i = 0; i < n; ++i) {
+            const float l = damp_[0].process(cL_[i]) * kConvWetGain, r = damp_[1].process(cR_[i]) * kConvWetGain;
+            const float m = 0.5f * (l + r), s = 0.5f * (l - r) * w;
+            aL_[i] = m + s; aR_[i] = m - s;
+        }
+    }
+    if (f0 < 1.f || f1 < 1.f)
+        for (int i = 0; i < n; ++i) {
+            const float x = f0 + (f1 - f0) * (float)(i + 1) / (float)n;
+            const float g = x * x * (3.f - 2.f * x);    // S-curve: no corner where the ramp starts or ends
+            aL_[i] *= g; aR_[i] *= g;
+        }
+}
+
+// Output profile: the phone's own speakers cannot play below ~200 Hz, and bass sent to them only
+// eats headroom and makes them distort. The speaker profile keeps it out (4th-order high-pass at
+// 165 Hz), makes the low end mono (the side signal is high-passed at 220 Hz), adds 1.5 dB of
+// presence at 3 kHz and drives the limiter 2 dB harder. Headphones and external outputs get the
+// mix untouched. The two are cross-faded (60 ms), so switching never clicks.
+void Renderer::outputProfile(int n) {
+    const float target = mp_[MP_OUTPUT_PROFILE] > 0.5f ? 1.f : 0.f;
+    if (!profPrimed_) { profPos_ = target; profPrimed_ = true; }
+    const float pstep = 1.f / (0.06f * kSampleRate);
+    // the speaker path's filters always run (10 biquads), so their state is current when the
+    // profile switches and the cross-fade starts from a settled signal
+    for (int i = 0; i < n; ++i) {
+        profPos_ = target > profPos_ ? std::min(target, profPos_ + pstep) : std::max(target, profPos_ - pstep);
+        const float a = profPos_ * profPos_ * (3.f - 2.f * profPos_);   // S-curve cross-fade, 60 ms
+        const float l = mixL_[i], r = mixR_[i];
+        float m = 0.5f * (l + r), s = 0.5f * (l - r);
+        s = spkSideHp_.process(s);
+        float sl = m + s, sr = m - s;
+        sl = spkPres_[0].process(spkHp_[1][0].process(spkHp_[0][0].process(sl)));
+        sr = spkPres_[1].process(spkHp_[1][1].process(spkHp_[0][1].process(sr)));
+        const float g = 1.f + a * (kSpeakerDrive - 1.f);
+        mixL_[i] = (l + a * (sl - l)) * g;
+        mixR_[i] = (r + a * (sr - r)) * g;
     }
 }
 

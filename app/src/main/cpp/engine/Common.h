@@ -19,6 +19,7 @@ constexpr int kMaxBlock = 256;         // internal render slice; callbacks are s
 constexpr int kMaxSamples = 256;       // sample pool slots
 constexpr float kPi = 3.14159265358979f;
 constexpr float kTwoPi = 6.28318530717959f;
+constexpr double kPiD = 3.14159265358979323846;
 
 enum TrackParam : int {
 #define P(name, def, mn, mx) TP_##name,

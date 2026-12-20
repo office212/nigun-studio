@@ -12,6 +12,7 @@ bool runOffline(const OfflineRequest& r, Sink&& sink) {
     params->copyFrom(*r.params);
     params->master[MP_METRONOME_ON].store(0.f);
     params->master[MP_MONITOR_ON].store(0.f);
+    params->master[MP_OUTPUT_PROFILE].store(0.f);   // an export is never made for the phone speaker
     auto ren = std::make_unique<Renderer>(params.get(), r.pool, false);
     for (auto& t : r.song->tracks) {
         ren->ensureTrack(t.slot);
@@ -20,6 +21,9 @@ bool runOffline(const OfflineRequest& r, Sink&& sink) {
         const int sid = (int)(params->track[t.slot][TP_SMP_SET].load() + 0.5f);
         if (sid > 0 && (kind == KIND_SAMPLED || kind == KIND_DRUMS)) SampleSetBank::instance().loadNow(sid);
     }
+    // likewise the reverb's space
+    const int space = (int)(params->master[MP_BUS_A_TYPE].load() + 0.5f);
+    if (space > 0) SpaceBank::instance().loadNow(space);
     ren->setSong(r.song);
     ren->setMetronomeEnabled(false);
     ren->setSolo(r.soloSlot);

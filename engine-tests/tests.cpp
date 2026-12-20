@@ -458,7 +458,9 @@ TEST(master_limiter_and_loudness) {
     for (size_t i = 0; i < a.size(); ++i) { a[i] = rng.bi() * 0.9f + 0.5f * std::sin(i * 0.01f); b[i] = a[i]; }
     for (size_t i = 0; i < a.size(); i += 256) lim.process(a.data() + i, b.data() + i, (int)std::min<size_t>(256, a.size() - i), -1.f, 18.f);
     CHECK(peak(a) <= dbToGain(-1.f) + 1e-6f, "limiter peak %.4f", peak(a));
-    CHECK(rms(a) > 0.3, "limiter keeps level (rms %.3f)", rms(a));
+    // (round 4: the limiter band-limits its input to 20 kHz, which takes the white noise's top 4 kHz,
+    // 1/6 of its power, away; it was 0.3 before)
+    CHECK(rms(a) > 0.26, "limiter keeps level (rms %.3f)", rms(a));
 }
 
 static std::vector<double> bandProfile(const std::vector<float>& x, size_t a, size_t n) {
@@ -1269,6 +1271,7 @@ TEST(tonewheel_organ_every_key_sounds) {
 }
 
 #include "sampler_tests.inc"
+#include "fx_tests.inc"
 
 int main(int argc, char** argv) {
     std::string only = argc > 1 ? argv[1] : "";

@@ -99,7 +99,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
     } ?: Presets.defaultInstrument
 
     private fun partVolume(part: StylePart): Float =
-        part.volumeDb + if (part.role == PartRole.DRUMS) s.value.drumsVolumeDb else s.value.bandVolumeDb
+        part.volumeDb + BandMix.styleGainDb(style?.id) + if (part.role == PartRole.DRUMS) s.value.drumsVolumeDb else s.value.bandVolumeDb
 
     private fun applyPartSounds() {
         val st = style ?: return
@@ -107,6 +107,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
             val values = presetFor(part).toParamMap().toMutableMap()
             values[TrackParam.VOLUME_DB.name] = partVolume(part)
             values[TrackParam.PAN.name] = part.pan.coerceIn(-1f, 1f)
+            values[TrackParam.SEND_A.name] = BandMix.sendA(part.role)
             values[TrackParam.MUTE.name] = 0f
             values[TrackParam.SOLO.name] = 0f
             values[TrackParam.TUNED.name] = 1f
@@ -122,6 +123,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         ensureEngine()
         val values = preset.toParamMap().toMutableMap()
         values[TrackParam.VOLUME_DB.name] = s.value.melodyVolumeDb
+        values[TrackParam.SEND_A.name] = BandMix.MELODY_SEND_A
         values[TrackParam.TUNED.name] = 1f
         NativeEngine.nativeSetTrackParams(ArrangerApi.LIVE_SLOT, FloatArray(TrackParam.entries.size) { k ->
             val tp = TrackParam.entries[k]; tp.clamp(values[tp.name] ?: tp.def)

@@ -16,6 +16,7 @@
 #include "OboeHost.h"
 #endif
 #include "SampleSet.h"
+#include "Convolver.h"
 #include "Wav.h"
 
 using namespace nigun;
@@ -321,7 +322,16 @@ FN(void, nativeInitAssets)(JNIEnv* env, jobject, jobject assetManager, jstring d
 #endif
     if (dir) bank.setDirectory(str(env, dir));
     bank.start();
+    // the reverb space in use loads now that the assets can be read
+    if (gEngine) {
+        const int space = (int)(gEngine->masterParam(MP_BUS_A_TYPE) + 0.5f);
+        if (space > 0) SpaceBank::instance().requestAsync(space);
+    }
 }
+/** Reverb spaces (MasterParam.BUS_A_TYPE): blocking load (tests, export) and state (0 none, 1 loading, 2 ready, -1 failed). */
+FN(jboolean, nativeLoadSpace)(JNIEnv*, jobject, jint id) { return SpaceBank::instance().loadNow(id) ? JNI_TRUE : JNI_FALSE; }
+FN(jint, nativeSpaceState)(JNIEnv*, jobject, jint id) { return SpaceBank::instance().state(id); }
+FN(jlong, nativeSpaceBytes)(JNIEnv*, jobject) { return (jlong)SpaceBank::instance().loadedBytes(); }
 FN(void, nativeRequestSampleSet)(JNIEnv*, jobject, jint id) { SampleSetBank::instance().requestAsync(id); }
 /** Blocking load (export, tests). */
 FN(jboolean, nativeLoadSampleSet)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().loadNow(id) ? JNI_TRUE : JNI_FALSE; }

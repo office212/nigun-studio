@@ -686,9 +686,10 @@ size_t SampleSetBank::residentBytes() const {
     return b;
 }
 
-bool SampleSetBank::readPack(int id, size_t maxBytes, std::vector<uint8_t>& out) {
-    const char* name = samplePackAsset(id);
-    if (!*name) return false;
+bool SampleSetBank::readPack(int id, size_t maxBytes, std::vector<uint8_t>& out) { return readAsset(samplePackAsset(id), out, maxBytes); }
+
+bool SampleSetBank::readAsset(const char* name, std::vector<uint8_t>& out, size_t maxBytes) {
+    if (!name || !*name) return false;
     Reader rd; void* ctx; std::string dir;
     {
         std::lock_guard<std::mutex> g(impl_->m);
