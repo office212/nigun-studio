@@ -63,6 +63,7 @@ fun StudioApp(vm: StudioViewModel) {
                 Column(Modifier.weight(1f)) {
                     if (showsTransport(ui.screen)) TransportBar(vm, compact = true)
                     if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
+                    ScreenHint(vm, ui.screen)
                     Box(Modifier.weight(1f)) { ScreenContent(vm, ui.screen) }
                 }
             }
@@ -70,6 +71,7 @@ fun StudioApp(vm: StudioViewModel) {
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 if (showsTransport(ui.screen)) TransportBar(vm, compact = false)
                 if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
+                ScreenHint(vm, ui.screen)
                 Box(Modifier.weight(1f)) { ScreenContent(vm, ui.screen) }
                 BottomNav(ui.screen) { vm.tab(it) }
             }
@@ -161,4 +163,16 @@ private fun StudioSwitcher(current: Screen, onPick: (Screen) -> Unit) {
             ) { Text(label, color = if (on) C.brass else C.text2, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
     }
+}
+
+/** One sentence that says what the screen is for; tap it to hide it for good. */
+@Composable
+private fun ScreenHint(vm: StudioViewModel, s: Screen) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val res = remember(s) { ctx.resources.getIdentifier("hint_${s.name}", "string", ctx.packageName) }
+    var hidden by remember { mutableStateOf(vm.prefs.hiddenHints) }
+    if (res == 0 || s.name in hidden) return
+    Text(stringResource(res), Modifier.fillMaxWidth().clickable { hidden = hidden + s.name; vm.prefs.hiddenHints = hidden }
+        .padding(horizontal = 12.dp, vertical = 3.dp).semantics { contentDescription = ctx.getString(res) },
+        color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 2)
 }

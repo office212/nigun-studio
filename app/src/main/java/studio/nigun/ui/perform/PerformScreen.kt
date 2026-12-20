@@ -79,19 +79,23 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     var picker by remember { mutableStateOf<Picker?>(null) }
     var settingSplit by remember { mutableStateOf(false) }
     val style = StyleLibrary.byId(arr.styleId)
+    val songMode = vm.perform.songMode
+    var songPlaying by remember { mutableStateOf(false) }
+    LaunchedEffect(songMode) { while (songMode && studio.nigun.ui.theme.LiveUi.enabled) { androidx.compose.runtime.withFrameNanos { }; songPlaying = vm.playing } }
     val chordZone = arr.chordMode != ChordMode.OFF
     LaunchedEffect(Unit) { vm.perform.ensureReady() }
 
     CompositionLocalProvider(LocalLayoutDirection provides LocalLayoutDirection.current) {
         Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             // ---- one sentence: what this screen does
-            Text(stringResource(if (arr.running == 0) R.string.pf_hint_stopped else R.string.pf_hint_running), color = C.text2,
+            if (vm.prefs.onboardingDone) Text(stringResource(if (arr.running == 0) R.string.pf_hint_stopped else R.string.pf_hint_running), color = C.text2,
                 style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp).testTag("pf.hint"))
+            else FirstRunGuide(vm)
             // ---- instrument, style, chord, beat, tempo, record
             val top: @Composable RowScope.() -> Unit = {
                 ChipButton(stringResource(R.string.pf_instrument), Presets.byId(vm.perform.melodyPresetId)?.name(ui.hebrew) ?: "—", Glyph.KEYS,
                     Modifier.weight(1.25f).testTag("pf.instrument")) { picker = Picker.INSTRUMENT }
-                ChipButton(stringResource(R.string.pf_style), style?.let { if (ui.hebrew) it.nameHe else it.nameEn } ?: "—", Glyph.DRUMS,
+                ChipButton(stringResource(R.string.pf_style), if (songMode) stringResource(R.string.pf_song, p.name) else style?.let { if (ui.hebrew) it.nameHe else it.nameEn } ?: "—", Glyph.DRUMS,
                     Modifier.weight(1.25f).testTag("pf.style")) { picker = Picker.STYLE }
                 ChordDisplay(arr.chord?.name(), arr.running, arr.beat, style?.beatsPerBar ?: 4, Modifier.weight(1f))
             }
@@ -105,7 +109,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
                 Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { top2() }
             }
             // ---- sections and start/stop
-            SectionPanel(vm, arr, landscape)
+            SectionPanel(vm, if (songMode) arr.copy(running = if (songPlaying) 1 else 0) else arr, landscape)
             // ---- keyboard tools: octave, map, split, chord mode, balance
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 StudioButton(Modifier.size(48.dp).testTag("pf.octDown"), label = "◀", description = stringResource(R.string.pf_octave_down)) { window.octave(-1) }

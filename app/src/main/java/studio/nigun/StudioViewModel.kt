@@ -183,6 +183,19 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         repo.save(p); refreshProjects(); openProject(p.id)
     }
     fun newDemo() { val p = DemoProject.build(_ui.value.hebrew); repo.save(p); refreshProjects(); openProject(p.id) }
+    /** Ready-made songs to play over at once: Mizrahi on Rast, Hasidic wedding, pop (same notes every time). */
+    enum class DemoKind(val genre: studio.nigun.composer.Genre, val mood: studio.nigun.composer.Mood, val scale: ScaleType?, val seed: Long, val nameRes: Int) {
+        MIZRAHI(studio.nigun.composer.Genre.ARABIC, studio.nigun.composer.Mood.HAPPY, ScaleType.MAQAM_RAST, 4101L, R.string.demo_mizrahi),
+        HASIDIC(studio.nigun.composer.Genre.HASIDIC, studio.nigun.composer.Mood.HAPPY, null, 4102L, R.string.demo_hasidic),
+        POP(studio.nigun.composer.Genre.POP, studio.nigun.composer.Mood.HAPPY, null, 4103L, R.string.demo_pop),
+    }
+    fun newDemo(kind: DemoKind) {
+        val settings = studio.nigun.composer.ComposeSettings(kind.genre, kind.mood, kind.genre.tempo, studio.nigun.composer.Structure.SHORT, -1, kind.scale)
+        val c = studio.nigun.composer.Composer.compose(settings, kind.seed)
+        val now = System.currentTimeMillis()
+        val p = ProjectFactory.fromComposition(Project(id = newId(), name = app().getString(kind.nameRes), createdAt = now, modifiedAt = now), c, _ui.value.hebrew, true)
+        repo.save(p); refreshProjects(); openProject(p.id)
+    }
     fun duplicateProject(id: String) = viewModelScope.launch(saveDispatcher) {
         saveNow()
         val src = repo.load(id)

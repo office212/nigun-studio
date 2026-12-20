@@ -40,6 +40,14 @@ fun ProjectsScreen(vm: StudioViewModel) {
             StudioButton(Modifier.weight(1f), label = stringResource(R.string.new_demo)) { vm.newDemo() }
             StudioButton(Modifier.weight(1f), glyph = Glyph.FOLDER, label = stringResource(R.string.import_project)) { vm.navigate(Screen.EXPORT) }
         }
+        // demos to play over at once: one row on a wide screen, stacked on a phone held upright
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StudioViewModel.DemoKind.entries.forEach { k -> StudioButton(Modifier.weight(1f), glyph = Glyph.PLAY, label = stringResource(k.nameRes)) { vm.newDemo(k) } }
+            }
+        else Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            StudioViewModel.DemoKind.entries.forEach { k -> StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.PLAY, label = stringResource(k.nameRes)) { vm.newDemo(k) } }
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list, key = { it.id }) { s ->
                 val isCurrent = s.id == current?.id

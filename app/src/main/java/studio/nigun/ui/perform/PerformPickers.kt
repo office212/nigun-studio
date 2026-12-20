@@ -150,6 +150,17 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
                 StudioButton(label = if (hebrew) g.he else g.en, active = group == g) { group = g }
             }
         }
+        vm.project.collectAsState().value?.let { song ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface2).clickable(role = Role.Button) { vm.perform.useSong(); onDismiss() }
+                .padding(horizontal = 12.dp, vertical = 8.dp).testTag("pf.songMode"), verticalAlignment = Alignment.CenterVertically) {
+                GlyphIcon(Glyph.SONG, C.brass, size = 22.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.pf_song_mode), color = C.text, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.pf_song_mode_sub, song.name), color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                }
+            }
+        }
         val q = query.trim().lowercase()
         val list = StyleLibrary.all.filter { s ->
             (group == null || s.group == group) && (q.isEmpty() || s.nameEn.lowercase().contains(q) || s.nameHe.contains(q) ||
