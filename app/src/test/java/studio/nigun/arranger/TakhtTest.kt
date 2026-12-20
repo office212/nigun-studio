@@ -58,7 +58,9 @@ class TakhtTest {
                     if (mx != null && mx.value.size > maxPart) { maxPart = mx.value.size; worstPart = "${s.parts[p].nameEn} ${"ABCD"[v]} at ${mx.key}: ${mx.value}" }
                 }
                 // the accompaniment (everything but the melodic leads: bass, drone, keyboard dyads) never makes a triad
-                val accParts = pitched.filter { s.parts[it].role != PartRole.PHRASE || s.parts[it].nameEn in setOf("Keyboard", "Pluck") }.toSet()
+                // ("Pluck" in the modern style plays Takht.oud, the oud's ornament line: a melody line like the oud's,
+                // so its triads with the drone are incidental, as for the oud in the takht)
+                val accParts = pitched.filter { s.parts[it].role != PartRole.PHRASE || s.parts[it].nameEn in setOf("Keyboard") }.toSet()
                 val acc = sounding(ev, accParts)
                 onsets += acc.size
                 triads += acc.values.count { hasTriad(it) }

@@ -3,12 +3,17 @@ package studio.nigun.sound
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Writes build/sound-demos/r4.spec: the "after" side of docs/audio/r4-ab ([R4DemoSpec]) from this
  * tree's arranger, styles and presets. Rendered by scripts/demos/render_r4.sh next to the frozen
  * v0.1.12 spec (scripts/demos/specs/r4-before.spec).
  */
+// Robolectric: the native arranger is loaded in the same (sandbox) class loader as every other engine test
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [34])
 class R4DemoExportTest {
     @Test fun exportSpec() {
         val f = File("build/sound-demos/r4.spec")
