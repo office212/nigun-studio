@@ -122,4 +122,6 @@
     <string name="rec_alt_takes">לקיחות נוספות</string>
     <string name="rec_use_take">השתמש</string>
     <string name="rec_delete_take">מחק לקיחה</string>
+    <string name="pf_bend">כיפוף צליל</string>
+    <string name="pf_sustain">הדהוד</string>
 </resources>

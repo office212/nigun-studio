@@ -122,4 +122,6 @@
     <string name="rec_alt_takes">Other takes</string>
     <string name="rec_use_take">Use</string>
     <string name="rec_delete_take">Delete take</string>
+    <string name="pf_bend">Pitch bend</string>
+    <string name="pf_sustain">Sustain</string>
 </resources>

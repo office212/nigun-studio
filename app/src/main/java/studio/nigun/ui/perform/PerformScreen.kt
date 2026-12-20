@@ -33,6 +33,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.layout.onSizeChanged
 import studio.nigun.R
 import studio.nigun.RecState
 import studio.nigun.Screen
@@ -122,7 +127,12 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
             // ---- the keyboard (keys always left-to-right, also in Hebrew)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 val setSplit: ((Int) -> Unit)? = if (settingSplit) { n -> vm.arranger.setSplit(n); settingSplit = false } else null
-                Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.width(52.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BendWheel(Modifier.fillMaxWidth().weight(1f), stringResource(R.string.pf_bend)) { pc.sink.bend(it) }
+                    SustainButton(Modifier.fillMaxWidth().height(52.dp), stringResource(R.string.pf_sustain)) { pc.sink.sustain(it) }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(10.dp))) {
                         ScrollKeyboard(pc, window, split = if (chordZone) arr.split else null,
                             targetWhiteWidth = if (landscape) 34.dp else 38.dp, setSplit = setSplit)
@@ -138,6 +148,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
                             ZoneTag(stringResource(R.string.pf_chord_zone), Modifier.align(Alignment.TopStart))
                         }
                     }
+                }
                 }
             }
         }
@@ -326,3 +337,47 @@ private fun SplitPrompt(modifier: Modifier) {
     Text(stringResource(R.string.pf_tap_split), modifier.background(C.surface, RoundedCornerShape(8.dp)).padding(10.dp),
         color = C.text, style = MaterialTheme.typography.titleSmall)
 }
+
+/** Pitch-bend wheel: drag up or down (up to two semitones), it springs back when you let go. */
+@Composable
+private fun BendWheel(modifier: Modifier, label: String, onBend: (Float) -> Unit) {
+    var h by remember { mutableFloatStateOf(1f) }
+    var v by remember { mutableFloatStateOf(0f) }
+    Box(
+        modifier.clip(RoundedCornerShape(10.dp)).background(C.wellColor)
+            .onSizeChangedCompatPf { h = it }
+            .semantics { contentDescription = label; stateDescription = String.format("%+.1f", v * 2f) }
+            .testTag("pf.bend")
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(); val y0 = down.position.y
+                    do {
+                        val ev = awaitPointerEvent()
+                        val c = ev.changes.firstOrNull() ?: break
+                        v = ((y0 - c.position.y) / (h * 0.45f)).coerceIn(-1f, 1f); onBend(v * 2f); c.consume()
+                    } while (c.pressed)
+                    v = 0f; onBend(0f)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val y = size.height / 2 - v * size.height * 0.4f
+            drawLine(Color(0xFF5A5148), Offset(size.width / 2, size.height * 0.1f), Offset(size.width / 2, size.height * 0.9f), 3f)
+            drawRoundRect(C.brass, Offset(size.width * 0.15f, y - 14f), androidx.compose.ui.geometry.Size(size.width * 0.7f, 28f), androidx.compose.ui.geometry.CornerRadius(8f))
+        }
+    }
+}
+
+@Composable
+private fun SustainButton(modifier: Modifier, label: String, onSustain: (Boolean) -> Unit) {
+    var on by remember { mutableStateOf(false) }
+    Box(
+        modifier.clip(RoundedCornerShape(10.dp)).background(if (on) C.sage else C.surface2)
+            .semantics { contentDescription = label; stateDescription = if (on) "on" else "off" }.testTag("pf.sustain")
+            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); on = true; onSustain(true); waitForUpOrCancellation(); on = false; onSustain(false) } },
+        contentAlignment = Alignment.Center,
+    ) { FitText(label, color = if (on) Color.White else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
+}
+
+private fun Modifier.onSizeChangedCompatPf(f: (Float) -> Unit) = this.onSizeChanged { f(it.height.toFloat()) }
