@@ -83,7 +83,10 @@ class StyleLevelTest {
     /** Loudness of a style's Main A (LUFS), with the style gains as they are now. */
     private fun measure(style: BandStyle): Double {
         arr.stop(ending = false)
-        h.render(0.6)
+        h.render(0.3)
+        // the previous style's reverb tails would ring into this one's measurement: clear them
+        NativeEngine.nativeResetDsp()
+        h.render(0.3)
         arr.refreshState()          // (the controller's poll runs on wall-clock time: read the engine now)
         arr.selectStyle(style)
         h.vm.setTempo(style.tempo.toFloat())   // every style at its own tempo, whatever the poll saw
@@ -128,7 +131,8 @@ class StyleLevelTest {
         report.append(String.format("  spread: %+.1f .. %+.1f LU\n", dev.minOrNull(), dev.maxOrNull()))
         println(report)
         if (write) {
-            val gains = styles.associate { s -> s.id to Math.round((BandMix.styleGainDb(s.id) + (target - measured[s.id]!!)) * 10) / 10.0 }
+            // (capped at +9 dB: a part's fader stops at +6 dB, so more would not be heard anyway)
+            val gains = styles.associate { s -> s.id to Math.round(minOf(9.0, BandMix.styleGainDb(s.id) + (target - measured[s.id]!!)) * 10) / 10.0 }
             val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "app/src/main/java").exists() }
             val f = File(root, "app/src/main/java/studio/nigun/arranger/StyleLevels.kt")
             val body = gains.entries.joinToString(",\n") { (k, v) -> "        \"$k\" to ${String.format(java.util.Locale.ROOT, "%.1f", v)}f" }

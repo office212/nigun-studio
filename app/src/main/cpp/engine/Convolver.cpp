@@ -347,12 +347,12 @@ void Convolver::headBlock() {
     fdlPos_ = (fdlPos_ + 1) % P;
     fftH_.forward(win_.data(), &fdlRe_[(size_t)fdlPos_ * HB], &fdlIm_[(size_t)fdlPos_ * HB]);
     for (int c = 0; c < 2; ++c) {
-        float* yr = yRe_.data(); float* yi = yIm_.data();
+        float* __restrict yr = yRe_.data(); float* __restrict yi = yIm_.data();
         std::fill(yr, yr + HB, 0.f); std::fill(yi, yi + HB, 0.f);
         for (int p = 0; p < P; ++p) {
             const int slot = (fdlPos_ - p + P) % P;
-            const float* xr = &fdlRe_[(size_t)slot * HB]; const float* xi = &fdlIm_[(size_t)slot * HB];
-            const float* hr = &k_->hRe[c][(size_t)p * HB]; const float* hi = &k_->hIm[c][(size_t)p * HB];
+            const float* __restrict xr = &fdlRe_[(size_t)slot * HB]; const float* __restrict xi = &fdlIm_[(size_t)slot * HB];
+            const float* __restrict hr = &k_->hRe[c][(size_t)p * HB]; const float* __restrict hi = &k_->hIm[c][(size_t)p * HB];
             const float w = hW_[p];
             for (int b = 0; b < HB; ++b) {
                 const float ar = xr[b] * w, ai = xi[b] * w;
@@ -393,12 +393,12 @@ void Convolver::tailStep(int s) {
     const int p0 = pe * s / 8, p1 = pe * (s + 1) / 8;
     for (int p = p0; p < p1; ++p) {
         const int slot = (tfPos_ - p + kMaxTailParts) % kMaxTailParts;
-        const float* xr = &tfRe_[(size_t)slot * TB]; const float* xi = &tfIm_[(size_t)slot * TB];
+        const float* __restrict xr = &tfRe_[(size_t)slot * TB]; const float* __restrict xi = &tfIm_[(size_t)slot * TB];
         const float w = tW_[p];
-        const float* h0r = &k_->tRe[0][(size_t)p * TB]; const float* h0i = &k_->tIm[0][(size_t)p * TB];
-        const float* h1r = &k_->tRe[1][(size_t)p * TB]; const float* h1i = &k_->tIm[1][(size_t)p * TB];
-        float* a0r = taRe_[0].data(); float* a0i = taIm_[0].data();
-        float* a1r = taRe_[1].data(); float* a1i = taIm_[1].data();
+        const float* __restrict h0r = &k_->tRe[0][(size_t)p * TB]; const float* __restrict h0i = &k_->tIm[0][(size_t)p * TB];
+        const float* __restrict h1r = &k_->tRe[1][(size_t)p * TB]; const float* __restrict h1i = &k_->tIm[1][(size_t)p * TB];
+        float* __restrict a0r = taRe_[0].data(); float* __restrict a0i = taIm_[0].data();
+        float* __restrict a1r = taRe_[1].data(); float* __restrict a1i = taIm_[1].data();
         for (int b = 0; b < TB; ++b) {
             const float ar = xr[b] * w, ai = xi[b] * w;
             a0r[b] += ar * h0r[b] - ai * h0i[b]; a0i[b] += ar * h0i[b] + ai * h0r[b];

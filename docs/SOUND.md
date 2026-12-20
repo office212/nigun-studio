@@ -226,8 +226,10 @@ loudness. Before: the 25 named styles spread **-5.5 to +7.9 LU** around their me
 -23.0 LUFS, bossa nova at -9.6 LUFS: 13.4 LU apart), all 295 styles (with the 270 rhythm bands) **-8.3
 to +14.3 LU**; only 87 of 295 were within +-1.5 LU. Now a per-style gain (`arranger/StyleLevels.kt`,
 generated: run the test with `NIGUN_WRITE_STYLE_LEVELS=1`) brings all 295 to the named styles' median,
--17.6 LUFS: measured spread **-1.5 to +0.1 LU** (294 within +-0.4 LU; the one at -1.5 LU, the jazz
-ballad ride band, needs more boost than the mixer's +6 dB allows). The check runs the 25 named
+-17.6 LUFS: measured spread **-1.0 to +0.1 LU** (294 within +-0.5 LU; the one at -1.0 LU, the jazz
+ballad ride band, needs more boost than the mixer's +6 dB fader allows). Between styles the
+measurement clears the reverb tails and selects Main A explicitly, so it does not depend on what
+played before. The check runs the 25 named
 styles and every 9th rhythm band against +-1.5 LU. Instruments were already balanced (PresetLevels,
 -20 LUFS +-0.3), so changing instrument or style no longer jumps.
 
