@@ -123,10 +123,16 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     var songPlaying by remember { mutableStateOf(false) }
     LaunchedEffect(songMode) { while (songMode && studio.nigun.ui.theme.LiveUi.enabled) { androidx.compose.runtime.withFrameNanos { }; songPlaying = vm.playing } }
     LaunchedEffect(Unit) { vm.perform.ensureReady() }
+    // round 6: the accompanist listens every frame (while on, or while a free taqsim answers)
+    val listening = vm.perform.listen.enabled || vm.perform.taqsim != null
+    LaunchedEffect(listening) { while (listening && studio.nigun.ui.theme.LiveUi.enabled) { androidx.compose.runtime.withFrameNanos { }; vm.perform.listenTick() } }
     val shownArr = if (songMode) arr.copy(running = if (songPlaying) 1 else 0) else arr
 
-    if (landscape) PerformLandscape(ctx, p, arr, shownArr, ui.hebrew, ui.rec != RecState.IDLE)
-    else PerformPortrait(ctx, p, arr, shownArr, ui.hebrew, ui.rec != RecState.IDLE)
+    Box(Modifier.fillMaxSize()) {
+        if (landscape) PerformLandscape(ctx, p, arr, shownArr, ui.hebrew, ui.rec != RecState.IDLE)
+        else PerformPortrait(ctx, p, arr, shownArr, ui.hebrew, ui.rec != RecState.IDLE)
+        ListenCard(vm, Modifier.align(Alignment.TopCenter).padding(top = if (landscape) 104.dp else 150.dp, start = 12.dp, end = 12.dp))
+    }
 
     if (ctx.searching) studio.nigun.ui.search.SearchSheet(vm) { ctx.searching = false }
     if (ctx.modulating) ModulationSheet(vm.perform, ui.hebrew) { ctx.modulating = false }
@@ -164,6 +170,7 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
         // ---- where the keyboard is on the 88 keys, what it shows, the chord buttons on/off
         Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             OctaveNav(ctx, arr, Modifier.weight(1f))
+            ListenChip(vm, Modifier.width(96.dp))
         }
         Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             KeyboardLayoutSwitch(vm, Modifier.weight(1f))
@@ -210,6 +217,7 @@ private fun PerformLandscape(ctx: PlayCtx, p: studio.nigun.model.Project, arr: s
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (openTabs != null) TabsButton(Modifier.width(60.dp)) { openTabs() }
             SceneRow(vm, Modifier.weight(1f)) { ctx.searching = true }
+            ListenChip(vm, Modifier.width(104.dp))
             RecordButton(recording, Modifier.width(104.dp)) { vm.perform.toggleRecord() }
             MoreButton(Modifier.width(56.dp)) { ctx.drawer = true }
         }
@@ -651,6 +659,7 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
                 StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.follow"), label = stringResource(R.string.pf_follow),
                     active = arr.followEnergy, activeColor = C.sage) { vm.arranger.setFollowEnergy(!arr.followEnergy) }
             }
+            ListenDrawerItem(vm)
             if (vm.perform.spaces.isNotEmpty()) DrawerItem(stringResource(R.string.pf_space), stringResource(R.string.pf_space_hint)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     vm.perform.spaces.forEach { (key, label) ->
