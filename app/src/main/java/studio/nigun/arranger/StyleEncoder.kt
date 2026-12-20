@@ -22,11 +22,12 @@ object StyleEncoder {
         head.putInt(MAGIC).putInt(VERSION)
         head.putShort(style.beatsPerBar.coerceIn(1, 32).toShort()).putShort(style.beatUnit.toShort())
         head.put(((if (style.chordFollow) 1 else 0) or (if (style.rubato) 2 else 0)).toByte())
-        head.put(parts.size.toByte()).put(sections.size.toByte()).put(0)
+        head.put(parts.size.toByte()).put(sections.size.toByte()).put(style.feel.coerceIn(0, 200).toByte())
         out.write(head.array())
         for (p in parts) {
             val lo = p.low.coerceIn(0, 127); val hi = p.high.coerceIn(lo, 127)
-            out.write(byteArrayOf(p.role.ordinal.toByte(), lo.toByte(), hi.toByte(), 0))
+            val lag = p.lagMs?.let { 0x80 or it.coerceIn(0, 25) } ?: 0
+            out.write(byteArrayOf(p.role.ordinal.toByte(), lo.toByte(), hi.toByte(), lag.toByte()))
         }
         for (s in sections) {
             val h = buf(4)

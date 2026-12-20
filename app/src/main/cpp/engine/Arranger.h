@@ -7,11 +7,17 @@
 // Style blob (little endian), version 1:
 //   u32 magic 'NSTY' (0x5954534E), u32 version = 1
 //   u16 beatsPerBar, u16 beatUnit
-//   u8 flags (1 = chordFollow, 2 = rubato), u8 nParts (<= 8), u8 nSections, u8 reserved
-//   nParts x  { u8 role (PartRole ordinal), u8 low, u8 high, u8 reserved }
+//   u8 flags (1 = chordFollow, 2 = rubato), u8 nParts (<= 8), u8 nSections, u8 feel
+//     (feel: humanisation amount in percent, 0 = none: notes exactly on the grid)
+//   nParts x  { u8 role (PartRole ordinal), u8 low, u8 high, u8 lag
+//     (lag: bit 7 set = this part's own delay behind the grid in ms (bits 0-6, at most 25);
+//      clear = the role's default) }
 //   nSections x { u8 kind (SectionKind ordinal), u8 index, u16 bars,
 //                 nParts x { u32 count, count x { i32 tick, i32 length, u8 note, f32 velocity } } }
 // Pitched patterns are written over C major 7 in C; drum notes are never transposed.
+// Several MAIN sections with the same index (and bar count) are ALTERNATES: each time the band enters
+// (or repeats) that main, every part independently picks one of them (deterministic per main cycle,
+// never the same twice in a row), so the band does not loop one block.
 // The project's scale (for maqam styles) comes separately with ARR_SCALE.
 #pragma once
 #include <atomic>
@@ -35,11 +41,14 @@ enum ArrSectionKind : uint8_t { SEC_INTRO = 0, SEC_MAIN = 1, SEC_FILL = 2, SEC_B
 enum ArrCommand {
     ARR_START = 1, ARR_STOP = 2, ARR_VARIATION = 3, ARR_FILL = 4, ARR_BREAK = 5, ARR_SYNC_START = 6,
     ARR_CHORD = 7, ARR_LINK_TRANSPORT = 8, ARR_TEMPO_FOLLOW = 9, ARR_SCALE = 10,
+    ARR_MODULATE = 11,   // a: new root, b: new scale mask; staged tuning/chord (ARR_STAGE) go with it; at the next bar line (now if not running)
+    ARR_STAGE = 12,      // a: 0..11 pitch class, b: cents x 100 for the next ARR_MODULATE; a = 12: b = packed chord the band takes with it
+    ARR_TUNE_CLEAR = 13, // the project's tuning changed by hand: drop the modulation's tuning
 };
 // ArrangerApi.ST_*
 enum ArrStateIndex {
     AST_RUNNING = 0, AST_SECTION_KIND, AST_SECTION_INDEX, AST_NEXT_KIND, AST_NEXT_INDEX, AST_BAR, AST_BEAT,
-    AST_CHORD, AST_VARIATION, AST_TRANSPORT_LINKED, AST_COUNT = 16,
+    AST_CHORD, AST_VARIATION, AST_TRANSPORT_LINKED, AST_MODULATIONS, AST_COUNT = 16,
 };
 enum ArrRunState { ARS_STOPPED = 0, ARS_RUNNING = 1, ARS_WAIT_SYNC = 2, ARS_RUBATO = 3 };
 
@@ -61,14 +70,17 @@ struct ArrSection {
     int64_t length = 0;               // ticks
     std::vector<ArrNote> notes;       // all parts, sorted by tick
 };
-struct ArrPart { uint8_t role = ROLE_DRUMS, low = 0, high = 127; uint8_t coreUsed = 0; /* bits: written C, E, G, B */ };
+struct ArrPart { uint8_t role = ROLE_DRUMS, low = 0, high = 127; uint8_t coreUsed = 0; /* bits: written C, E, G, B */ uint8_t lag = 0; };
 
 struct ArrStyle {
     int beatsPerBar = 4, beatUnit = 4;
     bool chordFollow = true, rubato = false;
+    int feel = 0;                     // humanisation amount, percent (0 = none)
     int64_t beatTicks = kPPQ, barTicks = kPPQ * 4;
     std::vector<ArrPart> parts;
     std::vector<ArrSection> sections;
+    std::vector<int> alts[4];         // per main index: the sections that are its alternates (first = the one find() gives)
+    mutable ArrSection mixed;         // the main as the band plays it: one alternate per part (audio thread; reserved at parse)
     const ArrSection* find(int kind, int index) const;
     static ArrStyle* parse(const uint8_t* data, size_t size, std::string* err);
 };
@@ -97,13 +109,27 @@ public:
     // for chord (root, type, bass), or -1 when no chord is held.
     int mapNote(int part, int written) const;
 
+    // the tuning a modulation brought (cents per pitch class), or null: the song's tuning applies
+    const float* tuningOverride() const { return tuneOn_ ? tune_ : nullptr; }
+    void clearTuningOverride() { tuneOn_ = false; }
+    // frames until a queued modulation lands (-1 none); the renderer cuts its slice there so the
+    // new tuning starts exactly on the bar
+    int framesUntilModulation(double spt) const;
+    // humanisation timebase for offline arranging (one frame = one tick): ticks per millisecond
+    void setTicksPerMs(double tpm) { fixedTpm_ = tpm; }
+
 private:
     struct Active { int64_t end; int16_t sounding; uint8_t part, written; float vel; };
+    struct Pend { int64_t due; int32_t length; uint8_t part, note; float vel; };   // a humanised note waiting for its moment
     void apply(int cmd, int a, int b);
     void startBand(bool intro, int introIndex);
     void stopNow(int frame);
     void releaseAll(int frame);
     void enterSection(const ArrSection* s, int kind, int index, int64_t startTick, int64_t entryPos);
+    void enterMain(int index, int64_t startTick, int64_t entryPos);
+    void applyModulation();
+    int lagTicks(int part, int64_t tick, int note, double tpm) const;
+    float humanVel(int part, int64_t tick, int note, float vel) const;
     void queueFillLike(int kind, int index, int target);
     void setChord(int packed);
     void computeMaps();
@@ -130,6 +156,16 @@ private:
     int syncIntro_ = 0;
     bool linkPending_ = false; int64_t linkTick_ = 0;
 
+    int mainCount_ = 0;              // mains entered since the band started (seeds the alternates)
+    int altPrev_[kBandMaxParts];     // the alternate each part played last
+    Pend pend_[kBandMaxActive];
+    int nPend_ = 0;
+    double tpm_ = 1.92, fixedTpm_ = 0.0;   // ticks per millisecond (from the slice's samples per tick)
+    bool modOn_ = false; int64_t modTick_ = 0; int modRoot_ = 0, modMask_ = 0, modChord_ = -1;
+    float stage_[12]; bool staged_ = false; int stageChord_ = -1;
+    float modTune_[12]; bool modTuneSet_ = false;
+    float tune_[12]; bool tuneOn_ = false;
+    int modulations_ = 0;
     int chord_ = -1;                 // packed root | type << 4 | bass << 12
     int scaleRoot_ = 0, scaleMask_ = 0;
     int8_t delta_[kBandMaxParts][12];

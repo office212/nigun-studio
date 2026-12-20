@@ -8,6 +8,9 @@
 
 namespace nigun {
 
+// not a band command: the song's tempo (a = BPM), so the band's human timing (in ms) is right in ticks
+constexpr int kOfflineTempoCmd = 100;
+
 struct OfflineArrCmd { int64_t tick; int cmd, a, b; };
 struct OfflineArrEvent { int64_t tick; int part, note; bool on; float vel; };
 

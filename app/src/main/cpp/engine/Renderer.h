@@ -124,6 +124,8 @@ public:
     std::atomic<uint32_t> scopeWrite{0};
     int activeVoiceCount() const;
     Arranger& arranger() { return arranger_; }
+    // the tuning the instruments play with: a modulation's (until the project catches up), else the song's
+    const float* currentTuning() const { const float* o = arranger_.tuningOverride(); return o ? o : (song_ ? song_->tuningCents : nullptr); }
     double samplesPerTick() const;
 
 private:
