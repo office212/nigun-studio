@@ -168,14 +168,82 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Synchronous save (activity stopping, process may die next). */
     fun saveNow() { _project.value?.let { runCatching { repo.save(it) } } }
 
+    /** A version snapshot on the save thread (after any pending save). */
+    private fun snapshotAsync(p: Project, reason: studio.nigun.data.ProjectHistory.Reason) =
+        viewModelScope.launch(saveDispatcher) { runCatching { repo.history.snapshot(p, reason) } }
+
+    // ------------------------------------------------------------------ version history, backup and import
+    private val _versions = MutableStateFlow<List<studio.nigun.data.ProjectHistory.Version>>(emptyList())
+    val versions: StateFlow<List<studio.nigun.data.ProjectHistory.Version>> = _versions
+    fun loadVersions(id: String) = viewModelScope.launch(saveDispatcher) {
+        if (_project.value?.id == id) _project.value?.let { runCatching { repo.save(it) } }
+        _versions.value = repo.history.list(id)
+    }
+    /** Keeps the open project's current state as a version now (the history's "keep this version"). */
+    fun keepVersion() {
+        val p = _project.value ?: return
+        viewModelScope.launch(saveDispatcher) {
+            runCatching { repo.save(p); repo.history.snapshot(p, studio.nigun.data.ProjectHistory.Reason.MANUAL) }
+            _versions.value = repo.history.list(p.id)
+        }
+    }
+    /** Restores a version of project [id]: it becomes the current state; the state it replaces stays in the history. */
+    fun restoreVersion(id: String, file: String) {
+        val open = _project.value?.id == id
+        if (open) {
+            if (_ui.value.rec != RecState.IDLE) stopRecording()
+            audio.stopTransport()
+            saveNow()
+            _project.value = null   // no save of the replaced state may land after the restore
+        }
+        viewModelScope.launch(saveDispatcher) {
+            val r = runCatching { repo.history.restore(id, file) }
+            _projects.value = repo.list()
+            _versions.value = repo.history.list(id)
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (open || r.isSuccess) openProject(id)
+                toast(if (r.isSuccess) R.string.msg_version_restored else R.string.msg_open_failed)
+            }
+        }
+    }
+    /** Writes a backup .zip of every project (or of [onlyId]) with their histories to [out]. */
+    fun backup(out: () -> java.io.OutputStream?, onlyId: String? = null) = viewModelScope.launch(saveDispatcher) {
+        runCatching { repo.save(_project.value ?: error("")) }
+        val r = runCatching {
+            out()?.use { o ->
+                if (onlyId != null) { studio.nigun.data.ProjectBackup.exportProject(repo, onlyId, o, true); 1 }
+                else studio.nigun.data.ProjectBackup.exportAll(repo, o, true)
+            } ?: error("cannot write")
+        }
+        withContext(kotlinx.coroutines.Dispatchers.Main) {
+            r.onSuccess { toast(R.string.msg_backup_done, it.toString()) }.onFailure { toast(R.string.msg_backup_failed, it.message ?: "") }
+        }
+    }
+    /** Imports a backup .zip, .nigun or project.json as new projects (never over an existing one). */
+    fun importBackup(input: () -> java.io.InputStream?) = viewModelScope.launch(saveDispatcher) {
+        val r = runCatching { input()?.use { studio.nigun.data.ProjectBackup.import(repo, it, app().getString(R.string.import_copy_suffix)) } ?: error("cannot open") }
+        _projects.value = repo.list()
+        withContext(kotlinx.coroutines.Dispatchers.Main) {
+            r.onSuccess { toast(R.string.msg_import_done, it.projects.size.toString()) }.onFailure { toast(R.string.msg_import_failed, it.message ?: "") }
+        }
+    }
+
     fun refreshProjects() = viewModelScope.launch(saveDispatcher) { _projects.value = repo.list() }
 
     fun openProject(id: String) {
         if (_ui.value.rec != RecState.IDLE) stopRecording()
         audio.stopTransport()
         saveNow()
-        var p = runCatching { repo.load(id) }.getOrNull() ?: run { toast(R.string.msg_open_failed); return }
+        _project.value?.takeIf { it.id != id }?.let { snapshotAsync(it, studio.nigun.data.ProjectHistory.Reason.SESSION) }
+        val opened = runCatching { repo.open(id) }.getOrElse { e ->
+            toast(if (e is studio.nigun.data.NewerFormatException) R.string.msg_open_newer else R.string.msg_open_failed); return
+        }
+        var p = opened.project
+        if (opened.source != studio.nigun.data.ProjectRepository.Source.MAIN) toast(R.string.msg_project_recovered,
+            opened.version?.let { v -> android.text.format.DateUtils.formatDateTime(app(), studio.nigun.data.ProjectHistory.timeOf(v),
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME) } ?: app().getString(R.string.recovered_from_backup))
         p = recoverRecording(p)
+        snapshotAsync(p, studio.nigun.data.ProjectHistory.Reason.OPENED)
         undo.clear()
         prefs.lastProjectId = p.id
         _project.value = null
@@ -220,22 +288,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun app() = getApplication<Application>()
 
-    /** A recording interrupted by a crash or power loss is repaired and placed on its track. */
+    /**
+     * A recording interrupted by a crash or power loss is repaired from what reached the disk, placed on its
+     * track and saved before its marker goes (ProjectRepository.recoverRecording).
+     */
     private fun recoverRecording(p: Project): Project {
-        val m = repo.readMarker(p.id) ?: return p
-        repo.clearMarker(p.id)
-        val f = File(repo.dir(p.id), m.file)
-        if (!f.exists()) return p
-        val frames = NativeEngine.nativeRepairWav(f.absolutePath)
-        if (frames <= m.latencyFrames + 480) return p
-        val t = p.track(m.trackId) ?: return p
-        val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
-        val lenTicks = ((frames - m.latencyFrames) / spt).toLong()
-        val clip = Clip(newId(), ClipKind.AUDIO, m.startTick, lenTicks, name = app().getString(R.string.recovered_take),
-            sampleId = m.sampleId, sampleOffset = m.latencyFrames)
+        val r = runCatching { repo.recoverRecording(p, { NativeEngine.nativeRepairWav(it.absolutePath) }, app().getString(R.string.recovered_take)) }.getOrNull()
+            ?: return p
         toast(R.string.msg_recording_recovered)
-        return p.copy(samples = p.samples + SampleRef(m.sampleId, m.file, frames, "take"), nextSampleId = maxOf(p.nextSampleId, m.sampleId + 1))
-            .updateTrack(t.id) { it.copy(clips = it.clips + clip) }
+        return r
     }
 
     // ------------------------------------------------------------------ selection
@@ -599,10 +660,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 if (p.loopEnabled) NativeEngine.nativeSetLoop(true, p.loopStart, p.loopEnd)
                 val frames = res[0].toLong()
                 val comp = repo.readMarker(p.id)?.latencyFrames ?: audio.recordingCompensationFrames()
-                repo.clearMarker(p.id)
-                val file = recFile ?: return
-                if (trackId == null) return
-                if (frames <= comp + 2400) { File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
+                val file = recFile ?: run { repo.clearMarker(p.id); return }
+                if (trackId == null) { repo.clearMarker(p.id); return }
+                if (frames <= comp + 2400) { repo.clearMarker(p.id); File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
+                repo.syncFile(File(repo.dir(p.id), file))   // the take is on disk whole before the project names it
                 val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
                 val start = res[1].toLong()
                 val full = Clip(newId(), ClipKind.AUDIO, start, ((frames - comp) / spt).toLong(), name = app().getString(R.string.take_name),
@@ -610,6 +671,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 val clip = punchRange(p)?.let { r -> studio.nigun.edit.Takes.slice(full, r.first, r.last, spt) } ?: full
                 edit { pp -> pp.copy(samples = pp.samples + SampleRef(recSampleId, file, frames, "take"), nextSampleId = maxOf(pp.nextSampleId, recSampleId + 1))
                     .updateTrack(trackId) { t -> studio.nigun.edit.Takes.land(t, clip, studio.nigun.edit.RecordMode.REPLACE, spt) } }
+                saveNow()
+                repo.clearMarker(p.id)   // only now: a crash before this point is recovered from the marker
                 selectClip(trackId, clip.id)
             }
             RecState.MIDI -> {
@@ -897,6 +960,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------------ lifecycle
     fun onAppBackground() {
         saveNow()
+        _project.value?.let { snapshotAsync(it, studio.nigun.data.ProjectHistory.Reason.SESSION) }
         val recording = _ui.value.rec != RecState.IDLE
         if (recording && prefs.keepRecordingScreenOff) return
         if (recording) stopRecording()

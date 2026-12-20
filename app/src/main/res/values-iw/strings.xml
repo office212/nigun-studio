@@ -277,4 +277,32 @@
     <string name="scale_SHTAYGER_MI_SHEBERACH">מי שברך</string>
     <string name="scale_SHTAYGER_ADONAI_MALACH">ה\' מלך</string>
     <string name="scale_SHTAYGER_MAGEN_AVOT">מגן אבות</string>
+    <!-- project safety: version history, backup and import -->
+    <string name="msg_open_newer">הפרויקט נשמר בגרסה חדשה יותר של ניגון סטודיו. עדכן את האפליקציה כדי לפתוח אותו; שום דבר לא שונה.</string>
+    <string name="msg_project_recovered">קובץ הפרויקט נפגם, והוא שוחזר מתוך: %1$s. הקובץ הפגום נשמר בצד.</string>
+    <string name="recovered_from_backup">השמירה התקינה האחרונה</string>
+    <string name="msg_version_restored">הגרסה שוחזרה. הגרסה שהוחלפה נשמרה בהיסטוריה.</string>
+    <string name="msg_backup_done">הגיבוי נשמר (%1$s פרויקטים)</string>
+    <string name="msg_backup_failed">הגיבוי נכשל: %1$s</string>
+    <string name="msg_import_done">יובאו %1$s פרויקטים כפרויקטים חדשים</string>
+    <string name="msg_import_failed">הייבוא נכשל: %1$s</string>
+    <string name="import_copy_suffix"> (מיובא)</string>
+    <string name="versions">היסטוריה</string>
+    <string name="versions_title">גרסאות של %1$s</string>
+    <string name="versions_empty">עדיין אין גרסאות. גרסה נשמרת כשפותחים פרויקט, כל שעה בזמן עבודה, לפני שינויים גדולים וכשיוצאים מהאפליקציה.</string>
+    <string name="versions_policy">נשמרות 20 הגרסאות האחרונות וגרסה אחת לכל יום במשך 30 יום. הקלטות אף פעם לא נמחקות.</string>
+    <string name="version_meta">%1$d רצועות · %2$d תווים · %3$d קטעי אודיו · %4$d תיבות</string>
+    <string name="version_restore">שחזור</string>
+    <string name="version_restore_confirm">לשחזר את הגרסה מ־%1$s? המצב הנוכחי נשמר בהיסטוריה, כך שאפשר לחזור אליו.</string>
+    <string name="version_reason_opened">פתיחה</string>
+    <string name="version_reason_session">סוף עבודה</string>
+    <string name="version_reason_before_change">לפני שינוי גדול</string>
+    <string name="version_reason_hourly">אוטומטית</string>
+    <string name="version_reason_before_restore">לפני שחזור</string>
+    <string name="version_reason_imported">ייבוא</string>
+    <string name="version_reason_manual">נשמרה ידנית</string>
+    <string name="version_save_now">שמור גרסה עכשיו</string>
+    <string name="backup_all">גיבוי הכול</string>
+    <string name="backup_project">גיבוי הפרויקט הזה</string>
+    <string name="import_backup">ייבוא גיבוי</string>
 </resources>
