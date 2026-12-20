@@ -370,6 +370,7 @@ void Instrument::killAll() {
     rng_ = Rng(12345);   // a DSP reset makes the next render reproducible (noise, plucks, breath)
     std::memset(erBuf_, 0, sizeof(erBuf_)); erW_ = 0; erLp_ = 0.f; erActive_ = false;
     std::memset(rr_, 0, sizeof(rr_));
+    post_.reset();
 }
 
 void Instrument::render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod) {
@@ -380,6 +381,7 @@ void Instrument::render(float* L, float* R, int n, const float* p, const SampleB
         if (v.kind == KIND_DRUMS) { v.active = v.drum.render(tmpL_, tmpR_, n); continue; }
         renderVoice(v, tmpL_, tmpR_, n, p, smp, bend, mod);
     }
+    modelPost(tmpL_, tmpR_, n, p);   // string models: shared body and sympathetic strings (PhysicalModels.cpp)
     // The room of a multisampled instrument: three early reflections per side from a darkened mono
     // sum, delayed 6-25 ms. It gives mono recordings width and a body without a reverb tail.
     // Physical models get the same small room by default: their voices are mono, and a dry mono
