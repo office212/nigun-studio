@@ -24,7 +24,10 @@ import studio.nigun.ui.StudioHarness
  * the previous version): a whole Levantine dabke (intro, Main A-D with a fill into each, ending) and
  * a classical takht (a bashraf's khanat and taslim over the takht in Bayati, violin melody). The
  * arrangement is defined here and rendered by the app's own engine and exporter, so it is
- * reproducible: same code, same file.
+ * reproducible: same code, same file. Each song is built the way the guided-song wizard builds it, as a
+ * new project that is opened in the studio: the engine renders with the open project's tempo and
+ * instruments, as Export does (round 6: these were built aside and rendered at the tempo of whatever
+ * project was open, 120 BPM instead of 132 and 96).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -32,7 +35,10 @@ class TakhtDemoRenderTest {
     @After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
     private val out = File("../docs/audio/takht").apply { mkdirs() }
 
+    /** renders [p], which must be the open project (its tempo and instruments are in the engine, as for Export) */
     private fun render(h: StudioHarness, p: Project, name: String): Pair<Double, FloatArray> {
+        h.idle(); h.vm.audio.flush()
+        assertEquals("the open project", h.project.id, p.id)
         val wav = File(h.app.cacheDir, "$name.wav")
         val frames = NativeEngine.nativeRenderWav(SnapshotEncoder.encode(p), wav.path, 0, p.contentEnd(), -1, true, 2.0f, 16)
         assertTrue("$name rendered", frames > 0)
@@ -48,7 +54,17 @@ class TakhtDemoRenderTest {
         }.getOrDefault(-1)
         if (ok != 0) wav.copyTo(File(out, "$name.wav"), overwrite = true)
         println("  $name: %.1f s -> %s".format(frames / 48000.0, if (ok == 0) mp3.path else "WAV (no ffmpeg)"))
+        // rendered at the song's own tempo: its length is the song's plus the 2 s tail
+        assertEquals("$name: rendered at the song's tempo (${p.tempo} BPM)", p.ticksToSeconds(p.contentEnd()) + 2.0, frames / 48000.0, 0.6)
         return frames / 48000.0 to left
+    }
+
+    /** the guided-song wizard's "build": a new project, saved and opened */
+    private fun build(h: StudioHarness, plan: SongPlan, melodyPresetId: String, suggestMelody: Boolean): Project {
+        val id = h.vm.buildGuidedSong(plan, suggestMelody, melodyPresetId)
+        assertTrue("built", id != null); h.idle()
+        assertEquals("the new song is open", id, h.project.id)
+        return h.project
     }
 
     private fun ByteArray.indexOfData(): Int {
@@ -66,8 +82,8 @@ class TakhtDemoRenderTest {
         val tonic = Chord(0, ChordType.ROOT)
         val plan = SongPlan(dabke.id, 132, 0, ScaleType.MAQAM_RAST, listOf(tonic), listOf(tonic),
             blocks = listOf(SongBlock(SongPart.VERSE, 4, 0), SongBlock(SongPart.CHORUS, 4, 1), SongBlock(SongPart.VERSE, 4, 2), SongBlock(SongPart.CHORUS, 4, 3)))
-        val built = SongBuilder.build(plan, "Dabke demo", false, "mizmar", suggestMelody = false, now = 0)!!
-        val p = built.project
+        val p = build(h, plan, "mizmar", suggestMelody = false)
+        assertEquals(132f, p.tempo)
         val layout = SongTimeline.build(plan, dabke, 0)
         val (sec, audio) = render(h, p, "dabke")
         val barS = dabke.barTicks * 60.0 / (960.0 * plan.tempo)
@@ -84,7 +100,8 @@ class TakhtDemoRenderTest {
 
         // ---- the classical takht: a bashraf in Bayati (khana / taslim) over the takht, violin melody
         val tplan = SongPlan("takht.classic", 96, 2, ScaleType.MAQAM_BAYATI, listOf(Chord(2, ChordType.ROOT)), listOf(Chord(2, ChordType.ROOT)), form = ArabicForm.BASHRAF)
-        val tp = SongBuilder.build(tplan, "Takht demo", false, "violin.arabic.tarab", suggestMelody = true, now = 0)!!.project
+        val tp = build(h, tplan, "violin.arabic.tarab", suggestMelody = true)
+        assertEquals(96f, tp.tempo)
         assertEquals(ScaleType.MAQAM_BAYATI, tp.scale)
         assertTrue("tuned: E half-flat in the project", tp.tuning()[4] < -40f)
         val (tsec, taudio) = render(h, tp, "takht-classic")

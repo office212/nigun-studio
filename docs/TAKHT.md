@@ -367,7 +367,11 @@ Bayati over the classical takht, violin melody): the new side, rendered by `Takh
 with the app's engine and exporter (the arrangement is defined in the test). Rendered by that test on its own, both files come out
 byte-identical (checked); rendered inside the whole test suite the takht file differs slightly,
 because some instruments' noise state carries over from earlier tests in the same process. The old side is added by a later step. Measured in the render: every block of the
-dabke sounds (rms 0.082, 0.096, 0.100, 0.110 from A to D) and it ends in silence.
+dabke sounds (rms 0.150, 0.148, 0.148, 0.154 from A to D) and it ends in silence. Round 6: both songs are
+now built the way the wizard builds them (a new project, opened) and rendered at their own tempo; the
+round-5 files had been rendered at the tempo and instruments of the project that happened to be open
+(92 BPM: the dabke ran 56.8 s instead of 40.2 s at 132 BPM, the takht 90.7 s instead of 87.0 s at 96).
+The test now checks each file's length against the song's tempo.
 
 ## What is not done or not sure
 
