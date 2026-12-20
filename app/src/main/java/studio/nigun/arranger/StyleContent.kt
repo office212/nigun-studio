@@ -27,7 +27,12 @@ internal object StyleContent {
     fun fromRhythm(r: Rhythm): BandStyle = Derived.band(r)
 
     /** [s] built again (its rhythm now read through RhythmLayers). */
-    fun rebuild(s: BandStyle): BandStyle? = when {
+    fun rebuild(s: BandStyle): BandStyle? {
+        switches.set(true)
+        try { return rebuildNow(s) } finally { switches.set(false) }
+    }
+
+    private fun rebuildNow(s: BandStyle): BandStyle? = when {
         s.id.startsWith("rhythm.") -> RhythmLibrary.byId(s.rhythmId)?.let { Derived.band(studio.nigun.rhythm.RhythmLayers.apply(it)) }
         TakhtStyles.dynamic(s.id) != null -> TakhtStyles.dynamic(s.id)
         else -> build().firstOrNull { it.id == s.id }
@@ -35,8 +40,14 @@ internal object StyleContent {
 
     // ------------------------------------------------------------ shared helpers
 
-    /** The rhythm with the player's ornament-layer switches (RhythmLayers) applied. */
-    fun rhythm(id: String): Rhythm = studio.nigun.rhythm.RhythmLayers.apply(RhythmLibrary.byId(id) ?: error("no rhythm $id"))
+    /** true while [rebuild] runs: only then do the player's layer switches shape the drums (the library itself stays as written) */
+    private val switches = ThreadLocal.withInitial { false }
+
+    /** The rhythm as written, or with the player's ornament-layer switches (RhythmLayers) inside [rebuild]. */
+    fun rhythm(id: String): Rhythm {
+        val r = RhythmLibrary.byId(id) ?: error("no rhythm $id")
+        return if (switches.get()) studio.nigun.rhythm.RhythmLayers.apply(r) else r
+    }
 
     fun drums(id: String, preset: String? = null, order: List<String>? = null, en: String = "Drums", he: String = "תופים", db: Float = 0f): RhythmDrums {
         val r = rhythm(id)
