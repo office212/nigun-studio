@@ -28,7 +28,7 @@ class Compressor {
 public:
     void process(float* L, float* R, int n, float threshDb, float ratio, float attackMs, float releaseMs, float makeupDb);
     float gainReductionDb() const { return grDb_; }
-    void reset() { env_ = 0.f; grDb_ = 0.f; }
+    void reset() { env_ = 0.f; grDb_ = 0.f; primed_ = false; }   // (settings snap at the next call)
 private:
     float env_ = 0.f;   // detector level in dB above threshold domain
     float grDb_ = 0.f;

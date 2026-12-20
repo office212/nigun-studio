@@ -48,7 +48,7 @@ void Eq4::process(float* L, float* R, int n) {
             for (int i = 0; i < m; ++i) { l[i] = b_[k][0].process(l[i]); r[i] = b_[k][1].process(r[i]); }
     }
 }
-void Eq4::reset() { for (auto& row : b_) { row[0].reset(); row[1].reset(); } }
+void Eq4::reset() { for (auto& row : b_) { row[0].reset(); row[1].reset(); } primed_ = false; moving_ = false; }
 float Eq4::responseDb(float f) const {
     float s = 0.f;
     for (int k = 0; k < 4; ++k) s += b_[k][0].magnitudeDb(f);
@@ -226,7 +226,7 @@ Delay::Delay(float maxSeconds) {
     bl_.assign(len, 0.f); br_.assign(len, 0.f);
     time_.setTime(0.08f); fb_.setTime(0.03f); mix_.setTime(0.02f);
 }
-void Delay::clear() { std::fill(bl_.begin(), bl_.end(), 0.f); std::fill(br_.begin(), br_.end(), 0.f); lpL_ = lpR_ = hpL_ = hpR_ = 0; }
+void Delay::clear() { std::fill(bl_.begin(), bl_.end(), 0.f); std::fill(br_.begin(), br_.end(), 0.f); lpL_ = lpR_ = hpL_ = hpR_ = 0; primed_ = false; }
 void Delay::process(float* L, float* R, int n, float seconds, float feedback, float mix, bool pingPong, bool wetOnly) {
     const int N = (int)bl_.size();
     const float target = clampf(seconds * kSampleRate, 16.f, (float)(N - 4));
@@ -273,6 +273,7 @@ void Reverb::clear() {
     std::fill(pre_.begin(), pre_.end(), 0.f);
     for (float& x : lp_) x = 0.f;
     inHp_.reset();
+    mixPrimed_ = false;
 }
 void Reverb::process(float* L, float* R, int n, float size, float damp, float mix, bool wetOnly) {
     static const float ms[kLines] = {29.7f, 37.1f, 41.1f, 43.7f, 53.3f, 59.9f, 67.7f, 73.1f};
@@ -503,6 +504,7 @@ Rotary::Rotary() : mem_(4 * 1024, 0.f) {
 
 void Rotary::reset() {
     hornL_.clear(); hornR_.clear(); drumL_.clear(); drumR_.clear(); split_.reset();
+    primed_ = false;
 }
 
 void Rotary::process(float* L, float* R, int n, bool fast, float mix) {
