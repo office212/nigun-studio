@@ -9,7 +9,7 @@ on any arm64 phone with Android 8.0 (API 26) or newer.
   Pick a style, press Start, hold a chord with the left hand and play the melody with the right —
   drums, bass, chords, pad and phrases follow the chord, with Intro, Main A–D, Fill, Break and Ending
   changing on the beat. 25 complete styles (Mizrahi, Arabic, Hasidic, klezmer, Israeli, pop, rock,
-  jazz, Latin, dance) plus a band for every one of the 270 rhythms ([docs/STYLES.md](docs/STYLES.md)).
+  jazz, Latin, dance) plus a band for every one of the 272 rhythms ([docs/STYLES.md](docs/STYLES.md)).
   Record the take and every band part becomes its own track to edit, mix and export.
 * Kotlin + Jetpack Compose for the interface
 * A C++ audio engine on [Oboe](https://github.com/google/oboe) (AAudio, low-latency exclusive
@@ -30,7 +30,7 @@ on any arm64 phone with Android 8.0 (API 26) or newer.
   ([docs/SOUND.md](docs/SOUND.md), with before/after recordings).
 * Quarter tones and maqamat (Rast, Bayati, Hijaz, Saba, Nahawand, Kurd, Ajam, Sikah …) and Jewish
   modes, with per-degree tuning that every instrument, the piano roll and the composer follow.
-* 270 editable rhythms — Arabic iqa'at, Turkish/Balkan, Mizrahi, Hasidic and klezmer, Western
+* 272 editable rhythms — Arabic iqa'at, Turkish/Balkan, Mizrahi, Hasidic and klezmer, Western
   ([docs/RHYTHMS.md](docs/RHYTHMS.md)).
 * Light and dark themes, Hebrew and English.
 
