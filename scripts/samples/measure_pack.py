@@ -36,6 +36,10 @@ def read_pack(path):
     magic, ver, ns, nz, flags, gain = struct.unpack_from("<4sIIIIf", data, 0)
     assert magic == b"NSPK", path
     off = 24
+    stride = 36
+    if ver >= 2:
+        stride, auto_xf, _, _ = struct.unpack_from("<IfII", data, off)
+        off += 16
     samples = []
     for _ in range(ns):
         o, n, ls, le = struct.unpack_from("<IIII", data, off)
@@ -44,14 +48,23 @@ def read_pack(path):
     zones = []
     for _ in range(nz):
         v = struct.unpack_from("<BBBBBBBBbBBBIfffff", data, off)
-        zones.append(dict(lo=v[0], hi=v[1], lovel=v[2], hivel=v[3], root=v[4], rr_count=v[5], rr_index=v[6], flags=v[7],
-                          choke=v[8], sample=v[12], tune=v[13], gain=v[14], vel_lo=v[15], pan=v[16], decay=v[17]))
-        off += 36
+        z = dict(lo=v[0], hi=v[1], lovel=v[2], hivel=v[3], root=v[4], rr_count=v[5], rr_index=v[6], flags=v[7],
+                 choke=v[8], sample=v[12], tune=v[13], gain=v[14], vel_lo=v[15], pan=v[16], decay=v[17], trigger=0,
+                 xf_in_hi=0, xf_out_lo=0, rt_decay=0.0, offset=0, offset_rand=0, legato_offset=0, release_time=0.0)
+        if ver >= 2:
+            w = struct.unpack_from("<BBBBfIIIf", data, off + 36)
+            z.update(trigger=w[0], xf_in_hi=w[1], xf_out_lo=w[2], rt_decay=w[4], offset=w[5], offset_rand=w[6],
+                     legato_offset=w[7], release_time=w[8])
+        zones.append(z)
+        off += stride
     return data, dict(flags=flags, gain=gain, version=ver), samples, zones
 
 
 def decode(blob):
-    """Ogg bytes -> float32 array (frames, channels)."""
+    """Stream bytes (Ogg Vorbis, or raw "NPCM") -> float32 array (frames, channels)."""
+    if blob[:4] == b"NPCM":
+        ch, _, sr, fr = struct.unpack_from("<HHII", blob, 4)
+        return (np.frombuffer(blob[16:16 + fr * ch * 2], dtype="<i2").astype(np.float32) / 32768.0).reshape(-1, ch)
     p = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-"], input=blob, capture_output=True, check=True)
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=channels", "-of", "csv=p=0", "-"],
                            input=blob, capture_output=True, check=True).stdout.decode().strip().splitlines()
@@ -156,6 +169,20 @@ def measure(path, quiet=False):
     res["roots"] = len(roots)
     res["root_spacing"] = sorted(set(int(b - a) for a, b in zip(roots, roots[1:])))
     # velocity layers per root (or per key for drums)
+    rel_zones = [z for z in zones if z["trigger"] == 1]
+    leg = [z["legato_offset"] / SR * 1000 for z in zones if z["trigger"] == 0 and z["legato_offset"]]
+    if rel_zones:
+        rel_audio = [mono(audio[z["sample"]]) for z in rel_zones]
+        res["releases"] = dict(zones=len(rel_zones), keys=[min(z["lo"] for z in rel_zones), max(z["hi"] for z in rel_zones)],
+                               seconds_median=round(float(np.median([len(a) / SR for a in rel_audio])), 2),
+                               rt_decay=sorted(set(round(z["rt_decay"], 1) for z in rel_zones)),
+                               level_db_median=round(float(np.median([rms_db(a[: int(0.2 * SR)]) for a in rel_audio])), 1))
+    if leg:
+        res["legato_offset_ms"] = dict(zones=len(leg), median=round(float(np.median(leg)), 1), min=round(min(leg), 1),
+                                       max=round(max(leg), 1))
+    if any(z["xf_in_hi"] or z["xf_out_lo"] for z in zones):
+        res["explicit_xfade_zones"] = sum(1 for z in zones if z["xf_in_hi"] or z["xf_out_lo"])
+    zones = [z for z in zones if z["trigger"] == 0]
     by_key = defaultdict(list)
     for z in zones:
         by_key[(z["root"], z["lo"], z["hi"])].append(z)
@@ -204,7 +231,8 @@ def measure(path, quiet=False):
                             seam_hf_db_max=round(float(max(l["seam_hf_db"] for l in loops)), 1),
                             seam_hf_percentile_max=round(float(max(l["seam_hf_pct"] for l in loops)), 1),
                             level_step_db_max=round(float(max(abs(l["level_step_db"]) for l in loops)), 2))
-    tails = [tail(audio[i]) for i, s in enumerate(samples) if s["le"] <= s["ls"]]
+    att = set(z["sample"] for z in zones)
+    tails = [tail(audio[i]) for i, s in enumerate(samples) if s["le"] <= s["ls"] and i in att]
     if tails:
         res["tails"] = dict(count=len(tails), seconds_median=round(float(np.median([t["seconds"] for t in tails])), 2),
                             seconds_max=round(float(max(t["seconds"] for t in tails)), 2),

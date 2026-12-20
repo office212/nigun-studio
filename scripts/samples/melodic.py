@@ -156,6 +156,41 @@ def measure_midi(x, expect):
     return min(cands, key=lambda m: abs(m - expect))
 
 
+def attack_end(x, ls, le):
+    """Where a legato transition should enter a sustained recording (frames): past the attack, i.e. after
+    the level has first risen to within 4 dB of the sustain (the loop's median level) and after an
+    overshoot right after it (within 150 ms) has settled, plus 20 ms; between 30 and 250 ms, and before the
+    loop start. (A later swell or vibrato is part of the note, not of the attack.)"""
+    m = np.abs(x if x.ndim == 1 else x.mean(axis=1))
+    hop = int(0.005 * SR)
+    k = len(m) // hop
+    env = 20 * np.log10(np.sqrt((m[: k * hop].reshape(k, hop) ** 2).mean(axis=1)) + 1e-9)
+    a, b = ls // hop, max(ls // hop + 1, le // hop)
+    ref = float(np.median(env[a:b]))
+    pre = env[: max(1, a)]
+    reach = np.where(pre >= ref - 4)[0]
+    first = int(reach[0]) if len(reach) else a
+    win = pre[first: first + 30]
+    over = np.where(win > ref + 3)[0]
+    end = first + (int(over[-1]) + 1 if len(over) else 0)
+    f = (end + 4) * hop
+    return int(min(max(f, int(0.03 * SR)), int(0.25 * SR), max(int(0.03 * SR), ls - int(0.01 * SR))))
+
+
+def process_release(job):
+    """A release sample (string stop, key or valve noise): onset-trimmed by 2 ms, DC removed, natural decay
+    kept to -60 dB (or rel_max_s) with a short fade."""
+    e, opt = job
+    x = nsp.load(e["file"], channels=2 if opt.get("stereo") else 1)
+    if "start_s" in e:
+        x = x[int(e["start_s"] * SR): int(e["end_s"] * SR) if e.get("end_s") else None]
+    x = x[nsp.onset(x, rel_db=-40, pre=0.002):]
+    x = dc_block(x)
+    x = tail_fade(x, opt.get("rel_max_s", 1.5), floor_db=-60, frac=0.3, depth_db=-24)
+    x = nsp.fade_in(x, 0.001)
+    return dict(e, audio=x.astype(np.float32))
+
+
 def _process(job):
     e, opt = job
     x = nsp.load(e["file"], channels=2 if opt.get("stereo") else 1)
@@ -190,7 +225,7 @@ def _process(job):
         if r is None:
             raise AssertionError(f"{e['file']}: no loop found in {start:.2f}-{sus_end:.2f}")
         x, ls, le, corr = r
-        e = dict(e, loop_corr=corr)
+        e = dict(e, loop_corr=corr, legato_offset=attack_end(x, ls, le))
     elif opt["mode"] == "ring":
         x = tail_fade(x, opt.get("max_s", 6.0) * e.get("len_mul", 1.0), floor_db=opt.get("floor_db", -60),
                       frac=opt.get("fade_frac", 0.3), depth_db=opt.get("fade_db", -30))
@@ -231,8 +266,11 @@ def build(out, entries, opt, threads=3, verbose=True):
     """entries: dicts with file, root (MIDI), layer (0 = softest), rr (0..), optional lo/hi keys, len_mul.
     opt: mode ("loop" | "ring" | "oneshot"), quality, peak (dBFS), pack_gain, layers (velocity ranges
     list or None for even split) ... see _process. Returns the list of processed entries."""
+    rel_entries = [e for e in entries if e.get("trigger") == "release"]
+    entries = [e for e in entries if e.get("trigger") != "release"]
     with Pool(threads) as pool:
         res = pool.map(_process, [(e, opt) for e in entries])
+        rel = pool.map(process_release, [(e, opt) for e in rel_entries])
     res = [r for r in res if r is not None]
     # pitch check: every note must be verified on at least one of its layers / round robins (a soft or
     # very short take can fool the pitch tracker, a wrongly named file fails on all of them)
@@ -329,8 +367,14 @@ def build(out, entries, opt, threads=3, verbose=True):
     lvl = {k: float(np.mean(v)) for k, v in lvl.items()}
     order = sorted(range(len(res)), key=lambda i: (res[i]["root"], res[i]["layer"], res[i].get("rr", 0)))
     res = [res[i] for i in order]
+    # release samples: the same scaling as the attacks of their note (evening and global gain), plus their
+    # own recorded level difference (gain_db, from the library's mapping)
+    for r in rel:
+        near = min(roots, key=lambda k: abs(k - r["root"]))
+        r["audio"] = r["audio"] * float(cmap[near]) * 10 ** (r.get("gain_db", 0.0) / 20)
     with Pool(threads) as pool:
         oggs = pool.starmap(nsp.encode_ogg, [(r["audio"] * g, opt.get("quality", 4)) for r in res])
+        rel_oggs = pool.starmap(nsp.encode_ogg, [(r["audio"] * g, opt.get("quality", 4)) for r in rel])
     samples, zones = [], []
     for i, (r, ogg) in enumerate(zip(res, oggs)):
         samples.append((ogg, r["ls"], r["le"]))
@@ -357,8 +401,25 @@ def build(out, entries, opt, threads=3, verbose=True):
         rrs = sorted(set(q.get("rr", 0) for q in res if q["root"] == r["root"] and q["layer"] == li
                          and q.get("lo") == r.get("lo")))
         zones.append(nsp.Zone(i, lo, hi, r["root"], vlo, vhi, tune=r["tune"], vel_lo=vel_lo, rr_count=len(rrs),
-                              rr_index=rrs.index(r.get("rr", 0)), flags=opt.get("flags", 0), pan=r.get("pan", 0.0)))
-    size = nsp.write_pack(out, samples, zones, gain=opt.get("pack_gain", 1.0), flags=opt.get("pack_flags", 0))
+                              rr_index=rrs.index(r.get("rr", 0)), flags=opt.get("flags", 0), pan=r.get("pan", 0.0),
+                              legato_offset=r.get("legato_offset", 0) if opt.get("legato_offsets", True) else 0))
+    tune_of = {}
+    for r in res:
+        tune_of.setdefault(r["root"], []).append(r["tune"])
+    for r, ogg in zip(rel, rel_oggs):
+        i = len(samples)
+        samples.append((ogg, 0, 0))
+        near = min(roots, key=lambda k: abs(k - r["root"]))
+        k = roots.index(near)
+        lo = 0 if k == 0 else (roots[k - 1] + near) // 2 + 1
+        hi = 127 if k == len(roots) - 1 else (near + roots[k + 1]) // 2
+        rr_n = len([q for q in rel if q["root"] == r["root"] and q.get("vel", (0, 127)) == r.get("vel", (0, 127))])
+        vlo, vhi = r.get("vel", (0, 127))
+        zones.append(nsp.Zone(i, lo, hi, near, vlo, vhi, tune=float(np.mean(tune_of[near])), vel_lo=opt.get("rel_vel_lo", 0.3),
+                              rr_count=rr_n, rr_index=r.get("rr", 0), flags=nsp.FIXED_PITCH if r.get("fixed") else 0,
+                              trigger=nsp.TRIG_RELEASE, rt_decay=r.get("rt_decay", 0.0)))
+    size = nsp.write_pack(out, samples, zones, gain=opt.get("pack_gain", 1.0), flags=opt.get("pack_flags", 0),
+                          auto_xfade=opt.get("auto_xfade", 0.0))
     secs = sum(len(r["audio"]) * (r["audio"].shape[1] if r["audio"].ndim > 1 else 1) for r in res) / SR
     if verbose:
         for r in res:
