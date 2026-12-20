@@ -109,6 +109,9 @@ internal object Takht {
             val next = chosen.getOrNull(i + 1) ?: c.barQ
             val d = when {
                 i == 0 -> if ((bar % 4 == 3 && c.energy >= 2) || (c.alt == 3 && bar % 2 == 1)) m.gh else 0
+                // the doum on the bar's middle (maqsum, baladi, saidi: beat three) is a strong one: the tonic again
+                // (the bass rests on the centre; the ghammaz and the anchors take the weaker doums)
+                c.barQ >= 4.0 && abs(q - c.barQ / 2) < 1e-6 && c.energy <= 2 -> if (c.alt == 2) m.n else 0
                 c.alt == 2 && i % 2 == 1 -> m.n          // the tonic an octave up
                 (i + c.alt) % 2 == 1 -> m.gh
                 else -> safe[(i / 2 + bar + c.alt) % safe.size]
@@ -118,7 +121,7 @@ internal object Takht {
         // an iqa' with a single doum in a long bar (wahda): the ghammaz answers softly on the middle beat
         if (chosen.size == 1 && c.barQ >= 4.0 && c.energy <= 1) {
             out[0] = out[0].copy(len = min(out[0].len, c.barQ / 2 - 0.05))
-            out += N(c.barQ / 2, c.barQ / 2 * 0.9, m.p(m.gh, 36), 0.6f)
+            out += N(c.barQ / 2, c.barQ / 4, m.p(m.gh, 36), 0.6f)
         }
         if (c.energy >= 1 && bar % 2 == 1 && (chosen.size >= 2 || c.alt >= 2)) {
             // a scale step into the next bar's tonic: from above, or (alternates 1 and 3) from below

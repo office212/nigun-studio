@@ -168,14 +168,20 @@ internal object Oriental {
             // the saidi is the tabl's rhythm: the big drum leads under the darbuka
             perc = listOf(PartSpec(part(PartRole.DRUMS, "perc.tabl", "Tabl", "תבל", 0, 127, -2f, -0.15f), main = Gen.tabl())), feel = 110),
         band("oriental.dabke", "Dabke", "דבקה", "nawari", ScaleType.MAQAM_BAYATI,
-            "Levantine dabke: tabl groove, bass on the doums, keyboard offbeats and a kawala playing the mijwiz part.",
-            "דבקה לבנטינית: גרוב תבל, בס על הדום, קלידים על ההקשות וקוואלה בתפקיד המיג'וויז.",
+            "Studio (Mizrahi) dabke: darbuka walking from the first bar over a kick (a clap backbeat from B), synth bass bouncing on the doums, keyboard offbeats and a kawala.",
+            "דבקה של אולפן (מזרחית): דרבוקה הולכת מהתיבה הראשונה מעל בס-תוף (מחיאה על שתיים וארבע מ-B), בס סינתי שקופץ על הדום, קלידים על ההקשות וקוואלה.",
             riq = false, chord = "organ.mizrahi" to ("Keyboard" to "קלידים"), leads = listOf(Triple("kawala", "Kawala" to "קוואלה", "wind")),
-            strings = null, tags = listOf("levant", "dabke"),
-            // the clay darbuka, the tabl on the doums and the dancers' claps
-            drumPreset = "perc.darbuka", perc = listOf(
-                PartSpec(part(PartRole.DRUMS, "perc.tabl", "Tabl", "תבל", 0, 127, -2f, -0.15f), main = Gen.tabl()),
-                PartSpec(part(PartRole.DRUMS, "drums.world", "Claps", "מחיאות כפיים", 0, 127, -6f, 0.25f), main = Gen.claps()))),
+            strings = null, tags = listOf("levant", "dabke", "mizrahi"), tempo = 120, bass = "bass.synth",
+            // round 5: the studio dabke, not the Levantine wedding one (wedding.dabke: tabl, mijwiz, drone): the clay
+            // darbuka from its walking B, a tight kick on the doums and a clap on the teks, the synth bass with octave jumps
+            drumPreset = "perc.darbuka", order = listOf("B", "C", "D"),
+            perc = listOf(PartSpec(part(PartRole.DRUMS, "drums.tight", "Kick & clap", "בס-תוף ומחיאה", 0, 127, -4f, 0f), main = { c, _ ->
+                // the kick doubles the doums; the studio clap is a pop backbeat (two and four) from B on
+                c.lows.filter { it < c.barQ }.map { N(it, 0.1, studio.nigun.rhythm.Dn.KICK, 0.8f) } +
+                    if (c.energy == 0 || c.num != 4 || c.den != 4) emptyList() else listOf(1.0, 3.0).map { N(it, 0.1, studio.nigun.rhythm.Dn.CLAP, if (c.energy >= 2) 0.7f else 0.6f) } })),
+            bassLine = byEnergy("0 .4 C2 .85; .5 .4 C3 .55; 2 .4 C2 .8; 2.5 .4 C3 .55; 3.5 .4 G1 .6",
+                "0 .4 C2 .85; .5 .4 C3 .58; 1.5 .4 C2 .6; 2 .4 C2 .8; 2.5 .4 C3 .58; 3.5 .4 G1 .62",
+                "0 .4 C2 .85; .5 .4 C3 .6; 1 .4 G1 .6; 1.5 .4 C2 .62; 2 .4 C2 .8; 2.5 .4 C3 .6; 3 .4 G1 .62; 3.5 .4 B1 .62"), feel = 85),
         band("oriental.hijaz", "Hijaz (malfuf)", "חיג'אז (מלפוף)", "malfuf", ScaleType.MAQAM_HIJAZ,
             "Fast malfuf with qanun runs, ney and strings in maqam Hijaz.",
             "מלפוף מהיר עם ריצות קאנון, נאי וכלי קשת במקאם חיג'אז.",

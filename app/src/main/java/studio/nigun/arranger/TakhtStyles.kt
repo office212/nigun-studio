@@ -47,7 +47,16 @@ internal object TakhtStyles {
         val m = Takht.M(info)
         val r = StyleContent.rhythm("dabke_wedding")
         val parts = ArrayList<PartSpec>()
-        parts += PartSpec(part(PartRole.BASS, "bass.finger", "Bass", "בס", 28, 60, -1f), main = Takht.bass(m)).also { it.vary = false }
+        // the wedding band's bass bounces: the tonic on the doums with its octave on the off-eighth, the ghammaz on the teks
+        // (the dabke line keeps the takht's bass on the maqam's anchors)
+        parts += PartSpec(part(PartRole.BASS, "bass.finger", "Bass", "בס", 28, 60, -1f), main = if (!wedding) Takht.bass(m) else { c, bar ->
+            val lows = c.lows.filter { it < c.barQ }.ifEmpty { listOf(0.0) }
+            val backs = c.backs.filter { it < c.barQ && lows.none { l -> kotlin.math.abs(l - it) < 0.1 } }
+            lows.flatMap { q -> listOf(N(q, 0.4, m.p(0, 36), 0.85f)) + (if (lows.none { kotlin.math.abs(it - q - 0.5) < 0.1 } && backs.none { kotlin.math.abs(it - q - 0.5) < 0.1 } && q + 0.5 < c.barQ)
+                listOf(N(q + 0.5, 0.35, m.p(0, 48), 0.55f)) else emptyList()) } +
+                backs.map { N(it, 0.35, m.p(if (bar % 2 == 1 && it == backs.last()) m.n - 1 else m.gh, 36), 0.62f) }
+        }).also { it.vary = false }
+        if (wedding) parts += PartSpec(part(PartRole.DRUMS, "drums.world", "Claps", "מחיאות כפיים", 0, 127, -6f, 0.25f), main = Gen.claps())
         if (wedding) parts += PartSpec(part(PartRole.PHRASE, "organ.mizrahi", "Keyboard", "קלידים", 48, 84, -5f, -0.25f), scale = m.s, main = { c, bar ->
             // offbeat dyads (tonic + ghammaz), never a triad
             c.backs.filter { it < c.barQ }.flatMap { q -> listOf(N(q, 0.3, m.p(0, 60), 0.6f), N(q, 0.3, m.p(m.gh, 60), 0.5f)) } +
@@ -75,7 +84,10 @@ internal object TakhtStyles {
         val parts = listOf(
             PartSpec(part(PartRole.DRUMS, "perc.sagat", "Sagat", "צאגאת", 0, 127, -6f, 0.3f).copy(lagMs = 0), main = { c, _ ->
                 (0 until (c.barQ / 0.5).toInt()).map { k -> N(k * 0.5, 0.1, if (k % 2 == 0) Dn.SAGAT_CLOSED else Dn.SAGAT_OPEN, if (k % 2 == 0) 0.6f else 0.42f) } }),
-            PartSpec(part(PartRole.BASS, "bass.finger", "Bass", "בס", 28, 60, -1f), main = Takht.bass(m)).also { it.vary = false },
+            // the procession's bass walks on every beat: tonic, ghammaz, tonic, the anchor below
+            PartSpec(part(PartRole.BASS, "bass.finger", "Bass", "בס", 28, 60, -1f), main = { c, bar ->
+                c.beats.filter { it < c.barQ }.mapIndexed { i, q -> N(q, c.beatQ * 0.8, m.p(when (i % 4) { 0, 2 -> 0; 1 -> m.gh; else -> if (bar % 2 == 0) m.gh else -1 }, 36), if (i == 0) 0.85f else 0.68f) }
+            }).also { it.vary = false },
             PartSpec(part(PartRole.PHRASE, "mizmar", "Mizmar", "מזמאר", 60, 91, -2f, 0.2f), scale = m.s, main = Takht.qanun(m)),
             PartSpec(part(PartRole.PHRASE, "wind.trumpet", "Trumpet", "חצוצרה", 58, 84, -6f, -0.2f), scale = m.s, main = Takht.strings(m)),
             PartSpec(part(PartRole.PAD, "str.slow", "Drone", "דרון", 40, 72, -12f, 0.1f).copy(lagMs = 12), voicing = intArrayOf(48, m.p(m.gh, 48)), main = Takht.drone(m)),
