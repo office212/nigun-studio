@@ -174,10 +174,12 @@ SampleSetBank::~SampleSetBank() {
 void SampleSetBank::setReader(Reader r, void* ctx) {
     std::lock_guard<std::mutex> g(impl_->m);
     impl_->reader = r; impl_->readerCtx = ctx;
+    for (auto& st : state_) if (st.load() == -1) st.store(0);   // a load that failed for want of a source may now succeed
 }
 void SampleSetBank::setDirectory(const std::string& dir) {
     std::lock_guard<std::mutex> g(impl_->m);
     impl_->dir = dir;
+    for (auto& st : state_) if (st.load() == -1) st.store(0);
 }
 std::string SampleSetBank::directory() const {
     std::lock_guard<std::mutex> g(impl_->m);
