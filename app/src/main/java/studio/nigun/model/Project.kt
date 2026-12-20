@@ -113,7 +113,7 @@ data class Project(
     }
     fun withMaster(p: MasterParam, v: Float) = copy(master = master + (p.name to p.clamp(v)))
     fun track(id: String?): Track? = tracks.firstOrNull { it.id == id }
-    fun freeSlot(): Int? = (0 until studio.nigun.arranger.ArrangerApi.FIRST_SLOT).firstOrNull { s -> tracks.none { it.slot == s } }
+    fun freeSlot(): Int? = (0 until studio.nigun.arranger.ArrangerApi.LIVE_SLOT).firstOrNull { s -> tracks.none { it.slot == s } }
     /** End of the last clip, at least one bar. */
     fun contentEnd(): Long = maxOf(barTicks, tracks.flatMap { it.clips }.maxOfOrNull { it.end } ?: 0L)
     fun ticksToSeconds(t: Long): Double = t.toDouble() / PPQ * 60.0 / tempo

@@ -29,6 +29,10 @@ data class ArrangerUi(
     val drumsVolumeDb: Float = 0f,
     val melodyVolumeDb: Float = 0f,
     val tempo: Int = 100,
+    /** preset of the Play screen's own instrument (slot ArrangerApi.LIVE_SLOT) */
+    val melodyPresetId: String = "",
+    /** a recording waits for the band's next bar line to start the song transport */
+    val transportLinked: Boolean = false,
 )
 
 /**
@@ -54,7 +58,14 @@ interface Arranger {
     fun setLeftVoice(on: Boolean)
     fun setTempo(bpm: Int)
     fun setVolumes(bandDb: Float? = null, drumsDb: Float? = null, melodyDb: Float? = null)
-    /** a key of the on-screen keyboard or a MIDI keyboard; routes by the split */
+    /** The Play screen's instrument: preset params go to slot ArrangerApi.LIVE_SLOT. Bend, vibrato,
+     *  sustain etc. for it are sent by callers as live events to that slot (vm.noteOnSlot / audio.bend(LIVE_SLOT, ..)). */
+    fun setMelodyPreset(presetId: String)
+    /** Starts the song transport at [tick] together with the band (now if it is starting, else on its next
+     *  bar line), so a recording lines up with the band. Band and live-slot notes are then recorded. A negative tick cancels. */
+    fun linkTransport(tick: Long) {}
+    /** a key of the on-screen keyboard or a MIDI keyboard; routes by the split: below it (in a chord mode)
+     *  to chord detection (and to the instrument when leftVoice), above it to slot ArrangerApi.LIVE_SLOT */
     fun keyDown(note: Int, velocity: Float)
     fun keyUp(note: Int)
     /** releases everything (screen left, app backgrounded) */
@@ -81,6 +92,7 @@ class NoArranger : Arranger {
     override fun setVolumes(bandDb: Float?, drumsDb: Float?, melodyDb: Float?) {
         s.value = s.value.copy(bandVolumeDb = bandDb ?: s.value.bandVolumeDb, drumsVolumeDb = drumsDb ?: s.value.drumsVolumeDb, melodyVolumeDb = melodyDb ?: s.value.melodyVolumeDb)
     }
+    override fun setMelodyPreset(presetId: String) { s.value = s.value.copy(melodyPresetId = presetId) }
     override fun keyDown(note: Int, velocity: Float) {}
     override fun keyUp(note: Int) {}
     override fun panic() {}
