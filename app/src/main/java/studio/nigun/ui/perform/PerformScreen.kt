@@ -147,7 +147,7 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
     val padShown = vm.perform.chordPadShown
     Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 6.dp, vertical = 4.dp).testTag("pf.layout.port"), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // ---- one sentence: what this screen does
-        if (vm.prefs.onboardingDone) Text(stringResource(if (arr.running == 0) R.string.pf_hint_stopped else R.string.pf_hint_running), color = C.text2,
+        if (vm.prefs.onboardingDone) Text(stringResource(if (arr.chordMode == ChordMode.OFF) (if (arr.running == 0) R.string.pf_hint_stopped_pad else R.string.pf_hint_running_pad) else if (arr.running == 0) R.string.pf_hint_stopped else R.string.pf_hint_running), color = C.text2,
             style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp).testTag("pf.hint"))
         else FirstRunGuide(vm)
         // ---- one tap: a whole setup (instrument, band, tempo, maqam, balance, hall)
@@ -257,7 +257,7 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
         } else MaqamKeyboard(vm, ctx.pc, layout, Modifier.fillMaxSize())
         // landscape has no room for the one-line hint above: say it over the keys until the band starts
         if (landscape && layout == KeyboardLayout.PIANO && vm.prefs.onboardingDone && arr.running == 0)
-            Text(stringResource(R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = 6.dp).widthIn(max = 520.dp)
+            Text(stringResource(if (arr.chordMode == ChordMode.OFF) R.string.pf_hint_stopped_pad else R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = 6.dp).widthIn(max = 520.dp)
                 .background(C.surface.copy(alpha = 0.85f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp).testTag("pf.hint"),
                 color = C.text2, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 2, textAlign = TextAlign.Center)
         if (ctx.settingSplit) SplitPrompt(Modifier.align(Alignment.Center))

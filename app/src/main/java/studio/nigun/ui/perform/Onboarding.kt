@@ -41,7 +41,8 @@ fun FirstRunGuide(vm: StudioViewModel, modifier: Modifier = Modifier) {
     // advance when the player has done the step
     LaunchedEffect(arr.running, arr.chord, arr.chordMode, perf.melodyNotes, ui.rec, perf.takesDone) {
         // no chord zone (maqam scenes: the band holds the tonic by itself): no chord step
-        val noChords = arr.chordMode == studio.nigun.arranger.ChordMode.OFF
+        // no chord step only when nothing steers chords: left-hand chords off AND the chord buttons hidden (or a maqam band)
+        val noChords = arr.chordMode == studio.nigun.arranger.ChordMode.OFF && (!perf.chordPadShown || perf.currentMaqam() != null)
         step = when (step) {
             GuideStep.START -> if (arr.running != 0) { if (noChords) { melodyAtStart.intValue = perf.melodyNotes; GuideStep.MELODY } else GuideStep.CHORD } else step
             GuideStep.CHORD -> if (arr.chord != null || noChords) { melodyAtStart.intValue = perf.melodyNotes; GuideStep.MELODY } else step
@@ -54,7 +55,7 @@ fun FirstRunGuide(vm: StudioViewModel, modifier: Modifier = Modifier) {
     fun finish() { vm.prefs.onboardingDone = true; visible = false }
     val n = step.ordinal + 1
     val text = stringResource(when (step) {
-        GuideStep.START -> R.string.guide_start; GuideStep.CHORD -> R.string.guide_chord; GuideStep.MELODY -> if (arr.chordMode == studio.nigun.arranger.ChordMode.OFF) R.string.guide_melody_all else R.string.guide_melody
+        GuideStep.START -> R.string.guide_start; GuideStep.CHORD -> if (arr.chordMode == studio.nigun.arranger.ChordMode.OFF) R.string.guide_chord_pad else R.string.guide_chord; GuideStep.MELODY -> if (arr.chordMode == studio.nigun.arranger.ChordMode.OFF) R.string.guide_melody_all else R.string.guide_melody
         GuideStep.RECORD -> R.string.guide_record; GuideStep.STOP -> R.string.guide_stop; GuideStep.DONE -> R.string.guide_done
     })
     Row(
