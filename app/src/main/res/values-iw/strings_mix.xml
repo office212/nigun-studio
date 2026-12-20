@@ -234,7 +234,7 @@
     <string name="ab_license">רישיון</string>
     <string name="ab_mit_summary">‏Nigun Studio היא תוכנה חופשית ברישיון MIT: מותר להשתמש בה, להעתיק, לשנות ולהפיץ אותה, גם מסחרית, כל עוד הודעת זכויות היוצרים ונוסח הרישיון נשמרים. היא מסופקת ללא כל אחריות.</string>
     <string name="ab_sounds">צלילים</string>
-    <string name="ab_sounds_desc">כל הכלים וערכות התופים מסונתזים בזמן אמת במנוע של האפליקציה עצמה. לא מצורפות דגימות צליל, כך שאין באפליקציה תוכן אודיו של צד שלישי.</string>
+    <string name="ab_sounds_desc">רוב הכלים מסונתזים בזמן אמת במנוע של האפליקציה עצמה. לפסנתר, מיתרים, גיטרה קלאסית, קלרינט וחלק מכלי ההקשה יש הקלטות אמיתיות. פסנתר: Salamander Grand Piano V3 מאת Alexander Holm, ברישיון CC BY 3.0. מיתרים: VS Chamber Orchestra Community Edition (Versilian Studios), CC0. כלי הקשה: Versilian Community Sample Library, CC0. גיטרה קלאסית וקלרינט: FreePats, CC0. הפרטים ונוסחי הרישיונות: THIRD_PARTY_ASSETS.md בקוד המקור.</string>
     <string name="ab_third_party">רכיבי צד שלישי</string>
     <string name="ab_use_oboe">זרמי אודיו בשיהוי נמוך (AAudio / OpenSL ES)</string>
     <string name="ab_use_kotlin">שפת התכנות והספרייה הסטנדרטית</string>

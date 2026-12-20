@@ -234,7 +234,7 @@
     <string name="ab_license">License</string>
     <string name="ab_mit_summary">Nigun Studio is free software under the MIT license: you may use, copy, modify and distribute it, including commercially, as long as the copyright notice and license text are kept. It comes without any warranty.</string>
     <string name="ab_sounds">Sounds</string>
-    <string name="ab_sounds_desc">All instruments and drum kits are synthesised in real time by the app\'s own engine. No sound samples are shipped, so there is no third-party audio content in the app.</string>
+    <string name="ab_sounds_desc">Most instruments are synthesised in real time by the app\'s own engine. Recorded samples are used for piano, strings, nylon guitar, clarinet and part of the percussion. Piano: Salamander Grand Piano V3 by Alexander Holm, licensed CC BY 3.0. Strings: VS Chamber Orchestra Community Edition (Versilian Studios), CC0. Percussion: Versilian Community Sample Library, CC0. Nylon guitar and clarinet: FreePats, CC0. Details and licence texts: THIRD_PARTY_ASSETS.md in the source.</string>
     <string name="ab_third_party">Third-party components</string>
     <string name="ab_use_oboe">Low-latency audio streams (AAudio / OpenSL ES)</string>
     <string name="ab_use_kotlin">Programming language and standard library</string>

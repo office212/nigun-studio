@@ -81,7 +81,7 @@ object DemoProject {
         }
         add("keys.tine", if (hebrew) "פסנתר חשמלי" else "Keys", keys, TrackParam.VOLUME_DB to -7f, TrackParam.PAN to -0.2f, TrackParam.SEND_A to 0.2f)
         add("bass.finger", if (hebrew) "בס" else "Bass", bass, TrackParam.VOLUME_DB to -3.5f)
-        add("drums.acoustic", if (hebrew) "תופים" else "Drums", drums, TrackParam.VOLUME_DB to -3f, TrackParam.SEND_A to 0.05f)
+        add("drums.acoustic", if (hebrew) "תופים" else "Drums", drums, TrackParam.VOLUME_DB to -6f, TrackParam.SEND_A to 0.05f)
         add("pad.warm", if (hebrew) "פד" else "Pad", pad, TrackParam.VOLUME_DB to -15f, TrackParam.SEND_A to 0.35f)
         add("mallet.vibes", if (hebrew) "מלודיה" else "Melody", mel, TrackParam.VOLUME_DB to -6f, TrackParam.PAN to 0.18f,
             TrackParam.SEND_A to 0.25f, TrackParam.SEND_B to 0.15f)

@@ -9,12 +9,19 @@ on any arm64 phone with Android 8.0 (API 26) or newer.
 * A C++ audio engine on [Oboe](https://github.com/google/oboe) (AAudio, low-latency exclusive
   streams) with sample-accurate scheduling on the audio thread — no UI timers, no allocation in
   the callback (enforced by a test)
-* All instruments are synthesised (virtual analog, FM, Karplus-Strong strings, physical models of
+* Recorded instruments where synthesis sounds cheap: a Yamaha C5 grand piano (Salamander, CC BY 3.0),
+  violin and cello sections, nylon guitar, clarinet, and the acoustic kit, darbuka, frame drums,
+  tambourine and finger cymbals (CC0 libraries), as compressed sample packs decoded on the phone
+  (about 9 MB in the APK; sources and licences below and in
+  [THIRD_PARTY_ASSETS.md](app/src/main/assets/THIRD_PARTY_ASSETS.md)).
+* Everything else is synthesised (virtual analog, FM, Karplus-Strong strings, physical models of
   bowed, reed, flute, brass, hammered and plucked instruments, tonewheel/pipe/combo organs with a
-  rotary speaker, modal piano, formant choir, drum synthesis). No samples are shipped.
-  180 presets, 42 instruments — oud, qanun, buzuq, saz, santur, rebab, Arabic violin, ney, kawala,
+  rotary speaker, modal piano, formant choir, drum synthesis). The oud, qanun and ney stay physical
+  models: no recordings of them with a verifiable free licence were found.
+  188 presets, 42 instruments — oud, qanun, buzuq, saz, santur, rebab, Arabic violin, ney, kawala,
   mizmar, darbuka, riq, daf, bendir, mazhar, sagat, klezmer clarinet, accordion and more
-  ([docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)).
+  ([docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)); every preset is level-balanced to the same loudness
+  ([docs/SOUND.md](docs/SOUND.md), with before/after recordings).
 * Quarter tones and maqamat (Rast, Bayati, Hijaz, Saba, Nahawand, Kurd, Ajam, Sikah …) and Jewish
   modes, with per-degree tuning that every instrument, the piano roll and the composer follow.
 * 270 editable rhythms — Arabic iqa'at, Turkish/Balkan, Mizrahi, Hasidic and klezmer, Western
@@ -78,12 +85,20 @@ Every dependency has a licence compatible with shipping inside an MIT app.
 | MediaPipe Tasks Vision 0.10.26.1 + `hand_landmarker.task` model | on-device hand landmarks | Apache-2.0 |
 | Heebo (The Heebo Project Authors) | body font | SIL OFL 1.1 (`licenses/OFL-Heebo.txt`) |
 | Frank Ruhl Libre (The Frank Ruhl Libre Project Authors) | display font | SIL OFL 1.1 (`licenses/OFL-FrankRuhlLibre.txt`) |
+| stb_vorbis 1.25 (Sean Barrett) | decodes the sample packs | MIT or public domain (`licenses/stb_vorbis-MIT-or-PublicDomain.txt`) |
+| Salamander Grand Piano V3 (Alexander Holm) | grand piano samples (`samples/piano_grand.nsp`), modified: mono, trimmed, re-encoded | CC BY 3.0 (`licenses/CC-BY-3.0.txt`) |
+| VS Chamber Orchestra: Community Edition (Versilian Studios) | violin and cello section samples | CC0 1.0 (`licenses/CC0-1.0.txt`) |
+| Versilian Community Sample Library (Versilian Studios) | snare, hi-hat, toms, cymbals, darbuka, frame drums, tambourines, finger cymbals, hand percussion | CC0 1.0 |
+| FreePats: Spanish classical guitar (Roberto), Clarinet (Tyler and Kaili Dence) | nylon guitar and clarinet samples | CC0 1.0 |
 | JUnit 4, Robolectric, Roborazzi, Compose UI test (tests only) | unit and UI tests | EPL-1.0 / MIT / Apache-2.0 (not shipped) |
 
 No icon packs or images are bundled: icons and instrument illustrations are drawn in code
 (`ui/components/Glyphs.kt`, `ui/components/InstrumentArt.kt`, `ui/instruments/`). Fonts are the two
-OFL fonts above (SIL OFL allows bundling them in an MIT app; they keep their own licence). No audio samples are bundled.
-Model provenance is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`.
+OFL fonts above (SIL OFL allows bundling them in an MIT app; they keep their own licence). The audio
+samples are the five packs above (CC0, and CC BY 3.0 for the piano, which requires the attribution
+given here and in the app's credits). Provenance of the model and of every sample pack (source URL,
+author, licence, files used, processing) is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`;
+the build scripts are in `scripts/samples/`.
 
 ## Architecture
 
@@ -91,10 +106,12 @@ Model provenance is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`.
 app/src/main/cpp/engine      portable C++ engine (also compiled by engine-tests/)
   Song.*        immutable song snapshot (binary format shared with Kotlin)
   Renderer.*    transport, sample-accurate events, instruments, inserts, mixer, buses, master
-  Instrument.*  voices: analog / FM / pluck / organ / piano / formant / sampler
-  Drums.*       drum and world percussion synthesis
+  Instrument.*  voices: analog / FM / pluck / organ / piano / formant / sampler / multisample
+  SampleSet.*   sample packs (assets/samples/*.nsp): zones, Ogg Vorbis decoding (third_party/stb_vorbis.c),
+                background loader
+  Drums.*       drum and world percussion synthesis (and recorded strokes from the percussion pack)
   Effects.*     EQ, compressor, distortion, saturation, filter, chorus, delay, FDN reverb,
-                limiter, BS.1770 loudness + true peak
+                true-peak limiter, BS.1770 loudness + true peak
   Engine.*      lock-free hand-off to the audio thread, recording, latency calibration
   Offline.*     export renderer (same code path as playback)
   AudioTools.*  noise reduction, pitch correction, slicing, spectrum

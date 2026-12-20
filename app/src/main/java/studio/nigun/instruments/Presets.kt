@@ -31,11 +31,35 @@ object Kind {
     const val COMBO = 15
     /** Free reeds: accordion, harmonium, melodica. */
     const val FREEREED = 16
+    /** Multisampled recordings from a bundled sample pack (SMP_SET picks it, see SampleSetIds). */
+    const val SAMPLED = 17
 
     /** Kinds whose amplitude envelope drives the mechanism (bow, breath, bellows). */
     fun isBlown(kind: Int) = kind == BOWED || kind == REED || kind == FLUTE || kind == BRASS || kind == FREEREED
     /** Kinds whose strings ring on their own (no attack/decay/sustain controls). */
     fun isStruck(kind: Int) = kind == PIANO || kind == PLUCK || kind == HAMMERED || kind == LUTE
+}
+
+/**
+ * Bundled sample packs (app/src/main/assets/samples, engine: SampleSet.cpp samplePackAsset()).
+ * Sources and licences: app/src/main/assets/THIRD_PARTY_ASSETS.md.
+ */
+object SampleSetIds {
+    /** Salamander Grand Piano V3 (Yamaha C5), Alexander Holm, CC BY 3.0 */
+    const val PIANO = 1
+    /** VSCO-2-CE violin and cello sections, CC0 */
+    const val STRINGS = 2
+    /** VCSL drum kit pieces, darbuka, frame drums, tambourines, finger cymbals, cajon, congas, CC0 */
+    const val PERCUSSION = 3
+    /** FreePats Spanish classical guitar, CC0 */
+    const val GUITAR_NYLON = 4
+    /** FreePats clarinet (Tyler and Kaili Dence), CC0 */
+    const val CLARINET = 5
+    val all = listOf(PIANO, STRINGS, PERCUSSION, GUITAR_NYLON, CLARINET)
+    fun asset(id: Int) = when (id) {
+        PIANO -> "samples/piano_grand.nsp"; STRINGS -> "samples/strings_ensemble.nsp"; PERCUSSION -> "samples/percussion.nsp"
+        GUITAR_NYLON -> "samples/guitar_nylon.nsp"; CLARINET -> "samples/clarinet.nsp"; else -> ""
+    }
 }
 
 enum class Family { PIANO, KEYS, ORGAN, STRINGS, CHOIR, GUITAR, BASS, WIND, WORLD, MALLETS, LEAD, PAD, SYNTH, DRUMS, SAMPLER,
@@ -75,9 +99,11 @@ private fun ratio(r: Float): Float = (fmRatios.indexOfFirst { it >= r }.coerceAt
 private fun p(vararg pairs: Pair<TrackParam, Float>) = mapOf(*pairs)
 
 object Presets {
-    private val reverbSmall = p(REV_ON to 1f, REV_SIZE to 0.35f, REV_MIX to 0.18f)
-    private val reverbHall = p(REV_ON to 1f, REV_SIZE to 0.75f, REV_MIX to 0.3f)
-    private val reverbChurch = p(REV_ON to 1f, REV_SIZE to 0.97f, REV_DAMP to 0.3f, REV_MIX to 0.42f)
+    // Insert reverbs, trimmed in round 3 so a band of 6-8 parts stays clear: room 0.18 -> 0.14,
+    // hall 0.30 -> 0.22, church 0.42 -> 0.34 (the reverb also no longer takes the bass, see Effects.cpp)
+    private val reverbSmall = p(REV_ON to 1f, REV_SIZE to 0.35f, REV_MIX to 0.14f)
+    private val reverbHall = p(REV_ON to 1f, REV_SIZE to 0.75f, REV_DAMP to 0.45f, REV_MIX to 0.22f)
+    private val reverbChurch = p(REV_ON to 1f, REV_SIZE to 0.97f, REV_DAMP to 0.3f, REV_MIX to 0.34f)
     private val chorus = p(CHO_ON to 1f, CHO_RATE to 0.7f, CHO_DEPTH to 0.5f, CHO_MIX to 0.45f)
     private val vibrato = p(LFO_RATE to 5.2f, LFO_DELAY to 0.35f, LFO_PITCH to 14f)
     private val rotarySlow = p(ROT_ON to 1f, ROT_FAST to 0f, ROT_MIX to 1f)
@@ -87,6 +113,14 @@ object Presets {
     private fun piano(id: String, en: String, he: String, vararg x: Pair<TrackParam, Float>, fx: Map<TrackParam, Float> = reverbSmall) =
         Preset(id, Family.PIANO, en, he, p(KIND to Kind.PIANO.toFloat(), K1 to 0.6f, K2 to 0.6f, K3 to 0.35f, K4 to 0.25f,
             K5 to 0.5f, K6 to 0.7f, K7 to 0.3f, CUTOFF to 18000f, VEL_SENS to 0.85f) + fx + mapOf(*x), InstrumentIds.PIANO)
+    /**
+     * Multisampled instrument. K1 velocity darkens soft notes, K2 spreads notes across the stereo field by
+     * pitch, K3 the early reflections of a small room around the instrument, K4 hit-to-hit variation.
+     */
+    private fun sampled(id: String, fam: Family, en: String, he: String, set: Int, inst: String, vararg x: Pair<TrackParam, Float>,
+                        fx: Map<TrackParam, Float> = reverbSmall) =
+        Preset(id, fam, en, he, p(KIND to Kind.SAMPLED.toFloat(), SMP_SET to set.toFloat(), AMP_A to 0.001f, AMP_D to 1f, AMP_S to 1f,
+            AMP_R to 0.3f, CUTOFF to 18000f, VEL_SENS to 0.85f, K1 to 0.3f, K2 to 0.3f, K3 to 0.3f, K4 to 0.3f) + fx + mapOf(*x), inst)
     private fun fm(id: String, fam: Family, en: String, he: String, vararg x: Pair<TrackParam, Float>, fx: Map<TrackParam, Float> = reverbSmall,
                    inst: String = "") =
         Preset(id, fam, en, he, p(KIND to Kind.FM.toFloat(), CUTOFF to 16000f, K8 to 0.7f, OSC2_LEVEL to 0f) + fx + mapOf(*x), inst)
@@ -147,26 +181,39 @@ object Presets {
             K3 to 0.5f, LFO_RATE to 4.8f, LFO_DELAY to 0.5f, LFO_PITCH to 10f, VEL_SENS to 0.4f) + reverbHall + mapOf(*x), InstrumentIds.VOICE)
     /** Drum kit knob positions: 0 acoustic, 1 wedding, 2 808, 3 jazz, 4 909, 5 rock, 6 lo-fi, 7 oriental, 8 world (clay). */
     private fun drums(id: String, en: String, he: String, kit: Int, vararg x: Pair<TrackParam, Float>, fam: Family = Family.DRUMS,
-                      inst: String = InstrumentIds.DRUMKIT) =
+                      inst: String = InstrumentIds.DRUMKIT, sampled: Boolean = false) =
         Preset(id, fam, en, he, p(KIND to Kind.DRUMS.toFloat(), K1 to kit / 8f, K2 to 0.5f, K3 to 0.5f, K4 to 0.5f,
-            VEL_SENS to 1f) + mapOf(*x), inst)
+            VEL_SENS to 1f) + (if (sampled) p(SMP_SET to SampleSetIds.PERCUSSION.toFloat()) else emptyMap()) + mapOf(*x), inst)
     private const val KIT_ACOUSTIC = 0; private const val KIT_WEDDING = 1; private const val KIT_808 = 2; private const val KIT_JAZZ = 3
     private const val KIT_909 = 4; private const val KIT_ROCK = 5; private const val KIT_LOFI = 6; private const val KIT_ORIENTAL = 7
     private const val KIT_WORLD = 8
 
-    val all: List<Preset> = listOf(
-        // ---------------- pianos (modal synthesis, no samples)
-        piano("piano.grand", "Concert Grand", "פסנתר כנף"),
-        piano("piano.bright", "Bright Pop Piano", "פסנתר פופ בהיר", K1 to 0.88f, K5 to 0.6f, EQ_ON to 1f, EQ_HIGH_G to 3f),
-        piano("piano.felt", "Soft Felt Piano", "פסנתר לבד רך", K1 to 0.12f, K5 to 0.2f, K7 to 0.55f, CUTOFF to 3200f),
+    /** Every preset, its GAIN set from the measured balance table (PresetLevels, see PresetLevelTest). */
+    val all: List<Preset> get() = leveled
+    private val leveled: List<Preset> by lazy {
+        unleveled.map { p -> PresetLevels.gainDb[p.id]?.let { g -> p.copy(params = p.params + (GAIN to g)) } ?: p }
+    }
+    private val unleveled: List<Preset> = listOf(
+        // ---------------- pianos: the recorded Salamander grand (Yamaha C5), and the modal synthesis models
+        sampled("piano.grand", Family.PIANO, "Concert Grand", "פסנתר כנף", SampleSetIds.PIANO, InstrumentIds.PIANO, AMP_R to 0.32f,
+            K1 to 0.25f, K2 to 0.55f, K3 to 0.25f, K4 to 0.25f, VEL_SENS to 0.8f),
+        sampled("piano.bright", Family.PIANO, "Bright Pop Piano", "פסנתר פופ בהיר", SampleSetIds.PIANO, InstrumentIds.PIANO, AMP_R to 0.25f,
+            K1 to 0.1f, K2 to 0.45f, K3 to 0.2f, EQ_ON to 1f, EQ_HIGH_F to 6000f, EQ_HIGH_G to 3.5f, EQ_MID1_F to 300f, EQ_MID1_G to -2f,
+            COMP_ON to 1f, COMP_THRESH to -20f, COMP_RATIO to 2.5f, COMP_ATTACK to 15f),
+        sampled("piano.felt", Family.PIANO, "Soft Felt Piano", "פסנתר לבד רך", SampleSetIds.PIANO, InstrumentIds.PIANO, AMP_R to 0.5f,
+            K1 to 0.6f, K3 to 0.45f, CUTOFF to 2600f, VEL_SENS to 0.6f, fx = reverbHall),
+        piano("piano.modal", "Modal Grand (synthesised)", "פסנתר כנף מסונתז"),
         piano("piano.honky", "Honky-Tonk", "פסנתר בר", K1 to 0.7f, K4 to 1f, K3 to 0.5f),
         piano("piano.upright", "Lo-fi Upright", "פסנתר זקוף לו-פיי", K1 to 0.45f, K4 to 0.55f, SAT_ON to 1f, SAT_DRIVE to 0.35f,
             FLT_ON to 1f, FLT_FX_CUTOFF to 5500f, CHO_ON to 1f, CHO_DEPTH to 0.2f, CHO_MIX to 0.3f),
-        piano("piano.dark", "Dark Cinematic Piano", "פסנתר קולנועי כהה", K1 to 0.3f, K2 to 0.9f, K6 to 1f, CUTOFF to 4500f, fx = reverbHall),
-        piano("piano.stage", "Stage Piano", "פסנתר במה", K1 to 0.78f, K2 to 0.3f, K3 to 0.2f, K7 to 0.05f, COMP_ON to 1f, COMP_THRESH to -22f,
-            COMP_RATIO to 4f, EQ_ON to 1f, EQ_MID2_F to 2200f, EQ_MID2_G to 4f, fx = emptyMap()),
-        piano("piano.mellow", "Warm Ballad Piano", "פסנתר בלדה חם", K1 to 0.35f, K2 to 1f, K3 to 0.15f, K4 to 0.1f, K5 to 0.3f,
-            CUTOFF to 6500f, fx = reverbHall + chorus),
+        sampled("piano.dark", Family.PIANO, "Dark Cinematic Piano", "פסנתר קולנועי כהה", SampleSetIds.PIANO, InstrumentIds.PIANO,
+            AMP_R to 0.6f, K1 to 0.4f, K2 to 0.8f, K3 to 0.4f, CUTOFF to 4200f, fx = reverbHall),
+        sampled("piano.stage", Family.PIANO, "Stage Piano", "פסנתר במה", SampleSetIds.PIANO, InstrumentIds.PIANO, AMP_R to 0.22f,
+            K1 to 0.1f, K2 to 0.3f, K3 to 0.1f, COMP_ON to 1f, COMP_THRESH to -22f, COMP_RATIO to 3f, EQ_ON to 1f, EQ_MID2_F to 2200f,
+            EQ_MID2_G to 2.5f, fx = emptyMap()),
+        sampled("piano.mellow", Family.PIANO, "Warm Ballad Piano", "פסנתר בלדה חם", SampleSetIds.PIANO, InstrumentIds.PIANO, AMP_R to 0.45f,
+            K1 to 0.45f, K2 to 0.6f, K3 to 0.35f, CUTOFF to 6000f, fx = reverbHall + p(CHO_ON to 1f, CHO_DEPTH to 0.2f, CHO_MIX to 0.2f)),
+        piano("piano.modal.bright", "Bright Modal Piano (synthesised)", "פסנתר מסונתז בהיר", K1 to 0.88f, K5 to 0.6f, EQ_ON to 1f, EQ_HIGH_G to 3f),
         // ---------------- electric pianos and keys
         fm("keys.tine", Family.KEYS, "Tine Electric Piano", "פסנתר חשמלי", K1 to ratio(1f), K2 to 0.2f, K3 to 0.45f, K5 to 0.45f, K6 to 0.4f,
             K7 to 0.05f, AMP_A to 0.002f, AMP_D to 2.5f, AMP_S to 0.35f, AMP_R to 0.4f, LFO_AMP to 0.18f, LFO_RATE to 4.5f, fx = chorus + reverbSmall,
@@ -217,15 +264,22 @@ object Presets {
         freeReed("organ.harmonium", Family.ORGAN, "Harmonium", "הרמוניום", K1 to 0.4f, K2 to 1f, K3 to 0f, K4 to 0f, K5 to 0.5f, K6 to 0f,
             K7 to 0.6f, K8 to 0.5f, K9 to 0.7f, AMP_A to 0.12f, AMP_R to 0.15f, fx = reverbHall),
         // ---------------- strings
-        analog("str.ensemble", Family.STRINGS, "String Ensemble", "אנסמבל מיתרים", OSC1_WAVE to 1f, UNISON to 7f, UNISON_DETUNE to 16f,
+        sampled("str.ensemble", Family.STRINGS, "String Ensemble", "אנסמבל מיתרים", SampleSetIds.STRINGS, InstrumentIds.VIOLIN,
+            AMP_A to 0.03f, AMP_R to 0.45f, K1 to 0.35f, K2 to 0.35f, K3 to 0.35f, K4 to 0.2f, VEL_SENS to 0.6f, fx = reverbHall),
+        sampled("str.slow", Family.STRINGS, "Slow Strings", "מיתרים איטיים", SampleSetIds.STRINGS, InstrumentIds.VIOLIN,
+            AMP_A to 0.7f, AMP_R to 1.2f, K1 to 0.5f, K2 to 0.5f, K3 to 0.45f, K4 to 0.2f, VEL_SENS to 0.4f, CUTOFF to 7000f,
+            fx = reverbHall + p(CHO_ON to 1f, CHO_DEPTH to 0.25f, CHO_MIX to 0.25f)),
+        sampled("str.cello", Family.STRINGS, "Cello Section", "קבוצת צ'לו", SampleSetIds.STRINGS, InstrumentIds.CELLO,
+            AMP_A to 0.04f, AMP_R to 0.5f, K1 to 0.35f, K2 to 0.2f, K3 to 0.35f, K4 to 0.2f, VEL_SENS to 0.6f, fx = reverbHall),
+        analog("str.ensemble.analog", Family.STRINGS, "String Machine (analog)", "מכונת מיתרים אנלוגית", OSC1_WAVE to 1f, UNISON to 7f, UNISON_DETUNE to 16f,
             UNISON_SPREAD to 0.9f, CUTOFF to 4200f, KEY_TRACK to 0.6f, AMP_A to 0.35f, AMP_D to 1f, AMP_S to 0.9f, AMP_R to 0.7f,
             LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 6f, VEL_SENS to 0.4f, fx = chorus + reverbHall, inst = InstrumentIds.VIOLIN),
-        analog("str.slow", Family.STRINGS, "Slow Strings", "מיתרים איטיים", OSC1_WAVE to 1f, UNISON to 7f, UNISON_DETUNE to 20f,
+        analog("str.slow.analog", Family.STRINGS, "Slow Analog Strings", "מיתרים אנלוגיים איטיים", OSC1_WAVE to 1f, UNISON to 7f, UNISON_DETUNE to 20f,
             UNISON_SPREAD to 1f, CUTOFF to 3000f, AMP_A to 1.2f, AMP_S to 1f, AMP_R to 1.5f, LFO_RATE to 0.2f, LFO_CUTOFF to 0.4f,
             fx = chorus + reverbHall, inst = InstrumentIds.VIOLIN),
         analog("str.pizz", Family.STRINGS, "Pizzicato", "פיציקטו", OSC1_WAVE to 1f, UNISON to 3f, CUTOFF to 1800f, FILTER_ENV to 2.5f,
             FLT_D to 0.12f, FLT_S to 0f, AMP_A to 0.002f, AMP_D to 0.3f, AMP_S to 0f, AMP_R to 0.15f, fx = reverbHall, inst = InstrumentIds.VIOLIN),
-        analog("str.cello", Family.STRINGS, "Cello Section", "קבוצת צ'לו", OSC1_WAVE to 1f, OSC1_OCT to -1f, UNISON to 5f, UNISON_DETUNE to 10f,
+        analog("str.cello.analog", Family.STRINGS, "Analog Low Strings", "מיתרים נמוכים אנלוגיים", OSC1_WAVE to 1f, OSC1_OCT to -1f, UNISON to 5f, UNISON_DETUNE to 10f,
             CUTOFF to 1900f, AMP_A to 0.25f, AMP_S to 0.95f, AMP_R to 0.6f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 9f, fx = reverbHall,
             inst = InstrumentIds.CELLO),
         analog("str.tremolo", Family.STRINGS, "Tremolo Strings", "מיתרים טרמולו", OSC1_WAVE to 1f, UNISON to 6f, UNISON_DETUNE to 14f,
@@ -252,7 +306,9 @@ object Presets {
         voice("choir.solo", "Solo Voice Eh", "קול סולו אֶה", K1 to 0.25f, K2 to 0.05f, K3 to 0.6f, UNISON to 1f, MONO to 1f, GLIDE to 0.06f,
             LFO_RATE to 5.6f, LFO_PITCH to 22f, AMP_A to 0.12f),
         // ---------------- guitars (Karplus-Strong)
-        pluck("gtr.nylon", Family.GUITAR, "Nylon Guitar", "גיטרה קלאסית", K1 to 0.42f, K2 to 0.45f, K3 to 0.2f, K4 to 0.55f, K5 to 0.75f,
+        sampled("gtr.nylon", Family.GUITAR, "Nylon Guitar", "גיטרה קלאסית", SampleSetIds.GUITAR_NYLON, InstrumentIds.GUITAR,
+            AMP_R to 0.35f, K1 to 0.3f, K2 to 0.25f, K3 to 0.35f, K4 to 0.35f, VEL_SENS to 0.75f),
+        pluck("gtr.nylon.model", Family.GUITAR, "Nylon Guitar (string model)", "גיטרה קלאסית מסונתזת", K1 to 0.42f, K2 to 0.45f, K3 to 0.2f, K4 to 0.55f, K5 to 0.75f,
             inst = InstrumentIds.GUITAR),
         pluck("gtr.steel", Family.GUITAR, "Steel Acoustic", "גיטרה אקוסטית", K1 to 0.78f, K2 to 0.22f, K3 to 0.15f, K4 to 0.65f, K5 to 0.5f,
             fx = reverbSmall + p(CHO_ON to 1f, CHO_DEPTH to 0.15f, CHO_MIX to 0.25f), inst = InstrumentIds.GUITAR),
@@ -311,6 +367,8 @@ object Presets {
             K6 to 0f, K7 to 0.8f, OSC1_OCT to 1f, LFO_PITCH to 8f, fx = reverbSmall),
         flute("wind.shakuhachi", Family.WIND, "Bamboo Flute (breath tremolo)", "חליל במבוק", InstrumentIds.FLUTE, K1 to 0.05f, K2 to 0.2f,
             K3 to 1f, K4 to 0.45f, K5 to 1f, K6 to 0.1f, K7 to 0.3f, K8 to 0.7f, LFO_PITCH to 0f, AMP_A to 0.15f),
+        sampled("wind.clarinet.sampled", Family.WIND, "Clarinet", "קלרינט מוקלט", SampleSetIds.CLARINET, InstrumentIds.CLARINET,
+            AMP_A to 0.01f, AMP_R to 0.15f, K1 to 0.5f, K2 to 0f, K3 to 0.3f, K4 to 0.2f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.03f),
         reed("wind.clarinet", Family.WIND, "Clarinet (reed model)", "קלרינט", InstrumentIds.CLARINET, 0, K2 to 0.4f, K3 to 0.5f, K4 to 0.15f,
             K5 to 0.45f, K6 to 0.4f, K7 to 0f, LFO_PITCH to 4f),
         reed("wind.sax", Family.WIND, "Tenor Saxophone", "סקסופון טנור", InstrumentIds.SAX, 1, K2 to 0.6f, K3 to 0.45f, K4 to 0.35f,
@@ -415,20 +473,22 @@ object Presets {
         analog("synth.arp", Family.SYNTH, "Arp Blip", "בליפ ארפג'יו", OSC1_WAVE to 2f, PULSE_WIDTH to 0.5f, CUTOFF to 2400f, RESONANCE to 0.5f,
             FILTER_ENV to 3f, FLT_D to 0.08f, FLT_S to 0f, AMP_A to 0.001f, AMP_D to 0.15f, AMP_S to 0f, AMP_R to 0.06f,
             fx = p(DLY_ON to 1f, DLY_MIX to 0.35f, DLY_FEEDBACK to 0.45f, DLY_BEATS to 0.375f), inst = InstrumentIds.SYNTH),
-        // ---------------- drum kits (synthesised)
-        drums("drums.acoustic", "Studio Acoustic Kit", "ערכת תופים אקוסטית", KIT_ACOUSTIC, REV_ON to 1f, REV_SIZE to 0.25f, REV_MIX to 0.12f),
+        // ---------------- drum kits: recorded strokes where the percussion pack has them (sampled = true), synthesised otherwise
+        drums("drums.acoustic", "Studio Acoustic Kit", "ערכת תופים אקוסטית", KIT_ACOUSTIC, REV_ON to 1f, REV_SIZE to 0.25f, REV_MIX to 0.12f, sampled = true),
+        drums("drums.acoustic.synth", "Synthesised Acoustic Kit", "ערכת תופים מסונתזת", KIT_ACOUSTIC, REV_ON to 1f, REV_SIZE to 0.25f,
+            REV_MIX to 0.12f),
         drums("drums.tight", "Tight Pop Kit", "ערכת פופ הדוקה", KIT_ACOUSTIC, K3 to 0.2f, K4 to 0.85f, K2 to 0.62f, COMP_ON to 1f,
-            COMP_THRESH to -24f, COMP_RATIO to 6f, COMP_MAKEUP to 4f),
+            COMP_THRESH to -24f, COMP_RATIO to 6f, COMP_MAKEUP to 4f, sampled = true),
         drums("drums.808", "Boom 808 Kit", "ערכת 808", KIT_808, SAT_ON to 1f, SAT_DRIVE to 0.25f),
         drums("drums.909", "Punch 909 Kit", "ערכת 909", KIT_909, COMP_ON to 1f, COMP_THRESH to -16f),
         drums("drums.lofi", "Lo-fi Kit", "ערכת לו-פיי", KIT_LOFI, FLT_ON to 1f, FLT_FX_CUTOFF to 7000f, SAT_ON to 1f, SAT_DRIVE to 0.4f),
         drums("drums.jazz", "Jazz Kit (brushes feel)", "ערכת ג'אז", KIT_JAZZ, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.18f),
         drums("drums.rock", "Big Rock Kit", "ערכת רוק", KIT_ROCK, COMP_ON to 1f, COMP_THRESH to -20f, COMP_RATIO to 4f, REV_ON to 1f,
-            REV_SIZE to 0.6f, REV_MIX to 0.2f),
+            REV_SIZE to 0.6f, REV_MIX to 0.2f, sampled = true),
         drums("drums.world", "Middle Eastern & World Percussion", "כלי הקשה מזרחיים ועולמיים", KIT_WORLD, REV_ON to 1f, REV_SIZE to 0.4f,
             REV_MIX to 0.15f, inst = InstrumentIds.PERCUSSION),
         drums("drums.oriental", "Oriental Ensemble Kit", "ערכת אנסמבל מזרחי", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.55f, REV_MIX to 0.2f,
-            inst = InstrumentIds.PERCUSSION),
+            inst = InstrumentIds.PERCUSSION, sampled = true),
         drums("drums.wedding", "Wedding Band Kit", "ערכת תופי חתונה", KIT_WEDDING, COMP_ON to 1f, COMP_THRESH to -18f, COMP_RATIO to 4f,
             REV_ON to 1f, REV_SIZE to 0.5f, REV_MIX to 0.15f, inst = InstrumentIds.WEDDING_DRUMS),
         // ---------------- sampler
@@ -496,13 +556,13 @@ object Presets {
             K3 to 0.2f, K4 to 0.3f, K5 to 0.95f, K6 to 0.9f, K7 to 0.2f, GLIDE to 0.15f, LFO_RATE to 6.8f, LFO_PITCH to 28f, LFO_DELAY to 0.15f),
         // ---- percussion: each preset plays its own instrument's strokes (see DrumKits.orientalRows)
         drums("perc.darbuka", "Darbuka (clay, dry)", "דרבוקה", KIT_WORLD, REV_ON to 1f, REV_SIZE to 0.3f, REV_MIX to 0.1f,
-            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA),
+            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA, sampled = true),
         drums("perc.darbuka.egyptian", "Egyptian Darbuka (aluminium, ringing)", "דרבוקה מצרית", KIT_ORIENTAL, K3 to 0.7f, K4 to 0.75f,
             REV_ON to 1f, REV_SIZE to 0.55f, REV_MIX to 0.2f, fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA),
         drums("perc.doholla", "Doholla (bass darbuka)", "דוחולה", KIT_ORIENTAL, K2 to 0.38f, K3 to 0.8f, REV_ON to 1f, REV_SIZE to 0.5f,
             REV_MIX to 0.15f, fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA),
         drums("perc.riq", "Riq", "ריק", KIT_ORIENTAL, K4 to 0.6f, REV_ON to 1f, REV_SIZE to 0.35f, REV_MIX to 0.12f,
-            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.RIQ),
+            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.RIQ, sampled = true),
         drums("perc.daf", "Daf (ring jingles)", "דף", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.6f, REV_MIX to 0.2f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DAF),
         drums("perc.bendir", "Bendir (snare buzz)", "בנדיר", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.15f,
@@ -510,11 +570,11 @@ object Presets {
         drums("perc.mazhar", "Mazhar (heavy jingles)", "מזהר", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.15f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.MAZHAR),
         drums("perc.sagat", "Sagat (finger cymbals)", "צאגאת", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.5f, REV_MIX to 0.2f,
-            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.SAGAT),
+            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.SAGAT, sampled = true),
         drums("perc.tabl", "Tabl Baladi (big drum)", "תבל בלדי", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.6f, REV_MIX to 0.18f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.TABL),
         drums("perc.tof", "Tof (frame drum)", "תוף מרים", KIT_WORLD, K3 to 0.8f, REV_ON to 1f, REV_SIZE to 0.5f, REV_MIX to 0.15f,
-            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DAF),
+            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DAF, sampled = true),
 
         // ================= Hasidic and klezmer band =================
         reed("klezmer.clarinet", Family.KLEZMER, "Klezmer Clarinet (krekhts via bend)", "קלרינט כליזמר", InstrumentIds.CLARINET, 0,
@@ -549,7 +609,7 @@ object Presets {
         organ("klezmer.organ", "Simcha Keyboard Organ", "אורגן שמחה", "886400000", OSC2_LEVEL to 0.5f, NOISE_LEVEL to 0.5f, LFO_RATE to 6f,
             LFO_PITCH to 8f, fx = rotaryFast + reverbSmall, fam = Family.KLEZMER),
         drums("klezmer.drums", "Wedding Drums (poyk, splash)", "תופי חתונה", KIT_WEDDING, K3 to 0.65f, K4 to 0.7f, REV_ON to 1f,
-            REV_SIZE to 0.45f, REV_MIX to 0.15f, fam = Family.KLEZMER, inst = InstrumentIds.WEDDING_DRUMS),
+            REV_SIZE to 0.45f, REV_MIX to 0.15f, fam = Family.KLEZMER, inst = InstrumentIds.WEDDING_DRUMS, sampled = true),
         drums("klezmer.poyk", "Poyk (bass drum with cymbal)", "פויק", KIT_WEDDING, K2 to 0.45f, K3 to 0.9f, REV_ON to 1f, REV_SIZE to 0.55f,
             REV_MIX to 0.2f, fam = Family.KLEZMER, inst = InstrumentIds.WEDDING_DRUMS),
     )

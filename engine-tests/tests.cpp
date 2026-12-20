@@ -11,6 +11,7 @@
 #include "AudioTools.h"
 #include "Engine.h"
 #include "Offline.h"
+#include "SampleSet.h"
 #include "Wav.h"
 
 using namespace nigun;
@@ -105,6 +106,7 @@ static SampleBuffer* testSignal(float seconds) {
 }
 
 static void modelSetup(ParamStore& ps, int slot, int kind, int variant = 0);
+static SampleSet* sineSet(int layers, float seconds, bool oneShot);
 
 // ---------------------------------------------------------------- tests
 TEST(song_roundtrip) {
@@ -788,7 +790,7 @@ static int variants(int kind) {
 }
 static const char* kindName(int k) {
     static const char* n[] = {"analog", "fm", "pluck", "organ", "piano", "formant", "drums", "sampler", "bowed", "reed", "flute",
-                              "brass", "hammered", "lute", "pipe", "combo", "freereed"};
+                              "brass", "hammered", "lute", "pipe", "combo", "freereed", "sampled"};
     return k >= 0 && k < KIND_COUNT ? n[k] : "?";
 }
 // median of YIN estimates over a window of frames
@@ -939,6 +941,10 @@ TEST(per_kind_cpu_cost) {
         if (kind >= KIND_BOWED) modelSetup(ps, 0, kind); else setDefaults(ps, 0, kind);
         if (kind == KIND_ANALOG) ps.track[0][TP_UNISON].store(3.f);
         if (kind == KIND_HAMMERED || kind == KIND_LUTE || kind == KIND_PLUCK) ps.track[0][TP_K4].store(1.f);
+        if (kind == KIND_SAMPLED) {   // a looped synthetic recording, so the voices sustain
+            if (!SampleSetBank::instance().get(27)) SampleSetBank::instance().install(27, sineSet(1, 3.f, false));
+            ps.track[0][TP_SMP_SET].store(27.f); ps.track[0][TP_AMP_S].store(1.f); ps.track[0][TP_K3].store(0.3f);
+        }
         std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
         for (int k = 0; k < 12; ++k) notes.push_back({0, 3840 * 4, (kind == KIND_DRUMS ? 84 : 45) + k * 2, 0.7f});
         Song s = makeSong({noteTrack(0, kind, notes)});
@@ -984,6 +990,279 @@ TEST(models_stay_stable_under_random_settings) {
 }
 
 #include "arranger_tests.inc"
+
+// ---------------------------------------------------------------- multisample instrument (SampleSet.h)
+static const char* kAssets = FIXTURE_DIR "/../../app/src/main/assets";
+
+// Frequency by linear-interpolated rising zero crossings over a window (sub-cent on clean tones).
+static double zeroCrossHz(const std::vector<float>& x, size_t a, size_t b) {
+    double first = -1, last = -1; int count = 0;
+    for (size_t i = a + 1; i < b && i < x.size(); ++i)
+        if (x[i - 1] <= 0.f && x[i] > 0.f) {
+            double t = (double)(i - 1) + (double)(-x[i - 1]) / (double)(x[i] - x[i - 1]);
+            if (first < 0) first = t; else ++count;
+            last = t;
+        }
+    return count > 0 ? (double)count * kSampleRate / (last - first) : 0.0;
+}
+
+// A synthetic pack: one looped sine per velocity layer. Layer k has frequency freq * (k + 1) so a
+// test can tell which layer sounded. 375 Hz has an integer period (128 frames): the loop is exact.
+static SampleSet* sineSet(int layers, float seconds, bool oneShot) {
+    auto* set = new SampleSet();
+    const float freq = 375.f;
+    for (int k = 0; k < layers; ++k) {
+        SampleData d;
+        d.channels = 1; d.frames = (int64_t)(seconds * kSampleRate);
+        d.pcm.resize((size_t)d.frames);
+        for (int64_t i = 0; i < d.frames; ++i) d.pcm[(size_t)i] = (int16_t)std::lround(16000.0 * std::sin(2 * M_PI * freq * (k + 1) * i / kSampleRate));
+        if (!oneShot) { d.loopStart = 128 * 100; d.loopEnd = d.frames - (d.frames % 128) - 128 * 10; }
+        set->samples.push_back(std::move(d));
+        SampleZone z;
+        z.loKey = 0; z.hiKey = 127; z.root = 66; z.tuneCents = (float)(1200.0 * std::log2(375.0 / 369.9944227));
+        z.loVel = (uint8_t)(k * 128 / layers); z.hiVel = (uint8_t)((k + 1) * 128 / layers - 1);
+        z.sample = (uint32_t)k; z.velGainLo = 0.5f; z.flags = oneShot ? ZONE_ONESHOT : 0;
+        if (k > 0) { z.root = 66 + 12 * k; }   // layer k is an octave(s) up: same played pitch class, different octave
+        set->zones.push_back(z);
+    }
+    return set;
+}
+static void sampledSetup(ParamStore& ps, int slot, int setId) {
+    setDefaults(ps, slot, KIND_SAMPLED);
+    ps.track[slot][TP_SMP_SET].store((float)setId);
+    ps.track[slot][TP_AMP_A].store(0.001f); ps.track[slot][TP_AMP_S].store(1.f); ps.track[slot][TP_AMP_R].store(0.3f);
+    ps.track[slot][TP_CUTOFF].store(18000.f);
+    ps.track[slot][TP_K1].store(0.f); ps.track[slot][TP_K2].store(0.f); ps.track[slot][TP_K3].store(0.f); ps.track[slot][TP_K4].store(0.f);
+}
+
+TEST(sampled_pitch_is_exact_with_quarter_tones) {
+    SampleSetBank::instance().install(30, sineSet(1, 3.f, false));
+    // equal-tempered notes over three octaves, maqam Rast quarter tones, a bend and an octave transposition
+    struct Case { int note; float tuneE; float bend; double want; };
+    std::vector<Case> cases;
+    for (int n : {45, 57, 60, 64, 66, 69, 72, 78, 84}) cases.push_back({n, 0.f, 0.f, 440.0 * std::pow(2.0, (n - 69) / 12.0)});
+    cases.push_back({64, -50.f, 0.f, 329.6275569 * std::pow(2.0, -50.0 / 1200.0)});
+    cases.push_back({76, -50.f, 0.f, 659.2551138 * std::pow(2.0, -50.0 / 1200.0)});
+    cases.push_back({69, 0.f, 0.5f, 440.0 * std::pow(2.0, 0.5 / 12.0)});
+    double worst = 0;
+    for (auto& c : cases) {
+        ParamStore ps; SamplePool pool;
+        sampledSetup(ps, 0, 30);
+        Engine* none = nullptr; (void)none;
+        TrackData t = noteTrack(0, KIND_SAMPLED, {{0, 3840, c.note, 0.9f}});
+        Song s = makeSong({t});
+        s.tuningCents[4] = c.tuneE; s.tuningCents[11] = c.tuneE;
+        std::vector<float> L, R;
+        if (c.bend != 0.f) {
+            // live bend through a real-time renderer
+            Renderer ren(&ps, &pool, false);
+            ren.ensureTrack(0); ren.setSong(&s);
+            ren.handleLive({LiveEvent::Bend, 0, 0, c.bend});
+            ren.play(0, 0);
+            L.resize(kSampleRate); R.resize(kSampleRate);
+            ren.process(L.data(), R.data(), kSampleRate);
+        } else {
+            auto r = offline(s, ps, pool, 3840, 0.f); L = r.L;
+        }
+        double hz = zeroCrossHz(L, 4800, 4800 + 24000);
+        double err = 1200.0 * std::log2(hz / c.want);
+        worst = std::max(worst, std::fabs(err));
+        std::printf("    note %d (E %+.0f c, bend %+.1f): %.3f Hz, want %.3f (%+.3f cents)\n", c.note, c.tuneE, c.bend, hz, c.want, err);
+        CHECK(std::fabs(err) < 1.0, "note %d: %.3f Hz, want %.3f (%.2f cents)", c.note, hz, c.want, err);
+    }
+    std::printf("    worst pitch error %.3f cents\n", worst);
+}
+
+TEST(sampled_velocity_layers_and_release) {
+    SampleSetBank::instance().install(29, sineSet(2, 3.f, false));
+    // layer 0 (vel 0..63) is the 375 Hz sine, layer 1 (64..127) the 750 Hz one rooted an octave up:
+    // a note played softly and loudly has the same pitch but comes from different recordings.
+    for (float vel : {0.3f, 0.9f}) {
+        ParamStore ps; SamplePool pool;
+        sampledSetup(ps, 0, 29);
+        Song s = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 1920, 66, vel}})});
+        auto r = offline(s, ps, pool, 1920, 0.f);
+        double hz = zeroCrossHz(r.L, 4800, 4800 + 9600);
+        CHECK(std::fabs(1200 * std::log2(hz / 369.994)) < 1.0, "vel %.1f pitch %.2f", vel, hz);
+        // which sample played: the loud layer's sample is rooted at 78 and plays at half speed
+        const SampleSet* set = SampleSetBank::instance().get(29);
+        const SampleZone* z = set->find(66, (int)(vel * 127 + 0.5f), 0);
+        CHECK(z && z->sample == (vel < 0.5f ? 0u : 1u), "vel %.1f picks layer %u", vel, z ? z->sample : 99);
+    }
+    // velocity inside a layer scales the level smoothly (velGainLo .. 1)
+    {
+        ParamStore ps; SamplePool pool;
+        sampledSetup(ps, 0, 29);
+        ps.track[0][TP_VEL_SENS].store(1.f);
+        Song a = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 960, 66, 64.f / 127.f}})});
+        Song b = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 960, 66, 1.f}})});
+        auto ra = offline(a, ps, pool, 960, 0.f), rb = offline(b, ps, pool, 960, 0.f);
+        double d = db(rms(rb.L, 4800, 14400) / rms(ra.L, 4800, 14400));
+        std::printf("    bottom vs top of the loud layer: %+.2f dB (velGainLo 0.5 = 6.0 dB)\n", d);
+        CHECK(std::fabs(d - 6.02) < 0.5, "layer velocity span %.2f dB", d);
+    }
+    // release: note-off fades with AMP_R; a looped sample sustains while held
+    {
+        ParamStore ps; SamplePool pool;
+        sampledSetup(ps, 0, 30);
+        ps.track[0][TP_AMP_R].store(0.2f);
+        Song s = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 7680, 66, 0.9f}})});   // held 4 s at 120 bpm (past the 3 s sample: loop)
+        auto r = offline(s, ps, pool, 7680, 1.f);
+        double held = rms(r.L, (size_t)(3.5 * kSampleRate), (size_t)(3.9 * kSampleRate));
+        double tail = rms(r.L, (size_t)(4.25 * kSampleRate), (size_t)(4.35 * kSampleRate));
+        double gone = rms(r.L, (size_t)(4.8 * kSampleRate), (size_t)(4.9 * kSampleRate));
+        std::printf("    held past the sample end (loop): %.1f dB, 0.3 s after release %.1f dB, 0.85 s after %.1f dB\n", db(held), db(tail), db(gone));
+        CHECK(held > 0.05, "loop sustains the held note");
+        CHECK(db(tail / held) < -20 && db(tail / held) > -60, "release fades over AMP_R (%.1f dB)", db(tail / held));
+        CHECK(gone < 1e-4, "released voice is silent");
+        // no click at the loop seam: the largest sample-to-sample step stays that of the sine itself
+        float maxStep = 0.f;
+        for (size_t i = 4800; i + 1 < (size_t)(3.9 * kSampleRate); ++i) maxStep = std::max(maxStep, std::fabs(r.L[i + 1] - r.L[i]));
+        double sineStep = held * 1.41421356 * 2 * M_PI * 369.994 / kSampleRate;
+        CHECK(maxStep < sineStep * 1.3, "loop is seamless (max step %.4f, sine %.4f)", maxStep, sineStep);
+    }
+    // one-shot zones ignore note-off and the sustain pedal keeps melodic notes
+    {
+        SampleSetBank::instance().install(28, sineSet(1, 1.f, true));
+        ParamStore ps; SamplePool pool;
+        sampledSetup(ps, 0, 28);
+        Song s = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 96, 66, 0.9f}})});   // 50 ms note
+        auto r = offline(s, ps, pool, 96, 1.f);
+        CHECK(rms(r.L, (size_t)(0.5 * kSampleRate), (size_t)(0.6 * kSampleRate)) > 0.05, "one-shot plays past its note-off");
+    }
+}
+
+TEST(sampled_voices_do_not_allocate_and_cost) {
+    SampleSetBank& bank = SampleSetBank::instance();
+    bank.setDirectory(kAssets);
+    const bool piano = bank.loadNow(1), perc = bank.loadNow(3);
+    CHECK(piano && perc, "bundled packs load (piano %d, percussion %d)", piano, perc);
+    if (!piano || !perc) return;
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    for (int s = 0; s < 3; ++s) for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(s, i, trackParamInfo(i).def);
+    eng.setTrackParam(0, TP_KIND, (float)KIND_SAMPLED); eng.setTrackParam(0, TP_SMP_SET, 1.f); eng.setTrackParam(0, TP_K3, 0.4f);
+    eng.setTrackParam(1, TP_KIND, (float)KIND_DRUMS); eng.setTrackParam(1, TP_SMP_SET, 3.f);
+    eng.setTrackParam(2, TP_KIND, (float)KIND_SAMPLED); eng.setTrackParam(2, TP_SMP_SET, 30.f);
+    std::vector<TrackData> tracks;
+    std::vector<std::tuple<int64_t, int64_t, int, float>> pn, dn, sn;
+    for (int k = 0; k < 64; ++k) { pn.push_back({k * 120, 600, 30 + (k * 7) % 70, 0.3f + 0.01f * k}); dn.push_back({k * 120, 60, 36 + (k * 5) % 78, 0.9f}); sn.push_back({k * 240, 900, 50 + k % 30, 0.7f}); }
+    tracks.push_back(noteTrack(0, KIND_SAMPLED, pn)); tracks.push_back(noteTrack(1, KIND_DRUMS, dn)); tracks.push_back(noteTrack(2, KIND_SAMPLED, sn));
+    Song s = makeSong(tracks);
+    auto bytes = s.serialize();
+    std::string err;
+    CHECK(eng.commitSong(bytes.data(), bytes.size(), &err), "%s", err.c_str());
+    eng.setStreamRunning(true);
+    std::vector<float> L(512), R(512);
+    eng.setLoop(true, 0, 7680);
+    eng.play(0, 0);
+    for (int i = 0; i < 20; ++i) eng.audioCallback(L.data(), R.data(), 512, nullptr);
+    gAllocs = 0; gCount = true;
+    for (int i = 0; i < 1500; ++i) {
+        if (i % 13 == 0) eng.live({LiveEvent::NoteOn, 0, (uint8_t)(40 + i % 50), 0.8f});
+        if (i % 17 == 0) eng.live({LiveEvent::NoteOff, 0, (uint8_t)(40 + i % 50), 0.f});
+        if (i % 50 == 0) eng.live({LiveEvent::Sustain, 0, 0, (i % 100 == 0) ? 1.f : 0.f});
+        if (i % 7 == 0) eng.live({LiveEvent::NoteOn, 1, (uint8_t)(36 + i % 78), 0.7f});
+        if (i % 300 == 0) eng.live({LiveEvent::Bend, 2, 0, (i % 600 == 0) ? 0.5f : -1.f});
+        eng.audioCallback(L.data(), R.data(), 512, nullptr);
+    }
+    gCount = false;
+    CHECK(gAllocs.load() == 0, "%ld allocations in the audio callback with sampled voices", gAllocs.load());
+    // CPU per voice: 24 sustained piano voices (offline)
+    ParamStore ps; SamplePool pool;
+    sampledSetup(ps, 0, 1);
+    ps.track[0][TP_K3].store(0.3f);
+    std::vector<std::tuple<int64_t, int64_t, int, float>> chord;
+    for (int k = 0; k < 24; ++k) chord.push_back({0, 3840, 36 + k * 2, 0.8f});
+    Song cs = makeSong({noteTrack(0, KIND_SAMPLED, chord)});
+    auto t0 = std::chrono::steady_clock::now();
+    auto r = offline(cs, ps, pool, 3840, 0.f);
+    double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    double audio = r.L.size() / (double)kSampleRate;
+    double usPerVoiceSec = secs * 1e6 / (audio * 24);
+    std::printf("    piano 24 voices: %.1fx real time (%.1f us per voice-second, host CPU); loaded packs use %.1f MB\n",
+                audio / secs, usPerVoiceSec, bank.loadedBytes() / 1e6);
+    CHECK(usPerVoiceSec < 2000, "a sampled voice costs less than a physical model (%.0f us/voice-s)", usPerVoiceSec);
+}
+
+TEST(bundled_sample_packs_play) {
+    SampleSetBank& bank = SampleSetBank::instance();
+    bank.setDirectory(kAssets);
+    for (int id : {1, 2, 3}) {
+        auto t0 = std::chrono::steady_clock::now();
+        bool ok = bank.loadNow(id);
+        double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        CHECK(ok, "pack %d (%s) loads", id, samplePackAsset(id));
+        if (!ok) continue;
+        const SampleSet* set = bank.get(id);
+        std::printf("    pack %d %s: %zu samples, %zu zones, %.1f MB decoded (load %.0f ms incl. earlier tests)\n", id, samplePackAsset(id),
+                    set->samples.size(), set->zones.size(), set->bytes / 1e6, ms);
+    }
+    // piano and strings: in tune across the range (the packs carry each recording's measured tuning)
+    for (int id : {1, 2}) {
+        for (int note : (id == 1 ? std::vector<int>{40, 45, 57, 64, 69, 76, 81} : std::vector<int>{40, 52, 60, 64, 69, 76, 81})) {
+            ParamStore ps; SamplePool pool;
+            sampledSetup(ps, 0, id);
+            Song s = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 1920, note, 0.7f}})});
+            auto r = offline(s, ps, pool, 1920, 0.f);
+            float hz = medianPitch(r.L, (size_t)(0.25 * kSampleRate), (size_t)(0.95 * kSampleRate));
+            double want = 440.0 * std::pow(2.0, (note - 69) / 12.0);
+            double err = 1200 * std::log2(hz / want);
+            std::printf("    pack %d note %d: %.2f Hz (%+.1f cents), peak %.2f\n", id, note, hz, err, peak(r.L));
+            CHECK(std::fabs(err) < (id == 1 ? 12 : 20), "pack %d note %d %.1f cents off", id, note, err);
+            CHECK(peak(r.L) > 0.02f && peak(r.L) < 1.f, "pack %d note %d level %.3f", id, note, peak(r.L));
+        }
+    }
+    // percussion: every stroke the pack maps sounds (and the kit's unmapped keys still synthesise)
+    const SampleSet* perc = bank.get(3);
+    int mapped = 0;
+    for (int note = 35; note <= 113; ++note) {
+        ParamStore ps; SamplePool pool;
+        setDefaults(ps, 0, KIND_DRUMS);
+        ps.track[0][TP_SMP_SET].store(3.f);
+        Song s = makeSong({noteTrack(0, KIND_DRUMS, {{0, 60, note, 0.9f}})});
+        auto r = offline(s, ps, pool, 480, 0.2f);
+        const bool sampled = perc && perc->hasKey(note);
+        mapped += sampled ? 1 : 0;
+        if (sampled) CHECK(peak(r.L) > 0.01f, "sampled stroke %d is audible (%.3f)", note, peak(r.L));
+    }
+    std::printf("    %d drum keys play recorded strokes\n", mapped);
+    CHECK(mapped >= 30, "percussion pack maps %d keys", mapped);
+}
+
+TEST(tonewheel_organ_every_key_sounds) {
+    // All 61 keys of a C2-C7 organ manual: in tune on the 8' drawbar, and with full registration no
+    // key drops out or jumps in level (foldback of the top wheels keeps the treble present).
+    std::vector<double> lv;
+    double worstCents = 0;
+    for (int note = 36; note <= 96; ++note) {
+        for (int full = 0; full < 2; ++full) {
+            ParamStore ps; SamplePool pool;
+            setDefaults(ps, 0, KIND_ORGAN);
+            for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(full ? 1.f : (k == 2 ? 1.f : 0.f));
+            ps.track[0][TP_AMP_A].store(0.002f); ps.track[0][TP_AMP_S].store(1.f); ps.track[0][TP_AMP_R].store(0.05f);
+            ps.track[0][TP_NOISE_LEVEL].store(0.f); ps.track[0][TP_SUB_LEVEL].store(0.f); ps.track[0][TP_OSC2_LEVEL].store(0.f);
+            ps.track[0][TP_VEL_SENS].store(0.f); ps.track[0][TP_CUTOFF].store(18000.f);
+            Song s = makeSong({noteTrack(0, KIND_ORGAN, {{0, 960, note, 0.8f}})});
+            auto r = offline(s, ps, pool, 960, 0.f);
+            if (!full) {
+                double hz = zeroCrossHz(r.L, 4800, 4800 + 14400);
+                double c = 1200 * std::log2(hz / (440.0 * std::pow(2.0, (note - 69) / 12.0)));
+                worstCents = std::max(worstCents, std::fabs(c));
+                CHECK(std::fabs(c) < 2.0, "organ key %d 8' pitch %.2f Hz (%.1f cents)", note, hz, c);
+            } else {
+                lv.push_back(db(rms(r.L, 4800, 19200)));
+            }
+        }
+    }
+    std::vector<double> sorted = lv; std::sort(sorted.begin(), sorted.end());
+    const double med = sorted[sorted.size() / 2];
+    double lo = 1e9, hi = -1e9;
+    for (size_t i = 0; i < lv.size(); ++i) {
+        lo = std::min(lo, lv[i] - med); hi = std::max(hi, lv[i] - med);
+        CHECK(std::fabs(lv[i] - med) < 6.0, "organ key %d full registration %.1f dB from the median", (int)(36 + i), lv[i] - med);
+    }
+    std::printf("    61 keys: worst 8' pitch error %.2f cents; full-registration level spread %+.1f .. %+.1f dB\n", worstCents, lo, hi);
+}
 
 int main(int argc, char** argv) {
     std::string only = argc > 1 ? argv[1] : "";

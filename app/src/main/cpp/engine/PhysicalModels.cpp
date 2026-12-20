@@ -61,7 +61,7 @@ const LuteDef kLute[6] = {
     {2, false, 2.5f, 0.24f, 1.6f, 0.12f, {146.83f, 196.f}, 0.f,
      {{98, 210, 380, 1900}, {6, 5, 5, 2}, {2.2f, 1.6f, 1.0f, 0.4f}, 0.35f, 3800}},
     // qanun: 3 strings a course, bright, skin under the bridge, long ring
-    {3, false, 1.8f, 0.16f, 3.2f, 0.09f, {0, 0}, 0.f,
+    {3, false, 1.8f, 0.16f, 3.2f, 0.09f, {130.81f, 0}, 0.f,
      {{330, 1450, 2900, 5200}, {5, 4, 3, 3}, {1.2f, 1.6f, 0.9f, 0.4f}, 0.45f, 10000}},
     // buzuq: long neck, metal strings, small body, buzz
     {2, false, 3.0f, 0.10f, 3.6f, 0.08f, {130.81f, 196.f}, 0.35f,
@@ -219,8 +219,13 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             if (!wasActive) v.dlLen[0] = v.dlLen[1] = -1.f;
             v.chiff = p[TP_K5] * (0.4f + 0.6f * vel);
             v.chiffF.set(std::min(10000.f, f0 * 3.5f), 0.6f);
-            if (!wasActive || p[TP_GLIDE] <= 0.001f) v.scoop = -p[TP_K6] * 1.5f;   // ney-style rise into the note
+            if (!wasActive || p[TP_GLIDE] <= 0.001f) v.scoop = -p[TP_K6] * 1.5f * (1.f + 0.2f * v.rng.bi());   // ney-style rise into the note
             v.tone.setCutoff(expMap(p[TP_K4], 2500.f, 12000.f));
+            // breath: turbulent air at the embouchure is coloured by the bore (a broad band around the
+            // low partials) and rolls off above ~7 kHz; it is not white hiss
+            v.body[0].setBandpass(clampf(f0 * 2.5f, 700.f, 4500.f), 0.8f); v.body[0].reset();
+            v.body[1].setLowpass(7000.f, 0.6f); v.body[1].reset();
+            v.lp[2].a = std::exp(-kTwoPi * 9.f / kSampleRate); v.lp[2].y = 0.f;   // slow turbulence of the air stream
             break;
         }
         case KIND_BRASS: {
@@ -240,8 +245,8 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             setBody(kHammerBody[v.variant], 1.f);
             v.strings = 1 + pick(p[TP_K2], 3);
             const float spread = p[TP_K3] * 7.f;
-            const float hard = clampf(p[TP_K1] * (0.5f + 0.5f * vel), 0.f, 1.f);
-            float t60 = expMap(p[TP_K4], 0.8f, 14.f) * std::pow(2.f, -(note - 60) / 20.f);
+            const float hard = clampf(p[TP_K1] * (0.5f + 0.5f * vel) * (1.f + 0.08f * v.rng.bi()), 0.f, 1.f);   // per-hit variation
+            float t60 = expMap(p[TP_K4], 0.8f, 14.f) * std::pow(2.f, -(note - 60) / 20.f) * (1.f + 0.06f * v.rng.bi());
             for (int s = 0; s < 4; ++s) {
                 float cents = 0.f;
                 if (s < 3) cents = v.strings == 1 ? 0.f : ((float)s - (v.strings - 1) * 0.5f) * spread + v.rng.bi() * 0.4f;
@@ -266,10 +271,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             const LuteDef& d = kLute[v.variant];
             setBody(d.body, 0.6f);
             v.strings = d.strings;
-            const float hard = clampf(p[TP_K2] * (0.5f + 0.5f * vel), 0.f, 1.f);
+            // no two strokes are the same: the plectrum lands a little nearer or further from the
+            // bridge, a little harder or softer, and the course rings a little longer or shorter
+            const float hard = clampf(p[TP_K2] * (0.5f + 0.5f * vel) * (1.f + 0.08f * v.rng.bi()), 0.f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
-            float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f);
-            float pickPos = clampf(d.pickPos * (0.4f + 1.6f * p[TP_K3]), 0.03f, 0.48f);
+            float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.08f * v.rng.bi());
+            float pickPos = clampf(d.pickPos * (0.4f + 1.6f * p[TP_K3]) * (1.f + 0.12f * v.rng.bi()), 0.03f, 0.48f);
             float bright = expMap(hard, 900.f, 16000.f);
             float ea = std::exp(-kTwoPi * bright / kSampleRate);
             for (int s = 0; s < 4; ++s) { v.dl[s].clear(); v.lp[s].y = 0.f; }
@@ -545,7 +552,10 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     v.dl[0].write(jet + endRefl * temp);
                     float s = bore + edge * jet;
                     if (v.chiff > 1e-4f) { s += v.chiffF.process(v.rng.bi(), 2) * v.chiff * 0.5f; v.chiff *= 0.9985f; }
-                    s += noise * 0.06f * e * v.rng.bi();   // air escaping at the embouchure
+                    // air escaping at the embouchure, with a slowly wandering intensity
+                    const float wn = v.rng.bi();
+                    const float turb = clampf(1.f + 25.f * v.lp[2].process(wn), 0.2f, 2.2f);
+                    s += noise * 0.16f * e * turb * v.body[1].process(v.body[0].process(wn) + 0.25f * wn);
                     out[k] = v.tone.process(s) * 0.55f;
                 }
                 v.dlLen[0] = Db; v.dlLen[1] = Dj;

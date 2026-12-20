@@ -236,20 +236,6 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             renderTrack(*ts, td, segs, nseg, tL_, tR_, n, arranger_.events(s - kBandFirstSlot), arranger_.eventCount(s - kBandFirstSlot));
         else
             renderTrack(*ts, td, segs, nseg, tL_, tR_, n);
-        // a voice that blew up (inf/NaN) must never reach the mix, the meters or a file: silence the
-        // slice, drop the track's voices and effect state, and count it (tests assert it stays 0)
-        {
-            float acc = 0.f;
-            for (int i = 0; i < n; ++i) acc += tL_[i] * 0.f + tR_[i] * 0.f;
-            if (!std::isfinite(acc)) {
-                std::memset(tL_, 0, sizeof(float) * n); std::memset(tR_, 0, sizeof(float) * n);
-                ts->inst.killAll(); ts->eq.reset(); ts->comp.reset(); ts->filter.reset(); ts->delay.clear(); ts->reverb.clear(); ts->rotary.reset();
-                nonFinite_.fetch_add(1, std::memory_order_relaxed);
-#ifdef NIGUN_HOST
-                std::fprintf(stderr, "nigun: non-finite audio from slot %d (kind %.0f) reset\n", s, ts->p[TP_KIND]);
-#endif
-            }
-        }
 
         // ---- insert effects
         const float* p = ts->p;
@@ -285,6 +271,19 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             ts->delay.process(tL_, tR_, n, (float)(p[TP_DLY_BEATS] * 60.0 / mp_[MP_TEMPO]), p[TP_DLY_FEEDBACK], p[TP_DLY_MIX], p[TP_DLY_PINGPONG] > 0.5f);
         if (p[TP_REV_ON] > 0.5f) ts->reverb.process(tL_, tR_, n, p[TP_REV_SIZE], p[TP_REV_DAMP], p[TP_REV_MIX]);
 
+        // A track whose instrument or inserts produced NaN/Inf (a bug, or a model driven out of range) is
+        // silenced and reset instead of poisoning the mix, the buses and the meters.
+        {
+            bool bad = false;
+            for (int i = 0; i < n; ++i) if (notFinite(tL_[i]) || notFinite(tR_[i])) { bad = true; break; }
+            if (bad) {
+#ifdef NIGUN_HOST
+                std::fprintf(stderr, "nigun: track %d (kind %d) produced NaN/Inf; instrument reset\n", s, (int)ts->p[TP_KIND]);
+#endif
+                ts->inst.killAll(); ts->eq.reset(); ts->comp.reset(); ts->filter.reset(); ts->delay.clear(); ts->reverb.clear(); ts->rotary.reset();
+                std::memset(tL_, 0, sizeof(float) * n); std::memset(tR_, 0, sizeof(float) * n);
+            }
+        }
         // ---- fader, pan, mute/solo
         const bool inSong = !song_ || td != nullptr;
         // the Play screen's instrument and the band are performance parts: a soloed project

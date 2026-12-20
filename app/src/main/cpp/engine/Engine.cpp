@@ -78,6 +78,8 @@ void Engine::setTrackParam(int slot, int id, float v) {
     if (slot < 0 || slot >= kMaxTracks || id < 0 || id >= TP_COUNT) return;
     const auto& inf = trackParamInfo(id);
     params_.track[slot][id].store(clampf(v, inf.min, inf.max), std::memory_order_relaxed);
+    // a track that uses a sample pack starts loading it now, before its first note
+    if (id == TP_SMP_SET && v >= 0.5f) SampleSetBank::instance().requestAsync((int)(v + 0.5f));
 }
 float Engine::trackParam(int slot, int id) const {
     if (slot < 0 || slot >= kMaxTracks || id < 0 || id >= TP_COUNT) return 0.f;
