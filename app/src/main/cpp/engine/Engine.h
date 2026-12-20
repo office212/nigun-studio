@@ -15,7 +15,7 @@
 namespace nigun {
 
 struct EngineCommand {
-    enum Type : uint8_t { Play, Stop, Seek, Loop, MidiRecord, ArmCapture, DisarmCapture, Reset, Calibrate } type;
+    enum Type : uint8_t { Play, Stop, Seek, Loop, MidiRecord, ArmCapture, DisarmCapture, Reset, Calibrate, Arranger } type;
     double a = 0;
     int64_t b = 0, c = 0;
     int d = 0;
@@ -42,6 +42,12 @@ public:
     void setMidiRecording(bool on);
     void live(const LiveEvent& e);
     void collectGarbage();
+
+    // ---- arranger band (engine/Arranger.h)
+    bool setStyle(const uint8_t* data, size_t size, std::string* err);   // size 0 = no style
+    void arrangerCommand(int cmd, int a, int b);
+    void arrangerState(int* out, int n) const;
+    bool ensureSlot(int slot) { return renderer_.ensureTrack(slot); }
     void resetDsp();
 
     double positionTick() const { return position_.load(std::memory_order_relaxed); }
@@ -84,6 +90,10 @@ private:
     Song* currentSong_ = nullptr;           // audio thread only
     Spsc<Song*, 64> retiredSongs_;
     std::vector<Song*> ownedSongs_;         // UI thread: songs not yet handed over
+    std::atomic<ArrStyle*> pendingStyle_{nullptr};
+    std::atomic<bool> styleClear_{false};
+    ArrStyle* currentStyle_ = nullptr;      // audio thread only
+    Spsc<ArrStyle*, 64> retiredStyles_;
     std::mutex songMutex_;
 
     Spsc<EngineCommand, 256> commands_;

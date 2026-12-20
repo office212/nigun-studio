@@ -9,7 +9,7 @@ import studio.nigun.instruments.Presets
 
 object PerformSlots {
     /** engine slot the Play screen's melody instrument plays on (not a project track) */
-    const val LIVE_SLOT = 55
+    const val LIVE_SLOT = studio.nigun.arranger.ArrangerApi.LIVE_SLOT
 }
 
 /**
@@ -37,7 +37,7 @@ class PerformController(private val vm: StudioViewModel) {
         applyMelody()
     }
 
-    private fun applyMelody() { vm.arranger.setMelodyPresetCompat(melodyPresetId) }
+    private fun applyMelody() { vm.arranger.setMelodyPreset(melodyPresetId) }
 
     /** Start plays the open song (a demo or your own) instead of a band; the whole keyboard is melody. */
     var songMode by mutableStateOf(false)
@@ -87,10 +87,8 @@ class PerformController(private val vm: StudioViewModel) {
 
     fun toggleRecord() {
         val wasRecording = vm.ui.value.rec != studio.nigun.RecState.IDLE
-        vm.toggleRecord()
+        vm.toggleRecord(fromPlayScreen = true)
         if (wasRecording) takesDone++
     }
 }
 
-/** Until the arranger exposes the melody slot, the melody plays on the selected track. */
-internal fun studio.nigun.arranger.Arranger.setMelodyPresetCompat(id: String) {}

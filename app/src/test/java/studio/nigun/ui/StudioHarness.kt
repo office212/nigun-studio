@@ -28,6 +28,12 @@ class StudioHarness {
             Thread.sleep(10)
         }
         check(vm.project.value != null) { "project did not load" }
+        // the native engine is one per process: a band or a held note left by an earlier test must not
+        // play into this one (band and Play-screen slots are not part of any song)
+        NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_STOP, 0, 0)
+        NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
+        NativeEngine.nativeResetDsp()
+        vm.audio.flush()
     }
 
     val project: Project get() = vm.project.value!!

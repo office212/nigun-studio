@@ -3,6 +3,7 @@
 // offline export, so what you export is exactly what you hear.
 #pragma once
 #include <memory>
+#include "Arranger.h"
 #include "Common.h"
 #include "Effects.h"
 #include "Instrument.h"
@@ -122,12 +123,15 @@ public:
     float scope[kScopeSize];
     std::atomic<uint32_t> scopeWrite{0};
     int activeVoiceCount() const;
+    Arranger& arranger() { return arranger_; }
     double samplesPerTick() const;
 
 private:
     struct Segment { int frame0, frames; double tick0, tick1; bool wrapAfter; double incl0; };  // incl0: lowest event tick that belongs here
     void renderSlice(float* outL, float* outR, int n, const float* input);
-    void renderTrack(TrackState& ts, const TrackData* td, const Segment* segs, int nseg, float* L, float* R, int n);
+    void renderTrack(TrackState& ts, const TrackData* td, const Segment* segs, int nseg, float* L, float* R, int n,
+                     const BandEvent* bev = nullptr, int nbev = 0);
+    void recordBand(const Segment* segs, int nseg, double spt);
     void renderRegions(TrackState& ts, const TrackData& td, const Segment& seg, float* L, float* R);
     void metronome(const Segment* segs, int nseg, float* L, float* R);
     void relocateCursors(double tick);
@@ -170,6 +174,8 @@ private:
     double captureStart_ = 0.0;
     Spsc<float, (1 << 21)>* captureRing_ = nullptr;
     int64_t captured_ = 0;
+    // arranger band (real-time only)
+    Arranger arranger_;
 };
 
 }  // namespace nigun

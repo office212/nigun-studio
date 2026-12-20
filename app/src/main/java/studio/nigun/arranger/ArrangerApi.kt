@@ -9,6 +9,9 @@ object ArrangerApi {
      *  Project tracks use 0..55 (Project.freeSlot). */
     const val FIRST_SLOT = 56
     const val MAX_PARTS = 8
+    /** The Play screen's own instrument: right hand (and the left hand when it also sounds) plays this
+     *  slot through live events; recorded like band notes (track = 55). Project tracks use 0..54. */
+    const val LIVE_SLOT = 55
 
     // nativeArrCommand(cmd, a, b)
     const val CMD_START = 1          // a: 1 = with intro (index b), 0 = straight into the current main
@@ -16,10 +19,12 @@ object ArrangerApi {
     const val CMD_VARIATION = 3      // a: 0..3; with auto-fill the current fill plays to the bar line first (b = 1 auto fill, 0 none)
     const val CMD_FILL = 4           // fill of the current variation from the next beat to the bar line, then the main (a = target variation or -1 = same)
     const val CMD_BREAK = 5          // one bar break from the next beat to the bar line
-    const val CMD_SYNC_START = 6     // a: 1 = armed: the band starts on the first chord the left hand plays
-    const val CMD_CHORD = 7          // a: root | (type << 4) | (bass << 12); a < 0 = no chord (band keeps last; parts that need a chord stay silent until one comes)
+    const val CMD_SYNC_START = 6     // a: 1 = armed: the band starts on the first chord the left hand plays; b: 0 = no intro, 1 + i = intro i
+    const val CMD_CHORD = 7          // a: root | (type << 4) | (bass << 12); -1 = keep the last chord; CHORD_RELEASED (-2) = chord let go with memory off: pitched parts fall silent until the next chord
     const val CMD_LINK_TRANSPORT = 8 // start the song transport at tick (a | b << 31) together with the band: immediately if the band starts now, otherwise on its next bar line (recording)
     const val CMD_TEMPO_FOLLOW = 9   // reserved
+    const val CMD_SCALE = 10         // a: key root pitch class, b: scale mask (bit i = root + i); maqam styles snap the band into it
+    const val CHORD_RELEASED = -2
 
     // nativeArrState(out: IntArray(16))
     const val ST_RUNNING = 0         // 0 stopped, 1 running, 2 waiting for sync start, 3 rubato (held chords, no clock)

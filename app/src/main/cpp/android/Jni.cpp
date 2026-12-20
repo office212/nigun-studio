@@ -247,3 +247,24 @@ FN(jboolean, nativeRenderBlock)(JNIEnv* env, jobject, jfloatArray outL, jfloatAr
 }
 FN(jfloat, nativeGetTrackParam)(JNIEnv*, jobject, jint slot, jint id) { return gEngine->trackParam(slot, id); }
 FN(jfloat, nativeGetMasterParam)(JNIEnv*, jobject, jint id) { return gEngine->masterParam(id); }
+
+// ---- arranger band (engine/Arranger.h, studio.nigun.arranger.ArrangerApi)
+FN(jstring, nativeSetStyle)(JNIEnv* env, jobject, jbyteArray bytes) {
+    std::vector<uint8_t> buf;
+    if (bytes) {
+        jsize n = env->GetArrayLength(bytes);
+        buf.resize((size_t)n);
+        env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(buf.data()));
+    }
+    std::string err;
+    if (gEngine->setStyle(buf.data(), buf.size(), &err)) return nullptr;
+    return env->NewStringUTF(err.c_str());
+}
+FN(void, nativeArrCommand)(JNIEnv*, jobject, jint cmd, jint a, jint b) { gEngine->arrangerCommand(cmd, a, b); }
+FN(void, nativeArrState)(JNIEnv* env, jobject, jintArray out) {
+    int v[AST_COUNT];
+    gEngine->arrangerState(v, AST_COUNT);
+    jsize n = std::min<jsize>(env->GetArrayLength(out), AST_COUNT);
+    env->SetIntArrayRegion(out, 0, n, reinterpret_cast<jint*>(v));
+}
+FN(jboolean, nativeEnsureSlot)(JNIEnv*, jobject, jint slot) { return gEngine->ensureSlot(slot) ? JNI_TRUE : JNI_FALSE; }

@@ -99,6 +99,23 @@ fun RecordScreen(vm: StudioViewModel) {
 
         // ---- options
         MxCard(stringResource(R.string.rec_options)) {
+            var mode by remember { mutableStateOf(vm.prefs.recordMode) }
+            var q by remember { mutableFloatStateOf(vm.prefs.recQuantize) }
+            var punch by remember { mutableStateOf(vm.prefs.punch) }
+            Text(stringResource(R.string.rec_mode), color = C.text2, style = MaterialTheme.typography.labelMedium)
+            Segmented(listOf("REPLACE" to stringResource(R.string.rec_mode_replace), "OVERDUB" to stringResource(R.string.rec_mode_overdub)), mode, Modifier.fillMaxWidth()) {
+                mode = it; vm.prefs.recordMode = it
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.rec_quantize), color = C.text2, style = MaterialTheme.typography.labelMedium)
+            Segmented(listOf(0f to stringResource(R.string.rec_q_off), 0.5f to stringResource(R.string.rec_q_gentle), 1f to stringResource(R.string.rec_q_tight)), q, Modifier.fillMaxWidth()) {
+                q = it; vm.prefs.recQuantize = it
+            }
+            ToggleRow(stringResource(R.string.rec_punch), punch, sub = stringResource(R.string.rec_punch_sub)) {
+                punch = it; vm.prefs.punch = it
+                if (it && !p.loopEnabled) vm.toggleLoop()
+            }
+            Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.rec_count_in), color = C.text2, style = MaterialTheme.typography.labelMedium)
             Segmented(listOf(0 to stringResource(R.string.rec_count_none), 1 to "1", 2 to "2"), p.countInBars, Modifier.fillMaxWidth()) { vm.setCountIn(it) }
             Spacer(Modifier.height(8.dp))
@@ -106,6 +123,24 @@ fun RecordScreen(vm: StudioViewModel) {
             ValueSlider(stringResource(R.string.st_input_gain), p.master(MasterParam.INPUT_GAIN_DB), -24f, 24f, format = { fmtDb(it) },
                 onStart = vm::beginGesture, onEnd = vm::endGesture) { vm.setMaster(MasterParam.INPUT_GAIN_DB, if (kotlin.math.abs(it) < 0.4f) 0f else it) }
             StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.HEADPHONES, label = stringResource(R.string.rec_calibrate)) { vm.navigate(Screen.CALIBRATION) }
+        }
+
+        // ---- earlier takes, per track: choose the best one (comping)
+        val withTakes = p.tracks.filter { it.takes.isNotEmpty() }
+        if (withTakes.isNotEmpty()) MxCard(stringResource(R.string.rec_alt_takes)) {
+            withTakes.forEach { t ->
+                t.takes.forEachIndexed { i, c ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("take.${t.id}.$i"), verticalAlignment = Alignment.CenterVertically) {
+                        GlyphIcon(if (c.kind == ClipKind.AUDIO) Glyph.WAVE else Glyph.KEYS, C.trackColor(t.color), size = 20.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("${t.name} · ${c.name} ${i + 2}", Modifier.weight(1f), color = C.text, maxLines = 1)
+                        Text(String.format("%.1f s", p.ticksToSeconds(c.length)), color = C.text2, style = studio.nigun.ui.theme.NumberStyle)
+                        Spacer(Modifier.width(6.dp))
+                        StudioButton(label = stringResource(R.string.rec_use_take)) { vm.useTake(t.id, c.id) }
+                        StudioButton(glyph = Glyph.TRASH, description = stringResource(R.string.rec_delete_take)) { vm.deleteTake(t.id, c.id) }
+                    }
+                }
+            }
         }
 
         // ---- takes

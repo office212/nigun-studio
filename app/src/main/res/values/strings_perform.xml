@@ -110,4 +110,16 @@
     <string name="st_touch_latency">Touch to sound</string>
     <string name="st_touch_latency_value">%1$.0f ms (touch → engine %2$.1f ms, buffer %3$.1f ms, output %4$.1f ms; %5$d notes)</string>
     <string name="st_touch_latency_none">Play a few keys on the Play screen to measure</string>
+    <string name="rec_mode">New take</string>
+    <string name="rec_mode_replace">Replaces (old kept as a take)</string>
+    <string name="rec_mode_overdub">Adds notes</string>
+    <string name="rec_punch">Punch in/out on the loop region</string>
+    <string name="rec_punch_sub">Plays from the playhead and records only between the loop markers: fix a mistake without starting over.</string>
+    <string name="rec_quantize">Tighten timing</string>
+    <string name="rec_q_off">Off</string>
+    <string name="rec_q_gentle">Gentle</string>
+    <string name="rec_q_tight">Tight</string>
+    <string name="rec_alt_takes">Other takes</string>
+    <string name="rec_use_take">Use</string>
+    <string name="rec_delete_take">Delete take</string>
 </resources>

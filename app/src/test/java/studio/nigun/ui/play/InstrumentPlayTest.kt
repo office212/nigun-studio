@@ -322,7 +322,8 @@ class InstrumentPlayTest {
             up(9); for (i in 0..4) up(i)
         }
         rule.waitForIdle()
-        assertEquals(listOf(48, 50), sink.notes())
+        // the ney sounds in its real octave: all holes covered = C4 (it used to start a wrong octave low, at C3)
+        assertEquals(listOf(60, 62), sink.notes())
 
         // accordion: bellows drag changes expression
         id = "accordion"; rule.waitForIdle()

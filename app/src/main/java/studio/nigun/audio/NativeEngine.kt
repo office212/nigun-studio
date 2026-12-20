@@ -80,4 +80,13 @@ object NativeEngine {
     external fun nativeGetTrackParam(slot: Int, id: Int): Float
     external fun nativeGetMasterParam(id: Int): Float
     external fun nativeMasterParamCount(): Int
+
+    // ---- arranger band (engine/Arranger.h, arranger/ArrangerApi.kt)
+    /** Style blob from StyleEncoder (null = no style). Returns null on success, otherwise the parse error. */
+    external fun nativeSetStyle(bytes: ByteArray?): String?
+    external fun nativeArrCommand(cmd: Int, a: Int, b: Int)
+    /** Fills ArrangerApi.ST_* (size 16). */
+    external fun nativeArrState(out: IntArray)
+    /** Allocates engine state for a slot that is not a song track (live slot 55). */
+    external fun nativeEnsureSlot(slot: Int): Boolean
 }

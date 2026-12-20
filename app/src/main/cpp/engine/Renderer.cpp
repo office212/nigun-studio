@@ -135,6 +135,14 @@ void Renderer::process(float* outL, float* outR, int frames, const float* input)
     int done = 0;
     while (done < frames) {
         int n = std::min(kMaxBlock, frames - done);
+        if (realtime_) {
+            // the band's commands land on the first frame of the slice; a linked transport start
+            // cuts the slice so the song starts on exactly the band's frame
+            arranger_.beginSlice();
+            int f = arranger_.framesUntilLink(samplesPerTick());
+            if (f == 0) { play((double)arranger_.linkTick(), 0); arranger_.linkDone(); }
+            else if (f > 0 && f < n) n = f;
+        }
         renderSlice(outL + done, outR + done, n, input ? input + done : nullptr);
         done += n;
     }
@@ -186,6 +194,11 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         incl_ = incl;
     }
 
+    if (realtime_) {
+        arranger_.run(n, spt);
+        if (recordMidi_ && playing_ && nseg > 0) recordBand(segs, nseg, spt);
+    }
+
     std::memset(mixL_, 0, sizeof(float) * n); std::memset(mixR_, 0, sizeof(float) * n);
     std::memset(aL_, 0, sizeof(float) * n); std::memset(aR_, 0, sizeof(float) * n);
     std::memset(bL_, 0, sizeof(float) * n); std::memset(bR_, 0, sizeof(float) * n);
@@ -217,7 +230,11 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             ts->dirtyCursor = false;
         }
         std::memset(tL_, 0, sizeof(float) * n); std::memset(tR_, 0, sizeof(float) * n);
-        renderTrack(*ts, td, segs, nseg, tL_, tR_, n);
+        const bool perf = s >= kLiveSlot && !td;   // live instrument / band part: not in the song
+        if (perf && s >= kBandFirstSlot && realtime_)
+            renderTrack(*ts, td, segs, nseg, tL_, tR_, n, arranger_.events(s - kBandFirstSlot), arranger_.eventCount(s - kBandFirstSlot));
+        else
+            renderTrack(*ts, td, segs, nseg, tL_, tR_, n);
 
         // ---- insert effects
         const float* p = ts->p;
@@ -255,7 +272,9 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
 
         // ---- fader, pan, mute/solo
         const bool inSong = !song_ || td != nullptr;
-        bool audible = p[TP_MUTE] < 0.5f && (!anySolo || (inSong && p[TP_SOLO] > 0.5f));
+        // the Play screen's instrument and the band are performance parts: a soloed project
+        // track does not silence them (they are not in the song)
+        bool audible = p[TP_MUTE] < 0.5f && (perf || !anySolo || (inSong && p[TP_SOLO] > 0.5f));
         if (soloSlot_ >= 0 && s != soloSlot_) audible = false;
         const float vol = audible ? dbToGain(p[TP_VOLUME_DB]) : 0.f;
         const float theta = (clampf(p[TP_PAN], -1.f, 1.f) + 1.f) * kPi * 0.25f;
@@ -354,7 +373,23 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
     }
 }
 
-void Renderer::renderTrack(TrackState& ts, const TrackData* td, const Segment* segs, int nseg, float* L, float* R, int n) {
+void Renderer::recordBand(const Segment* segs, int nseg, double spt) {
+    for (int part = 0; part < kBandMaxParts; ++part) {
+        const int cnt = arranger_.eventCount(part);
+        const BandEvent* ev = arranger_.events(part);
+        for (int i = 0; i < cnt; ++i) {
+            const int fr = ev[i].frame;
+            const Segment* sg = &segs[0];
+            for (int k = 0; k < nseg; ++k) if (fr >= segs[k].frame0) sg = &segs[k];
+            const double tick = sg->tick0 + (double)(fr - sg->frame0) / spt;
+            if (tick < countInEnd_ || tick < 0.0) continue;
+            recEvents_.push(RecordedEvent{(int64_t)std::llround(tick), (uint8_t)(kBandFirstSlot + part), ev[i].note, ev[i].on, ev[i].vel});
+        }
+    }
+}
+
+void Renderer::renderTrack(TrackState& ts, const TrackData* td, const Segment* segs, int nseg, float* L, float* R, int n,
+                           const BandEvent* bev, int nbev) {
     int sid = td ? td->sampleId : -1;
     const SampleBuffer* smp = (sid >= 0 && sid < kMaxSamples) ? pool_->slot[sid].load(std::memory_order_acquire) : nullptr;
     const double spt = (double)kSampleRate * 60.0 / ((double)clampf(mp_[MP_TEMPO], 30.f, 300.f) * kPPQ);
@@ -380,6 +415,14 @@ void Renderer::renderTrack(TrackState& ts, const TrackData* td, const Segment* s
             rendered = frame;
         }
     };
+    // band notes (arranger): already ordered by frame; marked live so transport stops and
+    // song swaps do not cut them
+    for (int i = 0; i < nbev; ++i) {
+        const BandEvent& e = bev[i];
+        renderTo(std::max(0, std::min(n - 1, (int)e.frame)));
+        if (e.on) { ts.inst.noteOn(e.note, e.vel, true, ts.p, smp, td); ts.silentSlices = 0; }
+        else ts.inst.noteOff(e.note, true, ts.p);
+    }
     for (int sgi = 0; sgi < nseg && td; ++sgi) {
         const Segment& sg = segs[sgi];
         const auto& ev = td->events;

@@ -110,4 +110,16 @@
     <string name="st_touch_latency">ממגע עד צליל</string>
     <string name="st_touch_latency_value">%1$.0f ms (מגע ← מנוע %2$.1f ms, באפר %3$.1f ms, יציאה %4$.1f ms; %5$d תווים)</string>
     <string name="st_touch_latency_none">נגן כמה קלידים במסך הנגינה כדי למדוד</string>
+    <string name="rec_mode">לקיחה חדשה</string>
+    <string name="rec_mode_replace">מחליפה (הישנה נשמרת)</string>
+    <string name="rec_mode_overdub">מוסיפה תווים</string>
+    <string name="rec_punch">פאנץ׳ אין/אאוט באזור הלולאה</string>
+    <string name="rec_punch_sub">מנגן מסמן המיקום ומקליט רק בין סמני הלולאה: מתקנים טעות בלי להתחיל מחדש.</string>
+    <string name="rec_quantize">יישור תזמון</string>
+    <string name="rec_q_off">כבוי</string>
+    <string name="rec_q_gentle">עדין</string>
+    <string name="rec_q_tight">הדוק</string>
+    <string name="rec_alt_takes">לקיחות נוספות</string>
+    <string name="rec_use_take">השתמש</string>
+    <string name="rec_delete_take">מחק לקיחה</string>
 </resources>

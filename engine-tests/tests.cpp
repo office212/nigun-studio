@@ -983,6 +983,8 @@ TEST(models_stay_stable_under_random_settings) {
     std::printf("    loudest random setting: %s peak %.2f\n", kindName(worstKind), worst);
 }
 
+#include "arranger_tests.inc"
+
 int main(int argc, char** argv) {
     std::string only = argc > 1 ? argv[1] : "";
     for (auto& t : registry()) {

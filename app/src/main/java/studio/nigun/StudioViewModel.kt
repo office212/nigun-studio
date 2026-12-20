@@ -71,7 +71,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
     val midi = studio.nigun.midi.MidiInput(app, this)
     /** The band of the Play screen (arranger keyboard). */
-    val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.NoArranger()
+    val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.ArrangerControllerImpl(this)
     /** The Play screen (band + keyboard) state and actions. */
     val perform by lazy { studio.nigun.ui.perform.PerformController(this) }
 
@@ -456,17 +456,26 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private var recTrackId: String? = null
     private var pollJob: Job? = null
     private val midiEvents = ArrayList<Triple<Long, Int, Float>>()  // tick, note | on<<8, velocity
+    private val bandEvents = HashMap<Int, ArrayList<Triple<Long, Int, Float>>>()   // band slot -> events
+    private val liveEvents = ArrayList<Triple<Long, Int, Float>>()   // the Play screen's melody (slot 55)
 
     /** Target track for recording: the armed one, otherwise the selected one. */
     fun recordTarget(): Track? = _project.value?.tracks?.firstOrNull { it.armed } ?: selectedTrack
 
-    fun startRecording() {
+    /**
+     * Records. [fromPlayScreen]: a take of the Play screen (band parts and the melody become new tracks;
+     * no target track needed). Over the open song it starts at the playhead, otherwise after the song's
+     * last bar, so earlier material is never overwritten.
+     */
+    fun startRecording(fromPlayScreen: Boolean = false) {
         val p = _project.value ?: return
-        val t = recordTarget() ?: run { toast(R.string.msg_select_track); return }
+        val t: Track? = if (fromPlayScreen) null else (recordTarget() ?: run { toast(R.string.msg_select_track); return })
         if (!audio.isRunning) audio.start()
-        recTrackId = t.id
-        val start = p.playhead
-        if (t.type == TrackType.AUDIO) {
+        recTrackId = t?.id
+        val start = if (!fromPlayScreen || perform.songMode) p.playhead
+            else if (p.tracks.none { it.clips.isNotEmpty() }) 0L else ((p.contentEnd() + p.barTicks - 1) / p.barTicks) * p.barTicks
+        if (fromPlayScreen && !perform.songMode) seek(start)
+        if (t?.type == TrackType.AUDIO) {
             audio.setInputEnabled(true)
             val id = p.nextSampleId
             val rel = "audio/rec-${System.currentTimeMillis()}.wav"
@@ -480,11 +489,18 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             AudioService.start(app(), recording = prefs.keepRecordingScreenOff)
             _ui.update { it.copy(rec = RecState.AUDIO, recStartTick = start) }
         } else {
-            midiEvents.clear(); _recordedCount.value = 0
+            midiEvents.clear(); bandEvents.clear(); liveEvents.clear(); _recordedCount.value = 0
             if (prefs.punch && p.loopEnabled) NativeEngine.nativeSetLoop(false, 0, 0)   // punch: play through, keep only the region
             NativeEngine.nativeSetMidiRecording(true)
             _ui.update { it.copy(rec = RecState.MIDI, recStartTick = start) }
             pollJob = viewModelScope.launch { while (isActive) { pollMidi(); delay(40) } }
+            if (arranger.ui.value.running == 1 || (fromPlayScreen && !perform.songMode)) {
+                // on the Play screen with the band stopped, the song starts together with the band's Start
+                // the band is playing: the song starts on its next bar line, so the take lines up with it
+                audio.flush()
+                arranger.linkTransport(start)
+                return
+            }
         }
         audio.flush()
         audio.play(start, p.countInBars)
@@ -493,8 +509,17 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val tBuf = LongArray(512); private val pBuf = IntArray(512); private val vBuf = FloatArray(512)
     private fun pollMidi() {
         val n = NativeEngine.nativePollRecorded(tBuf, pBuf, vBuf)
-        for (i in 0 until n) midiEvents += Triple(tBuf[i], ((pBuf[i] shr 8) and 0x7F) or (((pBuf[i] shr 16) and 1) shl 8), vBuf[i])
-        if (n > 0) _recordedCount.value = midiEvents.count { (it.second shr 8) == 1 }
+        for (i in 0 until n) {
+            val ev = Triple(tBuf[i], ((pBuf[i] shr 8) and 0x7F) or (((pBuf[i] shr 16) and 1) shl 8), vBuf[i])
+            val slot = pBuf[i] and 0xFF
+            // band parts are kept apart (one new track each on Stop); everything else is the target track's
+            when {
+                slot >= studio.nigun.arranger.ArrangerApi.FIRST_SLOT -> bandEvents.getOrPut(slot) { ArrayList() } += ev
+                slot == studio.nigun.arranger.ArrangerApi.LIVE_SLOT -> liveEvents += ev
+                else -> midiEvents += ev
+            }
+        }
+        if (n > 0) _recordedCount.value = (midiEvents + liveEvents).count { (it.second shr 8) == 1 }
     }
 
     fun stopRecording() {
@@ -503,7 +528,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val endTick = audio.position.toLong()
         audio.stopTransport()
         _ui.update { it.copy(rec = RecState.IDLE) }
-        val trackId = recTrackId ?: return
+        val trackId = recTrackId
         when (state) {
             RecState.AUDIO -> {
                 val res = NativeEngine.nativeStopRecording()
@@ -513,6 +538,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 val comp = repo.readMarker(p.id)?.latencyFrames ?: audio.recordingCompensationFrames()
                 repo.clearMarker(p.id)
                 val file = recFile ?: return
+                if (trackId == null) return
                 if (frames <= comp + 2400) { File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
                 val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
                 val start = res[1].toLong()
@@ -527,13 +553,31 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 pollJob?.cancel(); pollMidi()
                 NativeEngine.nativeSetMidiRecording(false)
                 if (prefs.punch && p.loopEnabled) NativeEngine.nativeSetLoop(true, p.loopStart, p.loopEnd)
+                if (arranger.ui.value.transportLinked) arranger.linkTransport(-1)
+                val bar = p.barTicks
+                fun clipOf(notes: List<Note>): Clip {
+                    val first = Math.floorDiv(notes.minOf { it.start }, bar) * bar
+                    val last = ((notes.maxOf { it.end } + bar - 1) / bar) * bar
+                    return Clip(newId(), ClipKind.MIDI, first, maxOf(bar, last - first), name = app().getString(R.string.take_name),
+                        notes = notes.map { it.copy(start = it.start - first) })
+                }
                 val clips = midiTakes(p, midiEvents, endTick)
-                if (clips.isEmpty()) return
+                val band = bandTracks(endTick, ::clipOf) + melodyTake(endTick, ::clipOf)
+                if (clips.isEmpty() && band.isEmpty()) return
                 val mode = runCatching { studio.nigun.edit.RecordMode.valueOf(prefs.recordMode) }.getOrDefault(studio.nigun.edit.RecordMode.REPLACE)
                 val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
-                // loop recording: every pass is a take, the last one plays, the others wait in the track's takes
-                edit { pp -> pp.updateTrack(trackId) { t -> clips.fold(t) { acc, c -> studio.nigun.edit.Takes.land(acc, c, mode, spt) } } }
-                selectClip(trackId, clips.last().id)
+                edit { pp ->
+                    // loop recording: every pass is a take, the last one plays, the others wait in the track's takes
+                    var np = if (clips.isNotEmpty() && trackId != null) pp.updateTrack(trackId) { t -> clips.fold(t) { acc, c -> studio.nigun.edit.Takes.land(acc, c, mode, spt) } } else pp
+                    for ((preset, name, mix, c) in band) {
+                        val (withTrack, t) = ProjectFactory.addTrack(np, preset, _ui.value.hebrew)
+                        np = if (t == null) withTrack else withTrack.updateTrack(t.id) { tt ->
+                            mix.entries.fold(tt.copy(name = name.ifBlank { tt.name }, clips = listOf(c))) { acc, (k, v) -> acc.withParam(k, v) }
+                        }
+                    }
+                    np
+                }
+                if (clips.isNotEmpty() && trackId != null) selectClip(trackId, clips.last().id)
             }
             RecState.IDLE -> {}
         }
@@ -569,6 +613,28 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteTake(trackId: String, takeId: String) = edit { pp -> pp.updateTrack(trackId) { t -> t.copy(takes = t.takes.filter { it.id != takeId }) } }
 
+    private data class BandTake(val preset: Preset, val name: String, val mix: Map<TrackParam, Float>, val clip: Clip)
+    /** The band parts that played during a take, each as a new track with the part's sound and its notes. */
+    private fun bandTracks(end: Long, clipOf: (List<Note>) -> Clip): List<BandTake> {
+        val style = (arranger as? studio.nigun.arranger.ArrangerControllerImpl)?.style ?: return emptyList()
+        val h = _ui.value.hebrew
+        return bandEvents.toSortedMap().mapNotNull { (slot, ev) ->
+            val part = style.parts.getOrNull(slot - studio.nigun.arranger.ArrangerApi.FIRST_SLOT) ?: return@mapNotNull null
+            val notes = buildNotes(ev, end)
+            if (notes.isEmpty()) return@mapNotNull null
+            val preset = Presets.byId(part.presetId) ?: Presets.defaultInstrument
+            BandTake(preset, if (h) part.nameHe else part.nameEn, mapOf(TrackParam.VOLUME_DB to part.volumeDb, TrackParam.PAN to part.pan), clipOf(notes))
+        }.also { bandEvents.clear() }
+    }
+
+    /** What the Play screen's right hand played (engine slot 55): a track of its own with the melody instrument. */
+    private fun melodyTake(end: Long, clipOf: (List<Note>) -> Clip): List<BandTake> {
+        val notes = buildNotes(liveEvents, end).also { liveEvents.clear() }
+        if (notes.isEmpty()) return emptyList()
+        val preset = Presets.byId(perform.melodyPresetId) ?: Presets.defaultInstrument
+        return listOf(BandTake(preset, preset.name(_ui.value.hebrew), emptyMap(), clipOf(notes)))
+    }
+
     private fun buildNotes(ev: List<Triple<Long, Int, Float>>, end: Long): List<Note> {
         val open = HashMap<Int, Pair<Long, Float>>()
         val out = ArrayList<Note>()
@@ -584,7 +650,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         return out.sortedBy { it.start }
     }
 
-    fun toggleRecord() { if (_ui.value.rec == RecState.IDLE) startRecording() else stopRecording() }
+    fun toggleRecord(fromPlayScreen: Boolean = false) { if (_ui.value.rec == RecState.IDLE) startRecording(fromPlayScreen) else stopRecording() }
 
     // ------------------------------------------------------------------ audio clip processing
     private val _busy = MutableStateFlow(false)
@@ -712,6 +778,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         if (recording) stopRecording()
         if (audio.playing && prefs.backgroundPlayback) { AudioService.start(app(), recording = false); return }
         audio.stopTransport()
+        arranger.panic()
         audio.allNotesOff()
         audio.stop()   // release the audio device and the CPU while in the background
     }
