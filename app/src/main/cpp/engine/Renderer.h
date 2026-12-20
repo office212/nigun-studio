@@ -109,7 +109,7 @@ public:
     // Recording hooks (realtime engine only)
     void setMidiRecording(bool on) { recordMidi_ = on; }
     void setLatencyCompFrames(float frames) { latencyFrames_ = frames; }
-    Spsc<RecordedEvent, 4096>& recordedEvents() { return recEvents_; }
+    Spsc<RecordedEvent, 32768>& recordedEvents() { return recEvents_; }
     // Audio capture: frames of input taken once the transport passes recordStartTick.
     void armAudioCapture(double startTick, Spsc<float, (1 << 21)>* ring) { captureStart_ = startTick; captureRing_ = ring; captureOn_ = ring != nullptr; captured_ = 0; }
     int64_t capturedFrames() const { return captured_; }
@@ -169,7 +169,7 @@ private:
     // recording
     bool recordMidi_ = false;
     float latencyFrames_ = 0.f;
-    Spsc<RecordedEvent, 4096> recEvents_;
+    Spsc<RecordedEvent, 32768> recEvents_;
     bool captureOn_ = false, captureBegan_ = false;
     double captureStart_ = 0.0;
     Spsc<float, (1 << 21)>* captureRing_ = nullptr;

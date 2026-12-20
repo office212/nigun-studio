@@ -500,6 +500,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             AudioService.start(app(), recording = prefs.keepRecordingScreenOff)
             _ui.update { it.copy(rec = RecState.AUDIO, recStartTick = start) }
         } else {
+            discardRecorded()
             midiEvents.clear(); bandEvents.clear(); liveEvents.clear(); _recordedCount.value = 0
             if (prefs.punch && p.loopEnabled) NativeEngine.nativeSetLoop(false, 0, 0)   // punch: play through, keep only the region
             NativeEngine.nativeSetMidiRecording(true)
@@ -518,7 +519,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val tBuf = LongArray(512); private val pBuf = IntArray(512); private val vBuf = FloatArray(512)
+    /** Drains everything the engine recorded (in 512-event chunks), so nothing is left for the next take. */
     private fun pollMidi() {
+        while (pollMidiChunk() == tBuf.size) { /* more waiting */ }
+    }
+    /** Throws away events left in the engine's queue (from before this take). */
+    private fun discardRecorded() { while (NativeEngine.nativePollRecorded(tBuf, pBuf, vBuf) == tBuf.size) { } }
+    private fun pollMidiChunk(): Int {
         val n = NativeEngine.nativePollRecorded(tBuf, pBuf, vBuf)
         for (i in 0 until n) {
             val ev = Triple(tBuf[i], ((pBuf[i] shr 8) and 0x7F) or (((pBuf[i] shr 16) and 1) shl 8), vBuf[i])
@@ -531,6 +538,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (n > 0) _recordedCount.value = (midiEvents + liveEvents).count { (it.second shr 8) == 1 }
+        return n
     }
 
     fun stopRecording() {

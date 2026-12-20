@@ -173,6 +173,7 @@ class PerformFlowTest {
             h.idle()
             val before = h.project.tracks.size
             // record a take: C, F, G held for two bars each; the band's notes land in the project exactly as played
+            arr.refreshState(); rule.waitForIdle()
             rule.onNodeWithTag("pf.record").performClick(); rule.waitForIdle()
             // (state polling is off in tests: refresh so the button shows Start, as it does on the phone)
             arr.refreshState(); rule.waitForIdle()
