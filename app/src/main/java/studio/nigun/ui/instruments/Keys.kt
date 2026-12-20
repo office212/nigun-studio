@@ -86,7 +86,7 @@ class KeyTouch(val pc: Player) {
     private fun find(p: Offset): Pair<Int, Float>? { for (g in geos) g.keyAt(p)?.let { return it }; return null }
     fun down(t: Tp) {
         val (n, d) = find(t.pos) ?: return
-        pc.on(n, strikeVelocity(0.32f + 0.68f * d, t)); held[t.id] = n
+        pc.on(n, strikeVelocity(0.32f + 0.68f * d, t)); studio.nigun.audio.TouchLatency.noteSent(t.time); held[t.id] = n
     }
     fun move(t: Tp) {
         val old = held[t.id] ?: return

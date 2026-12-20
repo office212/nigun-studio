@@ -107,4 +107,7 @@
     <string name="hint_SETTINGS">Appearance, language, audio buffer, input and monitoring, MIDI devices and background recording.</string>
     <string name="hint_ABOUT">Version, privacy and the licences of everything the app uses.</string>
     <string name="hint_CAMERA_DIAG">What the camera and the hand model are doing right now, with a report you can copy.</string>
+    <string name="st_touch_latency">Touch to sound</string>
+    <string name="st_touch_latency_value">%1$.0f ms (touch → engine %2$.1f ms, buffer %3$.1f ms, output %4$.1f ms; %5$d notes)</string>
+    <string name="st_touch_latency_none">Play a few keys on the Play screen to measure</string>
 </resources>

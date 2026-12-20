@@ -107,4 +107,7 @@
     <string name="hint_SETTINGS">מראה, שפה, באפר שמע, כניסה וניטור, התקני MIDI והקלטה ברקע.</string>
     <string name="hint_ABOUT">גרסה, פרטיות והרישיונות של כל מה שהאפליקציה משתמשת בו.</string>
     <string name="hint_CAMERA_DIAG">מה המצלמה ומודל הידיים עושים כרגע, עם דוח שאפשר להעתיק.</string>
+    <string name="st_touch_latency">ממגע עד צליל</string>
+    <string name="st_touch_latency_value">%1$.0f ms (מגע ← מנוע %2$.1f ms, באפר %3$.1f ms, יציאה %4$.1f ms; %5$d תווים)</string>
+    <string name="st_touch_latency_none">נגן כמה קלידים במסך הנגינה כדי למדוד</string>
 </resources>

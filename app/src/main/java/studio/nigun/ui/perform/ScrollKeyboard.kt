@@ -85,7 +85,7 @@ class ScrollKeyTouch(val pc: Player) {
     fun down(t: Tp) {
         onSetSplit?.let { cb -> find(t.pos)?.let { cb(it.first) }; return }
         val (n, d) = find(t.pos) ?: return
-        pc.on(n, strikeVelocity(0.32f + 0.68f * d, t)); held[t.id] = n; startY[t.id] = t.y
+        pc.on(n, strikeVelocity(0.32f + 0.68f * d, t)); studio.nigun.audio.TouchLatency.noteSent(t.time); held[t.id] = n; startY[t.id] = t.y
     }
     fun move(t: Tp, keyHeight: Float) {
         val old = held[t.id] ?: return
