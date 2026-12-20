@@ -11,3 +11,4 @@ captures/
 !debug-ci.keystore
 engine-tests/build/
 .claude/
+__pycache__/

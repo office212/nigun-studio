@@ -12,8 +12,10 @@ Reported per pack:
   round robins: for every key/velocity cell with alternatives, the spectral distance between them (mean
     absolute difference of their 1/3-octave band levels over the first 0.2 s, dB) and the peak normalised
     cross-correlation of their attacks (1.0 = identical takes),
-  loops: the seam jump (sample-to-sample step across loopEnd -> loopStart, relative to the median step
-    inside the loop; ~1 = no click) and the level step across the seam (dB over 10 ms each side),
+  loops: click test at the seam: high-frequency (second difference) energy of the 2 ms around the jump
+    loopEnd -> loopStart against the median 2 ms window of the loop body (dB; ~0 = like any other moment,
+    a click is +10 dB or more) and the percentile of the seam among the body's windows; the level step
+    across the seam (dB over 20 ms each side),
   tails (unlooped samples): length, and the level of the last 50 ms before the fade relative to the peak.
 
 Decoding uses ffmpeg (libvorbis), like the build scripts."""
@@ -109,12 +111,23 @@ def seam(x, ls, le):
     m = mono(x)
     if le > len(m) or ls < 2 or le - ls < 64:
         return None
-    steps = np.abs(np.diff(m[ls:le]))
-    med = float(np.median(steps)) + 1e-9
-    jump = abs(float(m[ls]) - float(m[le - 1]))
-    n = int(0.01 * SR)
-    before, after = m[le - n: le], m[ls: ls + n]
-    return dict(jump_ratio=jump / med, level_step_db=rms_db(after) - rms_db(before))
+    # A click at the seam is a burst of high-frequency energy where playback jumps from loopEnd back to
+    # loopStart. Build what the engine plays (... m[le-2], m[le-1], m[ls], m[ls+1] ...), take its second
+    # difference (a high-pass that a click dominates) and compare the energy of the 2 ms around the seam with
+    # the median of 2 ms windows across the loop body: about 0 dB = the seam is like any other moment of the
+    # note (no click); a click shows up as +10 dB or more. (The lossy codec's own noise is in both terms.)
+    n = int(0.002 * SR)
+    stream = np.concatenate([m[le - 4 * n: le], m[ls: ls + 4 * n]])
+    d2 = np.diff(stream, 2)
+    c = 4 * n - 1
+    seam_e = float(np.mean(d2[c - n // 2: c + n // 2] ** 2))
+    body = np.diff(m[ls:le], 2)
+    k = len(body) // n
+    wins = (body[: k * n].reshape(k, n) ** 2).mean(axis=1)
+    ref = float(np.median(wins)) + 1e-20
+    before, after = m[le - 10 * n: le], m[ls: ls + 10 * n]
+    return dict(seam_hf_db=10 * np.log10(seam_e / ref + 1e-12), seam_hf_pct=float((wins < seam_e).mean() * 100),
+                level_step_db=rms_db(after) - rms_db(before))
 
 
 def tail(x):
@@ -187,8 +200,9 @@ def measure(path, quiet=False):
     loops = [seam(audio[i], s["ls"], s["le"]) for i, s in enumerate(samples) if s["le"] > s["ls"]]
     loops = [l for l in loops if l]
     if loops:
-        res["loops"] = dict(count=len(loops), jump_ratio_median=round(float(np.median([l["jump_ratio"] for l in loops])), 2),
-                            jump_ratio_max=round(float(max(l["jump_ratio"] for l in loops)), 2),
+        res["loops"] = dict(count=len(loops), seam_hf_db_median=round(float(np.median([l["seam_hf_db"] for l in loops])), 1),
+                            seam_hf_db_max=round(float(max(l["seam_hf_db"] for l in loops)), 1),
+                            seam_hf_percentile_max=round(float(max(l["seam_hf_pct"] for l in loops)), 1),
                             level_step_db_max=round(float(max(abs(l["level_step_db"]) for l in loops)), 2))
     tails = [tail(audio[i]) for i, s in enumerate(samples) if s["le"] <= s["ls"]]
     if tails:

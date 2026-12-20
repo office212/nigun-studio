@@ -13,7 +13,8 @@ per-register length (12 s in the bass down to 4 s at the top, round 3 cut at 2.5
 notes were still 30-40 dB up), then an exponential fade over the last 35 % that continues the
 note's own decay instead of a short cosine (a long tail that ends without a cut); one global gain
 (levels between notes and layers are the recording's own); each note's tuning measured by
-autocorrelation on the v11 layer and stored in its zone (capped at +-25 cents); Ogg Vorbis q4.
+autocorrelation and stored in its zone (capped at +-25 cents); Ogg Vorbis q5 (the long soft decays are
+where a lower quality shows first).
 Notes from F#6 up have no dampers on a grand piano and are flagged to ring through note-off.
 
 Not packed (format has no place for them yet, see docs/SAMPLE_SOURCES.md): the 88 release
@@ -108,7 +109,7 @@ if __name__ == "__main__":
     rms_of = {(r[0], r[2]): r[4] for r in res}
     samples, zones = [], []
     with Pool(3) as pool:
-        oggs = pool.starmap(nsp.encode_ogg, [(r[3] * g, 4) for r in res])
+        oggs = pool.starmap(nsp.encode_ogg, [(r[3] * g, 5) for r in res])
     for i, ((name, root, li, x, rms, _), ogg) in enumerate(zip(res, oggs)):
         samples.append((ogg, 0, 0))
         lo, hi = ranges[li]
