@@ -26,6 +26,10 @@ import studio.nigun.model.newId
  * when no project with that id exists here, else it gets a new id and its name is marked as a copy. A file is
  * unpacked into a hidden folder first and moved into place only when it was read whole, so a bad or cut-off
  * file leaves nothing behind. A bare project.json (not zipped) is accepted too.
+ *
+ * Instruments the player built (audio/sampler/UserInstruments) that a project uses travel with it as
+ * instruments/<uid>.nsp + .json; an import installs the ones this phone does not have and points the tracks at
+ * them (their engine ids can differ between phones).
  */
 object ProjectBackup {
     const val MANIFEST = "nigun-backup.json"
@@ -74,10 +78,12 @@ object ProjectBackup {
         zip.closeEntry()
         val audio = LinkedHashSet<String>()
         p.samples.forEach { audio += it.file }
+        val presets = LinkedHashSet<String?>()
+        p.tracks.forEach { presets += it.presetId }
         var versions = 0
         if (withVersions) for (f in repo.history.files(id)) {
             val text = runCatching { f.readText() }.getOrNull() ?: continue
-            runCatching { ProjectIo.fromJson(text).samples.forEach { audio += it.file } }
+            runCatching { ProjectIo.fromJson(text).let { v -> v.samples.forEach { audio += it.file }; v.tracks.forEach { presets += it.presetId } } }
             zip.putNextEntry(ZipEntry(prefix + "versions/" + f.name))
             zip.write(text.toByteArray(Charsets.UTF_8))
             zip.closeEntry()
@@ -87,6 +93,11 @@ object ProjectBackup {
             val f = File(d, rel)
             if (!f.isFile || !safe(rel)) continue
             zip.putNextEntry(ZipEntry(prefix + rel))
+            f.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+        }
+        for (f in studio.nigun.audio.sampler.UserInstruments.filesFor(presets)) {
+            zip.putNextEntry(ZipEntry(prefix + "instruments/" + f.name))
             f.inputStream().use { it.copyTo(zip) }
             zip.closeEntry()
         }
@@ -129,7 +140,9 @@ object ProjectBackup {
                     one.mkdirs()
                     stage.listFiles()?.filter { it.name != ".one" && it.name != "projects" && it.name != MANIFEST }?.forEach { it.renameTo(File(one, it.name)) }
                 } else folder
-                val q = p.copy(id = id, name = if (clash) p.name + copySuffix else p.name)
+                // the player's own instruments that came with it
+                File(src, "instruments").takeIf { it.isDirectory }?.let { runCatching { studio.nigun.audio.sampler.UserInstruments.adopt(it) } }
+                val q = studio.nigun.audio.sampler.UserInstruments.remap(p.copy(id = id, name = if (clash) p.name + copySuffix else p.name))
                 repo.writeAtomic(File(src, "project.json"), ProjectIo.toJson(q))
                 // one rename: the project appears whole or not at all
                 Files.move(src.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)

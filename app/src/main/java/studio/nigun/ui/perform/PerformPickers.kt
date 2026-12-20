@@ -103,12 +103,12 @@ fun InstrumentPicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit
         Text(stringResource(R.string.pf_pick_instrument_hint), color = C.text2, style = MaterialTheme.typography.bodySmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StudioButton(label = stringResource(R.string.pf_quick), active = family == null) { family = null }
-            Family.entries.filter { f -> Presets.all.any { it.family == f && f != Family.DRUMS && f != Family.SAMPLER } }.forEach { f ->
+            Family.entries.filter { f -> Presets.family(f).any { f != Family.DRUMS && f != Family.SAMPLER } }.forEach { f ->
                 val res = ctx.resources.getIdentifier("fam_${f.name}", "string", ctx.packageName)
                 StudioButton(label = if (res != 0) ctx.getString(res) else f.name, active = family == f) { family = f }
             }
         }
-        val list = if (family == null) quick else Presets.all.filter { it.family == family }
+        val list = if (family == null) quick else Presets.family(family!!)
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list, key = { it.id }) { pr -> PresetTile(pr, hebrew, pr.id == vm.perform.melodyPresetId) { vm.perform.setMelodyPreset(pr.id); onDismiss() } }
         }

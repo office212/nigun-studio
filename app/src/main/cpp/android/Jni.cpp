@@ -415,8 +415,14 @@ FN(jlongArray, nativeSampleMemory)(JNIEnv* env, jobject) {
 }
 /** onTrimMemory(level): unloads packs no track uses, drops the cold parts of the ones in use. Returns bytes released. */
 FN(jlong, nativeTrimMemory)(JNIEnv*, jobject, jint level) {
-    const uint32_t keep = gEngine ? gEngine->samplePacksInUse() : 0u;
+    std::bitset<kMaxSampleSets> keep;
+    if (gEngine) gEngine->samplePacksInUse(keep);
     return (jlong)SampleSetBank::instance().trim(level, keep);
 }
+/** Instruments the player built (ids 64..127): the pack file and what plays while it loads (sustained or struck). */
+FN(jboolean, nativeRegisterUserPack)(JNIEnv* env, jobject, jint id, jstring path, jboolean sustained) {
+    return SampleSetBank::instance().registerUserPack(id, str(env, path), sustained ? FALLBACK_SUSTAINED : FALLBACK_STRUCK) ? JNI_TRUE : JNI_FALSE;
+}
+FN(void, nativeUnregisterUserPack)(JNIEnv*, jobject, jint id) { SampleSetBank::instance().unregisterUserPack(id); }
 /** Packs (bit = id) some track uses now. */
 FN(jint, nativeSamplePacksInUse)(JNIEnv*, jobject) { return gEngine ? (jint)gEngine->samplePacksInUse() : 0; }

@@ -10,6 +10,7 @@
 #include <thread>
 #include <vector>
 #include "Renderer.h"
+#include "SampleSet.h"
 #include "Wav.h"
 
 namespace nigun {
@@ -44,6 +45,8 @@ public:
     void collectGarbage();
     // Sample packs (bit = pack id) that some track's parameters ask for (sampled instruments and kits).
     uint32_t samplePacksInUse() const;
+    // every pack id the tracks use (user packs 64..127 too)
+    void samplePacksInUse(std::bitset<kMaxSampleSets>& out) const;
 
     // ---- arranger band (engine/Arranger.h)
     bool setStyle(const uint8_t* data, size_t size, std::string* err);   // size 0 = no style
