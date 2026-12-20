@@ -39,6 +39,14 @@ def notes_of(x, maxdur=3.0):
         if len(seg) < 2400: continue
         f, c = f0_yin(seg)
         if c > 0.3: continue
+        # YIN's octave errors (round 6): on a ney or a flute with a strong 2nd partial it can lock an octave
+        # low; the spectrum decides (an f0 whose own partial is 10 dB under the partial at 2 f0, with
+        # nothing at 3 f0 either, is the octave below the note)
+        if os.environ.get('OCTFIX', '1') == '1':
+            w = x[s:s + 9600] if len(x) >= s + 9600 else seg
+            X = np.abs(np.fft.rfft(w * np.hanning(len(w)), 1 << 16)); fr = np.fft.rfftfreq(1 << 16, 1 / SR)
+            pk_ = lambda q: 20 * np.log10(X[(fr > q * 0.97) & (fr < q * 1.03)].max() + 1e-12)
+            if pk_(f) < pk_(2 * f) - 10 and pk_(3 * f) < pk_(2 * f) - 10: f *= 2
         m = 69 + 12 * np.log2(f / 440)
         pk = 20 * np.log10(np.max(np.abs(x[int(t * SR):int(t * SR) + 4800])) + 1e-9)
         out.append(dict(t=t, gap=min(nxt - t, maxdur), midi=m, pk=pk))

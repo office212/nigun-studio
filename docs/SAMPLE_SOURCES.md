@@ -364,3 +364,33 @@ Zenodo / CompMusic Dunya, sfzinstruments.github.io (Karoryfer, Versilian, others
 (the Istanbul and Fez ouds) or not the instrument (proxies for the kamancheh). Those recordings were
 used to **measure** the models (docs/SOUND_RANKING.md, section 3), which is where they moved the most:
 the oud's long-term spectrum from 12.4-15.8 dB to 5.0-8.6 dB of real ouds.
+
+## 8. Round 6: the oud, the ney, the kamancheh, searched once more
+
+Same policy (unclear licence = not used); round 4's and round 5's decisions were not redone. Searched:
+Freesound (site search for oud / ud / Arabic lute / oud note / oud sample / oud string / oud multisample,
+kamancheh / kamanche / kemençe / rebab / spike fiddle / Arabic violin), Zenodo (API: oud, Arabic lute,
+kamancheh, kemençe, qanun, ney, makam instrument samples, Turkish makam isolated notes), CompMusic Dunya
+(the server answered 503; its audio is behind an account and the commercial recordings' rights in any
+case), the Internet Archive (advanced search: oud with sample / notes / multisample / sfz / soundfont,
+kamancheh, kamanche), Europeana (API: oud, sound), the Library of Congress (audio: oud).
+
+| Candidate | Licence (as found) | What it is | Decision |
+|---|---|---|---|
+| Freesound 550875, 550882 "#10 Oud Motif C#4" ... (tarane468) | CC0 label | "I found this sound somewhere in the net as a free sound for Yamaha Motif": keyboard-ROM samples, three per octave | **Rejected** (provenance: a keyboard maker's samples re-uploaded) |
+| Freesound 172682-4 (hammondman), 328871 (MG_NYC) | CC0 label | (round 4 already rejected them: 3 notes, keyboard-preset-style set) | unchanged |
+| Zenodo 16296758 "Subset of MICM: Persian Dastgah Music Audio Dataset" | CC BY 4.0 label | 7,134 eight-second cuts of commercial Persian classical recordings (tar, setar, santur, kamancheh, ney, oud, ensembles), 32 kHz | **Rejected** (the uploader is not the rights holder of the recordings; ensembles, not single notes) |
+| Zenodo 1284501, 1283344, 1287656, 168208 (CompMusic Turkish makam datasets) | CC BY 4.0 / CC BY-NC-ND 4.0 | annotations and scores (audio not included, or NC-ND) | not audio / **Rejected** (NC-ND) |
+| Zenodo 22843268 "Geometry and measured intonation of 62 historical nays" | CC BY 4.0 | bore and hole measurements, no audio | not samples (noted for a later ney-intonation round) |
+| Europeana: BnF 78 rpm sides (Bichi Slama "Taksim Arbi, solo de aoûd", Oudi Nevress Bey, Kemal Bey kemençe ...) | Public Domain Mark on Europeana, but the BnF's own record says "No Copyright - Other Known Legal Restrictions" (Gallica: commercial reuse under its own terms) | 1910s-1920s shellac transfers: surface noise, ~5 kHz bandwidth, accompanied | **Rejected** (licence not clean for an app; not usable as samples) |
+| Europeana: Internet Culturale oud taqsims | In Copyright | | **Rejected** |
+| Library of Congress, California folk music project 1939 ("Tuning of oud belonging to Mrs. Goshtigian and a modal scale") | no licence: "not aware of any U.S. copyright" | aluminium-disc field recording | **Rejected** (no licence statement for the performance; quality) |
+| Internet Archive (oud, kamancheh) | mostly none; some CC BY-NC-ND | performances, radio, re-uploads of albums | **Rejected** |
+| Freesound 348175 "Rebab" (redafs), 253960 Javanese rebab, erhu / huqin uploads | | other instruments | not the kamancheh |
+
+**Result:** still no oud, kamancheh or ney multisample with a clean licence. The recordings of round 5
+(Istanbul and Fez ouds, the CompMusic Istanbul session, avnonsen's ney, ajaysm's kemençe) remain the
+**measurement references** (not bundled); round 6 used them to fit the oud body, the ney's radiated
+partials and the Arabic violin (docs/SOUND_RANKING.md, round 6). A recorded oud pack needs a recording
+made for the purpose (an oud played note by note, every course, two dynamics or more), which no public
+archive searched here has with a clean licence.
