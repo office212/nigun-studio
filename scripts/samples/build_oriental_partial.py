@@ -8,7 +8,9 @@
                  tracker octave slip is folded back next to the previous note); the partial-series octave
                  test of melodic.py is off here (the kanun's triple courses blur it). Natural decay kept until the next note was struck.
   ney_rec.nsp    Freesound 440815, 440816, 440817 "ney-1", "ney-01", "Ney Melody_09" by avnonsen, CC0 1.0
-                 (home recordings of a ney): the stable sustained notes (pitch within +-0.25 semitone for at
+                 (home recordings of a ney), and Freesound 194637 "Scale of Huzzam Makam" by ajaysm (Ajay
+                 Srinivasamurthy; ney at the Galata Electroacoustic Orchestra programme, Genova 2013), CC BY 4.0,
+                 credited: the stable sustained notes (pitch within +-0.25 semitone for at
                  least 0.9 s) cut out of the phrases, one per pitch, looped. Pitch from the frame-by-frame
                  tracker (the ney's fundamental dominates); the partial-series octave test is off (the
                  player's vibrato smears the partials beyond its 3 % window). Few pitches: material for a hybrid
@@ -18,7 +20,8 @@ The Freesound originals need a login to download; the files used are Freesound's
 previews (Ogg Vorbis, 44.1 kHz; the kanun original is itself an MP3), so these are lossy sources:
 bandwidth and noise are measured and reported in docs/SAMPLE_SOURCES.md.
 
-usage: python3 build_oriental_partial.py <dir with the Freesound previews> <out dir>"""
+usage: python3 build_oriental_partial.py <dir with the CC0 Freesound previews> <out dir> [--by <dir with the
+       CC BY previews>] [qanun|ney]"""
 import os
 import sys
 
@@ -28,7 +31,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 import melodic  # noqa: E402
 import nsp  # noqa: E402
 
-src, outdir = sys.argv[1], sys.argv[2]
+argv = list(sys.argv[1:])
+BY = None
+if "--by" in argv:
+    i = argv.index("--by")
+    BY = argv[i + 1]
+    del argv[i: i + 2]
+src, outdir = argv[0], argv[1]
 SR = nsp.SR
 
 
@@ -80,11 +89,11 @@ def qanun():
 
 
 def ney():
-    files = ["440815_9068944-hq.ogg", "440816_9068944-hq.ogg", "440817_9068944-hq.ogg"]
-    sys.path.insert(0, os.path.dirname(__file__))
+    files = [os.path.join(src, f) for f in ("440815_9068944-hq.ogg", "440816_9068944-hq.ogg", "440817_9068944-hq.ogg")]
+    if BY:
+        files.append(os.path.join(BY, "194637_2385996-hq.ogg"))
     best = {}
-    for fn in files:
-        path = os.path.join(src, fn)
+    for path in files:
         x = nsp.load(path)
         hop = int(0.02 * SR)
         win = int(0.06 * SR)
@@ -103,6 +112,11 @@ def ney():
                 ms = np.array([fr[q] for q in run])
                 k = int(round(float(np.median(ms))))
                 a, b = run[0] * hop, run[-1] * hop + win
+                # the frame tracker is coarse (whole-sample periods): refine over the whole held note and
+                # re-round, so a note 30-50 cents sharp of k goes to the nearer key
+                c = melodic.fine_cents(x[a:b], k, 0.0, (b - a) / SR)
+                if c is not None and abs(c) > 50:
+                    k += 1 if c > 0 else -1
                 d = dict(file=path, start_s=max(0.0, a / SR - 0.08), end_s=b / SR, root=k, layer=0, sd=float(np.std(ms)))
                 if k not in best or (b - a) / SR > best[k]["end_s"] - best[k]["start_s"]:
                     best[k] = d
@@ -118,7 +132,7 @@ def ney():
 
 
 if __name__ == "__main__":
-    which = sys.argv[3:] or ["qanun", "ney"]
+    which = argv[2:] or ["qanun", "ney"]
     if "qanun" in which:
         qanun()
     if "ney" in which:

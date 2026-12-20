@@ -207,9 +207,12 @@ def _process(job):
             t0, du = opt.get("tune_window", (min(0.25, len(x) / SR / 4), min(0.6, len(x) / SR / 2)))
         # autocorrelation around the period (exact for low notes, blind to stretched upper partials; with
         # vibrato it gives the mean pitch); the spectrum's harmonic only if that finds no clear peak
-        t = fine_cents(x, root, t0, max(du, 0.3))
-        if t is None:
-            t = nsp.harmonic_cents(x, root, start_s=t0, dur_s=max(du, 0.35), target_hz=target)
+        if e.get("cents") is not None:
+            t = float(e["cents"])  # the caller measured it (e.g. the median of a pitch track over a held note)
+        else:
+            t = fine_cents(x, root, t0, max(du, 0.3))
+            if t is None:
+                t = nsp.harmonic_cents(x, root, start_s=t0, dur_s=max(du, 0.35), target_hz=target)
         if t == 0.0 and meas is not None:
             t = (meas - root) * 100
         tune = float(np.clip(t, -opt.get("tune_max", 35), opt.get("tune_max", 35)))

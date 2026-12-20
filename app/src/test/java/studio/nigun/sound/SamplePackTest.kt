@@ -204,7 +204,7 @@ class SamplePackTest {
             "wind.altosax" to listOf(55, 62, 67, 74),
             "wind.accordion" to listOf(55, 60, 67, 72),
             "qanun.recorded" to listOf(57, 64, 69, 76),
-            "ney.recorded" to listOf(67, 72, 76),
+            "ney.recorded" to listOf(65, 68, 70, 72, 74, 76, 79, 81, 84, 86),
         )
         val plucked = setOf("str.pizz", "qanun.recorded")
         val live = setOf("ney.recorded", "qanun.recorded")
