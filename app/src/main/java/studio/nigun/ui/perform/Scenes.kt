@@ -41,7 +41,7 @@ object Scenes {
         Scene("scene.rast", "Mizrahi in Rast", "מזרחי ראסט", "violin.arabic.tarab", "mizrahi.wedding_rast", 124,
             ScaleType.MAQAM_RAST.name, 0, bandDb = 0f, drumsDb = 0f, melodyDb = 1f, space = "wedding"),
         Scene("scene.dabke", "Dabke", "דבקה", "mizmar", "oriental.dabke", 116,
-            ScaleType.MAQAM_BAYATI.name, 2, bandDb = 0f, drumsDb = 1f, melodyDb = 0f, space = "hall"),
+            ScaleType.MAQAM_BAYATI.name, 2, bandDb = 0f, drumsDb = 1f, melodyDb = 0f, space = "wedding"),
         Scene("scene.piano", "Piano alone", "פסנתר לבד", "piano.grand", null, 90,
             ScaleType.MAJOR.name, 0, chordMode = ChordMode.OFF.name, space = "hall", start = false),
         Scene("scene.pop", "Pop", "פופ", "keys.tine", "pop.8beat", 104, ScaleType.MAJOR.name, 0, space = "room"),

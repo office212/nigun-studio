@@ -102,13 +102,22 @@ class PerformController(private val vm: StudioViewModel) {
     var userScenes by mutableStateOf(Scenes.decode(vm.prefs.userScenes))
         private set
     val scenes: List<Scene> get() = Scenes.builtIn + userScenes
-    /** how a scene's hall is applied (set by the mix chain: reverb space by key) */
-    var applySpace: (String) -> Unit = {}
-    /** the halls the mix chain offers: key -> name (string resource); empty = no choice */
-    var spaces: List<Pair<String, Int>> = emptyList()
-    var space by mutableStateOf<String?>(null)
-        private set
-    fun chooseSpace(key: String) { space = key; applySpace(key) }
+    /** The halls (reverb spaces of the mix chain): scene key -> space. */
+    val spaceKeys: Map<String, studio.nigun.audio.ReverbSpace> = mapOf(
+        "room" to studio.nigun.audio.ReverbSpace.ROOM, "hall" to studio.nigun.audio.ReverbSpace.SMALL_HALL,
+        "wedding" to studio.nigun.audio.ReverbSpace.WEDDING_HALL, "sanctuary" to studio.nigun.audio.ReverbSpace.SYNAGOGUE,
+        "plate" to studio.nigun.audio.ReverbSpace.PLATE, "classic" to studio.nigun.audio.ReverbSpace.CLASSIC)
+    /** how a hall is applied: the project's reverb space (MasterParam.BUS_A_TYPE) */
+    var applySpace: (String) -> Unit = { key -> spaceKeys[key]?.let { vm.setMaster(studio.nigun.audio.MasterParam.BUS_A_TYPE, it.id.toFloat()) } }
+    /** the halls offered in the drawer: key -> name (string resource) */
+    val spaces: List<Pair<String, Int>> get() = spaceKeys.map { (k, sp) -> k to sp.labelRes }
+    /** the hall chosen now (follows the project) */
+    val space: String? get() {
+        val v = vm.project.value?.master(studio.nigun.audio.MasterParam.BUS_A_TYPE) ?: return null
+        val sp = studio.nigun.audio.ReverbSpace.of(v)
+        return spaceKeys.entries.firstOrNull { it.value == sp }?.key
+    }
+    fun chooseSpace(key: String) { applySpace(key) }
 
     /** One tap: instrument, style, tempo, maqam, balance, hall; band scenes start playing. */
     fun applyScene(sc: Scene) {
@@ -134,7 +143,7 @@ class PerformController(private val vm: StudioViewModel) {
         val p = vm.project.value
         val sc = Scene("user." + System.currentTimeMillis().toString(36), name, name, melodyPresetId,
             a.styleId.ifEmpty { null }, a.tempo.takeIf { it > 0 } ?: (p?.tempo?.toInt() ?: 100), (p?.scale ?: studio.nigun.model.ScaleType.MAJOR).name,
-            p?.keyRoot ?: 0, a.chordMode.name, a.bandVolumeDb, a.drumsVolumeDb, a.melodyVolumeDb, null, start = a.styleId.isNotEmpty(), user = true)
+            p?.keyRoot ?: 0, a.chordMode.name, a.bandVolumeDb, a.drumsVolumeDb, a.melodyVolumeDb, space, start = a.styleId.isNotEmpty(), user = true)
         userScenes = userScenes + sc
         vm.prefs.userScenes = Scenes.encode(userScenes)
         sceneId = sc.id; vm.prefs.performScene = sc.id

@@ -1,5 +1,6 @@
 package studio.nigun.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import android.Manifest
 import android.app.LocaleManager
 import android.content.Context
@@ -134,6 +135,22 @@ private fun AudioCard(vm: StudioViewModel, p: studio.nigun.model.Project?) {
             vm.audio.start(vm.audio.inputOn)
         }
         Text(stringResource(R.string.st_buffer_desc), color = C.text2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+
+        // sound for the phone's speaker or for headphones: automatic by what is connected, or fixed
+        SectionTitle(stringResource(R.string.op_profile))
+        val profile = vm.audio.outputProfile.collectAsState().value
+        val active = vm.audio.activeProfile.collectAsState().value
+        Segmented(listOf(studio.nigun.audio.OutputProfile.AUTO to stringResource(R.string.op_auto),
+            studio.nigun.audio.OutputProfile.SPEAKER to stringResource(R.string.op_speaker),
+            studio.nigun.audio.OutputProfile.HEADPHONES to stringResource(R.string.op_headphones)), profile, Modifier.fillMaxWidth().testTag("st.profile")) {
+            vm.audio.setOutputProfile(it)
+        }
+        Text(stringResource(when (profile) {
+            studio.nigun.audio.OutputProfile.AUTO -> R.string.op_auto_desc
+            studio.nigun.audio.OutputProfile.SPEAKER -> R.string.op_speaker_desc
+            studio.nigun.audio.OutputProfile.HEADPHONES -> R.string.op_headphones_desc
+        }), color = C.text2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        InfoRow(stringResource(R.string.op_now), stringResource(if (active == studio.nigun.audio.OutputProfile.SPEAKER) R.string.op_speaker else R.string.op_headphones))
 
         SectionTitle(stringResource(R.string.st_stream))
         val ms = { frames: Int -> if (info.sampleRate > 0) String.format("%.1f ms", frames * 1000f / info.sampleRate) else "—" }
