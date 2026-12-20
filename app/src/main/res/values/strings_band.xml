@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pf_follow">The band follows me</string>
+    <string name="pf_follow_hint">Plays softer when you play quietly and lifts towards C and D when you play with energy; answers the end of your phrase with a fill and leaves room for your runs.</string>
+</resources>

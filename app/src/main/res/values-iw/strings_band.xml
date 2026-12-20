@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pf_follow">הלהקה עוקבת אחריי</string>
+    <string name="pf_follow_hint">מנגנת רך כשאתה מנגן בשקט ועולה לכיוון C ו-D כשאתה מנגן באנרגיה; עונה לסוף המשפט שלך במילוי ומפנה מקום לריצות שלך.</string>
+</resources>

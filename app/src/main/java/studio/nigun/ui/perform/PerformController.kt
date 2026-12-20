@@ -315,7 +315,7 @@ class PerformController(private val vm: StudioViewModel) {
         val maqamBand = style != null && !style.chordFollow
         pending = Triple(root, target.scale, target.id)
         modulatingTo = target.id
-        impl.modulate(root, next.scaleMask(), next.tuning(), if (maqamBand) studio.nigun.arranger.Chord(root, studio.nigun.arranger.ChordType.ROOT) else null)
+        impl.modulate(root, next.scaleMask(), next.tuning(), if (maqamBand) studio.nigun.arranger.Chord(root, studio.nigun.arranger.ChordType.ROOT) else null, target)
         // the engine reports the landing (at the bar line, or at once when the band is not clocked);
         // without an audio stream nothing would ever land: follow at once
         if (!vm.audio.isRunning) landed()

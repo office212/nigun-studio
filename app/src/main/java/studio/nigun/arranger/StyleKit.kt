@@ -68,6 +68,8 @@ internal class Ctx(
     val backs: List<Double>,
     /** which MAIN alternate is being written (0..Vary.ALTERNATES-1; 0 outside the mains) */
     val alt: Int = 0,
+    /** how the style ends (the ending's final stroke: short for [EndingKind.STOP], held otherwise) */
+    val endKind: EndingKind = EndingKind.HELD,
 ) {
     val barQ: Double = 4.0 * num / den
     val compound: Boolean = den == 8 && num % 3 == 0 && num > 3
@@ -84,7 +86,7 @@ internal class Ctx(
         if (idx < 2 || beats.size < 2) return last
         return min(last, max(barQ / 2, beats[beats.size - 2]))
     }
-    fun with(kind: SectionKind = this.kind, energy: Int = this.energy) = Ctx(kind, index, energy, bars, num, den, lows, backs, alt)
+    fun with(kind: SectionKind = this.kind, energy: Int = this.energy) = Ctx(kind, index, energy, bars, num, den, lows, backs, alt, endKind)
 }
 
 internal typealias BarGen = (Ctx, Int) -> List<N>
@@ -453,7 +455,8 @@ internal object Defaults {
         val v = spec.voicing
         val end = c.bars * c.barQ
         val last = (c.bars - 1) * c.barQ
-        val hold = c.barQ * 0.98
+        // a dance band stops on one short unison stroke; the others hold the final chord
+        val hold = if (c.endKind == EndingKind.STOP) c.beatQ * 0.7 else c.barQ * 0.98
         val pre: List<N> = if (c.bars < 2) emptyList() else {
             val c1 = c.with(energy = 1)
             when (spec.part.role) {
@@ -516,12 +519,13 @@ internal object Assembler {
         require(styleParts.size <= ArrangerApi.MAX_PARTS) { "${meta.id}: too many parts" }
         parts.forEach { it.lead = true }
         parts.filter { it.part.role == PartRole.PHRASE }.drop(1).forEach { it.lead = false }
+        val endKind = endingKind(meta)
         val sections = secs.map { s ->
             val ticks = s.bars * barTicks
             val grooveIdx = if (s.kind == SectionKind.MAIN || s.kind == SectionKind.FILL) s.index else if (s.kind == SectionKind.ENDING) 1 else 0
             val (lows, backs) = if (drums != null) strokes(r!!, drums.mains[grooveIdx]) else defaultStrokes(meta)
             val energy = when (s.kind) { SectionKind.MAIN, SectionKind.FILL -> s.index; SectionKind.INTRO -> 0; SectionKind.BREAK -> 1; SectionKind.ENDING -> 1 }
-            val c = Ctx(s.kind, s.index, energy, s.bars, meta.num, meta.den, lows, backs, s.alt)
+            val c = Ctx(s.kind, s.index, energy, s.bars, meta.num, meta.den, lows, backs, s.alt, endKind)
             val lists = ArrayList<List<PatternNote>>()
             if (drums != null) lists += drumNotes(drums, s, ticks)
             for (p in parts) {
@@ -538,7 +542,42 @@ internal object Assembler {
         }
         return BandStyle(meta.id, meta.nameEn, meta.nameHe, meta.group, r?.id, meta.tempo, meta.tempoMin, meta.tempoMax,
             meta.num, meta.den, styleParts, sections, meta.scale, meta.chordFollow, meta.rubato, meta.descEn, meta.descHe, meta.tags,
-            feel = if (meta.rubato) 0 else meta.feel)
+            feel = if (meta.rubato) 0 else meta.feel, ending = endKind, qafla = !meta.chordFollow && meta.scale != null)
+    }
+
+    /** The idiomatic ending of a style (EndingKind): the takht's qafla, a slow song's broad ritardando, a dance band's stop. */
+    fun endingKind(meta: StyleMeta): EndingKind = when {
+        meta.rubato || "takht" in meta.tags || "classical" in meta.tags -> EndingKind.CLASSICAL
+        meta.tempo < 92 && meta.group in setOf(StyleGroup.HASIDIC, StyleGroup.ORIENTAL, StyleGroup.POP, StyleGroup.ISRAELI, StyleGroup.JAZZ) -> EndingKind.BROAD
+        meta.group in setOf(StyleGroup.HASIDIC, StyleGroup.ORIENTAL, StyleGroup.ISRAELI, StyleGroup.LATIN, StyleGroup.DANCE, StyleGroup.ROCK) -> EndingKind.STOP
+        else -> EndingKind.HELD
+    }
+
+    /**
+     * The roll into an ending's final stroke (round 6): the last beat (at most half a bar) before it, in
+     * 32nds, crescendo, on the family's own roll sound: tek-ka on a darbuka, the jingles of a riq or a def,
+     * the snare of a kit; the low strokes stay. A kit adds its crash to the final stroke.
+     */
+    private fun endingRoll(r: Rhythm, notes: List<PatternNote>, bar: Int, finalAt: Int): List<PatternNote> {
+        val fam = Autogen.family(r)
+        val have = r.parts.flatMap { it.lines.keys }.toSet()
+        val rollLen = min(960, bar / 2)
+        val from = finalAt - rollLen
+        val sounds: List<Int> = when (fam) {
+            Autogen.Family.DARBUKA -> listOf(Dn.TEK, Dn.KA)
+            Autogen.Family.FRAME -> listOf(Dn.RIQ_TIK, Dn.DAF_JINGLE, Dn.FRAME_HI, Dn.BENDIR_TAK, Dn.RIQ_TAK, Dn.DAF_TAK).filter { it in have }.take(2)
+                .ifEmpty { listOf(have.firstOrNull { DrumRole.of(it) == DrumRole.BACK } ?: Dn.FRAME_HI) }
+            Autogen.Family.KIT, Autogen.Family.KLEZMER, Autogen.Family.ELECTRONIC -> listOf(if (Dn.SNARE in have || fam != Autogen.Family.ELECTRONIC) Dn.SNARE else Dn.CLAP)
+            Autogen.Family.HAND -> have.filter { DrumRole.of(it) == DrumRole.HAND || DrumRole.of(it) == DrumRole.BACK }.take(2).ifEmpty { listOf(Dn.CONGA_OPEN) }
+        }
+        val keep = notes.filter { it.tick < from || it.tick >= finalAt || DrumRole.of(it.note) == DrumRole.LOW }
+        val step = 120
+        val n = rollLen / step
+        val roll = (0 until n).map { k -> PatternNote(from + k * step, step - 10, sounds[k % sounds.size], 0.38f + 0.57f * k / max(1, n - 1)) }
+        val crash = if (fam == Autogen.Family.KIT || fam == Autogen.Family.KLEZMER || fam == Autogen.Family.ELECTRONIC)
+            notes.none { it.tick == finalAt && (it.note == Dn.CRASH || it.note == Dn.CRASH2) }.let { if (it) listOf(PatternNote(finalAt, 960, Dn.CRASH, 0.9f)) else emptyList() }
+        else emptyList()
+        return keep + roll + crash
     }
 
     private fun lcm(a: Int, b: Int): Int { var x = a; var y = b; while (y != 0) { val t = x % y; x = y; y = t }; return a / x * b }
@@ -565,7 +604,7 @@ internal object Assembler {
             SectionKind.ENDING -> {
                 val hit = DrumKit.notes(r, d.ending, bar).filter { it.tick < bar / 2 }
                 if (s.bars == 1) hit
-                else DrumKit.notes(r, DrumKit.fill(r, d.mains[1], 0), bar) + hit.map { it.copy(tick = it.tick + (s.bars - 1) * bar) }
+                else endingRoll(r, DrumKit.notes(r, DrumKit.fill(r, d.mains[1], 0), bar) + hit.map { it.copy(tick = it.tick + (s.bars - 1) * bar) }, bar, (s.bars - 1) * bar)
             }
         }.sortedWith(compareBy({ it.tick }, { it.note }))
     }

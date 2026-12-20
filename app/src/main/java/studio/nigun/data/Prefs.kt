@@ -44,6 +44,8 @@ class Prefs(context: Context) {
     /** the player's chord mode on the Play screen (arranger ChordMode name); null = never chosen */
     var chordMode: String? get() = sp.getString("perform.chordMode", null); set(v) = sp.edit().putString("perform.chordMode", v).apply()
     /** chord buttons: a long press plays the chord only while held (true), or latches like a tap (false) */
+    /** the Play screen's band follows the player's energy and answers their phrases (round 6; on by default) */
+    var bandFollows: Boolean get() = sp.getBoolean("band.follows", true); set(v) = sp.edit().putBoolean("band.follows", v).apply()
     var padMomentary: Boolean get() = sp.getBoolean("pad.momentary", true); set(v) = sp.edit().putBoolean("pad.momentary", v).apply()
     var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
     var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()

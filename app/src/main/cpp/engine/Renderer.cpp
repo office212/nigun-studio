@@ -133,9 +133,13 @@ void Renderer::handleLive(const LiveEvent& e) {
         return;
     }
     if (e.type == LiveEvent::AllOff) {
+        if (realtime_) arranger_.playerAllOff();
         for (auto& tp : trackPtr_) if (TrackState* ts = tp.load(std::memory_order_acquire)) { ts->inst.releaseAll(false); ts->bend = 0; }
         return;
     }
+    // the band listens to the Play screen's own instrument (its energy, its phrases: engine/Arranger.h)
+    if (realtime_ && e.track == kLiveSlot && (e.type == LiveEvent::NoteOn || e.type == LiveEvent::NoteOff))
+        arranger_.playerNote(e.note, e.value, e.type == LiveEvent::NoteOn && e.value > 0.f);
     if (e.track >= kMaxTracks) return;
     TrackState* ts = trackPtr_[e.track].load(std::memory_order_acquire);
     if (!ts) return;
