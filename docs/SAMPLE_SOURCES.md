@@ -274,3 +274,9 @@ the reason is written in its build script.
 - **Stereo piano**: Salamander is an AB pair; `build_piano.py --stereo` keeps it (twice the memory).
 - **Streaming / compressed-in-memory**: the long piano tails are what cost memory; decoding the
   tails on demand would allow 16 layers in stereo.
+- **Load time** (decodeSamplePack on this host, 3 threads / 1 thread): piano 626 / 1414 ms, percussion
+  296 / 680 ms, cello 238 / 485 ms, electric bass 154 / 425 ms, steel guitar 94 / 271 ms. The piano took
+  about 0.2 s in round 3; with 8 layers a phone will need on the order of a second, so the current
+  instrument, the band and the likely next ones should be requested ahead of the first note (the
+  bank's requestAsync), and a "loading" state shown while a big pack decodes. A pack could also be
+  split (attack portions first) if the engine wants to play before the whole pack is decoded.
