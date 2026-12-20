@@ -1,5 +1,73 @@
 # Changelog
 
+## Round 4: professional sound, Arabic music as a pillar, and easier to use
+
+Measured, not listened to: every number below comes from a test or a render script in the repository.
+The A/B files (same notes and tempo, v0.1.12 vs this version) are in `docs/audio/`. Nothing that existed
+was removed (before/after list: docs/FEATURES.md).
+
+### Sound
+- **18 sample packs instead of 5** (54 MB in the APK, decoded once into a memory-mapped cache): grand
+  piano with 8 velocity layers, a recorded drum kit with real alternate hits, solo violin, cello, section
+  pizzicato, upright and electric bass, steel and nylon guitar, trumpet, tenor and alto sax, clarinet,
+  accordion, and partial recorded qanun and ney notes. Every source and licence is in
+  docs/SAMPLE_SOURCES.md and THIRD_PARTY_ASSETS.md; anything with an unclear licence was not used
+  (the list of rejected sources and why is there too). No clean oud recording exists anywhere, so the
+  oud stays a physical model.
+- **Sampler engine**: smooth velocity crossfades (phase-aligned), round robins plus per-hit variation,
+  release samples, legato that skips the attack, a sustain pedal with sympathetic resonance, quarter
+  tones without distortion, 64 voices per track with quiet stealing, and never a silent first note: a
+  light stand-in plays until a pack is loaded (measured: first sound within 2.5 ms).
+- **Oriental physical models rebuilt**: oud with double courses, down/up strokes, tremolo and fretless
+  slides; qanun with triple strings and mandals that retune while playing (60 ms glide); ney with breath,
+  air noise and octave leaps; Arabic violin and kamancheh with legato, portamento, vibrato and double
+  stops. docs/ORIENTAL_MODELS.md.
+- **Arabic percussion** rebuilt as modal synthesis calibrated against recordings: dum, tek, ka, slap
+  as separate strokes, left and right hands that differ, rolls that last as long as the note, riq
+  jingles, daf, bendir, mazhar, tabl, new katem. docs/PERCUSSION.md.
+- **Mix chain**: convolution reverb with measured spaces (room, small hall, wedding hall, synagogue (a
+  stone chapel: no measured synagogue with a clean licence exists), plate), CC BY 4.0, credited in About;
+  oversampled distortion and saturation, glides on every knob (no zipper noise); a true-peak limiter
+  that keeps -1 dBTP; output profiles for the phone's speaker and for headphones, switched automatically;
+  every style balanced to the same loudness (spread now -1.0 to +0.1 LU, was -8.3 to +14.3).
+
+### Arabic music
+- **30 maqamat** with ajnas, tonic, ghammaz, sayr, emphasised and passing notes, modulations, Hebrew,
+  Arabic and English names with alternate spellings, a source for each (MaqamWorld; Turkish values from
+  AEU). Cents per degree for four schools (Levantine and Egyptian by default; Egyptian and Iraqi values
+  marked uncertain where the sources disagree). Per-degree fine tuning saved with the project.
+  docs/MAQAMAT.md, docs/MAQAM_MEASURED.md.
+- **Quarter tones survive every stage** (samples, legato, recording, editing, MIDI export, pitch
+  correction, quantize): measured within ±0.5 cent through the whole chain.
+- **A page per maqam**: degrees on a keyboard and on an oud neck, ajnas, path, buttons that play the scale
+  and a phrase.
+- **Takht accompaniment**: qanun in heterophony, oud ornaments, violins in unison, bass on the maqam's
+  anchor degrees, percussion leading; Sikah, Saba and Hijaz families get a drone instead of chords.
+  docs/TAKHT.md.
+- **Iqa'at** with checked skeletons and switchable ornament layers; new dabke and zaffa wedding rhythms.
+- **Forms**: free taqsim with a drone that follows you, sama'i, longa, bashraf, muwashshah, dulab.
+- **Modulation while playing**, with suggestions; the band moves on the next bar line and never stops
+  (measured: 0 ms of silence across the bar).
+
+### Easier to use
+- **Scenes** on the Play screen: one tap sets instrument, style, tempo, maqam, balance and hall, and the
+  band starts (Hasidic wedding, slow nigun, Mizrahi Rast, dabke, piano solo, pop, jazz, classical takht,
+  oud taqsim, qanun taqsim, Levantine wedding, sama'i, muwashshah, modern Mizrahi); save your own.
+- **A cleaner Play screen**: the rest is in one **More** drawer, each control with one sentence of
+  explanation.
+- **One search** for everything (scenes, instruments, styles, rhythms, maqamat, projects, screens), with
+  favourites and recents on top.
+- **Make a song**, step by step: style → chords → form → melody → a song in the studio and a WAV.
+- The app **reopens where you were**.
+- **Velocity from the finger**: where on the key and how much of the finger touches it (touch pressure is
+  unreliable on phones; the S Pen still uses pressure).
+- Settings shows the touch-to-sound latency, the audio thread's peak load, voices, and sample memory.
+
+### Accompaniment
+- Every style plays four written versions of each main section plus humanised timing (0-25 ms behind
+  the grid per role) and velocities: no two consecutive bars identical (measured over 32 bars of every
+  style). Bass lines with approach and passing notes.
+
 ## Round 3 — an arranger keyboard you can play, record and finish a song on
 
 What you reported on 0.1.9: hard to play, unclear, the organ showed few notes, nothing sounded good, and

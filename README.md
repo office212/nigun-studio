@@ -105,13 +105,15 @@ Every dependency has a licence compatible with shipping inside an MIT app.
 | FreePats: Button Accordion HN (Jeff Stauffer, michael02022), World Percussion (Xavimart, Gonzalo, Roberto) | accordion; darbuka doum/tek/slap, riq jingles | CC0 1.0 |
 | Freesound: 211133 and 140291 (Barış Bozkurt, CompMusic; bendir by Eren Ergen), 440815-440817 (avnonsen) | kanun notes, bendir strokes, ney notes | CC0 1.0 |
 | Freesound: pack 23315 (pjcohen), 394882 (musicbrain), 244152 (Metzik), 194637 (ajaysm) | aluminium doumbek; riq and mazhar strokes; ney notes; modified: cut, trimmed, re-encoded | CC BY 4.0 |
+| Impulse responses: meeting room "Spirit", TU Berlin (H. Wierstorf, M. Geier, zenodo 160751); Brahmssaal and Konzerthaus, Detmold University of Music (S. V. Amengual Garí et al., zenodo 4116247); St. Nicholas Chapel, Aachen Cathedral (M. Zerwas, S. Kayku, zenodo 23312556) | reverb spaces room, small hall, wedding hall, synagogue (`ir/`), modified: trimmed, resampled, tail extended, normalised (`scripts/ir/build_irs.py`) | CC BY 4.0 |
 | JUnit 4, Robolectric, Roborazzi, Compose UI test (tests only) | unit and UI tests | EPL-1.0 / MIT / Apache-2.0 (not shipped) |
 
 No icon packs or images are bundled: icons and instrument illustrations are drawn in code
 (`ui/components/Glyphs.kt`, `ui/components/InstrumentArt.kt`, `ui/instruments/`). Fonts are the two
 OFL fonts above (SIL OFL allows bundling them in an MIT app; they keep their own licence). The audio
 samples are the eighteen packs above (CC0, and CC BY for the piano (3.0), the drum kit and four
-Freesound recordings (4.0), which require the attribution given here and in the app's credits). Provenance of the model and of every sample pack (source URL,
+Freesound recordings (4.0), which require the attribution given here and in the app's credits). The
+reverb spaces are four measured impulse responses (CC BY 4.0, credited the same way). Provenance of the model and of every sample pack (source URL,
 author, licence, files used, processing) is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`;
 the build scripts are in `scripts/samples/`.
 
