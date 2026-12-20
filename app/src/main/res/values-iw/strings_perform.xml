@@ -23,7 +23,7 @@
     <string name="pf_fill">מילוי</string>
     <string name="pf_break">עצירה</string>
     <string name="pf_ending">סיום</string>
-    <string name="pf_sync">סנכרון</string>
+    <string name="pf_sync">התחל עם האקורד</string>
     <string name="pf_sync_long">התחלה מסונכרנת: הלהקה נכנסת עם האקורד הראשון שלך</string>
     <string name="pf_variation">וריאציה %1$s</string>
     <string name="pf_octave_down">המקלדת אוקטבה למטה</string>
@@ -35,7 +35,7 @@
     <string name="pf_mode_single">אצבע אחת</string>
     <string name="pf_mode_off">בלי אקורדים</string>
     <string name="pf_mode_desc">יד שמאל: %1$s</string>
-    <string name="pf_split">פיצול %1$s</string>
+    <string name="pf_split">חלוקה ב-%1$s</string>
     <string name="pf_memory">החזק אקורד</string>
     <string name="pf_vol_band">להקה</string>
     <string name="pf_vol_drums">תופים</string>
@@ -75,7 +75,7 @@
     <string name="rec_takes">לקיחות אחרונות</string>
     <string name="rec_no_takes">אין עדיין לקיחות.</string>
     <string name="rec_mic_needed">אשר גישה למיקרופון כדי להקליט.</string>
-    <string name="guide_start">לחץ על Start הירוק. הלהקה מתחילה בסגנון שמופיע למעלה.</string>
+    <string name="guide_start">הקש על סצנה למעלה (למשל חתונה חסידית), או על Start הירוק: הלהקה מתחילה לנגן.</string>
     <string name="guide_chord">החזק אקורד בחלק הירוק של המקלדת (למשל דו מי סול). הלהקה הולכת אחריו.</string>
     <string name="guide_melody">עכשיו נגן מלודיה ביד ימין, על החלק הלבן של המקלדת.</string>
     <string name="guide_record">לחץ הקלט והמשך לנגן: הלהקה והמלודיה שלך מוקלטות.</string>
@@ -129,4 +129,18 @@
     <string name="my_rhythm_name">שם</string>
     <string name="my_rhythm_saved">נשמר במקצבים שלך: %1$s</string>
     <string name="my_rhythms">המקצבים שלי</string>
+    <string name="pf_more">עוד</string>
+    <string name="pf_more_title">עוד לנגינה</string>
+    <string name="pf_tempo_hint">כמה מהר הלהקה מנגנת. אפשר גם להקיש בקצב על הכפתור התחתון.</string>
+    <string name="pf_tap_tempo">הקש את הקצב</string>
+    <string name="pf_left_hand">יד שמאל</string>
+    <string name="pf_left_hand_hint">איך החלק הירוק של המקלדת הופך לאקורדים: אקורד מלא, אצבע אחת, או בלי אקורדים (כל המקלדת מנגנת בכלי שלך).</string>
+    <string name="pf_balance">איזון</string>
+    <string name="pf_balance_hint">כמה חזקים הלהקה, התופים והכלי שלך, כל אחד לחוד.</string>
+    <string name="pf_sections">פתיחה ועצירה של השיר</string>
+    <string name="pf_sections_hint">פתיחה מתחילה את הלהקה עם הקדמה. עצירה משתיקה את התופים לתיבה אחת. התחל עם האקורד: הלהקה מחכה ונכנסת עם האקורד הראשון שלך.</string>
+    <string name="pf_space">אולם</string>
+    <string name="pf_space_hint">החדר שבו המוזיקה נשמעת.</string>
+    <string name="pf_save_scene">שמור כסצנה שלי</string>
+    <string name="pf_save_scene_hint">שומר את הכלי, הסגנון, הטמפו, המקאם והאיזון ככפתור אחד למעלה.</string>
 </resources>

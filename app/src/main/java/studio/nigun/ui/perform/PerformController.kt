@@ -39,6 +39,7 @@ class PerformController(private val vm: StudioViewModel) {
         if (Presets.byId(id) == null) return
         melodyPresetId = id
         vm.prefs.performPreset = id
+        sceneId = null
         applyMelody()
     }
 
@@ -62,6 +63,7 @@ class PerformController(private val vm: StudioViewModel) {
         vm.prefs.performStyle = id
         vm.arranger.selectStyle(id)
         setTempo(s.tempo)
+        sceneId = null
     }
 
     /** right-hand notes played since launch (the first-run guide watches it) */
@@ -89,6 +91,58 @@ class PerformController(private val vm: StudioViewModel) {
         if (songMode) { vm.seek(0); vm.play() } else vm.arranger.start(intro)
     }
     fun stop(ending: Boolean) { if (songMode) vm.stop() else vm.arranger.stop(ending) }
+
+    // ------------------------------------------------------------------ scenes
+    /** the scene last loaded (null after you change the instrument or style by hand) */
+    var sceneId by mutableStateOf(vm.prefs.performScene)
+        private set
+    var userScenes by mutableStateOf(Scenes.decode(vm.prefs.userScenes))
+        private set
+    val scenes: List<Scene> get() = Scenes.builtIn + userScenes
+    /** how a scene's hall is applied (set by the mix chain: reverb space by key) */
+    var applySpace: (String) -> Unit = {}
+    /** the halls the mix chain offers: key -> name (string resource); empty = no choice */
+    var spaces: List<Pair<String, Int>> = emptyList()
+    var space by mutableStateOf<String?>(null)
+        private set
+    fun chooseSpace(key: String) { space = key; applySpace(key) }
+
+    /** One tap: instrument, style, tempo, maqam, balance, hall; band scenes start playing. */
+    fun applyScene(sc: Scene) {
+        ensureReady()
+        val a = vm.arranger
+        if (a.ui.value.running != 0) a.stop(false)
+        if (songMode) { if (vm.playing) vm.stop(); songMode = false }
+        setMelodyPreset(sc.presetId)
+        val scale = runCatching { studio.nigun.model.ScaleType.valueOf(sc.scale) }.getOrDefault(studio.nigun.model.ScaleType.MAJOR)
+        vm.setKey(sc.root, scale)
+        runCatching { studio.nigun.arranger.ChordMode.valueOf(sc.chordMode) }.getOrNull()?.let { a.setChordMode(it) }
+        sc.styleId?.let { id -> StyleLibrary.byId(id)?.let { vm.prefs.performStyle = id; a.selectStyle(id) } }
+        setTempo(sc.tempo)
+        a.setVolumes(sc.bandDb, sc.drumsDb, sc.melodyDb)
+        sc.space?.let { chooseSpace(it) }
+        sceneId = sc.id; vm.prefs.performScene = sc.id
+        if (sc.start && sc.styleId != null) a.start(intro = false)
+    }
+
+    /** Saves what is set now (instrument, style, tempo, maqam, balance) as one of your scenes. */
+    fun saveScene(name: String): Scene {
+        val a = vm.arranger.ui.value
+        val p = vm.project.value
+        val sc = Scene("user." + System.currentTimeMillis().toString(36), name, name, melodyPresetId,
+            a.styleId.ifEmpty { null }, a.tempo.takeIf { it > 0 } ?: (p?.tempo?.toInt() ?: 100), (p?.scale ?: studio.nigun.model.ScaleType.MAJOR).name,
+            p?.keyRoot ?: 0, a.chordMode.name, a.bandVolumeDb, a.drumsVolumeDb, a.melodyVolumeDb, null, start = a.styleId.isNotEmpty(), user = true)
+        userScenes = userScenes + sc
+        vm.prefs.userScenes = Scenes.encode(userScenes)
+        sceneId = sc.id; vm.prefs.performScene = sc.id
+        return sc
+    }
+
+    fun deleteScene(id: String) {
+        userScenes = userScenes.filter { it.id != id }
+        vm.prefs.userScenes = Scenes.encode(userScenes)
+        if (sceneId == id) { sceneId = null; vm.prefs.performScene = null }
+    }
 
     fun toggleRecord() {
         val wasRecording = vm.ui.value.rec != studio.nigun.RecState.IDLE
