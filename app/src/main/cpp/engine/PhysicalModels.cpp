@@ -587,8 +587,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
         else if (shape == 2) lfo = v.lfoPh < 0.5f ? 1.f : -1.f;
         else lfo = v.lfoSh;
         const float lfoRaw = lfo;
-        lfo *= lfoFade * (shape == 0 ? 1.f + 3.f * v.vibDepth : 1.f);
-        v.lfoPh += p[TP_LFO_RATE] * (shape == 0 ? 1.f + 3.f * v.vibDrift : 1.f) * m * dtS;
+        lfo *= lfoFade * (shape == 0 ? 1.f + 0.25f * v.vibDepth : 1.f);
+        v.lfoPh += p[TP_LFO_RATE] * (shape == 0 ? 1.f + 0.15f * v.vibDrift : 1.f) * m * dtS;
         if (v.lfoPh >= 1.f) { v.lfoPh -= 1.f; v.lfoSh = v.rng.bi(); }
         v.scoop *= std::exp(-(float)m / (0.09f * kSampleRate));
         const float logF = v.logFreq + std::round(p[TP_OSC1_OCT]) + (bend + v.scoop) / 12.f + lfo * p[TP_LFO_PITCH] / 1200.f;

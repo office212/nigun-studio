@@ -30,6 +30,10 @@ class PerformController(private val vm: StudioViewModel) {
 
     /** where the Play screen's keyboard is on the 88 keys (kept while you visit other screens) */
     val window = KeyWindow(firstNote = 36)
+    /** Round 5 (PlayParts.kt): what the melody keyboard shows; set by the keyboard switch, saved by its owner. */
+    var keyboardLayout by mutableStateOf(KeyboardLayout.PIANO)
+    /** Round 5: the chord buttons are shown (the default way to steer the band); hidden for full-keyboard playing. */
+    var chordPadShown by mutableStateOf(true)
     val windowForTests: KeyWindow? get() = window
     fun revealForTests(note: Int) = window.reveal(note)
 
