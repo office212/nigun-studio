@@ -243,12 +243,24 @@ screen keyboard, the engine and its master chain; peak level of 20 ms windows. V
 | Mizrahi lead | 19.0 dB |
 | Organ (jazz) | 1.5 dB: no touch dynamics, by design (swell pedal = expression) |
 | Maqam keyboard: oud / Arabic violin / qanun | 20.1 / 18.8 / 16.0 dB |
-| Drawn piano / drum kit snare | 28.9 / 11.4 dB |
-| Drawn darbuka, doum (recorded pack) | **3.0 dB** (velocity 0.31 -> 1.00 reaches the engine; the recorded strokes barely change with it) |
+| Drawn piano / drum kit snare | 28.9 / 13.3 dB (snare 11.4 dB before round 6's fix below) |
+| Drawn darbuka, doum (recorded pack) | 13.3 dB (3.0 dB before round 6's fix below) |
 
-Every melodic family lands between 16 and 31 dB; the drum kit 11 dB. **Weak spot:** the recorded
-darbuka hardly responds to velocity (3 dB); with the synthesised stand-in it was 13 dB. That is the
-percussion pack's velocity mapping (sound work, not this round's playing-feel work). The spread (piano and oud near
+Every melodic family lands between 16 and 31 dB; the drum kit and the darbuka 13 dB. Round 6 fixed
+the weak spot of the recorded drums: their level followed the recorded velocity layers alone, and the
+FreePats darbuka doum's two layers are 1.5 dB apart (3.0 dB from a light tap to a firm strike). Now
+every recorded stroke takes its level from the engine's velocity law (0.6 x VEL_SENS: 19 dB over the
+whole range, 13.2 dB from velocity 0.31 to 1.0, -3.8 dB at 0.8) and its timbre from the layer; each
+layer is first brought to the level of the top layer (the loudest 10 ms of its first 300 ms, measured
+when the pack loads). A hit at full velocity plays the top layer as before. Measured per stroke
+(`SamplePackTest.recordedDrumsHaveATouchRange`, velocity 0.31 -> 1.0): darbuka doum / tek / slap
+13.5 / 13.3 / 13.5 dB, Egyptian darbuka 13.2 / 13.2, riq 13.3 / 12.8 / 13.3, bendir 13.2 / 13.2,
+tof 13.1 / 13.3, mazhar 13.1 / 13.2, acoustic kit kick / snare / closed hat / tom 11.9 / 12.9 /
+11.7 / 13.3 dB. The drum presets' typical phrase (velocity 0.8) then sat 1-3 dB lower: their
+PresetLevels gains were regenerated (+0.1 to +2.8 dB; the rock kit, already at the +12 dB limit, got
+4 dB compressor make-up), and StyleLevels after them; the style table still has 0 too-close pairs.
+Drum tracks saved in older projects keep their stored gain, so there they play 1-3 dB softer at
+velocity 0.8 and as before at full velocity. The spread (piano and oud near
 30 dB, qanun and marimba near 16) is in the instruments' own velocity response (sound models and
 packs, not touched here). Note: the first hit of a fresh process can sound on the stand-in while a
 pack loads (the tests load the packs first).

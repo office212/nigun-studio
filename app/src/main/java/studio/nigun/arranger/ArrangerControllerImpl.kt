@@ -66,6 +66,12 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         engineReady = true
         // a new controller never inherits the tuning of a modulation it did not ask for
         NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
+        // nor the main variation the band was left in (the engine keeps it between starts, and outlives a
+        // controller): a stopped band starts in the variation this controller shows (round 6: a new
+        // controller showed Main A while the engine still played Main D, whose bass walks)
+        val now = IntArray(16).also { NativeEngine.nativeArrState(it) }
+        if (now[ArrangerApi.ST_RUNNING] == 0 && now[ArrangerApi.ST_VARIATION] != s.value.variation)
+            NativeEngine.nativeArrCommand(ArrangerApi.CMD_VARIATION, s.value.variation, 0)
         if (s.value.melodyPresetId.isEmpty()) setMelodyPreset(Presets.defaultInstrument.id)
         sendScale()
         NativeEngine.nativeArrCommand(ArrangerApi.CMD_FOLLOW, if (s.value.followEnergy) 3 else 0, 0)
@@ -187,7 +193,9 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         s.update { it.copy(melodyPresetId = preset.id) }
         ensureEngine()
         val values = preset.toParamMap().toMutableMap()
-        values[TrackParam.VOLUME_DB.name] = s.value.melodyVolumeDb + BandMix.MELODY_FRONT_DB
+        val g = preset.params[TrackParam.GAIN] ?: TrackParam.GAIN.def
+        values[TrackParam.GAIN.name] = BandMix.melodyGainDb(g)
+        values[TrackParam.VOLUME_DB.name] = BandMix.melodyVolumeDb(s.value.melodyVolumeDb, g)
         values[TrackParam.SEND_A.name] = BandMix.MELODY_SEND_A
         values[TrackParam.TUNED.name] = 1f
         NativeEngine.nativeSetTrackParams(ArrangerApi.LIVE_SLOT, FloatArray(TrackParam.entries.size) { k ->
@@ -201,7 +209,8 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         style?.parts?.take(ArrangerApi.MAX_PARTS)?.forEachIndexed { i, part ->
             NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + i, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(partVolume(part)))
         }
-        NativeEngine.nativeSetTrackParam(ArrangerApi.LIVE_SLOT, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(s.value.melodyVolumeDb + BandMix.MELODY_FRONT_DB))
+        val g = Presets.byId(s.value.melodyPresetId)?.params?.get(TrackParam.GAIN) ?: TrackParam.GAIN.def
+        NativeEngine.nativeSetTrackParam(ArrangerApi.LIVE_SLOT, TrackParam.VOLUME_DB.id, BandMix.melodyVolumeDb(s.value.melodyVolumeDb, g))
     }
 
     // ------------------------------------------------------------------ band control

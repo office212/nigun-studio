@@ -15,6 +15,7 @@ constexpr int kControl = 16;
 // overlap); voices in their first kAttackGuard seconds go last.
 constexpr float kStealFade = 0.006f;
 constexpr float kAttackGuard = 0.05f;
+constexpr float kDrumVelLaw = 0.6f;   // recorded drums: share of VEL_SENS in the velocity law (startSampled)
 constexpr int kModelPolyphony = kModelVoices - 6;
 
 inline float hermite(const float* d, int64_t n, double pos) {
@@ -930,7 +931,7 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
         const float t = inZone ? clampf(tr, -0.6f, 1.6f) : clampf(tr, 0.f, 1.f);
         float g = std::max(0.02f, z.velGainLo + (1.f - z.velGainLo) * t);
         g = 1.f - vs * (1.f - g);
-        // Melodic packs (drum kits keep their own velocity handling):
+        // Melodic packs:
         // - one recorded dynamic for every velocity (qanun, ney, accordion): the level follows the same
         //   law as the synthesised instruments, or a soft touch sounds nearly as loud as a hard one;
         // - several recorded dynamics: the recordings carry the timbre and part of the level; half the
@@ -941,6 +942,14 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
         if (!drum) {
             if (z.loVel <= 1 && z.hiVel >= 127) g = velocityGain(vel, vs) / velocityGain(0.8f, vs);
             else g *= velocityGain(vel, 0.5f * vs) / velocityGain(0.8f, 0.5f * vs);
+        } else {
+            // Recorded drums: the layer carries the timbre (a soft doum is rounder, a hard one slaps),
+            // the engine's velocity law the level, from the top layer's level at full velocity down:
+            // 0.6 x VEL_SENS, 19 dB across the range at VEL_SENS 1 (13 dB from velocity 0.31 to 1, 3.8 dB
+            // at 0.8), close to the synthesised strokes in the upper half. (Before round 6 the level
+            // followed the recorded layers alone: the FreePats darbuka's two layers sit 1.5 dB apart, so
+            // a light tap and a firm strike were 3 dB apart; a full-velocity hit plays as before.)
+            g = z.layerToTop * velocityGain(vel, kDrumVelLaw * vs);
         }
         g *= gVar * z.gain * set.gain * pk[k].w;
         float pk2 = drum ? clampf(pan + z.pan, -1.f, 1.f) : clampf((note - 64) / 40.f * p[TP_K2] + z.pan, -1.f, 1.f);
