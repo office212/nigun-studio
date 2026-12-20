@@ -1,34 +1,24 @@
 # Arabic percussion: synthesised strokes, hands, rolls (round 4)
 
-The percussion pack (`percussion.nsp`, VCSL, CC0) has recordings of the darbuka's doum, tek, ka, slap
-and pop, two frame drums, a tambourine and finger cymbals. A kit that has the pack plays those
-recordings; every other stroke is synthesised by `app/src/main/cpp/engine/Drums.cpp`. This round
-rebuilt that synthesis for the Arabic instruments, gave strokes hands, made rolls and shakes last as
-long as their note, and matched the synthesised strokes to the recorded ones in level and spectrum.
-No listening was possible: everything below is measured, and the measurements are engine tests
-(`engine-tests/percussion_tests.inc`).
+The percussion pack (`percussion.nsp`, pack 3; contents in [SAMPLE_SOURCES.md](SAMPLE_SOURCES.md)) has
+recorded strokes for the darbuka (FreePats doum, tek, slap; VCSL ka and pop), the doholla key, the riq's
+doum and tak and the mazhar's doum and jingles (cut from played rhythms on Freesound, CC BY 4.0), the
+bendir's doum and tak (Freesound, CC0), the VCSL frame drums, a tambourine (riq jingles key) and finger
+cymbals; `darbuka_metal.nsp` (pack 18) has an aluminium doumbek's doum, rim and mute. A kit that has a
+pack plays its recordings; every other stroke is synthesised by `app/src/main/cpp/engine/Drums.cpp`.
+This round rebuilt that synthesis for the Arabic instruments, gave strokes hands, made rolls and shakes
+last as long as their note, and matched the synthesised strokes to the recorded ones in level and
+spectrum. No listening was possible: everything below is measured, and the measurements are engine
+tests (`engine-tests/percussion_tests.inc`).
 
 ## 1. What plays what
 
-| Instrument (preset) | Strokes (drum notes) | Recorded (where the preset has the pack) | Synthesised |
-|---|---|---|---|
-| Darbuka (`perc.darbuka`, clay, pack) | doum 84, tek 85, ka 86, slap 87, pop 108, roll 107 | 84-87, 108 | roll 107 |
-| Egyptian darbuka (`perc.darbuka.egyptian`, aluminium) | same | none | all |
-| Doholla (`perc.doholla`) | 111, 84, 86 | none | all |
-| Riq (`perc.riq`, pack) | doum 96, tak 97, jingles 88, **tik 116**, **shake 117** | 88 (tambourine) | 96, 97, 116, 117 |
-| Daf (`perc.daf`) | doum 98, tak 99, ring shake 100 | none | all |
-| Bendir (`perc.bendir`) | doum 101, tak 102 | none | all |
-| Mazhar (`perc.mazhar`) | doum 103, jingles 104 | none | all |
-| **Katem (`perc.katem`, new)** | **doum 114, tak 115** | none | all |
-| Tabl baladi (`perc.tabl`) | doum 112, tak 113 | none | all |
-| Sagat (`perc.sagat`, pack) | open 105, closed 106 | 105, 106 | none in this preset |
-| Tof (`perc.tof`, pack) | 89, 90 | 89, 90 | none in this preset |
-| Oriental ensemble kit (`drums.oriental`, pack) | all of the above | 84-90, 105, 106, 108, 111 | the rest |
-| World kit (`drums.world`) | darbuka, riq, frame drums ... | none | all |
-
-So the riq's skin, the daf, bendir, mazhar, katem, tabl, the doholla, the Egyptian darbuka and every
-roll are synthesised in every preset. There are **no recordings with a verified licence** for them in
-the pack today; the synthesis below is what plays.
+Pack 3 maps these hand-percussion keys: 84-90, 96, 97, 101-106, 108, 111. Pack 18 maps 84-87 and 111.
+Synthesised in every preset that has no pack, and in every preset for the keys the packs lack:
+**roll 107, riq tik 116 and shake 117, the daf (98-100), katem (114, 115), tabl (112, 113)**. Presets
+without a pack (the world kit, the doholla, daf, katem, tabl presets) play every stroke synthesised.
+The daf, katem and tabl have **no recording with a verified licence** anywhere in the packs; their
+synthesis is what plays.
 
 ## 2. The model
 
@@ -107,7 +97,23 @@ of the louder layer) and on the renders:
 The doum's fundamental is 144.6 Hz (recording 144 Hz); the tek's strongest partials sit at the
 recording's 729 and 1079 Hz.
 
-Strokes without a recording were calibrated by proxy, and that is weaker: katem and the frame drums'
+Against the pack's own recordings (engine test `percussion_band_profiles_match_the_pack`, measured live
+from the pack: 6 recorded hits against 4 synthesised; fundamentals re-measured from the recordings: riq
+288 Hz, bendir 92 Hz, mazhar 108 Hz):
+
+| Stroke | before the refit | now |
+|---|---|---|
+| riq doum 96 | 11.4 | **7.7** |
+| riq tak 97 | 10.4 | **6.0** |
+| bendir doum 101 | 15.0 | **8.5** |
+| bendir tak 102 | 7.8 | 8.2 |
+| mazhar doum 103 | 15.9 | **11.8** |
+| mazhar jingles 104 | 26.2 | 16.9 |
+
+The riq and mazhar recordings are strokes cut from played rhythms (the previous stroke can still ring),
+so these references are themselves approximate; the mazhar's jingle stroke is the weakest fit.
+
+The daf, katem and tabl strokes are calibrated by proxy, and that is weaker: katem and the frame drums'
 doums use the VCSL large frame drum's residual, the taks the small one's; the tabl's doum and tak were
 fitted to the same proxies (4.6 and 6.1 dB). The jingle drums (riq, daf, mazhar) and the bendir only
 borrow those residual settings: their jingles and snares are not compared with any recording except the
@@ -173,13 +179,23 @@ a fast doum-tek-ka passage; a held shake rattles on (rms > 4x the short one's at
 ## 7. Levels: recorded and synthesised strokes side by side
 
 Each synthesised stroke has a measured trim (`kLevelTrim` in `Drums.cpp`) so that its RMS over the
-first 300 ms at velocity 0.9 equals the recorded stroke of the same key in the pack, and strokes the
-pack lacks sit with their family: doums at the recorded doum's level, taks at the recorded tek's
-(`percussion_levels_match_the_recordings`: all 11 recorded keys within 0.1 dB; at velocities 0.3-1.0
-the darbuka doum, tek and ka stay within 2.5 dB of the recordings). Before this round a synthesised doum was
-9 dB louder than the recorded one. The percussion presets' gains were re-measured with
-`PresetLevelTest` (they now sit between +3.2 and +12 dB, like the sampled presets, instead of -4.5 to
-+9.8 dB).
+first 300 ms at velocity 0.9, power-averaged over 8 hits, equals the recorded stroke of the same key in
+pack 3 (8 hits through its round robins). Strokes the pack lacks sit with their family: daf and katem
+doums at the recorded darbuka doum, the tabl's doum 1.5 dB above it, daf and katem taks at the
+recorded bendir tak, the tabl's stick 1 dB under the recorded tek, the roll 1.9 dB over the recorded
+tek, riq tik 5 dB under the recorded riq tak, the shakes at the tambourine's level (+1.6 / +3.6 dB).
+
+`percussion_levels_match_the_recordings` (dB, RMS of 300 ms, velocity 0.9):
+
+| Key | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 96 | 97 | 101 | 102 | 103 | 104 | 105 | 106 | 108 | 111 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| recorded | -27.8 | -28.8 | -36.0 | -33.6 | -47.7 | -26.3 | -30.7 | -27.8 | -36.3 | -24.4 | -32.7 | -29.4 | -27.4 | -31.4 | -42.5 | -35.6 | -26.8 |
+| synthesised | -27.8 | -28.8 | -36.0 | -33.6 | -47.7 | -26.3 | -30.8 | -27.9 | -36.3 | -24.4 | -32.7 | -29.4 | -27.4 | -31.5 | -42.6 | -35.7 | -26.8 |
+
+Family references: daf doum 98 -27.7, katem doum 114 -27.8, tabl doum 112 -26.3, daf tak 99 -32.8,
+katem tak 115 -32.7, tabl tak 113 -29.8 dB, each within 0.1 dB of its target. The drum and percussion
+presets' gains were re-measured with `PresetLevelTest` (writer, drum and percussion entries only); all of
+them sit in the -20 +-1.5 LUFS window.
 
 ## 8. Before / after (docs/audio/percussion)
 
@@ -224,8 +240,9 @@ stroke, rolls and shakes held and released (tested). Phone numbers were not meas
 
 ## 11. Honest weaknesses
 
-- **No licensed recordings for the riq's skin, daf, bendir, mazhar, katem, tabl or doholla.** These are
-  physically informed models calibrated by proxy (the VCSL frame drums), not against their own sound.
+- **No licensed recordings for the daf, katem or tabl.** These are physically informed models calibrated
+  by proxy (the VCSL frame drums), not against their own sound. The riq, bendir and mazhar models are
+  fitted to recordings cut from played rhythms (one take for the bendir).
 - **The pop stroke** is still 13.8 dB from its recording in band profile; its choked air pocket is not
   modelled.
 - The residual layer was fitted to recordings that include their room, so part of the synthesised
@@ -238,8 +255,8 @@ stroke, rolls and shakes held and released (tested). Phone numbers were not meas
 - The doum's centroid sits inside the recordings' range; the tek and ka ring 10-25 ms longer to -20 dB
   than the recordings, the slap 15-20 ms shorter, and the slap and pop are darker than theirs.
 - Level trims are tied to the current pack: if the pack is re-levelled, `percussion_levels_match_the_recordings`
-  fails and the trims must be measured again (the trim script is the loop in this document's method:
-  render at velocity 0.9, compare RMS over 300 ms, adjust).
+  fails and the trims must be measured again (render 8 hits at velocity 0.9, compare RMS over 300 ms
+  with the pack's, adjust `kLevelTrim`).
 - All CPU numbers are host numbers.
 - Nothing here was listened to.
 
