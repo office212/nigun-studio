@@ -43,7 +43,7 @@ object Scenes {
         Scene("scene.dabke", "Dabke", "דבקה", "mizmar", "wedding.dabke", 124,
             ScaleType.MAQAM_BAYATI.name, 2, chordMode = ChordMode.OFF.name, bandDb = 0f, drumsDb = 1f, melodyDb = 0f, space = "wedding"),
         // ---- Arabic (the takht and the weddings; taqsim scenes play in free time with a drone that follows you)
-        Scene("scene.takht", "Classical takht", "תחת קלאסי", "violin.arabic.tarab", "takht.classic", 96,
+        Scene("scene.takht", "Classical takht", "טאח'ת קלאסי", "violin.arabic.tarab", "takht.classic", 96,
             ScaleType.MAQAM_BAYATI.name, 2, chordMode = ChordMode.OFF.name, bandDb = -1f, drumsDb = -2f, melodyDb = 1f, space = "hall"),
         Scene("scene.taqsim_oud", "Oud taqsim", "תקסים עוד", "world.oud", "taqsim.bayati", 60,
             ScaleType.MAQAM_BAYATI.name, 2, chordMode = ChordMode.OFF.name, bandDb = -3f, melodyDb = 2f, space = "hall"),
