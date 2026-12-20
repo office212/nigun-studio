@@ -70,6 +70,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
     val midi = studio.nigun.midi.MidiInput(app, this)
+    /** The band of the Play screen (arranger keyboard). */
+    val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.NoArranger()
 
     private var saveJob: Job? = null
     private var dirty = false

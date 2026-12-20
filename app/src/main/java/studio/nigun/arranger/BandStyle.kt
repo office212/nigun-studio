@@ -1,0 +1,91 @@
+package studio.nigun.arranger
+
+import studio.nigun.model.ScaleType
+
+/**
+ * A complete accompaniment style, like the styles of an arranger keyboard: a band (drums, bass,
+ * chords, pad, phrases) with Intro, Main A-D, a Fill for each main, Break and Ending sections.
+ *
+ * Patterns are written over a C major 7 chord in C (C E G B are the chord tones, C is the root);
+ * the engine re-maps every pitched note to the chord the player holds, according to the part's
+ * [PartRole]. Drum parts use the drum note map in `rhythm/Rhythm.kt` (Dn) and are never transposed.
+ *
+ * CONTRACT shared by: the style library (content), the native arranger (engine/Arranger.*, via
+ * [StyleEncoder]) and the Play screen. Change only together.
+ */
+enum class PartRole {
+    /** drum notes, never transposed */ DRUMS,
+    /** follows the chord root (or the slash bass); other notes keep their interval class to the root */ BASS,
+    /** chord tones re-voiced to the held chord near the written pitch (keyboard comping, guitar strums) */ CHORD,
+    /** like CHORD, held notes, re-struck on every chord change */ PAD,
+    /** melodic lines: scale degree of the chord's scale (or of the maqam for maqam styles) */ PHRASE,
+}
+
+enum class SectionKind { INTRO, MAIN, FILL, BREAK, ENDING }
+
+/** tick: from the start of the section (PPQ 960); note over C major 7 (pitched) or a Dn drum number. */
+data class PatternNote(val tick: Int, val length: Int, val note: Int, val velocity: Float)
+
+data class StylePart(
+    val role: PartRole,
+    /** preset id from instruments/Presets.kt */
+    val presetId: String,
+    /** pitched parts stay within [low, high] after re-mapping */
+    val low: Int = 36,
+    val high: Int = 96,
+    val volumeDb: Float = 0f,
+    val pan: Float = 0f,
+    /** Hebrew / English part name shown in the mixer of the Play screen and as the recorded track name */
+    val nameEn: String = "",
+    val nameHe: String = "",
+)
+
+data class StyleSection(
+    val kind: SectionKind,
+    /** MAIN/FILL: variation 0..3 = A..D; INTRO/ENDING: 0 = short, 1 = normal, 2 = long; BREAK: 0 */
+    val index: Int,
+    val bars: Int,
+    /** one list per [BandStyle.parts] entry, same order; may be empty */
+    val parts: List<List<PatternNote>>,
+)
+
+enum class StyleGroup(val en: String, val he: String) {
+    ORIENTAL("Mizrahi & Arabic", "מזרחי וערבי"),
+    HASIDIC("Hasidic & klezmer", "חסידי וכליזמר"),
+    ISRAELI("Israeli & folk", "ישראלי ועממי"),
+    POP("Pop & ballad", "פופ ובלדה"),
+    ROCK("Rock", "רוק"),
+    JAZZ("Jazz & swing", "ג'אז וסווינג"),
+    LATIN("Latin", "לטיני"),
+    DANCE("Electronic & dance", "אלקטרוני ודאנס"),
+    WORLD("World", "עולם"),
+}
+
+data class BandStyle(
+    val id: String,
+    val nameEn: String,
+    val nameHe: String,
+    val group: StyleGroup,
+    /** the drum groove it is built on (RhythmLibrary id), if any */
+    val rhythmId: String?,
+    val tempo: Int,
+    val tempoMin: Int,
+    val tempoMax: Int,
+    val beatsPerBar: Int,
+    val beatUnit: Int,
+    val parts: List<StylePart>,
+    val sections: List<StyleSection>,
+    /** maqam / mode the style is idiomatic in; the Play screen offers to switch the project to it */
+    val scale: ScaleType? = null,
+    /** pitched parts re-map by chord (true) or only follow the chord root inside the scale (false, e.g. maqam drones) */
+    val chordFollow: Boolean = true,
+    /** free time: no clock, no drums; held chord parts follow the player's chords (slow nigun, taqsim) */
+    val rubato: Boolean = false,
+    val descriptionEn: String = "",
+    val descriptionHe: String = "",
+    val tags: List<String> = emptyList(),
+) {
+    fun section(kind: SectionKind, index: Int = 0): StyleSection? =
+        sections.firstOrNull { it.kind == kind && it.index == index } ?: sections.firstOrNull { it.kind == kind }
+    val barTicks: Int get() = 960 * 4 * beatsPerBar / beatUnit
+}
