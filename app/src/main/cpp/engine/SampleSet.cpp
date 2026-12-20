@@ -39,6 +39,18 @@ const char* samplePackAsset(int id) {
         case 3: return "samples/percussion.nsp";
         case 4: return "samples/guitar_nylon.nsp";
         case 5: return "samples/clarinet.nsp";
+        case 6: return "samples/guitar_steel.nsp";
+        case 7: return "samples/violin_solo.nsp";
+        case 8: return "samples/cello_solo.nsp";
+        case 9: return "samples/strings_pizz.nsp";
+        case 10: return "samples/bass_upright.nsp";
+        case 11: return "samples/bass_electric.nsp";
+        case 12: return "samples/trumpet.nsp";
+        case 13: return "samples/sax_tenor.nsp";
+        case 14: return "samples/sax_alto.nsp";
+        case 15: return "samples/accordion.nsp";
+        case 16: return "samples/qanun_rec.nsp";
+        case 17: return "samples/ney_rec.nsp";
         default: return "";
     }
 }
