@@ -202,6 +202,65 @@ default, `Prefs.bandFollows`, `CMD_FOLLOW`).
 Demos (`BandBreathesDemoTest.demos`, the whole app, scripted melody): `docs/audio/r6/hasidic-wedding.mp3`,
 `dabke.mp3`, `takht.mp3` (the takht modulates Bayati -> Saba and back, its qafla at the end).
 
+## The accompanist that listens (round 6)
+
+*Listen* on the Play screen (a chip in the control strip, on by default; More: *Listen to me*, *Start
+by itself* (off by default), *The qanun answers my taqsim* (on)). While no band plays,
+`Accompanist` feeds `Listener` every melody note (pitch class plus its cents from the project's
+tuning, so E half-flat from the quarter-tone button or the 24-tone keyboard is heard as such; chord-zone
+keys are ignored) and, off the UI thread, estimates:
+
+- **maqam / scale and tonic**: the hum-to-song matcher (`ScaleDetector.rank`, 15 candidates x 12 roots in
+  cents) on the last 40 notes up to the last phrase end; played notes are exact, so its sung-pitch prior is
+  softened (prior^0.2); phrase finals (+0.10 x their share on the root) and the opening note (+0.03) weigh
+  for the tonic. Same notes under two names go by the instrument (oud/qanun/ney... -> Hijaz, Nahawand;
+  otherwise the scale's own family: Ahava Rabbah, harmonic minor). Hysteresis: a first answer must win
+  twice; a different one twice with the second at a phrase end (once if its confidence is >= 0.9).
+- **pulse**: `TempoTracker.estimate` on the onsets, phase refined on the beat, the bar's "one" where accented,
+  long and phrase-opening notes fall (4/4 assumed). *Clocked* = confidence >= 0.30 and onsets within 0.10
+  of a sixteenth on average; free time (a taqsim) = confidence < 0.20 or > 0.14 sixteenths off.
+- **phrases**: a rest after every key is up (0.9 beat, 280-700 ms; 450 ms in free time) or a long note
+  (1.75 beats; 1.2 s free).
+
+**Card / auto start**: after 4 bars with two phrase ends and a stable key (or 8 bars), "Sounds like Bayati
+on D, 96 BPM - Start Classical takht"; the style from `HumSong.defaultStyle` (quarter-tone maqam -> takht
+family, Western/shtayger -> Hasidic family, by tempo). On Start the key/maqam is applied as soon as no held
+note would be retuned, the style and tempo are loaded, and `CMD_START` goes out on the predicted bar line
+(within half a frame). While it plays the accompanist follows: tempo drift (local grid fit +-8 %, two bars
+agreeing by >= 1.5 BPM), a new stable maqam at a phrase end (`modulate(id, heardRoot)` with the bridge;
+maqam bands), chords under the melody for chord-following bands (triads of the scale on beats 1 and 3,
+the note on the beat first, I/V/IV preferred; stops when the player touches a chord button), and when the
+player rests two bars after ending on the tonic, the band plays its ending.
+
+**Taqsim companion**: free time -> card "A taqsim in Saba on D - Drone and qanun" -> `startTaqsim()` on the
+detected maqam and tonic (the drone follows with `TaqsimFollower`). In any free taqsim (also from a scene)
+each phrase (3+ notes) ending in a 450 ms rest is answered on band slot 63 by a qanun (an oud if the player
+plays the qanun): `TaqsimAnswer` echo / turn / qafla made from the phrase's last notes, ending on its last
+note or the tonic with a tremolo. A player note stops it: note-offs and a fade of the slot (the engine's
+21 ms fader smoothing).
+
+Measured (`ListenerPlayTest`, whole app, scripted player with 6 ms jitter, 60 Hz tick, 5 ms audio blocks;
+nothing set up beforehand):
+
+| case | heard | tempo | card after | band start vs player's bar line |
+|---|---|---|---|---|
+| Bayati on D 96, E half-flat by button | Bayati D | 96.0 | 6 bars | 0 ms (prediction -0.2 ms) |
+| Hijaz on D 120, oud | Hijaz D | 120.0 | 8 bars | 0 ms (prediction -6.2 ms) |
+| Major tune in F 140, piano | Major F | 139.5 | 8 bars | +22 ms (prediction +27 ms) |
+| Rast on C 100, 24-tone keyboard | Rast C | 100.0 | 8 bars | 0 ms (prediction -1.2 ms) |
+| Saba on D, free taqsim | Saba D, free | - | after 4 phrases | taqsim; drone on D |
+
+Band beats stay within 5-22 ms of the player's for 12 beats. Taqsim answers start 450-460 ms after the
+phrase's last note-off; the qanun is 37-42 dB down 30 ms into a player note and > 90 dB down 100 ms in.
+`ListenerMatrixTest` (synthetic generated phrases, 10 scales x 3 tonics x 3 tempi): 90/90 maqam+tonic,
+90/90 tempo within 3 %. `ListenUiTest`: the same through touches on the Play screen (screenshots in
+docs/screenshots/listen/). Demos: `docs/audio/r6/listener-starts-band.mp3`, `taqsim-with-companion.mp3`.
+
+Not done / weak: 4/4 only (no 3/4 or 10/8 detection); the card needs 6-8 bars on these melodies; a
+melody whose first phrases end off the tonic can be heard on the wrong tonic until later phrases correct it
+(then a running maqam band modulates); the answers are not recorded into a take; the band's phase is not
+corrected after the start (only its tempo follows).
+
 ## Forms (composition assistant, guided song)
 
 `composer/Forms.kt`, chosen in the guided song's first step ("Form") for the oriental group. All are

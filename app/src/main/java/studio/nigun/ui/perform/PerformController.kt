@@ -120,9 +120,10 @@ class PerformController(private val vm: StudioViewModel) {
         val a = vm.arranger.ui.value
         if (note >= a.split || a.chordMode == studio.nigun.arranger.ChordMode.OFF) melodyNotes++
         taqsim?.let { f -> f.noteOn(note, clock())?.let { c -> impl()?.setBandChord(c) } }
+        if (note >= a.split || a.chordMode == studio.nigun.arranger.ChordMode.OFF) listen.noteOn(note, velocity)
         vm.arranger.keyDown(note, velocity)
     }
-    fun keyUp(note: Int) = vm.arranger.keyUp(note)
+    fun keyUp(note: Int) { listen.noteOff(note); vm.arranger.keyUp(note) }
 
     /**
      * A note of the melody keyboards that have no chord zone (maqam and 24-tone layouts): always the melody
@@ -131,9 +132,16 @@ class PerformController(private val vm: StudioViewModel) {
     fun melodyKeyDown(note: Int, velocity: Float) {
         melodyNotes++
         taqsim?.let { f -> f.noteOn(note, clock())?.let { c -> impl()?.setBandChord(c) } }
+        listen.noteOn(note, velocity)
         vm.noteOnSlot(PerformSlots.LIVE_SLOT, note, velocity)
     }
-    fun melodyKeyUp(note: Int) = vm.noteOffSlot(PerformSlots.LIVE_SLOT, note)
+    fun melodyKeyUp(note: Int) { listen.noteOff(note); vm.noteOffSlot(PerformSlots.LIVE_SLOT, note) }
+
+    // ------------------------------------------------------------------ the accompanist that listens (round 6)
+    /** Listens to the melody while no band plays, suggests or starts the band, answers a taqsim (Accompanist.kt). */
+    val listen = Accompanist(this, vm)
+    /** every frame while listening or in a free taqsim (the Play screen; tests call it themselves) */
+    fun listenTick() = listen.tick(clock())
 
     // ------------------------------------------------------------------ quarter tones in the hands
     /**
@@ -269,7 +277,7 @@ class PerformController(private val vm: StudioViewModel) {
     }
 
     /** Back to a clocked band (any style or scene choice ends the taqsim). */
-    fun endTaqsim() { taqsim = null }
+    fun endTaqsim() { taqsim = null; listen.cutAnswer() }
 
     // ------------------------------------------------------------------ modulation while playing
     /** where the band was when the first modulation of this run started (the "return" suggestion) */
@@ -302,11 +310,12 @@ class PerformController(private val vm: StudioViewModel) {
      * lands. Maqam bands (takht, taqsim, dabke) are rebuilt for the new maqam so the bass and drone
      * sit on its own tonic and ghammaz. Returns false when the maqam is unknown.
      */
-    fun modulate(maqamId: String): Boolean {
+    fun modulate(maqamId: String, atRoot: Int? = null): Boolean {
         val target = studio.nigun.arranger.TakhtMaqam.byId(maqamId) ?: return false
         val p = vm.project.value ?: return false
         val cur = currentMaqam()
-        val root = if (homeMaqam != null && homeMaqam!!.first == target.id) homeMaqam!!.second
+        // [atRoot]: the tonic the listener heard; else the conventional place (or home)
+        val root = atRoot?.let { Math.floorMod(it, 12) } ?: if (homeMaqam != null && homeMaqam!!.first == target.id) homeMaqam!!.second
             else studio.nigun.arranger.TakhtMaqam.modulationRoot(cur, p.keyRoot, target)
         if (homeMaqam == null && cur != null) homeMaqam = cur.id to p.keyRoot
         val next = p.copy(keyRoot = root, scale = target.scale, customCents = null)
