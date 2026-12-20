@@ -332,7 +332,10 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
 
     // ---- master chain
     if (masterChain_ && mp_[MP_MASTERING_ON] > 0.5f) {
-        masterEq_.update(120.f, mp_[MP_MST_EQ_LOW_G], 1000.f, 0.f, 1.f, 3000.f, 0.f, 1.f, 9000.f, mp_[MP_MST_EQ_HIGH_G]);
+        // The user's low and high shelves, plus two fixed, gentle moves of a mastering engineer: a
+        // -1 dB dip around 300 Hz (where a band's parts pile up into "boxiness") and +1 dB of air
+        // above 12 kHz (a soft, wide bell, so nothing hisses).
+        masterEq_.update(120.f, mp_[MP_MST_EQ_LOW_G], 300.f, -1.f, 0.8f, 14000.f, 1.f, 0.5f, 9000.f, mp_[MP_MST_EQ_HIGH_G]);
         masterEq_.process(mixL_, mixR_, n);
         // Glue compressor with automatic make-up: half of the gain reduction a signal 6 dB under full
         // scale would get is given back, so a firmer setting sounds denser and louder rather than just

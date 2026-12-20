@@ -93,7 +93,7 @@ private:
 
 class Convolver {
 public:
-    static constexpr int kMaxTailParts = 160;     // 4096 + 160 * 2048 samples = 6.9 s
+    static constexpr int kMaxTailParts = 96;      // 4096 + 96 * 2048 samples = 4.2 s (the longest space is 2.9 s)
     static constexpr int kRing = 8192;
     Convolver();
     // Real-time safe. in: mono; outL/outR are overwritten with the wet signal. `kernel` may change

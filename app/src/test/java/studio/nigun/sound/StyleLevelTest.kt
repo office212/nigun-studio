@@ -84,8 +84,13 @@ class StyleLevelTest {
     private fun measure(style: BandStyle): Double {
         arr.stop(ending = false)
         h.render(0.6)
+        arr.refreshState()          // (the controller's poll runs on wall-clock time: read the engine now)
         arr.selectStyle(style)
+        h.vm.setTempo(style.tempo.toFloat())   // every style at its own tempo, whatever the poll saw
         h.idle()
+        check(h.project.tempo.toInt() == style.tempo) { "${style.id}: tempo ${h.project.tempo}, style ${style.tempo}" }
+        // Main A: the native band is one per process and keeps the variation an earlier test left it on
+        arr.variation(0)
         listOf(48, 52, 55).forEach { arr.keyDown(it, 0.8f) }
         arr.start(intro = false)
         h.idle()
