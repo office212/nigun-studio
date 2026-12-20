@@ -568,7 +568,7 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
     if (isModelKind(kind)) { renderModel(v, L, R, n, p, bend, mod); return; }
     if (kind == KIND_SAMPLED) { renderSampled(v, L, R, n, p, bend); return; }
     const float dtS = 1.f / kSampleRate;
-    const float velGain = (1.f - p[TP_VEL_SENS]) + p[TP_VEL_SENS] * std::pow(v.vel, 1.4f);
+    const float velGain = velocityGain(v.vel, p[TP_VEL_SENS]);
     const int U = std::max(1, std::min(7, (int)(p[TP_UNISON] + 0.5f)));
     const int w1 = (int)p[TP_OSC1_WAVE], w2 = (int)p[TP_OSC2_WAVE];
     const float l1 = p[TP_OSC1_LEVEL], l2 = p[TP_OSC2_LEVEL];
@@ -859,6 +859,18 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
         const float t = inZone ? clampf(tr, -0.6f, 1.6f) : clampf(tr, 0.f, 1.f);
         float g = std::max(0.02f, z.velGainLo + (1.f - z.velGainLo) * t);
         g = 1.f - vs * (1.f - g);
+        // Melodic packs (drum kits keep their own velocity handling):
+        // - one recorded dynamic for every velocity (qanun, ney, accordion): the level follows the same
+        //   law as the synthesised instruments, or a soft touch sounds nearly as loud as a hard one;
+        // - several recorded dynamics: the recordings carry the timbre and part of the level; half the
+        //   law on top gives the range a player expects (recorded layers are often levelled closer
+        //   together than the instrument plays: Meta's guitars p and mf 1 dB apart, Weresax 3 dB).
+        // Both are anchored at velocity 0.8 (the level the packs and PresetLevels were balanced at): a
+        // harder touch plays louder than before, a softer one quieter.
+        if (!drum) {
+            if (z.loVel <= 1 && z.hiVel >= 127) g = velocityGain(vel, vs) / velocityGain(0.8f, vs);
+            else g *= velocityGain(vel, 0.5f * vs) / velocityGain(0.8f, 0.5f * vs);
+        }
         g *= gVar * z.gain * set.gain * pk[k].w;
         float pk2 = drum ? clampf(pan + z.pan, -1.f, 1.f) : clampf((note - 64) / 40.f * p[TP_K2] + z.pan, -1.f, 1.f);
         if (sd.channels == 2) { gl[k] = g * std::min(1.f, 1.f - pk2); gr[k] = g * std::min(1.f, 1.f + pk2); }   // keep a stereo image
@@ -1134,7 +1146,7 @@ void Instrument::renderFallback(Voice& v, float* L, float* R, int n, const float
     const bool struck = samplePackFallback(v.msSetId) == FALLBACK_STRUCK;
     const float dtS = 1.f / kSampleRate;
     const float vs = clampf(p[TP_VEL_SENS], 0.f, 1.f);
-    const float velG = (1.f - vs) + vs * std::pow(v.vel, 1.4f);
+    const float velG = velocityGain(v.vel, vs);
     float pk = 0.f;
     for (int i0 = 0; i0 < n; i0 += kControl) {
         const int m = std::min(kControl, n - i0);

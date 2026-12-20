@@ -70,7 +70,8 @@ struct ModelPost {
     float gL[kModes] = {0}, gR[kModes] = {0};
     float dry = 1.f;
     OnePole toneL, toneR;
-    DcBlock dcL{0.9995f, 0.f, 0.f}, dcR{0.9995f, 0.f, 0.f};   // the jawari's one-sided buzz must not leave an offset
+    DcBlock dcL{0.9995f, 0.f, 0.f}, dcR{0.9995f, 0.f, 0.f};
+    float prevL = 0.f, prevR = 0.f;   // last radiated sample (bridge-force radiation)   // the jawari's one-sided buzz must not leave an offset
     // sympathetic strings
     float symBuf[kSymp][kSympLen] = {{0}};
     int symW[kSymp] = {0};
@@ -94,6 +95,7 @@ struct ModelPost {
         for (int s = 0; s < kSymp; ++s) { symY[s] = 0.f; symW[s] = 0; }
         toneL.y = toneR.y = 0.f;
         dcL.R = dcR.R = 0.9995f; dcL.reset(); dcR.reset();
+        prevL = prevR = 0.f;
         pending = active = false; energy = 0.f; clock = 0; lastStroke = -1000000; strokeDir = 0;
     }
 };

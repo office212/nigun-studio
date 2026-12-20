@@ -182,15 +182,15 @@ object Presets {
     private fun bowed(id: String, fam: Family, en: String, he: String, inst: String, body: Int, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbHall) =
         Preset(id, fam, en, he, p(KIND to Kind.BOWED.toFloat(), K4 to body / 4f, AMP_A to 0.09f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.22f,
-            CUTOFF to 18000f, VEL_SENS to 0.4f, LFO_RATE to 5.6f, LFO_DELAY to 0.35f, LFO_PITCH to 18f) + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, LFO_RATE to 5.6f, LFO_DELAY to 0.35f, LFO_PITCH to 18f) + fx + mapOf(*x), inst)
     private fun reed(id: String, fam: Family, en: String, he: String, inst: String, type: Int, vararg x: Pair<TrackParam, Float>,
                      fx: Map<TrackParam, Float> = reverbSmall) =
         Preset(id, fam, en, he, p(KIND to Kind.REED.toFloat(), K1 to type / 3f, AMP_A to 0.035f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.08f,
-            CUTOFF to 18000f, VEL_SENS to 0.45f, MONO to 1f, GLIDE to 0.04f) + vibrato + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.04f) + vibrato + fx + mapOf(*x), inst)
     private fun flute(id: String, fam: Family, en: String, he: String, inst: String, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbHall) =
         Preset(id, fam, en, he, p(KIND to Kind.FLUTE.toFloat(), AMP_A to 0.07f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.12f,
-            CUTOFF to 18000f, VEL_SENS to 0.4f, MONO to 1f, GLIDE to 0.05f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 12f) + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.05f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 12f) + fx + mapOf(*x), inst)
     private fun brass(id: String, fam: Family, en: String, he: String, inst: String, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbSmall) =
         Preset(id, fam, en, he, p(KIND to Kind.BRASS.toFloat(), AMP_A to 0.03f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.09f,
@@ -562,12 +562,12 @@ object Presets {
         lute("world.oud", Family.ORIENTAL_STRINGS, "Oud (Arabic)", "עוד", InstrumentIds.OUD, 0, K2 to 0.55f, K3 to 0.5f, K4 to 0.5f, K5 to 0.5f,
             K6 to 0f, K7 to 0.3f, K8 to 0.45f, MONO to 0f, VEL_SENS to 0.75f, fx = reverbSmall + p(SAT_ON to 1f, SAT_DRIVE to 0.12f)),
         lute("oud.turkish", Family.ORIENTAL_STRINGS, "Turkish Ud (bright, light)", "עוד טורקי", InstrumentIds.OUD, 0, K2 to 0.85f, K3 to 0.25f,
-            K4 to 0.75f, K5 to 0.3f, K6 to 0f, K7 to 0.5f, K8 to 0.7f, EQ_ON to 1f, EQ_MID2_F to 2600f, EQ_MID2_G to 4f),
+            K4 to 0.5f, K5 to 0.3f, K6 to 0f, K7 to 0.5f, K8 to 0.7f, EQ_ON to 1f, EQ_MID2_F to 2600f, EQ_MID2_G to 4f),
         lute("oud.iraqi", Family.ORIENTAL_STRINGS, "Iraqi Oud (deep)", "עוד עיראקי עמוק", InstrumentIds.OUD, 0, K2 to 0.3f, K3 to 0.8f, K4 to 0.35f,
             K5 to 0.8f, K6 to 0f, K7 to 0.6f, K8 to 0.25f, EQ_ON to 1f, EQ_LOW_F to 140f, EQ_LOW_G to 5f, fx = reverbHall),
         lute("oud.taqsim", Family.ORIENTAL_STRINGS, "Oud Taqsim (slides, mono)", "עוד לטקסים", InstrumentIds.OUD, 0, K2 to 0.6f, K3 to 0.4f,
             K4 to 1f, K5 to 0.5f, K6 to 0f, K7 to 0.8f, K8 to 0.35f, MONO to 1f, GLIDE to 0.09f, AMP_R to 0.3f, VEL_SENS to 0.75f, fx = reverbHall),
-        lute("world.qanun", Family.ORIENTAL_STRINGS, "Qanun", "קאנון", InstrumentIds.QANUN, 1, K2 to 0.7f, K3 to 0.5f, K4 to 0.6f, K5 to 0.5f,
+        lute("world.qanun", Family.ORIENTAL_STRINGS, "Qanun", "קאנון", InstrumentIds.QANUN, 1, K2 to 0.95f, K3 to 0.3f, K4 to 0.6f, K5 to 0.5f,
             K6 to 0f, K8 to 0.35f, AMP_R to 0.5f, VEL_SENS to 0.75f, fx = reverbHall),
         // recorded kanun (Barış Bozkurt, CompMusic, CC0): one take per semitone F3-E6, a single dynamic, lossy source
         sampled("qanun.recorded", Family.ORIENTAL_STRINGS, "Qanun (recorded notes)", "קאנון מוקלט", SampleSetIds.QANUN_REC, InstrumentIds.QANUN,

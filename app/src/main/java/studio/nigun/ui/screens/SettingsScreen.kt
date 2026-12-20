@@ -65,6 +65,7 @@ fun SettingsScreen(vm: StudioViewModel) {
             LanguageCard(vm)
             AudioCard(vm, p)
             BackgroundCard(vm)
+            TouchCard(vm)
             HapticsCard(vm)
             MidiCard(vm)
         }
@@ -269,6 +270,20 @@ private fun HapticsCard(vm: StudioViewModel) {
                 strength = it
             }
             StudioButton(label = stringResource(R.string.st_haptics_test)) { buzz() }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ touch velocity
+@Composable
+private fun TouchCard(vm: StudioViewModel) {
+    var curve by remember { mutableIntStateOf(vm.prefs.touchCurve) }
+    MxCard(stringResource(R.string.st_touch)) {
+        Text(stringResource(R.string.st_touch_sub), color = C.text2, style = MaterialTheme.typography.bodySmall)
+        Segmented(listOf("0" to stringResource(R.string.st_touch_soft), "1" to stringResource(R.string.st_touch_normal),
+            "2" to stringResource(R.string.st_touch_hard)), curve.toString(), Modifier.testTag("touchCurve")) {
+            curve = it.toInt(); vm.prefs.touchCurve = curve
+            studio.nigun.ui.instruments.TouchCurve.mode = curve
         }
     }
 }

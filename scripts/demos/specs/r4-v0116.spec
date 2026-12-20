@@ -1,0 +1,4784 @@
+# R4 A/B passages as v0.1.16 (0328bdd) played them: its presets, written by R4DemoExportTest on that tree (frozen for render_ab_r5.sh)
+demo piano 80.0 35520 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+track 0 piano.grand
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.001
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.32
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.8
+param GAIN 4.0
+param TUNED 1.0
+param K1 0.25
+param K2 0.55
+param K3 0.25
+param K4 0.25
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 1.0
+param SYMPATHY 0.3
+note 0 3744 36 0.5
+note 0 1367 76 0.5
+note 480 576 43 0.4
+note 960 576 48 0.4
+note 1440 576 52 0.4
+note 1440 456 74 0.5234375
+note 1920 576 48 0.4
+note 1920 1824 72 0.53125
+note 2400 576 43 0.4
+note 2880 576 48 0.4
+note 3360 576 52 0.4
+note 3840 3744 33 0.54
+note 3840 912 72 0.5625
+note 4320 576 40 0.44
+note 4800 576 45 0.44
+note 4800 912 76 0.578125
+note 5280 576 48 0.44
+note 5760 576 45 0.44
+note 5760 1824 79 0.59375
+note 6240 576 40 0.44
+note 6720 576 45 0.44
+note 7200 576 48 0.44
+note 7680 3744 29 0.58000004
+note 7680 1367 77 0.625
+note 8160 576 36 0.48000002
+note 8640 576 41 0.48000002
+note 9120 576 45 0.48000002
+note 9120 456 76 0.6484375
+note 9600 576 41 0.48000002
+note 9600 912 74 0.65625
+note 10080 576 36 0.48000002
+note 10560 576 41 0.48000002
+note 10560 912 72 0.671875
+note 11040 576 45 0.48000002
+note 11520 3744 31 0.62
+note 11520 3648 74 0.6875
+note 12000 576 38 0.52
+note 12480 576 43 0.52
+note 12960 576 47 0.52
+note 13440 576 43 0.52
+note 13920 576 38 0.52
+note 14400 576 43 0.52
+note 14880 576 47 0.52
+note 15360 3744 36 0.66
+note 15360 1367 79 0.75
+note 15840 576 43 0.56
+note 16320 576 48 0.56
+note 16800 576 52 0.56
+note 16800 456 77 0.7734375
+note 17280 576 48 0.56
+note 17280 1824 76 0.78125
+note 17760 576 43 0.56
+note 18240 576 48 0.56
+note 18720 576 52 0.56
+note 19200 3744 33 0.70000005
+note 19200 912 76 0.8125
+note 19680 576 40 0.6
+note 20160 576 45 0.6
+note 20160 912 79 0.828125
+note 20640 576 48 0.6
+note 21120 576 45 0.6
+note 21120 1824 84 0.84375
+note 21600 576 40 0.6
+note 22080 576 45 0.6
+note 22560 576 48 0.6
+note 23040 3744 29 0.74
+note 23040 912 81 0.875
+note 23520 576 36 0.64
+note 24000 576 41 0.64
+note 24000 912 79 0.890625
+note 24480 576 45 0.64
+note 24960 576 41 0.64
+note 24960 912 77 0.90625
+note 25440 576 36 0.64
+note 25920 576 41 0.64
+note 25920 912 76 0.921875
+note 26400 576 45 0.64
+note 26880 3744 31 0.78000003
+note 26880 1824 74 0.9375
+note 27360 576 38 0.68
+note 27840 576 43 0.68
+note 28320 576 47 0.68
+note 28800 576 43 0.68
+note 28800 1824 71 0.96875
+note 29280 576 38 0.68
+note 29760 576 43 0.68
+note 30240 576 47 0.68
+note 30720 3840 36 0.8
+note 30748 3840 48 0.8
+note 30777 3840 55 0.8
+note 30806 3840 64 0.8
+note 30835 3840 67 0.8
+note 30864 3840 72 0.8
+end
+demo strings 72.0 34560 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+track 0 str.ensemble
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.03
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.45
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.6
+param GAIN -0.9
+param TUNED 1.0
+param K1 0.35
+param K2 0.35
+param K3 0.35
+param K4 0.2
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.75
+param REV_DAMP 0.45
+param REV_MIX 0.22
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 2.0
+param SYMPATHY 0.3
+note 0 3744 38 0.45
+note 0 3744 50 0.45
+note 0 3744 57 0.45
+note 0 3744 62 0.45
+note 0 3744 65 0.45
+note 0 1862 69 0.6
+note 1920 1862 70 0.625
+note 3840 3744 34 0.5
+note 3840 3744 46 0.5
+note 3840 3744 53 0.5
+note 3840 3744 62 0.5
+note 3840 3744 65 0.5
+note 3840 3724 72 0.65000004
+note 7680 3744 41 0.55
+note 7680 3744 48 0.55
+note 7680 3744 57 0.55
+note 7680 3744 60 0.55
+note 7680 3744 65 0.55
+note 7680 1862 74 0.70000005
+note 9600 1862 72 0.725
+note 11520 3744 36 0.6
+note 11520 3744 48 0.6
+note 11520 3744 55 0.6
+note 11520 3744 64 0.6
+note 11520 3744 67 0.6
+note 11520 3724 76 0.75
+note 15360 3744 43 0.65
+note 15360 3744 50 0.65
+note 15360 3744 58 0.65
+note 15360 3744 62 0.65
+note 15360 3744 67 0.65
+note 15360 2793 74 0.8
+note 18240 931 77 0.83750004
+note 19200 3744 34 0.7
+note 19200 3744 46 0.7
+note 19200 3744 53 0.7
+note 19200 3744 58 0.7
+note 19200 3744 65 0.7
+note 19200 3724 77 0.85
+note 23040 3744 33 0.75
+note 23040 3744 45 0.75
+note 23040 3744 57 0.75
+note 23040 3744 61 0.75
+note 23040 3744 64 0.75
+note 23040 3724 76 0.90000004
+note 26880 3744 33 0.79999995
+note 26880 3744 45 0.79999995
+note 26880 3744 52 0.79999995
+note 26880 3744 61 0.79999995
+note 26880 3744 69 0.79999995
+note 26880 3724 73 0.95000005
+note 30720 2880 38 0.85
+note 30720 2880 50 0.85
+note 30720 2880 57 0.85
+note 30720 2880 62 0.85
+note 30720 2880 65 0.85
+note 30720 2880 74 0.85
+end
+demo drums 100.0 32640 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+track 0 drums.acoustic
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 6.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 8000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.25
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 1.0
+param GAIN 8.7
+param TUNED 1.0
+param K1 0.0
+param K2 0.5
+param K3 0.5
+param K4 0.5
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.25
+param REV_DAMP 0.4
+param REV_MIX 0.12
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 3.0
+param SYMPATHY 0.3
+note 0 192 36 1.0
+note 0 96 42 0.7
+note 0 960 49 0.8
+note 480 96 42 0.45
+note 720 96 38 0.2
+note 960 192 38 0.95
+note 960 96 42 0.7
+note 1440 96 42 0.45
+note 1680 192 36 0.85
+note 1920 96 42 0.7
+note 2400 192 36 0.85
+note 2400 96 42 0.45
+note 2640 96 38 0.25
+note 2880 192 38 0.95
+note 2880 96 42 0.7
+note 3360 96 42 0.45
+note 3840 192 36 1.0
+note 3840 96 42 0.7
+note 4320 96 42 0.45
+note 4560 96 38 0.2
+note 4800 192 38 0.95
+note 4800 96 42 0.7
+note 5280 96 42 0.45
+note 5520 192 36 0.85
+note 5760 96 42 0.7
+note 6240 192 36 0.85
+note 6240 96 42 0.45
+note 6480 96 38 0.25
+note 6720 192 38 0.95
+note 6720 96 42 0.7
+note 7200 96 46 0.45
+note 7680 192 36 1.0
+note 7680 96 42 0.7
+note 8160 96 42 0.45
+note 8400 96 38 0.2
+note 8640 192 38 0.95
+note 8640 96 42 0.7
+note 9120 96 42 0.45
+note 9360 192 36 0.85
+note 9600 96 42 0.7
+note 10080 192 36 0.85
+note 10080 96 42 0.45
+note 10320 96 38 0.25
+note 10560 192 38 0.95
+note 10560 96 42 0.7
+note 11040 96 42 0.45
+note 11520 192 36 1.0
+note 11520 96 42 0.7
+note 12000 96 42 0.45
+note 12240 96 38 0.2
+note 12480 192 38 0.95
+note 12480 96 42 0.7
+note 12960 96 42 0.45
+note 13200 192 36 0.85
+note 13440 96 42 0.7
+note 13920 192 36 0.85
+note 13920 96 42 0.45
+note 14160 96 38 0.25
+note 14400 192 38 0.95
+note 14400 96 38 0.55
+note 14640 96 38 0.65000004
+note 14880 96 38 0.75
+note 15120 96 38 0.85
+note 15360 192 36 1.0
+note 15360 96 42 0.7
+note 15360 960 49 0.85
+note 15840 96 42 0.45
+note 16080 96 38 0.2
+note 16320 192 38 0.95
+note 16320 96 42 0.7
+note 16800 96 42 0.45
+note 17040 192 36 0.85
+note 17280 96 42 0.7
+note 17760 192 36 0.85
+note 17760 96 42 0.45
+note 18000 96 38 0.25
+note 18240 192 38 0.95
+note 18240 96 42 0.7
+note 18720 96 42 0.45
+note 19200 192 36 1.0
+note 19200 96 42 0.7
+note 19680 96 42 0.45
+note 19920 96 38 0.2
+note 20160 192 38 0.95
+note 20160 96 42 0.7
+note 20640 96 42 0.45
+note 20880 192 36 0.85
+note 21120 96 42 0.7
+note 21600 192 36 0.85
+note 21600 96 42 0.45
+note 21840 96 38 0.25
+note 22080 192 38 0.95
+note 22080 96 42 0.7
+note 22560 96 46 0.45
+note 23040 192 36 1.0
+note 23040 96 42 0.7
+note 23520 96 42 0.45
+note 23760 96 38 0.2
+note 24000 192 38 0.95
+note 24000 96 42 0.7
+note 24480 96 42 0.45
+note 24720 192 36 0.85
+note 24960 96 42 0.7
+note 25440 192 36 0.85
+note 25440 96 42 0.45
+note 25680 96 38 0.25
+note 25920 192 38 0.95
+note 25920 96 42 0.7
+note 26400 96 42 0.45
+note 26880 192 36 1.0
+note 26880 96 42 0.7
+note 27360 96 42 0.45
+note 27600 96 38 0.2
+note 27840 192 38 0.95
+note 27840 96 42 0.7
+note 28320 96 42 0.45
+note 28560 192 36 0.85
+note 28800 96 42 0.7
+note 29280 192 36 0.85
+note 29280 96 42 0.45
+note 29520 96 38 0.25
+note 29760 192 38 0.95
+note 29760 144 50 0.7
+note 29920 144 50 0.75
+note 30080 144 47 0.8
+note 30240 144 47 0.85
+note 30401 144 45 0.9
+note 30561 144 43 0.95
+note 30720 192 36 1.0
+note 30720 960 49 0.95
+end
+# hasidic-wedding: style hasidic.wedding, 4/4, intro 2 bars, A at 7680, B at 23040, ending at 38400, lead klezmer.clarinet
+demo hasidic-wedding 138.0 49920 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+track 0 drums.wedding
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 6.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 8000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.25
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 1.0
+param GAIN 5.1
+param TUNED 1.0
+param K1 0.125
+param K2 0.5
+param K3 0.5
+param K4 0.5
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 1.0
+param COMP_THRESH -18.0
+param COMP_RATIO 4.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.5
+param REV_DAMP 0.4
+param REV_MIX 0.15
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 0 216 36 0.803
+note 0 216 42 0.61
+note 7 216 49 0.782
+note 240 216 42 0.468
+note 480 216 38 0.618
+note 480 216 42 0.619
+note 721 216 42 0.467
+note 960 216 36 0.743
+note 962 216 42 0.671
+note 1200 216 42 0.464
+note 1440 216 42 0.61
+note 1449 216 38 0.676
+note 1690 216 42 0.474
+note 1922 216 36 0.768
+note 1927 216 42 0.597
+note 2160 216 42 0.453
+note 2407 216 38 0.651
+note 2411 216 42 0.674
+note 2640 216 42 0.422
+note 2881 216 36 0.769
+note 2882 216 42 0.651
+note 3124 216 42 0.412
+note 3366 216 42 0.651
+note 3368 216 38 0.674
+note 3600 216 42 0.414
+note 3842 216 37 0.769
+note 4804 216 37 0.863
+note 5770 216 37 0.856
+note 6725 216 37 0.84
+note 7207 216 38 0.833
+note 7445 216 38 1.0
+note 7680 216 36 0.944
+note 7680 216 42 0.814
+note 7924 216 42 0.565
+note 8161 216 42 0.855
+note 8165 216 38 0.817
+note 8400 216 42 0.555
+note 8645 216 36 0.976
+note 8650 216 42 0.802
+note 8880 216 42 0.546
+note 9125 216 38 0.77
+note 9129 216 42 0.773
+note 9360 216 42 0.53
+note 9604 216 36 1.0
+note 9610 216 42 0.815
+note 9840 216 42 0.542
+note 10080 216 38 0.811
+note 10080 216 42 0.8
+note 10323 216 42 0.515
+note 10560 216 36 1.0
+note 10561 216 42 0.85
+note 10808 216 42 0.58
+note 11040 216 38 0.776
+note 11044 216 42 0.799
+note 11291 216 42 0.544
+note 11520 216 42 0.786
+note 11521 216 36 0.967
+note 11760 216 42 0.518
+note 12004 216 42 0.813
+note 12011 216 38 0.859
+note 12245 216 42 0.565
+note 12484 216 42 0.86
+note 12487 216 36 0.961
+note 12730 216 42 0.569
+note 12967 216 38 0.76
+note 12971 216 42 0.861
+note 13207 216 42 0.591
+note 13441 216 36 1.0
+note 13446 216 42 0.805
+note 13680 216 42 0.535
+note 13920 216 42 0.855
+note 13931 216 38 0.837
+note 14168 216 42 0.536
+note 14400 216 42 0.777
+note 14405 216 36 1.0
+note 14641 216 42 0.543
+note 14891 216 38 0.507
+note 15126 216 50 0.75
+note 15364 216 36 1.0
+note 15370 216 42 0.744
+note 15603 216 42 0.518
+note 15842 216 38 0.805
+note 15845 216 42 0.858
+note 16087 216 42 0.545
+note 16320 216 36 1.0
+note 16330 216 42 0.774
+note 16571 216 42 0.533
+note 16800 216 38 0.769
+note 16806 216 42 0.743
+note 17041 216 42 0.567
+note 17281 216 36 0.941
+note 17287 216 42 0.81
+note 17520 216 42 0.538
+note 17760 216 38 0.829
+note 17760 216 42 0.793
+note 18000 216 42 0.591
+note 18248 216 36 1.0
+note 18248 216 42 0.819
+note 18488 216 42 0.519
+note 18720 216 38 0.747
+note 18720 216 42 0.819
+note 18964 216 42 0.567
+note 19202 216 36 0.926
+note 19211 216 42 0.78
+note 19447 216 42 0.555
+note 19683 216 38 0.779
+note 19689 216 42 0.786
+note 19920 216 42 0.559
+note 20160 216 36 1.0
+note 20168 216 42 0.847
+note 20410 216 42 0.526
+note 20640 216 42 0.789
+note 20649 216 38 0.808
+note 20885 216 42 0.577
+note 21123 216 36 1.0
+note 21130 216 42 0.82
+note 21367 216 42 0.533
+note 21605 216 38 0.774
+note 21605 216 42 0.744
+note 21840 216 42 0.557
+note 22080 216 38 0.314
+note 22084 216 36 0.839
+note 22088 216 42 0.793
+note 22320 216 42 0.568
+note 22326 216 38 0.515
+note 22561 216 42 0.845
+note 22568 216 38 0.818
+note 22800 216 42 0.554
+note 22806 216 38 1.0
+note 23047 216 36 1.0
+note 23048 216 42 0.739
+note 23049 216 49 0.951
+note 23287 216 38 0.304
+note 23290 216 42 0.59
+note 23524 216 38 0.783
+note 23526 216 42 0.855
+note 23767 216 42 0.538
+note 24003 216 36 1.0
+note 24010 216 42 0.762
+note 24241 216 42 0.577
+note 24250 216 38 0.295
+note 24480 216 38 0.788
+note 24481 216 42 0.763
+note 24727 216 42 0.535
+note 24963 216 42 0.831
+note 24964 216 36 0.926
+note 25200 216 38 0.312
+note 25207 216 42 0.543
+note 25440 216 38 0.815
+note 25447 216 42 0.743
+note 25685 216 42 0.54
+note 25923 216 36 1.0
+note 25925 216 42 0.771
+note 26162 216 42 0.563
+note 26164 216 38 0.278
+note 26400 216 36 0.578
+note 26402 216 46 0.789
+note 26407 216 38 0.811
+note 26648 216 42 0.523
+note 26880 216 36 1.0
+note 26880 216 42 0.794
+note 27123 216 42 0.544
+note 27128 216 38 0.302
+note 27364 216 38 0.785
+note 27364 216 42 0.838
+note 27600 216 42 0.554
+note 27840 216 36 0.957
+note 27846 216 42 0.769
+note 28085 216 42 0.566
+note 28089 216 38 0.323
+note 28320 216 38 0.845
+note 28321 216 42 0.773
+note 28563 216 42 0.57
+note 28804 216 42 0.799
+note 28808 216 36 0.999
+note 29042 216 42 0.589
+note 29048 216 38 0.28
+note 29280 216 42 0.817
+note 29282 216 38 0.829
+note 29527 216 42 0.586
+note 29760 216 36 1.0
+note 29770 216 42 0.853
+note 30005 216 42 0.566
+note 30010 216 38 0.285
+note 30250 216 36 0.511
+note 30250 216 47 0.577
+note 30491 216 38 0.748
+note 30721 216 49 0.987
+note 30725 216 36 0.991
+note 30730 216 42 0.855
+note 30970 216 38 0.278
+note 30970 216 42 0.515
+note 31206 216 38 0.759
+note 31208 216 42 0.851
+note 31449 216 42 0.578
+note 31688 216 36 0.924
+note 31688 216 42 0.754
+note 31923 216 42 0.508
+note 31925 216 38 0.286
+note 32160 216 38 0.783
+note 32160 216 42 0.736
+note 32406 216 42 0.54
+note 32641 216 42 0.824
+note 32642 216 36 0.951
+note 32887 216 38 0.31
+note 32890 216 42 0.569
+note 33128 216 38 0.812
+note 33128 216 42 0.738
+note 33370 216 42 0.591
+note 33606 216 42 0.765
+note 33609 216 36 0.991
+note 33847 216 42 0.582
+note 33849 216 38 0.293
+note 34084 216 36 0.572
+note 34084 216 46 0.745
+note 34088 216 38 0.736
+note 34331 216 42 0.557
+note 34560 216 42 0.813
+note 34563 216 36 1.0
+note 34801 216 38 0.319
+note 34805 216 42 0.535
+note 35043 216 42 0.772
+note 35050 216 38 0.774
+note 35280 216 42 0.567
+note 35521 216 36 1.0
+note 35529 216 42 0.753
+note 35762 216 42 0.525
+note 35764 216 38 0.323
+note 36000 216 38 0.82
+note 36000 216 42 0.848
+note 36249 216 42 0.556
+note 36485 216 36 1.0
+note 36490 216 42 0.838
+note 36721 216 38 0.28
+note 36723 216 42 0.559
+note 36965 216 38 0.763
+note 36969 216 42 0.752
+note 37200 216 42 0.538
+note 37446 216 36 0.962
+note 37450 216 42 0.806
+note 37687 216 42 0.542
+note 37691 216 38 0.323
+note 37927 216 38 0.276
+note 37930 216 36 0.554
+note 38169 216 38 0.765
+note 38400 216 36 1.0
+note 38405 216 49 0.964
+note 38408 216 42 0.784
+note 38642 216 42 0.583
+note 38647 216 38 0.283
+note 38882 216 42 0.828
+note 38883 216 38 0.758
+note 39126 216 42 0.53
+note 39360 216 42 0.757
+note 39369 216 36 1.0
+note 39600 216 38 0.309
+note 39608 216 42 0.555
+note 39840 216 38 0.827
+note 39849 216 42 0.804
+note 40080 216 42 0.543
+note 40320 216 36 1.0
+note 40327 216 42 0.799
+note 40560 216 38 0.291
+note 40568 216 42 0.508
+note 40800 216 38 0.799
+note 40802 216 42 0.841
+note 41046 216 42 0.528
+note 41280 216 38 0.305
+note 41282 216 36 0.767
+note 41282 216 42 0.804
+note 41520 216 42 0.584
+note 41522 216 38 0.53
+note 41760 216 38 0.756
+note 42002 216 42 0.555
+note 42011 216 38 1.0
+note 42240 216 36 1.0
+note 42246 216 38 0.793
+note 42246 216 49 0.982
+track 1 klezmer.bass
+param VOLUME_DB -1.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 2.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.05
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.6
+param GAIN 6.4
+param TUNED 1.0
+param K1 0.55
+param K2 0.62
+param K3 0.08
+param K4 0.25
+param K5 0.9
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 1.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 1.0
+param SAT_DRIVE 0.25
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 0.0
+param REV_SIZE 0.6
+param REV_DAMP 0.4
+param REV_MIX 0.25
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7 3648 38 0.669
+note 3847 1824 38 0.836
+note 5775 960 33 0.78
+note 6737 432 45 0.752
+note 7213 432 49 0.771
+note 7686 1824 38 0.781
+note 9609 1824 33 0.767
+note 11538 1824 31 0.821
+note 13450 1421 38 0.753
+note 14890 432 33 0.691
+note 15369 1824 36 0.841
+note 17296 1421 31 0.785
+note 18729 432 43 0.597
+note 19217 1824 38 0.847
+note 21133 960 33 0.774
+note 22097 432 47 0.791
+note 22566 432 49 0.82
+note 23047 768 31 0.766
+note 24976 768 38 0.807
+note 26887 768 38 0.826
+note 28807 768 42 0.779
+note 30256 432 45 0.648
+note 30734 768 36 0.777
+note 32648 768 31 0.807
+note 34088 432 43 0.569
+note 34572 768 38 0.819
+note 36496 768 42 0.789
+note 37931 432 37 0.617
+note 38417 1824 38 0.811
+note 40328 912 45 0.761
+note 41288 432 47 0.732
+note 41770 432 49 0.813
+note 42258 3763 38 0.925
+track 2 klezmer.accordion
+param VOLUME_DB -3.0
+param PAN -0.25
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 16.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.012
+param AMP_D 0.6
+param AMP_S 0.9
+param AMP_R 0.05
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.6
+param GAIN -5.3
+param TUNED 1.0
+param K1 0.7
+param K2 1.0
+param K3 0.4
+param K4 0.0
+param K5 0.8
+param K6 0.25
+param K7 0.2
+param K8 1.0
+param K9 0.1
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 11 3648 69 0.58
+note 42 3619 74 0.525
+note 82 3590 78 0.521
+note 4806 384 78 0.57
+note 4816 384 74 0.581
+note 4818 384 69 0.615
+note 6729 384 69 0.617
+note 6731 384 74 0.603
+note 6740 384 78 0.62
+note 8659 384 69 0.573
+note 8661 384 74 0.6
+note 8663 384 78 0.602
+note 10568 384 69 0.597
+note 10576 384 74 0.569
+note 10579 384 78 0.608
+note 12498 384 70 0.622
+note 12500 384 74 0.614
+note 12506 384 79 0.578
+note 13939 864 70 0.566
+note 13945 864 79 0.59
+note 13946 864 74 0.609
+note 16325 384 72 0.603
+note 16337 384 79 0.604
+note 16340 384 75 0.597
+note 18247 384 72 0.606
+note 18248 384 75 0.635
+note 18255 384 79 0.592
+note 20180 384 74 0.62
+note 20181 384 78 0.633
+note 20186 384 69 0.621
+note 22087 864 74 0.885
+note 22090 864 78 0.861
+note 22100 864 69 0.872
+note 23525 288 67 0.485
+note 23526 288 70 0.479
+note 23528 288 74 0.513
+note 24489 288 74 0.475
+note 24500 288 67 0.513
+note 24505 288 70 0.518
+note 25447 288 74 0.518
+note 25463 288 70 0.485
+note 25466 288 67 0.489
+note 26408 288 67 0.515
+note 26413 288 74 0.495
+note 26422 288 70 0.466
+note 27373 288 78 0.605
+note 27381 288 81 0.61
+note 27384 288 74 0.609
+note 28327 288 74 0.567
+note 28341 288 81 0.631
+note 28344 288 78 0.602
+note 29291 288 78 0.604
+note 29294 288 81 0.615
+note 29297 288 74 0.613
+note 29771 768 74 0.573
+note 29775 768 78 0.587
+note 29786 768 81 0.617
+note 31209 288 67 0.476
+note 31215 288 75 0.507
+note 31216 288 72 0.483
+note 32168 288 72 0.492
+note 32169 288 67 0.52
+note 32175 288 75 0.495
+note 33126 288 72 0.468
+note 33135 288 75 0.468
+note 33145 288 67 0.509
+note 34089 288 67 0.514
+note 34091 288 75 0.478
+note 34094 288 72 0.488
+note 35046 288 74 0.513
+note 35055 288 69 0.496
+note 35062 288 78 0.475
+note 36012 288 78 0.464
+note 36014 288 74 0.516
+note 36023 288 69 0.51
+note 36982 288 78 0.483
+note 36984 288 69 0.481
+note 36985 288 74 0.503
+note 37446 768 74 0.512
+note 37455 768 69 0.467
+note 37460 768 78 0.462
+note 38887 288 78 0.601
+note 38901 288 69 0.614
+note 38902 288 74 0.574
+note 39846 288 69 0.572
+note 39853 288 74 0.629
+note 39856 288 78 0.612
+note 40809 288 69 0.565
+note 40812 288 74 0.623
+note 40817 288 78 0.609
+note 41768 288 78 0.568
+note 41772 288 69 0.585
+note 41778 288 74 0.613
+note 42247 3763 69 0.886
+note 42273 3744 74 0.86
+note 42295 3725 78 0.837
+track 3 str.ensemble
+param VOLUME_DB -8.0
+param PAN 0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.03
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.45
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.6
+param GAIN -0.9
+param TUNED 1.0
+param K1 0.35
+param K2 0.35
+param K3 0.35
+param K4 0.2
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.75
+param REV_DAMP 0.45
+param REV_MIX 0.22
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 2.0
+param SYMPATHY 0.3
+note 15 7680 69 0.52
+note 16 7680 62 0.551
+note 26 7680 66 0.562
+note 22101 939 66 0.72
+note 22102 938 62 0.737
+note 22103 937 69 0.731
+note 23040 30 58 0.737
+note 23040 30 62 0.72
+note 23040 30 67 0.731
+note 23060 3820 62 0.376
+note 23063 3817 70 0.379
+note 23065 3815 67 0.417
+note 26880 3764 66 0.376
+note 26880 3769 69 0.417
+note 26880 3767 74 0.379
+note 30734 3826 67 0.379
+note 30739 3821 60 0.378
+note 30744 3816 63 0.372
+note 34560 3763 62 0.378
+note 34560 3768 66 0.372
+note 34560 3758 69 0.379
+note 38413 3840 66 0.625
+note 38421 3839 62 0.62
+note 38421 3834 69 0.593
+note 42255 3763 69 0.895
+note 42260 3763 62 0.868
+note 42266 3763 66 0.837
+track 4 klezmer.clarinet
+param VOLUME_DB -2.0
+param PAN 0.25
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 9.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.035
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.08
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.4
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.2
+param LFO_PITCH 24.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.07
+param MONO 1.0
+param VEL_SENS 0.45
+param GAIN -6.7
+param TUNED 1.0
+param K1 0.0
+param K2 0.75
+param K3 0.3
+param K4 0.2
+param K5 0.85
+param K6 0.7
+param K7 0.1
+param K8 0.5
+param K9 0.5
+param EQ_ON 1.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2400.0
+param EQ_MID2_G 3.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 16 1920 81 0.702
+note 1937 960 83 0.647
+note 2896 960 81 0.659
+note 4826 432 78 0.7
+note 5289 432 79 0.689
+note 5777 432 81 0.749
+note 6248 432 83 0.823
+note 6729 432 85 0.917
+note 7213 432 81 0.942
+note 22096 216 69 0.69
+note 22339 216 71 0.762
+note 22579 216 73 0.803
+note 22826 216 74 0.828
+note 28820 480 78 0.614
+note 29287 480 76 0.614
+note 29769 120 76 0.496
+note 29905 744 74 0.661
+note 36502 480 78 0.595
+note 36976 472 76 0.594
+note 37448 120 76 0.501
+note 37569 744 74 0.612
+note 38418 912 81 0.671
+note 39365 912 79 0.719
+note 40335 912 78 0.713
+note 41303 912 76 0.701
+note 42250 3763 74 0.818
+track 5 klezmer.trumpet
+param VOLUME_DB -5.0
+param PAN -0.3
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 11.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.03
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.09
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.35
+param LFO_PITCH 16.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.03
+param MONO 1.0
+param VEL_SENS 0.55
+param GAIN -5.1
+param TUNED 1.0
+param K1 0.6
+param K2 0.85
+param K3 0.9
+param K4 0.0
+param K5 0.35
+param K6 0.6
+param K7 0.6
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 42265 3763 81 0.614
+track 6 klezmer.clarinet
+param VOLUME_DB -2.0
+param PAN 0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 9.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.035
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.08
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.4
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.2
+param LFO_PITCH 24.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.07
+param MONO 1.0
+param VEL_SENS 0.45
+param GAIN -6.7
+param TUNED 1.0
+param K1 0.0
+param K2 0.75
+param K3 0.3
+param K4 0.2
+param K5 0.85
+param K6 0.7
+param K7 0.1
+param K8 0.5
+param K9 0.5
+param EQ_ON 1.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2400.0
+param EQ_MID2_G 3.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7680 912 69 0.82
+note 8640 912 74 0.82
+note 9600 456 72 0.82
+note 10080 456 70 0.68
+note 10560 912 69 0.82
+note 11520 912 70 0.82
+note 12480 456 67 0.82
+note 12960 456 69 0.68
+note 13440 912 70 0.82
+note 14400 912 72 0.82
+note 15360 456 72 0.82
+note 15840 456 70 0.68
+note 16320 456 69 0.82
+note 16800 456 67 0.68
+note 17280 912 66 0.82
+note 18240 912 67 0.82
+note 19200 3191 69 0.82
+note 23040 912 74 0.82
+note 24000 456 74 0.82
+note 24480 456 75 0.68
+note 24960 912 74 0.82
+note 25920 912 72 0.82
+note 26880 456 70 0.82
+note 27360 456 72 0.68
+note 27840 456 70 0.82
+note 28320 456 69 0.68
+note 28800 1824 66 0.82
+note 30720 912 67 0.82
+note 31680 456 69 0.82
+note 32160 456 70 0.68
+note 32640 912 72 0.82
+note 33600 912 70 0.82
+note 34560 912 69 0.82
+note 35520 456 66 0.82
+note 36000 456 63 0.68
+note 36480 1824 62 0.82
+note 38400 3840 62 0.8
+end
+# mizrahi-rast: style mizrahi.wedding_rast, 4/4, intro 2 bars, A at 7680, B at 23040, ending at 38400, lead violin.arabic.tarab
+demo mizrahi-rast 128.0 49920 0.0 0.0 0.0 0.0 -50.0 0.0 0.0 0.0 0.0 0.0 0.0 -50.0
+track 0 drums.acoustic
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 6.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 8000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.25
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 1.0
+param GAIN 8.7
+param TUNED 1.0
+param K1 0.0
+param K2 0.5
+param K3 0.5
+param K4 0.5
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.25
+param REV_DAMP 0.4
+param REV_MIX 0.12
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 3.0
+param SYMPATHY 0.3
+note 0 216 36 0.803
+note 0 216 42 0.61
+note 6 216 84 0.754
+note 240 216 42 0.681
+note 480 216 36 0.737
+note 480 216 42 0.619
+note 481 216 84 0.806
+note 721 216 42 0.679
+note 962 216 42 0.671
+note 966 216 85 0.465
+note 1200 216 42 0.676
+note 1204 216 86 0.469
+note 1440 216 42 0.61
+note 1440 216 85 0.614
+note 1448 216 38 0.845
+note 1689 216 42 0.689
+note 1920 216 84 0.859
+note 1922 216 36 0.768
+note 1926 216 42 0.597
+note 2160 216 42 0.66
+note 2405 216 85 0.452
+note 2410 216 42 0.674
+note 2640 216 42 0.614
+note 2647 216 86 0.427
+note 2881 216 42 0.651
+note 2887 216 85 0.632
+note 2889 216 38 0.791
+note 3124 216 42 0.599
+note 3362 216 85 0.432
+note 3366 216 42 0.651
+note 3600 216 42 0.603
+note 3609 216 86 0.424
+note 3842 216 37 0.769
+note 4804 216 37 0.863
+note 5769 216 37 0.856
+note 6724 216 37 0.84
+note 7206 216 38 0.833
+note 7444 216 38 1.0
+note 7680 216 36 0.944
+note 7680 216 42 0.814
+note 7686 216 84 0.956
+note 7924 216 42 0.821
+note 8161 216 42 0.855
+note 8164 216 84 1.0
+note 8167 216 36 0.975
+note 8400 216 42 0.807
+note 8642 216 85 0.506
+note 8649 216 42 0.802
+note 8880 216 42 0.794
+note 8882 216 86 0.548
+note 9125 216 38 0.962
+note 9125 216 85 0.775
+note 9128 216 42 0.773
+note 9360 216 42 0.771
+note 9603 216 84 0.981
+note 9604 216 36 1.0
+note 9610 216 42 0.815
+note 9840 216 42 0.788
+note 10080 216 42 0.8
+note 10085 216 85 0.509
+note 10320 216 86 0.538
+note 10323 216 42 0.75
+note 10560 216 38 1.0
+note 10561 216 42 0.85
+note 10563 216 85 0.74
+note 10807 216 42 0.843
+note 11044 216 42 0.799
+note 11046 216 85 0.511
+note 11281 216 86 0.508
+note 11290 216 42 0.792
+note 11520 216 42 0.786
+note 11520 216 84 0.967
+note 11521 216 36 0.967
+note 11760 216 42 0.754
+note 12000 216 36 0.948
+note 12002 216 84 1.0
+note 12004 216 42 0.813
+note 12244 216 42 0.823
+note 12484 216 42 0.86
+note 12488 216 85 0.515
+note 12722 216 86 0.509
+note 12730 216 42 0.827
+note 12967 216 38 0.951
+note 12967 216 85 0.789
+note 12970 216 42 0.861
+note 13206 216 42 0.86
+note 13441 216 36 1.0
+note 13445 216 42 0.805
+note 13445 216 84 1.0
+note 13680 216 42 0.778
+note 13920 216 42 0.855
+note 13920 216 85 0.58
+note 14167 216 86 0.527
+note 14168 216 42 0.78
+note 14400 216 42 0.777
+note 14404 216 85 0.825
+note 14407 216 38 0.929
+note 14641 216 42 0.79
+note 14890 216 38 0.507
+note 15125 216 50 0.75
+note 15364 216 36 1.0
+note 15368 216 84 1.0
+note 15370 216 42 0.744
+note 15602 216 42 0.754
+note 15843 216 84 0.982
+note 15844 216 42 0.858
+note 15845 216 36 0.963
+note 16087 216 42 0.792
+note 16326 216 85 0.531
+note 16330 216 42 0.774
+note 16568 216 86 0.563
+note 16570 216 42 0.776
+note 16800 216 38 0.962
+note 16806 216 42 0.743
+note 16806 216 85 0.768
+note 17041 216 42 0.826
+note 17281 216 36 0.941
+note 17282 216 84 1.0
+note 17286 216 42 0.81
+note 17520 216 42 0.782
+note 17760 216 42 0.793
+note 17767 216 85 0.506
+note 18000 216 42 0.859
+note 18001 216 86 0.522
+note 18244 216 85 0.807
+note 18246 216 38 1.0
+note 18248 216 42 0.819
+note 18487 216 42 0.756
+note 18720 216 42 0.819
+note 18729 216 85 0.519
+note 18964 216 42 0.825
+note 18968 216 86 0.563
+note 19200 216 84 1.0
+note 19202 216 36 0.926
+note 19210 216 42 0.78
+note 19446 216 42 0.808
+note 19686 216 36 1.0
+note 19688 216 42 0.786
+note 19690 216 84 1.0
+note 19920 216 42 0.814
+note 20165 216 85 0.529
+note 20167 216 42 0.847
+note 20402 216 86 0.511
+note 20409 216 42 0.766
+note 20640 216 42 0.789
+note 20640 216 85 0.771
+note 20648 216 38 1.0
+note 20884 216 42 0.84
+note 21122 216 84 1.0
+note 21123 216 36 1.0
+note 21129 216 42 0.82
+note 21367 216 42 0.775
+note 21604 216 42 0.744
+note 21607 216 85 0.518
+note 21840 216 42 0.811
+note 21840 216 86 0.523
+note 22080 216 38 0.314
+note 22084 216 36 0.839
+note 22088 216 42 0.793
+note 22320 216 42 0.827
+note 22326 216 38 0.515
+note 22561 216 42 0.845
+note 22567 216 38 0.818
+note 22800 216 42 0.806
+note 22803 216 86 0.551
+note 22805 216 38 1.0
+note 23044 216 46 0.78
+note 23047 216 36 1.0
+note 23049 216 84 0.972
+note 23288 216 86 0.579
+note 23289 216 42 0.859
+note 23521 216 84 0.993
+note 23526 216 42 0.855
+note 23527 216 36 0.941
+note 23767 216 42 0.783
+note 24004 216 85 0.548
+note 24241 216 42 0.84
+note 24245 216 86 0.536
+note 24249 216 38 0.295
+note 24480 216 38 0.985
+note 24481 216 42 0.763
+note 24481 216 85 0.553
+note 24725 216 86 0.548
+note 24727 216 42 0.778
+note 24964 216 36 0.926
+note 24964 216 46 0.751
+note 24965 216 84 1.0
+note 25207 216 42 0.79
+note 25440 216 85 0.585
+note 25446 216 42 0.743
+note 25449 216 36 0.811
+note 25681 216 86 0.57
+note 25684 216 42 0.786
+note 25686 216 38 0.315
+note 25923 216 38 0.963
+note 25928 216 85 0.742
+note 26162 216 42 0.818
+note 26400 216 36 0.578
+note 26402 216 46 0.789
+note 26405 216 85 0.578
+note 26406 216 38 0.304
+note 26640 216 86 0.53
+note 26647 216 42 0.761
+note 26880 216 36 1.0
+note 26881 216 46 0.749
+note 26885 216 84 1.0
+note 27120 216 86 0.511
+note 27123 216 42 0.791
+note 27362 216 84 1.0
+note 27364 216 42 0.838
+note 27367 216 36 0.984
+note 27600 216 42 0.806
+note 27849 216 85 0.561
+note 28085 216 42 0.823
+note 28085 216 86 0.511
+note 28320 216 38 1.0
+note 28321 216 42 0.773
+note 28328 216 85 0.572
+note 28561 216 86 0.549
+note 28563 216 42 0.829
+note 28800 216 84 1.0
+note 28805 216 46 0.825
+note 28807 216 36 0.999
+note 29042 216 42 0.857
+note 29280 216 36 0.846
+note 29280 216 42 0.817
+note 29282 216 85 0.582
+note 29527 216 42 0.853
+note 29528 216 86 0.57
+note 29760 216 38 1.0
+note 29760 216 85 0.766
+note 30005 216 42 0.824
+note 30250 216 47 0.577
+note 30490 216 38 0.748
+note 30720 216 46 0.859
+note 30722 216 84 0.942
+note 30724 216 36 0.991
+note 30965 216 86 0.59
+note 30970 216 42 0.75
+note 31203 216 36 0.954
+note 31207 216 42 0.851
+note 31207 216 84 1.0
+note 31448 216 42 0.84
+note 31680 216 85 0.566
+note 31920 216 86 0.572
+note 31923 216 42 0.739
+note 32160 216 38 0.979
+note 32160 216 42 0.736
+note 32163 216 85 0.51
+note 32405 216 42 0.786
+note 32409 216 86 0.569
+note 32642 216 36 0.951
+note 32642 216 46 0.76
+note 32643 216 84 1.0
+note 32889 216 42 0.828
+note 33124 216 85 0.574
+note 33128 216 36 0.827
+note 33128 216 42 0.738
+note 33362 216 86 0.538
+note 33369 216 42 0.859
+note 33601 216 85 0.854
+note 33605 216 38 1.0
+note 33847 216 42 0.847
+note 34080 216 42 0.797
+note 34087 216 38 0.276
+note 34087 216 85 0.546
+note 34326 216 86 0.567
+note 34330 216 42 0.81
+note 34560 216 46 0.789
+note 34563 216 36 1.0
+note 34565 216 84 1.0
+note 34805 216 42 0.779
+note 34806 216 86 0.574
+note 35040 216 84 0.959
+note 35043 216 42 0.772
+note 35050 216 36 0.93
+note 35280 216 42 0.825
+note 35522 216 85 0.591
+note 35762 216 42 0.763
+note 35769 216 86 0.516
+note 36000 216 38 1.0
+note 36000 216 42 0.848
+note 36001 216 85 0.544
+note 36243 216 86 0.541
+note 36248 216 42 0.809
+note 36485 216 36 1.0
+note 36485 216 46 0.778
+note 36489 216 84 1.0
+note 36723 216 42 0.813
+note 36960 216 36 0.859
+note 36967 216 85 0.532
+note 36968 216 42 0.752
+note 37200 216 42 0.782
+note 37207 216 86 0.588
+note 37440 216 85 0.746
+note 37447 216 38 1.0
+note 37686 216 42 0.788
+note 37926 216 38 0.276
+note 38169 216 38 0.765
+note 38400 216 36 1.0
+note 38402 216 84 0.94
+note 38409 216 46 0.779
+note 38642 216 42 0.848
+note 38642 216 86 0.521
+note 38880 216 36 1.0
+note 38882 216 42 0.828
+note 38883 216 84 0.954
+note 39125 216 42 0.771
+note 39369 216 85 0.569
+note 39608 216 42 0.807
+note 39609 216 86 0.563
+note 39840 216 38 1.0
+note 39844 216 85 0.562
+note 39848 216 42 0.804
+note 40080 216 42 0.789
+note 40080 216 86 0.52
+note 40320 216 36 1.0
+note 40328 216 46 0.85
+note 40329 216 84 0.942
+note 40567 216 42 0.739
+note 40800 216 36 0.763
+note 40800 216 85 0.513
+note 40802 216 42 0.841
+note 41044 216 86 0.568
+note 41046 216 42 0.768
+note 41280 216 38 0.305
+note 41282 216 36 0.767
+note 41520 216 42 0.85
+note 41522 216 38 0.53
+note 41760 216 38 0.756
+note 41761 216 42 0.858
+note 42000 216 86 0.542
+note 42001 216 42 0.808
+note 42010 216 38 1.0
+note 42240 216 36 1.0
+note 42245 216 38 0.793
+note 42246 216 49 0.982
+track 1 bass.finger
+param VOLUME_DB -1.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.001
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.12
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.7
+param GAIN 10.6
+param TUNED 1.0
+param K1 0.1
+param K2 0.0
+param K3 0.1
+param K4 0.3
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 1.0
+param COMP_THRESH -20.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 0.0
+param REV_SIZE 0.6
+param REV_DAMP 0.4
+param REV_MIX 0.25
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 11.0
+param SYMPATHY 0.3
+note 7 3648 36 0.669
+note 3846 1766 36 0.92
+note 5772 960 43 0.734
+note 6735 432 43 0.752
+note 7212 432 47 0.771
+note 7686 1766 36 0.859
+note 9607 1766 43 0.765
+note 11536 1766 36 0.903
+note 13447 1421 43 0.744
+note 14889 432 38 0.691
+note 15369 1766 41 0.925
+note 17288 1421 48 0.732
+note 18729 432 48 0.597
+note 19216 1766 31 0.931
+note 21125 960 38 0.756
+note 22096 432 40 0.791
+note 22565 432 41 0.82
+note 23047 442 36 0.843
+note 23534 1325 60 0.629
+note 24975 442 43 0.725
+note 25452 1325 60 0.664
+note 26886 442 41 0.909
+note 27373 1325 53 0.642
+note 28806 442 48 0.722
+note 29294 941 53 0.687
+note 30255 432 48 0.648
+note 30733 442 31 0.854
+note 31211 941 55 0.643
+note 32176 864 35 0.565
+note 32653 442 38 0.728
+note 33128 941 55 0.644
+note 34087 432 38 0.569
+note 34571 442 36 0.901
+note 35055 941 60 0.653
+note 36006 864 40 0.563
+note 36495 442 43 0.718
+note 36970 941 60 0.644
+note 37931 432 35 0.617
+note 38416 1824 36 0.811
+note 40327 912 43 0.761
+note 41287 432 45 0.732
+note 41769 432 47 0.813
+note 42256 3763 36 0.925
+track 2 organ.mizrahi
+param VOLUME_DB -3.0
+param PAN -0.25
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 3.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.3
+param NOISE_LEVEL 0.2
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.002
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.05
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.8
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 18.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.0
+param GAIN -3.1
+param TUNED 1.0
+param K1 0.0
+param K2 0.0
+param K3 0.75
+param K4 1.0
+param K5 0.0
+param K6 0.25
+param K7 0.0
+param K8 0.0
+param K9 0.75
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 1.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.2
+param DLY_MIX 0.15
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7 3648 48 0.556
+note 37 3619 55 0.58
+note 65 3590 60 0.579
+note 3857 3456 55 0.523
+note 3859 3456 48 0.498
+note 7691 3456 55 0.511
+note 7702 3456 48 0.515
+note 11528 1728 60 0.364
+note 11544 1728 55 0.396
+note 15368 3456 65 0.516
+note 15371 3456 60 0.474
+note 19211 1728 50 0.365
+note 19218 1728 43 0.386
+note 22088 864 55 0.907
+note 22090 864 43 0.941
+note 22095 864 50 0.921
+note 23053 384 48 0.665
+note 23057 384 55 0.648
+note 23527 384 48 0.571
+note 23536 384 55 0.508
+note 24010 288 60 0.568
+note 24015 288 55 0.566
+note 24501 288 55 0.471
+note 24504 288 60 0.479
+note 24966 384 48 0.692
+note 24970 384 55 0.693
+note 25447 384 55 0.542
+note 25459 384 48 0.563
+note 25928 288 55 0.62
+note 25937 288 60 0.567
+note 26413 288 60 0.488
+note 26423 288 55 0.514
+note 26885 384 60 0.654
+note 26899 384 65 0.683
+note 27373 384 65 0.623
+note 27382 384 60 0.652
+note 27854 288 72 0.616
+note 27860 288 65 0.621
+note 28336 288 72 0.585
+note 28341 288 65 0.586
+note 28804 384 60 0.67
+note 28815 384 65 0.684
+note 29286 384 60 0.684
+note 29294 384 65 0.648
+note 29768 288 72 0.573
+note 29772 288 65 0.602
+note 30253 144 65 0.444
+note 30254 144 72 0.456
+note 30735 384 43 0.684
+note 30741 384 50 0.62
+note 31208 384 50 0.529
+note 31211 384 43 0.538
+note 31691 288 55 0.612
+note 31692 288 50 0.626
+note 32168 288 50 0.497
+note 32180 288 55 0.519
+note 32654 384 43 0.699
+note 32658 384 50 0.63
+note 33128 384 43 0.556
+note 33131 384 50 0.511
+note 33619 288 55 0.565
+note 33624 288 50 0.588
+note 34095 288 50 0.505
+note 34096 288 55 0.516
+note 34581 384 55 0.695
+note 34583 384 48 0.678
+note 35046 384 48 0.543
+note 35059 384 55 0.516
+note 35531 288 55 0.625
+note 35534 288 60 0.582
+note 36014 288 55 0.517
+note 36021 288 60 0.52
+note 36494 384 55 0.681
+note 36496 384 48 0.65
+note 36971 384 55 0.509
+note 36978 384 48 0.571
+note 37455 288 55 0.582
+note 37456 288 60 0.633
+note 37929 144 60 0.366
+note 37941 144 55 0.39
+note 38407 384 55 0.673
+note 38409 384 48 0.636
+note 38900 384 48 0.624
+note 38902 384 55 0.624
+note 39364 288 60 0.581
+note 39382 288 55 0.588
+note 39849 288 55 0.59
+note 39859 288 60 0.635
+note 40331 384 48 0.686
+note 40342 384 55 0.658
+note 40821 384 55 0.68
+note 40822 384 48 0.694
+note 41298 288 60 0.626
+note 41303 288 55 0.568
+note 41766 288 55 0.578
+note 41784 288 60 0.58
+note 42259 3763 48 0.876
+note 42269 3744 55 0.837
+note 42284 3725 60 0.867
+track 3 world.qanun
+param VOLUME_DB -2.0
+param PAN 0.3
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 13.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.5
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.75
+param GAIN -5.3
+param TUNED 1.0
+param K1 0.2
+param K2 0.7
+param K3 0.5
+param K4 0.6
+param K5 0.5
+param K6 0.0
+param K7 0.5
+param K8 0.35
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.75
+param REV_DAMP 0.45
+param REV_MIX 0.22
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 4 1920 67 0.662
+note 1922 960 69 0.687
+note 2887 960 67 0.642
+note 4816 432 64 0.692
+note 5289 432 65 0.758
+note 5774 432 67 0.803
+note 6264 432 69 0.809
+note 6731 432 71 0.89
+note 7216 432 67 0.968
+note 14405 216 65 0.472
+note 14652 216 64 0.494
+note 14893 216 62 0.457
+note 15125 216 60 0.501
+note 22098 216 62 0.731
+note 22343 216 64 0.721
+note 22574 216 65 0.8
+note 22822 216 67 0.821
+note 25448 216 60 0.423
+note 25685 216 62 0.423
+note 25935 216 64 0.414
+note 26182 216 67 0.451
+note 28321 216 74 0.497
+note 28568 216 72 0.498
+note 28822 216 70 0.533
+note 29062 216 69 0.556
+note 29284 216 67 0.508
+note 29536 216 69 0.545
+note 29762 216 67 0.523
+note 30022 216 65 0.553
+note 33607 216 55 0.46
+note 33862 216 57 0.421
+note 34082 216 59 0.437
+note 34321 216 62 0.422
+note 36485 216 69 0.513
+note 36725 216 67 0.543
+note 36981 216 65 0.52
+note 37216 216 64 0.498
+note 37456 216 62 0.541
+note 37700 216 64 0.511
+note 37941 216 62 0.511
+note 38170 216 60 0.543
+note 38414 912 67 0.692
+note 39365 912 65 0.708
+note 40339 912 64 0.693
+note 41282 912 62 0.711
+note 42253 3763 60 0.817
+track 4 str.ensemble
+param VOLUME_DB -5.0
+param PAN -0.3
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.03
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.45
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.6
+param GAIN -0.9
+param TUNED 1.0
+param K1 0.35
+param K2 0.35
+param K3 0.35
+param K4 0.2
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.75
+param REV_DAMP 0.45
+param REV_MIX 0.22
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 2.0
+param SYMPATHY 0.3
+note 23057 3823 72 0.396
+note 23063 3817 67 0.44
+note 26880 3767 72 0.44
+note 26880 3761 77 0.396
+note 30721 120 64 0.322
+note 30728 3832 67 0.391
+note 30844 3716 62 0.438
+note 34560 3748 67 0.438
+note 34560 3752 72 0.391
+note 42254 3763 67 0.623
+track 5 violin.arabic.tarab
+param VOLUME_DB -2.0
+param PAN 0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 8.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.28
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.45
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.2
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.4
+param LFO_PITCH 34.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.18
+param MONO 1.0
+param VEL_SENS 0.4
+param GAIN -6.2
+param TUNED 1.0
+param K1 0.3
+param K2 0.55
+param K3 0.35
+param K4 0.25
+param K5 0.15
+param K6 0.05
+param K7 1.0
+param K8 0.0
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 1.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.12
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.9
+param REV_DAMP 0.4
+param REV_MIX 0.4
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7680 912 67 0.82
+note 8640 456 69 0.82
+note 9120 456 67 0.68
+note 9600 456 65 0.82
+note 10080 456 64 0.68
+note 10560 912 62 0.82
+note 11520 912 64 0.82
+note 12480 456 65 0.82
+note 12960 456 64 0.68
+note 13440 912 62 0.82
+note 14400 912 60 0.82
+note 15360 912 65 0.82
+note 16320 456 67 0.82
+note 16800 456 69 0.68
+note 17280 912 70 0.82
+note 18240 912 69 0.82
+note 19200 3191 67 0.82
+note 23040 912 72 0.82
+note 24000 456 71 0.82
+note 24480 456 72 0.68
+note 24960 912 74 0.82
+note 25920 912 72 0.82
+note 26880 456 70 0.82
+note 27360 456 69 0.68
+note 27840 456 67 0.82
+note 28320 456 65 0.68
+note 28800 1824 69 0.82
+note 30720 912 67 0.82
+note 31680 456 65 0.82
+note 32160 456 64 0.68
+note 32640 912 62 0.82
+note 33600 912 64 0.82
+note 34560 456 62 0.82
+note 35040 456 64 0.68
+note 35520 912 62 0.82
+note 36480 1824 60 0.82
+note 38400 3840 60 0.8
+end
+# takht: style takht.classic, 4/4, intro 2 bars, A at 7680, B at 23040, ending at 38400, lead violin.arabic.tarab
+demo takht 96.0 49920 0.0 0.0 0.0 0.0 -50.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+track 0 drums.world
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 6.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 8000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.25
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 1.0
+param GAIN 8.0
+param TUNED 1.0
+param K1 1.0
+param K2 0.5
+param K3 0.5
+param K4 0.5
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.4
+param REV_DAMP 0.4
+param REV_MIX 0.15
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 4 216 84 0.754
+note 482 216 85 0.598
+note 1440 216 85 0.614
+note 1920 216 84 0.859
+note 2886 216 85 0.632
+note 3846 216 85 0.813
+note 4806 216 85 0.807
+note 5763 216 85 0.854
+note 6725 216 85 0.804
+note 6965 216 86 0.567
+note 7206 216 85 0.784
+note 7442 216 86 0.58
+note 7684 216 84 0.956
+note 8160 216 85 0.863
+note 9123 216 85 0.775
+note 9602 216 84 0.981
+note 10562 216 85 0.74
+note 11520 216 84 0.967
+note 12001 216 85 0.741
+note 12965 216 85 0.789
+note 13444 216 84 1.0
+note 14403 216 85 0.825
+note 14881 216 86 0.52
+note 15124 216 85 0.776
+note 15366 216 84 1.0
+note 15847 216 85 0.833
+note 16804 216 85 0.768
+note 17281 216 84 1.0
+note 18243 216 85 0.807
+note 19200 216 84 1.0
+note 19684 216 85 0.759
+note 20163 216 86 0.509
+note 20640 216 85 0.771
+note 21121 216 84 1.0
+note 21605 216 85 0.518
+note 21840 216 86 0.523
+note 22086 216 85 0.588
+note 22321 216 86 0.576
+note 22562 216 87 0.747
+note 22804 216 87 0.754
+note 23046 216 84 0.972
+note 23286 216 86 0.316
+note 23526 216 85 0.76
+note 24004 216 86 0.559
+note 24244 216 86 0.292
+note 24481 216 85 0.804
+note 24964 216 84 1.0
+note 25440 216 86 0.555
+note 25681 216 86 0.311
+note 25926 216 85 0.742
+note 26165 216 86 0.297
+note 26404 216 85 0.578
+note 26640 216 86 0.53
+note 26884 216 84 1.0
+note 27364 216 85 0.779
+note 27845 216 86 0.573
+note 28326 216 85 0.833
+note 28800 216 84 1.0
+note 29283 216 86 0.574
+note 29760 216 85 0.766
+note 30247 216 85 0.549
+note 30482 216 87 0.841
+note 30721 216 84 0.942
+note 31201 216 85 0.836
+note 31682 216 86 0.579
+note 32162 216 85 0.742
+note 32642 216 84 1.0
+note 33120 216 86 0.533
+note 33601 216 85 0.854
+note 34085 216 85 0.546
+note 34324 216 86 0.567
+note 34564 216 84 1.0
+note 35041 216 85 0.82
+note 35527 216 86 0.555
+note 36001 216 85 0.791
+note 36487 216 84 1.0
+note 36963 216 86 0.555
+note 37440 216 85 0.746
+note 37922 216 85 0.507
+note 38161 216 86 0.777
+note 38401 216 84 0.94
+note 38881 216 85 0.833
+note 39360 216 86 0.533
+note 39843 216 85 0.818
+note 40327 216 84 0.942
+note 40800 216 86 0.573
+note 41283 216 85 0.287
+note 41527 216 86 0.57
+note 41767 216 85 0.833
+note 42000 216 86 0.985
+note 42001 216 87 0.974
+note 42243 216 84 1.0
+note 42246 216 87 0.972
+track 1 cello.arabic
+param VOLUME_DB -2.0
+param PAN -0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 8.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.05
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.22
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.6
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.35
+param LFO_PITCH 12.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.08
+param MONO 1.0
+param VEL_SENS 0.4
+param GAIN -6.8
+param TUNED 1.0
+param K1 0.6
+param K2 0.3
+param K3 0.6
+param K4 0.5
+param K5 0.7
+param K6 0.3
+param K7 0.6
+param K8 0.6
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 5 3648 38 0.669
+note 3845 2880 38 0.899
+note 6732 432 45 0.752
+note 7209 432 48 0.771
+note 7684 3533 38 0.84
+note 11532 3533 38 0.883
+note 15366 3533 31 0.904
+note 19209 3533 43 0.909
+note 22092 432 46 0.791
+note 22564 432 48 0.82
+note 23045 1766 38 0.824
+note 24965 1766 50 0.699
+note 26885 1766 31 0.888
+note 28808 1421 43 0.764
+note 30251 432 33 0.651
+note 30730 1766 36 0.835
+note 32643 1766 36 0.723
+note 34571 1766 43 0.89
+note 36486 1421 41 0.777
+note 37926 432 36 0.641
+note 38412 1824 38 0.811
+note 40325 912 45 0.761
+note 41285 432 46 0.732
+note 41767 432 48 0.813
+note 42252 3763 38 0.925
+track 2 world.qanun
+param VOLUME_DB -2.0
+param PAN 0.3
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 13.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.5
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.75
+param GAIN -5.3
+param TUNED 1.0
+param K1 0.2
+param K2 0.7
+param K3 0.5
+param K4 0.6
+param K5 0.5
+param K6 0.0
+param K7 0.5
+param K8 0.35
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.75
+param REV_DAMP 0.45
+param REV_MIX 0.22
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 10 1920 81 0.713
+note 1921 960 82 0.687
+note 2883 960 81 0.653
+note 4817 432 77 0.71
+note 5295 432 79 0.737
+note 5768 432 81 0.826
+note 6245 432 82 0.828
+note 6722 432 84 0.884
+note 7206 432 81 0.897
+note 13447 147 74 0.58
+note 13612 147 76 0.519
+note 13778 147 77 0.489
+note 13922 147 79 0.521
+note 14097 147 81 0.479
+note 14256 147 79 0.467
+note 14417 147 77 0.518
+note 14562 147 76 0.509
+note 14736 120 76 0.386
+note 14854 469 74 0.513
+note 21125 221 79 0.559
+note 21375 221 77 0.48
+note 21618 221 76 0.521
+note 21852 221 77 0.507
+note 22093 216 69 0.678
+note 22327 216 70 0.759
+note 22569 216 72 0.806
+note 22803 216 74 0.802
+note 24011 221 74 0.609
+note 24256 221 76 0.548
+note 24492 221 77 0.517
+note 24736 221 79 0.563
+note 24974 221 81 0.547
+note 25214 221 79 0.52
+note 25456 221 77 0.571
+note 25693 221 76 0.551
+note 25920 120 76 0.417
+note 26057 763 74 0.536
+note 26890 331 72 0.572
+note 27252 331 70 0.536
+note 27601 331 69 0.533
+note 27965 331 70 0.515
+note 28336 331 69 0.524
+note 28685 120 69 0.389
+note 28803 874 67 0.549
+note 31210 221 72 0.589
+note 31454 221 74 0.541
+note 31698 221 74 0.525
+note 31931 221 77 0.563
+note 32162 221 79 0.539
+note 32418 221 77 0.537
+note 32641 221 74 0.562
+note 32895 221 74 0.509
+note 33128 120 74 0.422
+note 33245 763 72 0.551
+note 35055 331 79 0.607
+note 35415 331 77 0.552
+note 35763 331 76 0.519
+note 36131 331 77 0.527
+note 36496 331 76 0.552
+note 36852 120 76 0.387
+note 36977 874 74 0.552
+note 38414 912 81 0.683
+note 39365 912 79 0.714
+note 40328 912 77 0.735
+note 41295 912 76 0.683
+note 42256 3763 74 0.83
+track 3 world.oud
+param VOLUME_DB -3.0
+param PAN -0.3
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 13.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.18
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.75
+param GAIN 0.6
+param TUNED 1.0
+param K1 0.0
+param K2 0.55
+param K3 0.5
+param K4 0.5
+param K5 0.5
+param K6 0.0
+param K7 0.3
+param K8 0.45
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 1.0
+param SAT_DRIVE 0.12
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7688 1728 62 0.387
+note 7689 120 52 0.402
+note 7813 1608 50 0.529
+note 11528 1728 62 0.389
+note 11535 120 52 0.403
+note 11658 1608 50 0.536
+note 15841 1728 43 0.573
+note 15845 1728 55 0.409
+note 19688 1728 62 0.391
+note 19693 1728 50 0.532
+note 23056 336 62 0.544
+note 24013 336 65 0.548
+note 25448 336 67 0.51
+note 25921 336 62 0.558
+note 26891 336 58 0.554
+note 27847 336 60 0.516
+note 29296 336 55 0.525
+note 29771 336 58 0.54
+note 31204 336 60 0.541
+note 32167 336 62 0.538
+note 33614 336 65 0.499
+note 34094 336 60 0.545
+note 35053 336 65 0.51
+note 36013 336 67 0.531
+note 37458 336 62 0.508
+note 37921 336 65 0.497
+note 42243 3763 69 0.631
+track 4 violin.arabic.tarab
+param VOLUME_DB -5.0
+param PAN -0.15
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 8.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.28
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.45
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.2
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.4
+param LFO_PITCH 34.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.18
+param MONO 1.0
+param VEL_SENS 0.4
+param GAIN -6.2
+param TUNED 1.0
+param K1 0.3
+param K2 0.55
+param K3 0.35
+param K4 0.25
+param K5 0.15
+param K6 0.05
+param K7 1.0
+param K8 0.0
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 1.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.12
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.9
+param REV_DAMP 0.4
+param REV_MIX 0.4
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 23058 3648 67 0.438
+note 26892 120 57 0.31
+note 27006 3528 55 0.444
+note 30720 120 67 0.302
+note 30858 3528 65 0.443
+note 34569 120 64 0.3
+note 34692 3528 62 0.396
+note 42251 3763 69 0.623
+track 5 str.slow
+param VOLUME_DB -10.0
+param PAN 0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 7000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.7
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 1.2
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.4
+param GAIN 0.6
+param TUNED 1.0
+param K1 0.5
+param K2 0.5
+param K3 0.45
+param K4 0.2
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 1.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.25
+param CHO_MIX 0.25
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.75
+param REV_DAMP 0.45
+param REV_MIX 0.22
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 2.0
+param SYMPATHY 0.3
+note 21 7680 50 0.567
+note 22 7679 55 0.554
+note 7701 7632 55 0.359
+note 7701 7632 62 0.417
+note 15376 3824 43 0.405
+note 15379 3821 48 0.315
+note 19200 2902 50 0.405
+note 19200 2895 55 0.315
+note 22095 960 55 0.703
+note 22102 960 50 0.7
+note 23055 3825 62 0.405
+note 23062 3818 55 0.36
+note 26880 3814 48 0.36
+note 26880 3807 55 0.405
+note 30734 3826 48 0.388
+note 30735 3825 53 0.344
+note 34560 3806 50 0.388
+note 34560 3807 55 0.344
+note 38416 3840 50 0.579
+note 38420 3835 55 0.596
+note 42255 3763 55 0.859
+note 42260 3763 50 0.857
+track 6 violin.arabic.tarab
+param VOLUME_DB -2.0
+param PAN 0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 8.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.28
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.45
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.2
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.4
+param LFO_PITCH 34.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.18
+param MONO 1.0
+param VEL_SENS 0.4
+param GAIN -6.2
+param TUNED 1.0
+param K1 0.3
+param K2 0.55
+param K3 0.35
+param K4 0.25
+param K5 0.15
+param K6 0.05
+param K7 1.0
+param K8 0.0
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 1.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.12
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.9
+param REV_DAMP 0.4
+param REV_MIX 0.4
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7680 912 62 0.82
+note 8640 912 64 0.82
+note 9600 912 65 0.82
+note 10560 912 67 0.82
+note 11520 1367 69 0.82
+note 12960 456 67 0.68
+note 13440 456 65 0.82
+note 13920 456 64 0.68
+note 14400 912 65 0.82
+note 15360 912 67 0.82
+note 16320 456 70 0.82
+note 16800 456 69 0.68
+note 17280 912 67 0.82
+note 18240 912 65 0.82
+note 19200 456 64 0.82
+note 19680 456 65 0.68
+note 20160 456 64 0.82
+note 20640 2280 62 0.68
+note 23040 1824 74 0.82
+note 24960 456 72 0.82
+note 25440 456 70 0.68
+note 25920 912 69 0.82
+note 26880 912 70 0.82
+note 27840 456 69 0.82
+note 28320 456 67 0.68
+note 28800 1824 69 0.82
+note 30720 912 72 0.82
+note 31680 456 70 0.82
+note 32160 456 69 0.68
+note 32640 912 67 0.82
+note 33600 912 65 0.82
+note 34560 456 67 0.82
+note 35040 456 65 0.68
+note 35520 912 64 0.82
+note 36480 1824 62 0.82
+note 38400 3840 62 0.8
+end
+# dabke: style oriental.dabke, 4/4, intro 2 bars, A at 7680, B at 23040, ending at 38400, lead mizmar
+demo dabke 132.0 49920 0.0 0.0 0.0 0.0 -50.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+track 0 drums.oriental
+param VOLUME_DB 0.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 6.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 8000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.005
+param AMP_D 0.3
+param AMP_S 0.8
+param AMP_R 0.25
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 1.0
+param GAIN 8.7
+param TUNED 1.0
+param K1 0.875
+param K2 0.5
+param K3 0.5
+param K4 0.5
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.55
+param REV_DAMP 0.4
+param REV_MIX 0.2
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 3.0
+param SYMPATHY 0.3
+note 3 216 85 0.638
+note 481 216 84 0.806
+note 1440 216 85 0.614
+note 1920 216 84 0.859
+note 2888 216 85 0.632
+note 3843 216 84 1.0
+note 4809 216 85 0.807
+note 5764 216 85 0.854
+note 6726 216 107 0.517
+note 6727 216 85 0.301
+note 6967 216 86 0.567
+note 7208 216 85 0.784
+note 7443 216 86 1.0
+note 7681 216 85 0.809
+note 8164 216 84 1.0
+note 9125 216 85 0.775
+note 9603 216 84 0.981
+note 10563 216 85 0.74
+note 11527 216 85 0.738
+note 12002 216 84 1.0
+note 12967 216 85 0.789
+note 13445 216 84 1.0
+note 14404 216 85 0.825
+note 14881 216 86 0.52
+note 15126 216 85 0.776
+note 15367 216 85 0.737
+note 15844 216 84 0.982
+note 16806 216 85 0.768
+note 17282 216 84 1.0
+note 18244 216 85 0.807
+note 19200 216 85 0.819
+note 19690 216 84 1.0
+note 20640 216 85 0.771
+note 21122 216 84 1.0
+note 22088 216 85 0.32
+note 22321 216 86 0.576
+note 22570 216 85 0.831
+note 22803 216 86 1.0
+note 22806 216 87 0.942
+note 23046 216 85 0.839
+note 23521 216 84 0.993
+note 23760 216 86 0.284
+note 24005 216 85 0.548
+note 24246 216 86 0.536
+note 24481 216 85 0.804
+note 24965 216 84 1.0
+note 25200 216 86 0.301
+note 25440 216 85 0.585
+note 25681 216 86 0.57
+note 25929 216 85 0.51
+note 26167 216 86 0.297
+note 26405 216 85 0.578
+note 26640 216 86 0.53
+note 26883 216 85 0.756
+note 27362 216 84 1.0
+note 27849 216 85 0.561
+note 28085 216 86 0.511
+note 28328 216 85 0.833
+note 28800 216 84 1.0
+note 29282 216 85 0.582
+note 29528 216 86 0.57
+note 29760 216 85 0.526
+note 30249 216 85 0.549
+note 30483 216 87 0.841
+note 30729 216 85 0.833
+note 31207 216 84 1.0
+note 31680 216 85 0.566
+note 31920 216 86 0.572
+note 32163 216 85 0.742
+note 32643 216 84 1.0
+note 33124 216 85 0.574
+note 33362 216 86 0.538
+note 33601 216 85 0.587
+note 34087 216 85 0.546
+note 34326 216 86 0.567
+note 34560 216 85 0.788
+note 35040 216 84 0.959
+note 35522 216 85 0.591
+note 35769 216 86 0.516
+note 36001 216 85 0.791
+note 36489 216 84 1.0
+note 36967 216 85 0.532
+note 37207 216 86 0.588
+note 37440 216 85 0.513
+note 37923 216 85 0.507
+note 38162 216 86 0.777
+note 38402 216 85 0.761
+note 38883 216 84 0.954
+note 39369 216 85 0.569
+note 39610 216 86 0.563
+note 39844 216 85 0.818
+note 40329 216 84 0.942
+note 40800 216 85 0.513
+note 41044 216 86 0.568
+note 41284 216 85 0.287
+note 41530 216 86 0.57
+note 41769 216 85 0.833
+note 42000 216 86 0.985
+note 42002 216 87 0.974
+note 42244 216 84 1.0
+note 42248 216 87 0.972
+track 1 bass.finger
+param VOLUME_DB -1.0
+param PAN 0.0
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 17.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.001
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.12
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 5.0
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 0.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.7
+param GAIN 10.6
+param TUNED 1.0
+param K1 0.1
+param K2 0.0
+param K3 0.1
+param K4 0.3
+param K5 0.5
+param K6 0.5
+param K7 0.5
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 1.0
+param COMP_THRESH -20.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 0.0
+param REV_SIZE 0.6
+param REV_DAMP 0.4
+param REV_MIX 0.25
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 11.0
+param SYMPATHY 0.3
+note 7 3648 38 0.669
+note 4333 1325 38 0.888
+note 5772 960 45 0.734
+note 6736 432 45 0.752
+note 7213 432 48 0.771
+note 8166 1325 38 0.922
+note 9607 1766 45 0.765
+note 12010 1325 38 0.931
+note 13448 1421 45 0.744
+note 14890 432 40 0.691
+note 15850 1325 48 0.835
+note 17288 1421 43 0.732
+note 18729 432 43 0.597
+note 19690 1325 50 0.81
+note 21125 960 45 0.756
+note 22096 432 46 0.791
+note 22566 432 48 0.82
+note 23529 1325 50 0.831
+note 24967 1766 50 0.699
+note 27370 1325 43 0.813
+note 28811 1421 43 0.764
+note 30255 432 38 0.648
+note 31215 941 48 0.822
+note 32177 432 40 0.672
+note 32646 1421 48 0.741
+note 34088 432 43 0.569
+note 35054 941 50 0.833
+note 36007 432 41 0.669
+note 36487 1421 50 0.709
+note 37931 432 36 0.617
+note 38417 1824 38 0.811
+note 40327 912 45 0.761
+note 41287 432 46 0.732
+note 41770 432 48 0.813
+note 42257 3763 38 0.925
+track 2 organ.mizrahi
+param VOLUME_DB -3.0
+param PAN -0.25
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 3.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.3
+param NOISE_LEVEL 0.2
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.002
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.05
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.8
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.0
+param LFO_PITCH 18.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.0
+param MONO 0.0
+param VEL_SENS 0.0
+param GAIN -3.1
+param TUNED 1.0
+param K1 0.0
+param K2 0.0
+param K3 0.75
+param K4 1.0
+param K5 0.0
+param K6 0.25
+param K7 0.0
+param K8 0.0
+param K9 0.75
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 1.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.2
+param DLY_MIX 0.15
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7 3648 50 0.556
+note 37 3619 57 0.58
+note 65 3590 62 0.579
+note 3857 3456 57 0.523
+note 3860 3456 50 0.498
+note 7691 3456 57 0.511
+note 7703 3456 50 0.515
+note 11528 1728 62 0.364
+note 11545 1728 57 0.396
+note 15368 3456 60 0.516
+note 15371 3456 55 0.474
+note 19212 1728 57 0.365
+note 19218 1728 50 0.386
+note 22088 864 62 0.907
+note 22091 864 50 0.941
+note 22095 864 57 0.921
+note 23049 288 62 0.633
+note 23058 288 57 0.589
+note 23527 384 50 0.571
+note 23537 384 57 0.508
+note 24010 288 62 0.568
+note 24016 288 57 0.566
+note 24502 288 57 0.471
+note 24505 288 62 0.479
+note 24967 384 50 0.692
+note 24970 384 57 0.693
+note 25447 288 57 0.492
+note 25465 288 62 0.464
+note 25929 288 57 0.62
+note 25938 288 62 0.567
+note 26413 288 62 0.488
+note 26424 288 57 0.514
+note 26892 288 62 0.603
+note 26899 288 55 0.621
+note 27373 384 55 0.623
+note 27383 384 50 0.652
+note 27855 288 62 0.616
+note 27861 288 55 0.621
+note 28336 288 62 0.585
+note 28341 288 55 0.586
+note 28804 384 50 0.67
+note 28815 384 55 0.684
+note 29294 288 55 0.589
+note 29296 288 62 0.599
+note 29768 288 62 0.573
+note 29772 288 55 0.602
+note 30253 144 55 0.444
+note 30254 144 62 0.456
+note 30727 288 60 0.594
+note 30742 288 55 0.564
+note 31209 384 55 0.529
+note 31211 384 48 0.538
+note 31691 288 60 0.612
+note 31693 288 55 0.626
+note 32168 288 55 0.497
+note 32180 288 60 0.519
+note 32655 384 48 0.699
+note 32658 384 55 0.63
+note 33130 288 60 0.502
+note 33132 288 55 0.464
+note 33619 288 60 0.565
+note 33625 288 55 0.588
+note 34096 288 55 0.505
+note 34096 288 60 0.516
+note 34573 288 62 0.582
+note 34582 288 57 0.632
+note 35046 384 50 0.543
+note 35060 384 57 0.516
+note 35531 288 57 0.625
+note 35534 288 62 0.582
+note 36015 288 57 0.517
+note 36022 288 62 0.52
+note 36495 384 57 0.681
+note 36496 384 50 0.65
+note 36971 288 57 0.463
+note 36974 288 62 0.464
+note 37456 288 57 0.582
+note 37456 288 62 0.633
+note 37929 144 62 0.366
+note 37942 144 57 0.39
+note 38407 288 57 0.611
+note 38415 288 62 0.583
+note 38901 384 50 0.624
+note 38903 384 57 0.624
+note 39364 288 62 0.581
+note 39382 288 57 0.588
+note 39849 288 57 0.59
+note 39860 288 62 0.635
+note 40332 384 50 0.686
+note 40342 384 57 0.658
+note 40817 288 62 0.624
+note 40822 288 57 0.618
+note 41298 288 62 0.626
+note 41303 288 57 0.568
+note 41767 288 57 0.578
+note 41785 288 62 0.58
+note 42259 3763 50 0.876
+note 42269 3744 57 0.837
+note 42284 3725 62 0.867
+track 3 kawala
+param VOLUME_DB -2.0
+param PAN 0.3
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 10.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.03
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.12
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.2
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.4
+param LFO_PITCH 20.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.05
+param MONO 1.0
+param VEL_SENS 0.4
+param GAIN -17.5
+param TUNED 1.0
+param K1 0.95
+param K2 0.85
+param K3 0.6
+param K4 1.0
+param K5 0.85
+param K6 0.25
+param K7 0.9
+param K8 0.0
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 4 1920 69 0.662
+note 1935 960 70 0.666
+note 2887 960 69 0.642
+note 4817 432 65 0.649
+note 5290 432 67 0.758
+note 5774 432 69 0.803
+note 6258 432 70 0.833
+note 6742 432 72 0.916
+note 7216 432 69 0.968
+note 13451 77 70 0.393
+note 13538 120 70 0.406
+note 13648 1675 69 0.541
+note 21132 77 70 0.37
+note 21219 883 69 0.563
+note 22093 216 57 0.713
+note 22343 216 58 0.743
+note 22585 216 60 0.833
+note 22825 216 62 0.84
+note 28331 77 62 0.432
+note 28418 120 64 0.453
+note 28527 763 62 0.585
+note 29281 480 60 0.563
+note 29775 480 58 0.562
+note 36486 73 70 0.4
+note 36559 120 70 0.446
+note 36700 763 69 0.596
+note 37442 480 67 0.574
+note 37922 480 65 0.518
+note 38415 912 69 0.692
+note 39365 912 67 0.708
+note 40333 912 65 0.74
+note 41282 912 64 0.711
+note 42253 3763 62 0.817
+track 4 mizmar
+param VOLUME_DB -2.0
+param PAN 0.1
+param MUTE 0.0
+param SOLO 0.0
+param SEND_A 0.0
+param SEND_B 0.0
+param KIND 9.0
+param OSC1_WAVE 1.0
+param OSC1_OCT 0.0
+param OSC1_LEVEL 0.8
+param OSC2_WAVE 1.0
+param OSC2_SEMI 0.0
+param OSC2_DETUNE 7.0
+param OSC2_LEVEL 0.0
+param SUB_LEVEL 0.0
+param NOISE_LEVEL 0.0
+param PULSE_WIDTH 0.5
+param UNISON 1.0
+param UNISON_DETUNE 12.0
+param UNISON_SPREAD 0.6
+param FILTER_TYPE 0.0
+param CUTOFF 18000.0
+param RESONANCE 0.15
+param FILTER_ENV 0.0
+param KEY_TRACK 0.5
+param FILTER_DRIVE 0.0
+param AMP_A 0.035
+param AMP_D 1.0
+param AMP_S 1.0
+param AMP_R 0.08
+param FLT_A 0.005
+param FLT_D 0.3
+param FLT_S 0.5
+param FLT_R 0.3
+param LFO_RATE 6.5
+param LFO_SHAPE 0.0
+param LFO_DELAY 0.35
+param LFO_PITCH 18.0
+param LFO_CUTOFF 0.0
+param LFO_AMP 0.0
+param GLIDE 0.06
+param MONO 1.0
+param VEL_SENS 0.45
+param GAIN -4.2
+param TUNED 1.0
+param K1 0.6666667
+param K2 0.9
+param K3 0.4
+param K4 0.25
+param K5 1.0
+param K6 0.9
+param K7 0.2
+param K8 0.5
+param K9 0.5
+param EQ_ON 0.0
+param EQ_LOW_F 100.0
+param EQ_LOW_G 0.0
+param EQ_MID1_F 500.0
+param EQ_MID1_G 0.0
+param EQ_MID1_Q 1.0
+param EQ_MID2_F 2500.0
+param EQ_MID2_G 0.0
+param EQ_MID2_Q 1.0
+param EQ_HIGH_F 8000.0
+param EQ_HIGH_G 0.0
+param COMP_ON 0.0
+param COMP_THRESH -18.0
+param COMP_RATIO 3.0
+param COMP_ATTACK 10.0
+param COMP_RELEASE 120.0
+param COMP_MAKEUP 0.0
+param DIST_ON 0.0
+param DIST_DRIVE 0.5
+param DIST_TONE 0.5
+param DIST_MIX 1.0
+param SAT_ON 0.0
+param SAT_DRIVE 0.4
+param SAT_MIX 1.0
+param FLT_ON 0.0
+param FLT_FX_TYPE 0.0
+param FLT_FX_CUTOFF 18000.0
+param FLT_FX_RESO 0.2
+param CHO_ON 0.0
+param CHO_RATE 0.6
+param CHO_DEPTH 0.5
+param CHO_MIX 0.5
+param DLY_ON 0.0
+param DLY_BEATS 0.75
+param DLY_FEEDBACK 0.35
+param DLY_MIX 0.3
+param DLY_PINGPONG 1.0
+param REV_ON 1.0
+param REV_SIZE 0.35
+param REV_DAMP 0.4
+param REV_MIX 0.14
+param ROT_ON 0.0
+param ROT_FAST 0.0
+param ROT_MIX 1.0
+param SMP_SET 0.0
+param SYMPATHY 0.3
+note 7680 456 69 0.82
+note 8160 456 69 0.68
+note 8640 456 70 0.82
+note 9120 456 69 0.68
+note 9600 912 67 0.82
+note 10560 912 65 0.82
+note 11520 456 67 0.82
+note 12000 456 69 0.68
+note 12480 456 67 0.82
+note 12960 456 65 0.68
+note 13440 912 64 0.82
+note 14400 912 62 0.82
+note 15360 456 64 0.82
+note 15840 456 65 0.68
+note 16320 912 67 0.82
+note 17280 456 65 0.82
+note 17760 456 64 0.68
+note 18240 912 60 0.82
+note 19200 1824 62 0.82
+note 21120 456 62 0.82
+note 21600 456 64 0.68
+note 22080 912 65 0.82
+note 23040 912 74 0.82
+note 24000 456 72 0.82
+note 24480 456 70 0.68
+note 24960 912 69 0.82
+note 25920 912 70 0.82
+note 26880 912 67 0.82
+note 27840 456 69 0.82
+note 28320 456 70 0.68
+note 28800 912 69 0.82
+note 29760 912 67 0.82
+note 30720 456 72 0.82
+note 31200 456 70 0.68
+note 31680 456 69 0.82
+note 32160 456 67 0.68
+note 32640 912 65 0.82
+note 33600 912 64 0.82
+note 34560 456 65 0.82
+note 35040 456 64 0.68
+note 35520 2735 62 0.82
+note 38400 3840 62 0.8
+end

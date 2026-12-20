@@ -168,6 +168,11 @@
     <string name="st_battery_oneui">On Samsung: Settings → Apps → Nigun Studio → Battery → Unrestricted. Also make sure Nigun Studio is not in Settings → Battery → Background usage limits → Sleeping apps.</string>
     <string name="st_battery_allow">Allow unrestricted battery use</string>
     <string name="st_open_app_settings">Open app settings</string>
+    <string name="st_touch">Touch</string>
+    <string name="st_touch_sub">How hard you strike sets how loud a note plays: a light tap with the fingertip is soft, a firm strike with more finger is loud. Choose how much force full volume needs.</string>
+    <string name="st_touch_soft">Light</string>
+    <string name="st_touch_normal">Normal</string>
+    <string name="st_touch_hard">Firm</string>
     <string name="st_haptics">Haptics</string>
     <string name="st_haptics_on">Vibration when playing</string>
     <string name="st_haptics_sub">A short tick under your finger on keys, pads and strings</string>

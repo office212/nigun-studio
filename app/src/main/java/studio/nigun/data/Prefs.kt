@@ -53,5 +53,7 @@ class Prefs(context: Context) {
     fun setInstrumentView(key: String, v: String) = sp.edit().putString("view.$key", v).apply()
     var midiFollowsSelection: Boolean get() = sp.getBoolean("midiFollow", true); set(v) = sp.edit().putBoolean("midiFollow", v).apply()
     /** Output profile choice (audio/OutputProfile): "AUTO", "SPEAKER" or "HEADPHONES". */
+    /** Touch curve for finger velocity (ui/instruments/TouchCurve): 0 soft, 1 normal, 2 hard. */
+    var touchCurve: Int get() = sp.getInt("touch.curve", 1); set(v) = sp.edit().putInt("touch.curve", v).apply()
     var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }
