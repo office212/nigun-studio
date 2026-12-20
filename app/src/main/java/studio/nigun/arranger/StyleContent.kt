@@ -49,9 +49,32 @@ internal object StyleContent {
         return if (switches.get()) studio.nigun.rhythm.RhythmLayers.apply(r) else r
     }
 
-    fun drums(id: String, preset: String? = null, order: List<String>? = null, en: String = "Drums", he: String = "תופים", db: Float = 0f): RhythmDrums {
-        val r = rhythm(id)
-        return RhythmDrums(r, preset ?: r.kit, DrumKit.mains(r, order), r.parts(PartKind.INTRO).first(), r.parts(PartKind.ENDING).first(), en, he, db)
+    /**
+     * The style's drum part from library rhythm [id]. [remap] moves strokes to another instrument (the
+     * takht's riq-led maqsum: doum -> riq doum, tek -> riq tak, ka -> jingles); where two strokes land on
+     * one note the louder stays.
+     */
+    fun drums(id: String, preset: String? = null, order: List<String>? = null, en: String = "Drums", he: String = "תופים", db: Float = 0f,
+              remap: Map<Int, Int>? = null, add: ((Int) -> Map<Int, String>)? = null): RhythmDrums {
+        val r = rhythm(id).let { if (remap == null) it else remapped(it, remap) }
+        // [add]: strokes of the style's own laid over main i (A..D), e.g. the wedding drummer's poyk
+        val mains = DrumKit.mains(r, order).mapIndexed { i, p ->
+            val extra = add?.invoke(i)?.takeIf { it.isNotEmpty() } ?: return@mapIndexed p
+            p.copy(lines = studio.nigun.rhythm.OrnamentLayer.overlay(p.lines, studio.nigun.rhythm.OrnamentLayer("style", "", "", extra)))
+        }
+        return RhythmDrums(r, preset ?: r.kit, mains, r.parts(PartKind.INTRO).first(), r.parts(PartKind.ENDING).first(), en, he, db)
+    }
+
+    private fun remapped(r: Rhythm, m: Map<Int, Int>): Rhythm {
+        fun lines(l: Map<Int, String>): Map<Int, String> {
+            val out = LinkedHashMap<Int, CharArray>()
+            for ((n, s) in l) {
+                val a = out.getOrPut(m[n] ?: n) { CharArray(s.length) { '-' } }
+                for (i in s.indices) if ((Rhythm.velocity(s[i]) ?: 0f) > (Rhythm.velocity(a[i]) ?: 0f)) a[i] = s[i]
+            }
+            return out.mapValues { String(it.value) }
+        }
+        return r.copy(parts = r.parts.map { p -> p.copy(lines = lines(p.lines), base = p.base?.let { lines(it) }) })
     }
 
     fun meta(
@@ -59,7 +82,18 @@ internal object StyleContent {
         scale: ScaleType? = null, chordFollow: Boolean = true, rubato: Boolean = false,
         descEn: String, descHe: String, tags: List<String> = emptyList(), swing: Float = 0f,
         num: Int = r.num, den: Int = r.den, tempoMin: Int = r.tempoMin, tempoMax: Int = r.tempoMax,
-    ) = StyleMeta(id, en, he, group, tempo, tempoMin, tempoMax, num, den, scale, chordFollow, rubato, descEn, descHe, tags, swing)
+        /** human feel in percent (BandStyle.feel): 100 = the default lag and jitter; laid-back styles more, machines less */
+        feel: Int = 100,
+    ) = StyleMeta(id, en, he, group, tempo, tempoMin, tempoMax, num, den, scale, chordFollow, rubato, descEn, descHe, tags, swing, feel)
+
+    /** Riq strokes for a darbuka line (the classical takht's percussion is led by the riq). */
+    val TO_RIQ = mapOf(studio.nigun.rhythm.Dn.DOUM to studio.nigun.rhythm.Dn.RIQ_DOUM, studio.nigun.rhythm.Dn.TEK to studio.nigun.rhythm.Dn.RIQ_TAK,
+        studio.nigun.rhythm.Dn.KA to studio.nigun.rhythm.Dn.RIQ, studio.nigun.rhythm.Dn.SLAP to studio.nigun.rhythm.Dn.RIQ_TAK,
+        studio.nigun.rhythm.Dn.DARBUKA_ROLL to studio.nigun.rhythm.Dn.RIQ_SHAKE, studio.nigun.rhythm.Dn.DARBUKA_POP to studio.nigun.rhythm.Dn.RIQ_TIK)
+    /** ... and for a def / daf (the frame drum of a slow Saba wahda). */
+    val TO_DAF = mapOf(studio.nigun.rhythm.Dn.DOUM to studio.nigun.rhythm.Dn.DAF_DOUM, studio.nigun.rhythm.Dn.TEK to studio.nigun.rhythm.Dn.DAF_TAK,
+        studio.nigun.rhythm.Dn.KA to studio.nigun.rhythm.Dn.DAF_JINGLE, studio.nigun.rhythm.Dn.SLAP to studio.nigun.rhythm.Dn.DAF_TAK,
+        studio.nigun.rhythm.Dn.RIQ to studio.nigun.rhythm.Dn.DAF_JINGLE, studio.nigun.rhythm.Dn.DARBUKA_ROLL to studio.nigun.rhythm.Dn.DAF_JINGLE)
 
     // common voicings (over C)
     val TRIAD = intArrayOf(64, 67, 72)          // E4 G4 C5
@@ -84,12 +118,17 @@ internal object Oriental {
         strings: Pair<String, Pair<String, String>>? = "str.ensemble" to ("Strings" to "כלי קשת"),
         tempo: Int? = null, mainBars: Int = 2, introBars: Int = 2, tags: List<String> = emptyList(),
         order: List<String>? = null,
+        /** the bass line (default: on the doums, Gen.bassOnLows) */
+        bassLine: BarGen = Gen.bassOnLows(),
+        /** more percussion of the style's own (tabl, doholla, claps, def) */
+        perc: List<PartSpec> = emptyList(), feel: Int = 100,
     ): BandStyle {
         val r = StyleContent.rhythm(rhythmId)
         val s = scale ?: ScaleType.MAJOR
         val parts = ArrayList<PartSpec>()
         if (riq) parts += PartSpec(part(PartRole.DRUMS, "perc.riq", "Riq", "ריק", 0, 127, -4f, 0.2f), main = Gen.riq(), fill = Gen::riqFill)
-        parts += PartSpec(part(PartRole.BASS, bass, "Bass", "בס", 28, 60, -1f), main = Gen.bassOnLows())
+        parts += perc
+        parts += PartSpec(part(PartRole.BASS, bass, "Bass", "בס", 28, 60, -1f), main = bassLine)
         chord?.let { (p, n) -> parts += PartSpec(part(PartRole.CHORD, p, n.first, n.second, 43, 76, -3f, -0.25f), StyleContent.ROOT5, main = Gen.oud()) }
         leads.forEachIndexed { i, (p, n, kind) ->
             val g = when (kind) { "qanun" -> Gen.qanun(s); else -> Gen.wind(s) }
@@ -97,33 +136,46 @@ internal object Oriental {
         }
         strings?.let { (p, n) -> parts += PartSpec(part(PartRole.PHRASE, p, n.first, n.second, 55, 91, -5f, -0.3f), scale = s, main = Gen.strings(s)) }
         val m = StyleContent.meta(id, en, he, StyleGroup.ORIENTAL, r, tempo ?: r.tempo, scale, chordFollow = scale == null || !scale.isMaqam,
-            descEn = descEn, descHe = descHe, tags = tags)
-        return Assembler.build(m, if (drumPreset == "drums.oriental") StyleContent.drums(rhythmId, drumPreset, order, "Darbuka", "דרבוקה")
+            descEn = descEn, descHe = descHe, tags = tags, feel = feel)
+        return Assembler.build(m, if (drumPreset == "drums.oriental" || drumPreset.startsWith("perc.")) StyleContent.drums(rhythmId, drumPreset, order, "Darbuka", "דרבוקה")
             else StyleContent.drums(rhythmId, drumPreset, order, "Drums & darbuka", "תופים ודרבוקה"), parts, mainBars, introBars)
     }
 
     fun all(): List<BandStyle> = listOf(
         band("mizrahi.maqsum", "Mizrahi (maqsum)", "מזרחי (מקסום)", "maqsum", ScaleType.MAQAM_HIJAZ,
             "Darbuka and riq on maqsum, bass on the doums, oud strokes, qanun runs and strings in maqam Hijaz.",
-            "דרבוקה וריק במקסום, בס על הדום, פריטת עוד, ריצות קאנון וכלי קשת במקאם חיג'אז.", tags = listOf("mizrahi", "darbuka", "riq", "qanun")),
+            "דרבוקה וריק במקסום, בס על הדום, פריטת עוד, ריצות קאנון וכלי קשת במקאם חיג'אז.", tags = listOf("mizrahi", "darbuka", "riq", "qanun"), feel = 105),
         band("mizrahi.wedding_rast", "Mizrahi wedding (Rast)", "חתונה מזרחית (ראסט)", "mizrahi_wedding_baladi", ScaleType.MAQAM_RAST,
             "Fast baladi on a kit with darbuka, organ strokes, qanun and strings in Rast; coming down, the lines take B-flat.",
             "בלדי מהיר בתופים עם דרבוקה, אורגן, קאנון וכלי קשת בראסט; בירידה הקווים עוברים לסי במול.",
-            drumPreset = "drums.acoustic", riq = false, chord = "organ.mizrahi" to ("Organ" to "אורגן"), tags = listOf("mizrahi", "wedding", "rast")),
+            drumPreset = "drums.acoustic", riq = false, chord = "organ.mizrahi" to ("Organ" to "אורגן"), tags = listOf("mizrahi", "wedding", "rast"),
+            // the wedding bass bounces on the doums with octave jumps (a band, not a darbuka player's bass)
+            bassLine = byEnergy("0 .4 C2; .5 .4 C2 .7; 1.5 .4 C3 .55; 2 .4 C2 .8; 3 .4 G1 .6; 3.5 .4 B1 .6",
+                "0 .4 C2; .5 .4 C2 .7; 1 .4 C3 .55; 1.5 .4 C2 .6; 2 .4 C2 .8; 2.5 .4 C3 .55; 3 .4 G1 .65; 3.5 .4 B1 .6",
+                "0 .4 C2; .5 .4 C2 .7; 1 .4 C3 .58; 1.5 .4 C2 .62; 2 .4 C2 .8; 2.5 .4 C3 .58; 3 .4 G2 .65; 3.5 .4 E2 .62",
+                "0 .4 C2; .5 .4 C3 .62; 1 .4 C2 .7; 1.5 .4 C3 .62; 2 .4 C2 .8; 2.5 .4 C3 .62; 3 .4 G2 .68; 3.5 .4 A2 .62"), feel = 90),
         band("oriental.baladi", "Baladi", "בלדי", "baladi", ScaleType.MAQAM_BAYATI,
             "Egyptian baladi: darbuka and riq, bass on the two doums, oud and an accordion answering in Bayati.",
             "בלדי מצרי: דרבוקה וריק, בס על שני הדומים, עוד ואקורדיון שעונה בביאתי.",
-            leads = listOf(Triple("wind.accordion", "Accordion" to "אקורדיון", "wind")), strings = null, tags = listOf("egypt", "bellydance")),
+            leads = listOf(Triple("wind.accordion", "Accordion" to "אקורדיון", "wind")), strings = null, tags = listOf("egypt", "bellydance"),
+            // the Egyptian aluminium darbuka, the doholla doubling the two doums
+            drumPreset = "perc.darbuka.egyptian", perc = listOf(PartSpec(part(PartRole.DRUMS, "perc.doholla", "Doholla", "דוחולה", 0, 127, -4f, -0.2f), main = Gen.doholla()))),
         band("oriental.saidi", "Saidi", "סעידי", "saidi", ScaleType.MAQAM_RAST,
             "Upper-Egyptian saidi with tabl and darbuka, mizmar calls and rebab in Rast (B-flat on the way down).",
             "סעידי מצעיד עם תבל ודרבוקה, קריאות מזמאר ורבאב בראסט (סי במול בירידה).",
             riq = false, chord = null, leads = listOf(Triple("mizmar", "Mizmar" to "מזמאר", "wind")), strings = "rebab" to ("Rebab" to "רבאב"),
-            bass = "cello.arabic", tags = listOf("egypt", "tahtib")),
+            bass = "cello.arabic", tags = listOf("egypt", "tahtib"),
+            // the saidi is the tabl's rhythm: the big drum leads under the darbuka
+            perc = listOf(PartSpec(part(PartRole.DRUMS, "perc.tabl", "Tabl", "תבל", 0, 127, -2f, -0.15f), main = Gen.tabl())), feel = 110),
         band("oriental.dabke", "Dabke", "דבקה", "nawari", ScaleType.MAQAM_BAYATI,
             "Levantine dabke: tabl groove, bass on the doums, keyboard offbeats and a kawala playing the mijwiz part.",
             "דבקה לבנטינית: גרוב תבל, בס על הדום, קלידים על ההקשות וקוואלה בתפקיד המיג'וויז.",
             riq = false, chord = "organ.mizrahi" to ("Keyboard" to "קלידים"), leads = listOf(Triple("kawala", "Kawala" to "קוואלה", "wind")),
-            strings = null, tags = listOf("levant", "dabke")),
+            strings = null, tags = listOf("levant", "dabke"),
+            // the clay darbuka, the tabl on the doums and the dancers' claps
+            drumPreset = "perc.darbuka", perc = listOf(
+                PartSpec(part(PartRole.DRUMS, "perc.tabl", "Tabl", "תבל", 0, 127, -2f, -0.15f), main = Gen.tabl()),
+                PartSpec(part(PartRole.DRUMS, "drums.world", "Claps", "מחיאות כפיים", 0, 127, -6f, 0.25f), main = Gen.claps()))),
         band("oriental.hijaz", "Hijaz (malfuf)", "חיג'אז (מלפוף)", "malfuf", ScaleType.MAQAM_HIJAZ,
             "Fast malfuf with qanun runs, ney and strings in maqam Hijaz.",
             "מלפוף מהיר עם ריצות קאנון, נאי וכלי קשת במקאם חיג'אז.",
@@ -131,12 +183,14 @@ internal object Oriental {
         band("oriental.chiftetelli", "Chiftetelli", "צ'יפטטלי", "ciftetelli", ScaleType.MAQAM_KURD,
             "Slow 8/4 chiftetelli, clean skeleton at A; oud, Turkish clarinet and strings in Kurd.",
             "צ'יפטטלי איטי ב-8/4, שלד נקי ב-A; עוד, קלרינט טורקי וכלי קשת בכורד.",
-            riq = false, leads = listOf(Triple("clarinet.turkish", "Clarinet" to "קלרינט", "wind")), mainBars = 1, introBars = 1, tags = listOf("turkish", "greek", "bellydance")),
+            riq = false, leads = listOf(Triple("clarinet.turkish", "Clarinet" to "קלרינט", "wind")), mainBars = 1, introBars = 1, tags = listOf("turkish", "greek", "bellydance"),
+            // a def (frame drum with rings) under the darbuka, as Turkish and Greek bands play it
+            perc = listOf(PartSpec(part(PartRole.DRUMS, "perc.daf", "Def", "דף", 0, 127, -5f, 0.2f), main = Gen.daf())), feel = 115),
         band("oriental.ballad_nahawand", "Mizrahi ballad (Nahawand)", "בלדה מזרחית (נהוואנד)", "mizrahi_ballad", ScaleType.MAQAM_NAHAWAND,
             "Slow wahda w-nuss on a kit, oud, tarab violin and strings in Nahawand; descending lines in the Kurd form.",
             "וחדה ו-נוס איטית בתופים, עוד, כינור טרב וכלי קשת בנהוואנד; קווים יורדים בצורת כורד.",
             drumPreset = "drums.acoustic", riq = false, leads = listOf(Triple("violin.arabic.tarab", "Violin" to "כינור", "wind")),
-            strings = "str.slow" to ("Strings" to "כלי קשת"), tags = listOf("mizrahi", "ballad", "nahawand")),
+            strings = "str.slow" to ("Strings" to "כלי קשת"), tags = listOf("mizrahi", "ballad", "nahawand"), feel = 125),
         maqsumPop(),
     )
 
@@ -145,7 +199,8 @@ internal object Oriental {
         val r = StyleContent.rhythm("mizrahi_pop_maqsum")
         val parts = listOf(
             PartSpec(part(PartRole.BASS, "bass.synth", "Bass", "בס", 28, 60, -1f), main = byEnergy(
-                "0 1.9 C2; 2 1.9 C2 .7",
+                // on the maqsum's doums, the fifth answering on the and of two and of four
+                "0 .9 C2; 1.5 .4 G1 .6; 2 .9 C2 .75; 3.5 .4 G1 .6",
                 "0 .9 C2; 1.5 .4 C2 .6; 2 .9 C2 .75; 3 .9 G2 .65",
                 "0 .45 C2; .5 .4 C2 .55; 1.5 .4 C2 .6; 2 .45 C2 .75; 2.5 .4 C2 .55; 3 .45 G2 .65; 3.5 .4 B1 .6",
                 "0 .45 C2; .5 .4 C3 .6; 1 .4 C2 .6; 1.5 .4 C2 .6; 2 .45 C2 .75; 2.5 .4 C3 .6; 3 .4 G2 .65; 3.5 .4 A2 .6")),

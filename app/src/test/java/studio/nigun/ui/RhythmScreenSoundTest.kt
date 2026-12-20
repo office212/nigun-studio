@@ -97,7 +97,10 @@ class RhythmScreenSoundTest {
         record(h, 1.0)
         assertTrue(vm.audio.playing)
 
-        // ---- preview Malfuf from the search results while the demo plays
+        // ---- preview Malfuf from the search results while the demo plays. Round 5: Main A plays a soft ka on
+        // every free eighth by default, which lands on the demo's own strokes too; the check below needs strokes
+        // only the demo has, so the preview plays malfuf's bare skeleton (the player's switch, reset at the end)
+        studio.nigun.rhythm.RhythmLayers.set("malfuf", "ka", false)
         compose.onNodeWithTag("rhythm_search").performTextInput("malfuf")
         compose.waitForIdle()
         compose.onNodeWithTag("rhythm_preview_malfuf").performScrollTo().performClick()
@@ -122,6 +125,8 @@ class RhythmScreenSoundTest {
         assertTrue(vm.audio.playing)
         // the saved project was not touched by the preview
         assertEquals(originalNotes, vm.project.value!!.track(drums.id)!!.clips.first().notes)
+
+        studio.nigun.rhythm.RhythmLayers.set("malfuf", "ka", null)   // back to the default for the rest
 
         // ---- swap to another rhythm without stopping: Maqsum
         RhythmPreview.of(vm).filter.value = RhythmLibrary.Filter(query = "maqsum")

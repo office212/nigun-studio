@@ -58,7 +58,10 @@ object Ornaments {
     private fun String.set() = map { it.toString() }.toSet()
 }
 
-/** The usual darbuka layers: ka fills on B-D, tek-ka sixteenths on C-D, a roll on D, riq shakes on C-D. */
-fun RhythmBuilder.darbukaLayers(ka: String = "BCD", tekka: String = "CD", roll: String = "D", riq: String = "CD", sagat: String = "") {
+/**
+ * The usual darbuka layers: ka fills on A-D (a step softer on A), tek-ka sixteenths on C-D, a roll on D,
+ * riq shakes on B-D. (Round 5: A had none, and the bare skeleton is what Start plays.)
+ */
+fun RhythmBuilder.darbukaLayers(ka: String = "ABCD", tekka: String = "CD", roll: String = "D", riq: String = "BCD", sagat: String = "") {
     layer(Ornaments.ka(ka)); layer(Ornaments.tekka(tekka)); layer(Ornaments.roll(roll)); layer(Ornaments.riq(riq)); layer(Ornaments.sagat(sagat))
 }

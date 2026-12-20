@@ -133,8 +133,11 @@ data class OrnamentLayer(
             else -> 1000 + n
         }
 
-        /** [lines] with [layer] laid over them (tiled to their length). */
-        fun overlay(lines: Map<Int, String>, layer: OrnamentLayer): Map<Int, String> {
+        /** One step softer: how a layer plays on Main A (lighter than the other variations, never bare). */
+        fun soften(c: Char): Char = when (c) { 'X' -> 'x'; 'x' -> 'o'; 'o' -> '.'; else -> c }
+
+        /** [lines] with [layer] laid over them (tiled to their length); [soft]: its strokes a step softer (Main A). */
+        fun overlay(lines: Map<Int, String>, layer: OrnamentLayer, soft: Boolean = false): Map<Int, String> {
             val len = lines.values.firstOrNull()?.length ?: return lines
             val g = LinkedHashMap<Int, CharArray>()
             lines.forEach { (n, s) -> g[n] = s.toCharArray() }
@@ -142,7 +145,7 @@ data class OrnamentLayer(
                 if (s.isEmpty()) continue
                 val inst = instrumentOf(n)
                 for (i in 0 until len) {
-                    val c = s[i % s.length]
+                    val c = s[i % s.length].let { if (soft) soften(it) else it }
                     if (c == '-') continue
                     if (g.any { (m, a) -> instrumentOf(m) == inst && a[i] != '-' }) continue
                     g.getOrPut(n) { CharArray(len) { '-' } }[i] = c
@@ -218,7 +221,7 @@ data class Rhythm(
     fun resolve(part: RhythmPart, on: Set<String>): RhythmPart {
         if (layers.isEmpty() || part.kind != PartKind.MAIN) return part
         var l = part.base ?: part.lines
-        for (ly in layers) if (ly.id in on) l = OrnamentLayer.overlay(l, ly)
+        for (ly in layers) if (ly.id in on) l = OrnamentLayer.overlay(l, ly, soft = part.label == "A")
         return part.copy(lines = l, base = part.base ?: part.lines, layerIds = on.filter { layer(it) != null }.toSet())
     }
 

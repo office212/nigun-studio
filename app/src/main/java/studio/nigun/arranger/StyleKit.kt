@@ -246,7 +246,25 @@ internal object DrumKit {
                         else -> if (k % 2 == 0) v.take(2).forEach { set(it, i, 'x') } else set(v.last(), i, 'o')
                     }
                 }
-                Autogen.Family.KIT -> {
+                // a kit fills in its idiom: jazz comps with snare and kick "bombs" on the triplets, Latin plays the
+                // timbales (toms) with the cowbell, Mizrahi kits hand the fill to the darbuka; the rest roll and run the toms
+                Autogen.Family.KIT -> if (r.style == studio.nigun.rhythm.Style.JAZZ) {
+                    val t = max(1, r.stepsPerBar / (r.num * 3)).let { if (r.stepsPerBar % (r.num * 3) == 0) it else max(1, r.stepsPerBar / (r.num * 2)) }
+                    if (k % t == 0) when ((k / t + idx) % 3) {
+                        0 -> set(Dn.SNARE, i, if (k == 0) 'o' else '.')
+                        1 -> set(Dn.SNARE, i, 'o')
+                        else -> { set(Dn.KICK, i, 'x'); if (idx >= 2) set(Dn.CRASH, i, 'o') }
+                    }
+                    if (k == region - 1) set(Dn.KICK, i, 'x')
+                } else if (r.style == studio.nigun.rhythm.Style.LATIN) {
+                    set(if ((k + idx) % 2 == 0) Dn.TOM_HIGH else Dn.TOM_MID, i, rp)
+                    if (i in beats) set(Dn.COWBELL, i, 'x')
+                    if (k == region - 1 && idx >= 2) set(Dn.CRASH, i, 'x')
+                } else if (Dn.DOUM in notes || Dn.TEK in notes) {
+                    set(if (k == region - 1) Dn.SLAP else if (k % 2 == 0) Dn.TEK else Dn.KA, i, rp)
+                    if (k == 0) set(Dn.SNARE, i, 'x')
+                    if (idx >= 2 && i in beats) set(Dn.KICK, i, 'x')
+                } else {
                     val toms = listOf(Dn.TOM_HIGH, Dn.TOM_MID, Dn.TOM_LOW, Dn.TOM_FLOOR)
                     when (idx) {
                         0 -> { set(Dn.SNARE, i, rp); if (k == 0) set(Dn.KICK, i, 'x') }

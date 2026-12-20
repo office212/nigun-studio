@@ -26,7 +26,8 @@ internal object Jewish {
         val r = rhythm("hasidic_two_step")
         val parts = listOf(
             PartSpec(bass(), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1",
+                // the wedding bass bounces short on one and three, the fifth and the third answering
+                "0 .7 C2; 2 .7 G1|0 .7 C2; 2 .7 E2",
                 "0 .8 C2; 2 .8 G1|0 .8 C2; 2 .8 E2",
                 "0 .8 C2; 2 .8 G1; 3 .4 A1 .65; 3.5 .4 B1 .7|0 .8 C2; 2 .8 G1; 3 .8 G1 .6",
                 "0 .8 C2; 1 .8 E2 .7; 2 .8 G1; 3 .8 B1 .7|0 .8 C2; 1 .8 G2 .7; 2 .8 E2; 3 .4 D2 .65; 3.5 .4 B1 .7")),
@@ -50,8 +51,11 @@ internal object Jewish {
         val m = meta("hasidic.wedding", "Hasidic wedding", "חתונה חסידית", StyleGroup.HASIDIC, r,
             descEn = "The wedding band: two-step on the kit, bass on the beats, accordion on the offbeats, clarinet answers and a trumpet call at D.",
             descHe = "תזמורת החתונה: שתי-צעד בתופים, בס על הפעמות, אקורדיון על ההקשות, תשובות קלרינט וקריאת חצוצרה ב-D.",
-            tags = listOf("wedding", "simcha", "freylekhs"))
-        return Assembler.build(m, drums("hasidic_two_step", "drums.wedding"), parts)
+            tags = listOf("wedding", "simcha", "freylekhs"), feel = 80)
+        // the wedding drummer's poyk (bass drum with its plate) in the kit: on one and three, the plate on two and four from B
+        return Assembler.build(m, drums("hasidic_two_step", "drums.wedding", add = { i ->
+            mapOf(studio.nigun.rhythm.Dn.POYK to "X-------x-------") + (if (i >= 1) mapOf(studio.nigun.rhythm.Dn.POYK_CYMBAL to "----o-------o---") else emptyMap())
+        }), parts)
     }
 
     /** Freylekhs in 2/4 on poyk and snare. */
@@ -59,7 +63,8 @@ internal object Jewish {
         val r = rhythm("freylekhs")
         val parts = listOf(
             PartSpec(bass(), main = byEnergy(
-                "0 .9 C2|0 .9 G1",
+                // the freylekhs' oom-pah from the start: root on one, the fifth (then the third) on two
+                "0 .45 C2; 1 .45 G1 .65|0 .45 C2; 1 .45 E2 .65",
                 "0 .8 C2; 1 .8 G1",
                 "0 .8 C2; 1 .8 G1|0 .8 C2; 1 .4 A1 .65; 1.5 .4 B1 .7",
                 "0 .4 C2; .5 .4 E2 .6; 1 .4 G2; 1.5 .4 E2 .6|0 .4 C2; .5 .4 G1 .6; 1 .4 A1; 1.5 .4 B1 .65")),
@@ -79,7 +84,7 @@ internal object Jewish {
         )
         val m = meta("hasidic.freylekhs", "Freylekhs", "פריילך", StyleGroup.HASIDIC, r,
             descEn = "Klezmer freylekhs in 2/4: poyk and snare, oom-pah bass and accordion, clarinet and violin.",
-            descHe = "פריילך כליזמרי ב-2/4: פויק וסנר, בס ואקורדיון באום-פה, קלרינט וכינור.", tags = listOf("klezmer", "wedding"))
+            descHe = "פריילך כליזמרי ב-2/4: פויק וסנר, בס ואקורדיון באום-פה, קלרינט וכינור.", tags = listOf("klezmer", "wedding"), feel = 90)
         return Assembler.build(m, drums("freylekhs", "klezmer.drums"), parts)
     }
 
@@ -89,7 +94,8 @@ internal object Jewish {
         val v = ACC
         val parts = listOf(
             PartSpec(bass(), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1",
+                // the bass takes the 3+3+2 from Main A on
+                "0 1.4 C2; 1.5 1.4 C2 .7; 3 .9 G1|0 1.4 C2; 1.5 1.4 G1 .7; 3 .9 C2",
                 "0 1.4 C2; 1.5 1.4 C2 .7; 3 .9 G1",
                 "0 1.4 C2; 1.5 1.4 G1 .7; 3 .9 C2|0 1.4 C2; 1.5 1.4 G1 .7; 3 .4 A1 .65; 3.5 .4 B1 .7",
                 "0 .9 C2; 1 .4 E2 .6; 1.5 .9 G2 .7; 2.5 .4 E2 .6; 3 .4 C2; 3.5 .4 B1 .65")),
@@ -119,7 +125,8 @@ internal object Jewish {
         val r = rhythm("hora_israeli")
         val parts = listOf(
             PartSpec(bass("bass.finger"), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1",
+                // the hora's steady quarters: root and fifth on every beat
+                "0 .9 C2; 1 .9 G1 .6; 2 .9 C2 .75; 3 .9 G1 .6|0 .9 C2; 1 .9 E2 .6; 2 .9 G1 .75; 3 .9 E2 .6",
                 "0 .9 C2; 2 .9 G1|0 .9 C2; 2 .9 E2",
                 "0 .9 C2; 2 .9 G1; 3 .45 A1 .65|0 .9 C2; 2 .9 G1; 3 .45 A1 .65; 3.5 .45 B1 .7",
                 "0 .9 C2; 1 .9 E2 .7; 2 .9 G2; 3 .9 E2 .7|0 .9 C2; 1 .9 G1 .7; 2 .9 A1; 3 .9 B1 .7")),
@@ -148,8 +155,9 @@ internal object Jewish {
         val r = rhythm("klezmer_waltz")
         val parts = listOf(
             PartSpec(bass(), main = byEnergy(
-                "0 2.9 C2|0 2.9 G1",
+                // oom-pah-pah: the bass on one, short, root then fifth
                 "0 .9 C2|0 .9 G1",
+                "0 .9 C2|0 .9 G1; 2 .9 B1 .6",
                 "0 .9 C2; 2 .9 E2 .65|0 .9 G1; 2 .9 B1 .65",
                 "0 .9 C2; 1 .9 E2 .62; 2 .9 G2 .65|0 .9 C3; 1 .9 G2 .62; 2 .9 E2 .65")),
             PartSpec(accordion(), ACC, main = byEnergy(
@@ -165,7 +173,7 @@ internal object Jewish {
         )
         val m = meta("hasidic.waltz", "Waltz", "ואלס", StyleGroup.HASIDIC, r,
             descEn = "Wedding waltz in 3/4: bass on one, accordion on two and three, strings and a singing violin.",
-            descHe = "ואלס חתונות ב-3/4: בס על אחת, אקורדיון על שתיים ושלוש, כלי קשת וכינור שר.", tags = listOf("waltz", "wedding"))
+            descHe = "ואלס חתונות ב-3/4: בס על אחת, אקורדיון על שתיים ושלוש, כלי קשת וכינור שר.", tags = listOf("waltz", "wedding"), feel = 110)
         return Assembler.build(m, drums("klezmer_waltz", "drums.wedding"), parts)
     }
 
@@ -179,7 +187,8 @@ internal object Jewish {
                 "0 .5 C3 .52; .5 .5 G3 .46; 1 .5 E4 .48; 1.5 .5 G4 .46; 2 .5 C5 .48; 2.5 .5 G4 .45",
                 "0 .5 C3 .55; .5 .5 G3 .48; 1 .5 E4 .5; 1.5 .5 G4 .48; 2 .5 C5 .5; 2.5 .5 G4 .46; 0 2.9 E5 .4")),
             PartSpec(part(PartRole.BASS, "bass.upright", "Bass", "בס", 28, 60, -2f), main = byEnergy(
-                "0 2.9 C2|0 2.9 G1", "0 2.9 C2|0 2.9 G1", "0 1.9 C2; 2 .9 G1", "0 .9 C2; 1 .9 E2 .6; 2 .9 G2 .62")),
+                // held, sung: the root, then the third falling to the fifth below
+                "0 2.9 C2|0 1.9 E2 .6; 2 .9 G1 .55", "0 2.9 C2|0 2.9 G1", "0 1.9 C2; 2 .9 G1", "0 .9 C2; 1 .9 E2 .6; 2 .9 G2 .62")),
             PartSpec(strings("str.slow"), PAD, main = byEnergy("", "0 5.9 C4+E4+G4 .4|", "0 2.9 C4+E4+G4 .45", "0 2.9 C4+E4+G4+C5 .5")),
             PartSpec(part(PartRole.PHRASE, "klezmer.violin", "Violin", "כינור", 55, 91, -3f, 0.25f), main = byEnergy(
                 "", "",
@@ -188,8 +197,9 @@ internal object Jewish {
         )
         val m = meta("hasidic.slow_nigun", "Slow nigun 3/4", "ניגון איטי 3/4", StyleGroup.HASIDIC, r,
             descEn = "A slow nigun in 3/4: piano arpeggios, bowed bass, strings and a violin answering, the drums barely there.",
-            descHe = "ניגון איטי ב-3/4: ארפג'ים בפסנתר, בס, כלי קשת וכינור שעונה, והתופים כמעט לא שם.", tags = listOf("nigun", "slow", "kumzitz"))
-        return Assembler.build(m, drums("slow_nigun_34", "drums.acoustic", db = -4f), parts)
+            descHe = "ניגון איטי ב-3/4: ארפג'ים בפסנתר, בס, כלי קשת וכינור שעונה, והתופים כמעט לא שם.", tags = listOf("nigun", "slow", "kumzitz"), feel = 140)
+        // brushes: a slow nigun's drummer plays them, not sticks
+        return Assembler.build(m, drums("slow_nigun_34", "drums.jazz", db = -4f), parts)
     }
 
     /**
