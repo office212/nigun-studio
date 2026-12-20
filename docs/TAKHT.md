@@ -57,7 +57,7 @@ without stopping) both play the switches, which are stored in the prefs.
   position, so offline arranging (the guided song) and live playing give the same notes.
 - **Measured** (`BandLifeTest`, 32 bars of every named style at Main A and C, feel off for the
   content): no style has two consecutive bars identical in all parts; mean repeat rate (share of
-  bars that are an exact copy of an earlier bar) 0.33, worst 0.68 (jazz swing at A). Timing (feel
+  bars that are an exact copy of an earlier bar) 0.31, worst 0.68 (jazz swing at A; the test fails above 0.45). Timing (feel
   on, 16 bars of every style): every note 0..25 ms behind its grid position, each part with its own
   mean lag and a non-zero spread (e.g. darbuka 2.1 +- 1.5 ms, bass 5.2 +- 1.6, oud 7.3 +- 2.9).
   Engine tests: `arranger_alternates_vary_each_part_independently`,
@@ -97,7 +97,8 @@ maqam content has the maqam).
   wedding and modern styles, Main A-D, 16 bars each). Triads that appear only when a melody line
   passes over the drone are counted and reported, not forbidden: that is heterophony, not chords.
 - Bass (measured, `TakhtTest`): 100 % of the bass notes in the maqam, 82-96 % on tonic / ghammaz /
-  emphasis, every downbeat on an anchor.
+  emphasis, every bass note on a downbeat on an anchor (the dabke bands start on the doum after
+  the downbeat tek, so they have none there).
 
 ## Styles and scenes
 
@@ -177,8 +178,9 @@ modulates and its fourth is in 3/4; the muwashshah's qafla repeats the dawr.
 `docs/audio/takht/dabke.mp3` (a whole Levantine wedding dabke in Rast: two-bar intro, Main A-D four
 bars each with a fill into each, the ending) and `docs/audio/takht/takht-classic.mp3` (a bashraf in
 Bayati over the classical takht, violin melody): the new side, rendered by `TakhtDemoRenderTest`
-with the app's engine and exporter (the arrangement is defined in the test, so the files are
-reproducible). The old side is added by a later step. Measured in the render: every block of the
+with the app's engine and exporter (the arrangement is defined in the test). Rendered by that test on its own, both files come out
+byte-identical (checked); rendered inside the whole test suite the takht file differs slightly,
+because some instruments' noise state carries over from earlier tests in the same process. The old side is added by a later step. Measured in the render: every block of the
 dabke sounds (rms 0.082, 0.096, 0.100, 0.110 from A to D) and it ends in silence.
 
 ## What is not done or not sure
