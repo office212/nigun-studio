@@ -51,6 +51,19 @@ const PackInfo kPacks[kMaxSampleSets] = {
     {"samples/percussion.nsp", FALLBACK_NONE},       // drum kits synthesise the strokes until it has loaded
     {"samples/guitar_nylon.nsp", FALLBACK_STRUCK},
     {"samples/clarinet.nsp", FALLBACK_SUSTAINED},
+    {"samples/guitar_steel.nsp", FALLBACK_STRUCK},
+    {"samples/violin_solo.nsp", FALLBACK_SUSTAINED},
+    {"samples/cello_solo.nsp", FALLBACK_SUSTAINED},
+    {"samples/strings_pizz.nsp", FALLBACK_STRUCK},
+    {"samples/bass_upright.nsp", FALLBACK_STRUCK},
+    {"samples/bass_electric.nsp", FALLBACK_STRUCK},
+    {"samples/trumpet.nsp", FALLBACK_SUSTAINED},
+    {"samples/sax_tenor.nsp", FALLBACK_SUSTAINED},
+    {"samples/sax_alto.nsp", FALLBACK_SUSTAINED},
+    {"samples/accordion.nsp", FALLBACK_SUSTAINED},
+    {"samples/qanun_rec.nsp", FALLBACK_STRUCK},
+    {"samples/ney_rec.nsp", FALLBACK_SUSTAINED},
+    {"samples/darbuka_metal.nsp", FALLBACK_NONE},   // its drum kit synthesises the strokes until it has loaded
 };
 }  // namespace
 

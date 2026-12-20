@@ -15,11 +15,14 @@ on any arm64 phone with Android 8.0 (API 26) or newer.
 * A C++ audio engine on [Oboe](https://github.com/google/oboe) (AAudio, low-latency exclusive
   streams) with sample-accurate scheduling on the audio thread — no UI timers, no allocation in
   the callback (enforced by a test)
-* Recorded instruments where synthesis sounds cheap: a Yamaha C5 grand piano (Salamander, CC BY 3.0),
-  violin and cello sections, nylon guitar, clarinet, and the acoustic kit, darbuka, frame drums,
-  tambourine and finger cymbals (CC0 libraries), as compressed sample packs decoded on the phone
-  (about 9 MB in the APK; sources and licences below and in
-  [THIRD_PARTY_ASSETS.md](app/src/main/assets/THIRD_PARTY_ASSETS.md)).
+* Recorded instruments with real velocity layers and different hits per stroke: a Yamaha C5 grand
+  piano with 8 velocity layers (Salamander, CC BY 3.0), steel and nylon guitars, solo violin and
+  cello, string sections and pizzicato, upright and electric basses, trumpet, clarinet, tenor and alto
+  sax, button accordion, an acoustic drum kit (MuldjordKit, CC BY 4.0), two darbukas, riq, mazhar, bendir, frame
+  drums and hand percussion, plus partial recordings of a kanun and a ney (the rest CC0), as compressed sample
+  packs decoded on the phone (about 55 MB in the APK; sources and licences below, in
+  [THIRD_PARTY_ASSETS.md](app/src/main/assets/THIRD_PARTY_ASSETS.md) and in
+  [docs/SAMPLE_SOURCES.md](docs/SAMPLE_SOURCES.md)).
 * Everything else is synthesised (virtual analog, FM, Karplus-Strong strings, physical models of
   bowed, reed, flute, brass, hammered and plucked instruments, tonewheel/pipe/combo organs with a
   rotary speaker, modal piano, formant choir, drum synthesis). The oud, qanun and ney stay physical
@@ -93,17 +96,22 @@ Every dependency has a licence compatible with shipping inside an MIT app.
 | Heebo (The Heebo Project Authors) | body font | SIL OFL 1.1 (`licenses/OFL-Heebo.txt`) |
 | Frank Ruhl Libre (The Frank Ruhl Libre Project Authors) | display font | SIL OFL 1.1 (`licenses/OFL-FrankRuhlLibre.txt`) |
 | stb_vorbis 1.25 (Sean Barrett) | decodes the sample packs | MIT or public domain (`licenses/stb_vorbis-MIT-or-PublicDomain.txt`) |
-| Salamander Grand Piano V3 (Alexander Holm) | grand piano samples (`samples/piano_grand.nsp`), modified: mono, trimmed, re-encoded | CC BY 3.0 (`licenses/CC-BY-3.0.txt`) |
-| VS Chamber Orchestra: Community Edition (Versilian Studios) | violin and cello section samples | CC0 1.0 (`licenses/CC0-1.0.txt`) |
-| Versilian Community Sample Library (Versilian Studios) | snare, hi-hat, toms, cymbals, darbuka, frame drums, tambourines, finger cymbals, hand percussion | CC0 1.0 |
-| FreePats: Spanish classical guitar (Roberto), Clarinet (Tyler and Kaili Dence) | nylon guitar and clarinet samples | CC0 1.0 |
+| Salamander Grand Piano V3 (Alexander Holm) | grand piano samples (`samples/piano_grand.nsp`), modified: mono, 8 of 16 layers, trimmed, re-encoded | CC BY 3.0 (`licenses/CC-BY-3.0.txt`) |
+| MuldjordKit (Lars Muldjord, DrumGizmo; FreePats stereo edition) | kick, snare, hi-hats, toms, cymbals (`samples/percussion.nsp`), modified: selected hits, trimmed, levelled, re-encoded | CC BY 4.0 (`licenses/CC-BY-4.0.txt`) |
+| VS Chamber Orchestra: Community Edition (Versilian Studios) | violin and cello sections, section pizzicato, solo violin, trumpet, clarinet | CC0 1.0 (`licenses/CC0-1.0.txt`) |
+| Versilian Community Sample Library (Versilian Studios) | tenor saxophone; cross-stick, claps, pedal hat, darbuka ka and pop, frame drums, tambourine, finger cymbals, hand percussion | CC0 1.0 |
+| Meta Open Sound: Meta Steel Guitar, Meta Nylon Guitar (Meta) | steel and nylon guitars | CC0 1.0 |
+| Karoryfer Samples: Karoryfer x bigcat cello, Meatbass, Growlybass, Weresax | solo cello, upright bass, electric bass, alto sax | CC0 1.0 |
+| FreePats: Button Accordion HN (Jeff Stauffer, michael02022), World Percussion (Xavimart, Gonzalo, Roberto) | accordion; darbuka doum/tek/slap, riq jingles | CC0 1.0 |
+| Freesound: 211133 and 140291 (Barış Bozkurt, CompMusic; bendir by Eren Ergen), 440815-440817 (avnonsen) | kanun notes, bendir strokes, ney notes | CC0 1.0 |
+| Freesound: pack 23315 (pjcohen), 394882 (musicbrain), 244152 (Metzik), 194637 (ajaysm) | aluminium doumbek; riq and mazhar strokes; ney notes; modified: cut, trimmed, re-encoded | CC BY 4.0 |
 | JUnit 4, Robolectric, Roborazzi, Compose UI test (tests only) | unit and UI tests | EPL-1.0 / MIT / Apache-2.0 (not shipped) |
 
 No icon packs or images are bundled: icons and instrument illustrations are drawn in code
 (`ui/components/Glyphs.kt`, `ui/components/InstrumentArt.kt`, `ui/instruments/`). Fonts are the two
 OFL fonts above (SIL OFL allows bundling them in an MIT app; they keep their own licence). The audio
-samples are the five packs above (CC0, and CC BY 3.0 for the piano, which requires the attribution
-given here and in the app's credits). Provenance of the model and of every sample pack (source URL,
+samples are the eighteen packs above (CC0, and CC BY for the piano (3.0), the drum kit and four
+Freesound recordings (4.0), which require the attribution given here and in the app's credits). Provenance of the model and of every sample pack (source URL,
 author, licence, files used, processing) is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`;
 the build scripts are in `scripts/samples/`.
 
