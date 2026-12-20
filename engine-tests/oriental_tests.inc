@@ -273,8 +273,8 @@ TEST(qanun_course_follows_its_mandal) {
 
 TEST(oud_risha_alternates_down_and_up) {
     // a risha tremolo (16 strokes at 12 per second): down- and up-strokes alternate and do not sound
-    // alike (the up-stroke is lighter and reaches the course from the other side); a stroke after a
-    // pause starts down again
+    // alike (the up-stroke is lighter, softer and catches the course from below, further along);
+    // a stroke after a pause starts down again
     const OrientalPreset& o = orientalPresets()[0];
     ParamStore ps; SamplePool pool;
     orientalSetup(ps, 0, o);
@@ -283,16 +283,25 @@ TEST(oud_risha_alternates_down_and_up) {
     Song s = makeSong({noteTrack(0, o.kind, notes)});
     auto r = offline(s, ps, pool, 16 * 80, 0.5f);
     const size_t step = (size_t)(80 * spt(120));
-    double down = 0, up = 0, dc = 0, uc = 0;
+    double down = 0, up = 0;
+    std::vector<double> pd, pu;
     for (int k = 1; k < 15; ++k) {
         const size_t a = k * step;
         const double l = db(rms(r.L, a, a + step / 2));
-        const double c = centroidOf(r.L, a, step / 2);
-        if (k % 2 == 0) { down += l / 7; dc += c / 7; } else { up += l / 7; uc += c / 7; }
+        auto prof = bandProfile(r.L, a, (size_t)(0.03 * kSampleRate));
+        auto& acc = k % 2 == 0 ? pd : pu;
+        if (acc.empty()) acc.assign(prof.size(), 0.0);
+        for (size_t b = 0; b < prof.size(); ++b) acc[b] += prof[b] / 7;
+        if (k % 2 == 0) down += l / 7; else up += l / 7;
     }
-    std::printf("    risha tremolo: down-strokes %.1f dB / %.0f Hz, up-strokes %.1f dB / %.0f Hz\n", down, dc, up, uc);
+    // spectral shape difference (dB RMS over the bands holding the sound)
+    double d2 = 0; int nb = 0;
+    for (size_t b = 0; b < pd.size(); ++b)
+        if (pd[b] > 1e-4 && pu[b] > 1e-4) { double d = 10 * std::log10(pd[b] / pu[b]); d2 += d * d; ++nb; }
+    const double shape = std::sqrt(d2 / std::max(nb, 1));
+    std::printf("    risha tremolo: down-strokes %.1f dB, up-strokes %.1f dB, spectral shape differs by %.1f dB RMS\n", down, up, shape);
     CHECK(down - up > 0.4, "up-strokes are lighter (%.1f vs %.1f dB)", up, down);
-    CHECK(std::fabs(dc - uc) / dc > 0.02, "and sound different (%.0f vs %.0f Hz)", uc, dc);
+    CHECK(shape > 0.6, "and sound different (%.1f dB)", shape);
 }
 
 TEST(oriental_cpu_per_voice) {

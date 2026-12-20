@@ -145,9 +145,9 @@ constexpr float kHammerOut = 1.6f, kPostOut = 0.62f;
 const int kApDelL[4] = {11, 29, 47, 73}, kApDelR[4] = {13, 31, 53, 79};
 constexpr float kApG = 0.55f;
 // per lute: oud, qanun, buzuq, saz, bouzouki, mandolin (matched to round 3's loudness per note)
-const float kLuteOut[6] = {3.2f, 4.5f, 4.0f, 5.6f, 4.5f, 2.5f};
+const float kLuteOut[6] = {4.5f, 4.5f, 4.8f, 5.6f, 5.0f, 4.0f};
 const float kBowedOut[5] = {1.4f, 2.0f, 2.0f, 1.4f, 1.1f};
-const float kHammerVar[3] = {1.25f, 1.6f, 2.0f};
+const float kHammerVar[3] = {2.5f, 3.2f, 2.2f};
 
 // Pipe organ ranks: knob, timbre, ratio to 8', speech time (s), level
 struct Rank { int knob; int timbre; float ratio; float speech; float level; };
@@ -237,7 +237,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
         v.breath = 0.f;
         v.vibDrift = 0.f; v.vibDepth = 0.f;
         for (int k = 0; k < 4; ++k) { v.dl[k].clear(); v.lp[k].y = 0.f; v.body[k].reset(); }
-        for (int k = 0; k < 12; ++k) v.ph[k] = 0.f;
+        for (int k = 0; k < 12; ++k) { v.ph[k] = 0.f; v.rankEnv[k] = 0.f; }
     }
     auto setBody = [&](const BodyDef& b, float amount) {
         for (int k = 0; k < 4; ++k) {
@@ -318,7 +318,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
         }
         case KIND_FLUTE: {
             v.lp[0].a = 0.75f - 0.35f * p[TP_K4];
-            v.dc[0].R = 0.9995f;
+            v.dc[0].R = 0.9995f; v.dc[1].R = 0.9995f;
             if (!wasActive) { v.dlLen[0] = v.dlLen[1] = v.dlLen[2] = -1.f; }
             v.chiff = p[TP_K5] * (0.4f + 0.6f * vel) * (1.f + 0.15f * v.rng.bi());
             v.excG[0] = 1.f + 0.04f * v.rng.bi();   // this breath's pressure
@@ -393,7 +393,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
             // a harder stroke releases the string faster (brighter) and from further aside (louder)
-            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.7f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
+            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -406,7 +406,8 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             } else if (d.lenOct > 0.f) {
                 beta *= std::exp2((note - 60) / (12.f * d.lenOct));
             }
-            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (1.f + 0.15f * v.rng.bi()), 0.04f, 0.45f);
+            // (an up-stroke catches the course from below, a little further along: darker)
+            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (dir ? 1.4f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.04f, 0.45f);
             v.pickD = beta;
             v.riseLen = expMap(1.f - hard, 0.00015f, 0.003f) * kSampleRate;
             // lines: every string of the course; with two polarizations when there are lines to spare
@@ -440,14 +441,14 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 // down-strokes reach the upper string of the course first, up-strokes the lower
                 const int order = dir ? (d.strings - 1 - k) : k;
                 v.excOff[s] = micro + order * flam;
-                maxEnd = std::max(maxEnd, v.excOff[s] + beta * D + v.riseLen + 4.f);
+                maxEnd = std::max(maxEnd, v.excOff[s] + std::max(D, beta * D + v.riseLen) + 4.f);
             }
             v.excLen = maxEnd;
             v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
             contactDamp((float)kSampleRate / f0);
             // the plectrum scrapes the string surface: a short noise burst
-            v.chiff = p[TP_K8] * (0.3f + 0.7f * vel) * (1.f + 0.2f * v.rng.bi());
-            v.chiffF.set(std::min(9000.f, 2500.f + 4000.f * hard), 0.3f);
+            v.chiff = p[TP_K8] * (0.3f + 0.7f * vel) * (1.f + 0.2f * v.rng.bi()) * (dir ? 0.6f : 1.f);
+            v.chiffF.set(std::min(9000.f, (dir ? 1800.f : 2500.f) + 4000.f * hard), 0.3f);
             // nylon / gut is a little sharp while the stroke is large (tension modulation)
             v.scoop = 0.035f * vel * vel;
             v.z4 = d.buzz + p[TP_K6];
@@ -802,7 +803,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     v.lp[3].y += (1.f - v.lp[3].a) * (comb - v.lp[3].y);
                     v.dl[2].write(wn + 0.75f * v.lp[3].y);
                     s += noise * airG * (v.breath + 0.6f * puff) * turb * v.body[1].process(0.45f * comb + 0.25f * wn);
-                    out[k] = v.tone.process(s) * 0.5f;
+                    out[k] = v.dc[1].process(v.tone.process(s)) * 0.5f;   // the jet's offset is not sound
                     const float yl = v.fR.process(bore, 2);
                     v.ph[3] += 1.f;
                     if (v.ph[2] < 0.f && yl >= 0.f) {
@@ -867,7 +868,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 const int S = v.strings;
                 for (int s = 0; s < 4; ++s) {
                     float fs = f * v.dlDet[s];
-                    Dt[s] = clampf((float)kSampleRate / fs - onePoleDelay(v.lp[s].a, kTwoPi * fs / kSampleRate), 2.5f,
+                    const float ws = kTwoPi * fs / kSampleRate;
+                    Dt[s] = clampf((float)kSampleRate / fs - onePoleDelay(v.lp[s].a, ws), 2.5f,
                                    (float)(v.dl[s].size() - 8));
                     if (v.dlLen[s] < 0.f) v.dlLen[s] = Dt[s];
                 }
@@ -877,8 +879,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 const float aRel = v.z3 / std::max(1e-4f, 1.f - v.relMute);
                 for (int k = 0; k < m; ++k) {
                     float force = 0.f;
-                    if (v.excCount < v.excLen) {
-                        if (v.excCount >= 0.f)
+                    if (v.excCount < v.excLen + Dt[0] + 4.f) {
+                        if (v.excCount >= 0.f && v.excCount < v.excLen)
                             force = v.excAmp * 0.5f * (1.f - std::cos(kTwoPi * v.excCount / v.excLen)) * (40.f / v.excLen);
                         v.excCount += 1.f;
                     }
@@ -896,7 +898,10 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     for (int s = 0; s < S; ++s) {
                         const float a = std::min(0.97f, v.lp[s].a + aEx);
                         v.lp[s].y = (1.f - a) * x[s] + a * v.lp[s].y;
-                        v.dl[s].write(v.lp[s].y * v.dlGain[s] * g + coup * (bridge - x[s]) + force);
+                        // a string fixed at both ends holds no DC: the mallet's (one-signed) push is
+                        // balanced over the first period by the string's pull back
+                        const float back = v.excCount >= 0.f && v.excCount < Dt[s] ? v.excAmp * 20.f / Dt[s] : 0.f;
+                        v.dl[s].write(v.lp[s].y * v.dlGain[s] * g + coup * (bridge - x[s]) + force - back);
                     }
                     // strike position: the mallet point cannot sound the harmonics with a node there
                     float tap = 0.f;
@@ -919,7 +924,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 float Dt[4];
                 for (int s = 0; s < S; ++s) {
                     float fs = f * v.dlDet[s];
-                    Dt[s] = clampf((float)kSampleRate / fs - onePoleDelay(v.lp[s].a, kTwoPi * fs / kSampleRate), 2.5f,
+                    const float ws = kTwoPi * fs / kSampleRate;
+                    Dt[s] = clampf((float)kSampleRate / fs - onePoleDelay(v.lp[s].a, ws), 2.5f,
                                    (float)(v.dl[s].size() - 8));
                 }
                 const float buzz = v.z4;
@@ -959,8 +965,10 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                             // the stroke: the string is pushed aside and released; its reflection from the
                             // near end follows after the pluck point's share of the period
                             const float tau = t - v.excOff[s];
+                            // (minus the pulse's mean over one period: a string fixed at both ends holds no DC)
                             if (tau >= 0.f)
-                                y += v.excAmp * v.excG[s] * (rcStep(tau * invRise) - rcStep((tau - v.pickD * Dt[s]) * invRise));
+                                y += v.excAmp * v.excG[s] * (rcStep(tau * invRise) - rcStep((tau - v.pickD * Dt[s]) * invRise)
+                                                             - (tau < Dt[s] ? v.pickD : 0.f));
                         }
                         v.dl[s].write(y);
                         sum += y;
@@ -1135,8 +1143,8 @@ void Instrument::modelPost(float* L, float* R, int n, const float* p) {
     }
     // two microphones: each mode reaches them with its own weight (and some in opposite phase)
     for (int k = 0; k < P.nModes; ++k) {
-        const float g = d->m[k].g * amount, wv = 0.3f * std::sin(2.3f * k + 0.5f);
-        const float flip = (k >= 3 && k % 3 == 1) ? -1.f : 1.f;
+        const float g = d->m[k].g * amount, wv = 0.25f * std::sin(2.3f * k + 0.5f);
+        const float flip = (k >= 4 && k % 4 == 1) ? -1.f : 1.f;
         P.gL[k] = g * (1.f + wv);
         P.gR[k] = g * (1.f - wv) * flip;
     }
@@ -1187,8 +1195,8 @@ void Instrument::modelPost(float* L, float* R, int n, const float* p) {
             dL = zl - kApG * vl; dR = zr - kApG * vr;
         }
         P.apW = (P.apW + 1) & (ModelPost::kApLen - 1);
-        const float oL = P.toneL.process(dry * dL + mL) * kPostOut;
-        const float oR = P.toneR.process(dry * dR + mR) * kPostOut;
+        const float oL = P.dcL.process(P.toneL.process(dry * dL + mL)) * kPostOut;
+        const float oR = P.dcR.process(P.toneR.process(dry * dR + mR)) * kPostOut;
         L[i] += oL; R[i] += oR;
         e = std::max(e, std::fabs(oL) + std::fabs(oR) + std::fabs(symSum));
     }

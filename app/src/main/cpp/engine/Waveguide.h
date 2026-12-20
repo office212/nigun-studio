@@ -70,6 +70,7 @@ struct ModelPost {
     float gL[kModes] = {0}, gR[kModes] = {0};
     float dry = 1.f;
     OnePole toneL, toneR;
+    DcBlock dcL{0.9995f, 0.f, 0.f}, dcR{0.9995f, 0.f, 0.f};   // the jawari's one-sided buzz must not leave an offset
     // sympathetic strings
     float symBuf[kSymp][kSympLen] = {{0}};
     int symW[kSymp] = {0};
@@ -92,6 +93,7 @@ struct ModelPost {
         for (int k = 0; k < kModes; ++k) mode[k].reset();
         for (int s = 0; s < kSymp; ++s) { symY[s] = 0.f; symW[s] = 0; }
         toneL.y = toneR.y = 0.f;
+        dcL.R = dcR.R = 0.9995f; dcL.reset(); dcR.reset();
         pending = active = false; energy = 0.f; clock = 0; lastStroke = -1000000; strokeDir = 0;
     }
 };
