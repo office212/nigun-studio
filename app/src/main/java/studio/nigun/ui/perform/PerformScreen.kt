@@ -89,6 +89,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     var picker by remember { mutableStateOf<Picker?>(null) }
     var settingSplit by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
     val style = StyleLibrary.byId(arr.styleId)
     val songMode = vm.perform.songMode
     var songPlaying by remember { mutableStateOf(false) }
@@ -103,7 +104,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
                 style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp).testTag("pf.hint"))
             else FirstRunGuide(vm)
             // ---- one tap: a whole setup (instrument, band, tempo, maqam, balance, hall)
-            SceneRow(vm, Modifier.fillMaxWidth())
+            SceneRow(vm, Modifier.fillMaxWidth()) { searching = true }
             // ---- what you use while playing: instrument, style, chord, record, and "more"
             Row(Modifier.fillMaxWidth().height(if (landscape) 56.dp else 54.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ChipButton(stringResource(R.string.pf_instrument), Presets.byId(vm.perform.melodyPresetId)?.name(ui.hebrew) ?: "—", Glyph.KEYS,
@@ -152,6 +153,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
             }
         }
     }
+    if (searching) studio.nigun.ui.search.SearchSheet(vm) { searching = false }
     if (drawer) MoreDrawer(vm, arr, landscape, onClose = { drawer = false }, onSplit = { drawer = false; settingSplit = true })
     when (picker) {
         Picker.INSTRUMENT -> InstrumentPicker(vm, ui.hebrew, onDismiss = { picker = null })
@@ -379,10 +381,11 @@ private fun Modifier.onSizeChangedCompatPf(f: (Float) -> Unit) = this.onSizeChan
 // ============================================================================================
 
 @Composable
-private fun SceneRow(vm: StudioViewModel, modifier: Modifier) {
+private fun SceneRow(vm: StudioViewModel, modifier: Modifier, onSearch: () -> Unit) {
     val hebrew = vm.ui.collectAsState().value.hebrew
     val current = vm.perform.sceneId
     Row(modifier.horizontalScroll(rememberScrollState()).testTag("pf.scenes"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        StudioButton(Modifier.size(48.dp).testTag("pf.search"), glyph = Glyph.ZOOM_IN, description = stringResource(R.string.sr_search)) { onSearch() }
         vm.perform.scenes.forEach { sc ->
             val on = sc.id == current
             val name = if (hebrew) sc.nameHe else sc.nameEn

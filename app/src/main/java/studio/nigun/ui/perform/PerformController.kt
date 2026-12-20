@@ -39,6 +39,7 @@ class PerformController(private val vm: StudioViewModel) {
         if (Presets.byId(id) == null) return
         melodyPresetId = id
         vm.prefs.performPreset = id
+        vm.prefs.recentPresets = listOf(id) + vm.prefs.recentPresets
         sceneId = null
         applyMelody()
     }

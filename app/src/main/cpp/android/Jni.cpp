@@ -6,6 +6,8 @@
 #include "AudioTools.h"
 #include "Engine.h"
 #include "Offline.h"
+#include "ArrangeOffline.h"
+#include <algorithm>
 #ifdef NIGUN_HOST
 #include "HeadlessHost.h"
 #else
@@ -317,3 +319,26 @@ FN(jboolean, nativeLoadSampleSet)(JNIEnv*, jobject, jint id) { return SampleSetB
 FN(jint, nativeSampleSetState)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().state(id); }
 FN(jlong, nativeSampleSetBytes)(JNIEnv*, jobject) { return (jlong)SampleSetBank::instance().loadedBytes(); }
 
+
+// ---- guided song: the band arranged offline (engine/ArrangeOffline.h)
+/** Returns 5 longs per event: tick, part, note, on (1/0), velocity x 1000; null if the style is invalid. */
+FN(jlongArray, nativeArrangeOffline)(JNIEnv* env, jobject, jbyteArray style, jlongArray ticks, jintArray cmds, jlong endTick) {
+    std::vector<uint8_t> buf((size_t)env->GetArrayLength(style));
+    env->GetByteArrayRegion(style, 0, (jsize)buf.size(), reinterpret_cast<jbyte*>(buf.data()));
+    jsize n = env->GetArrayLength(ticks);
+    std::vector<jlong> t((size_t)n); env->GetLongArrayRegion(ticks, 0, n, t.data());
+    std::vector<jint> c((size_t)n * 3); env->GetIntArrayRegion(cmds, 0, n * 3, c.data());
+    std::vector<OfflineArrCmd> list;
+    for (jsize k = 0; k < n; ++k) list.push_back({(int64_t)t[(size_t)k], c[(size_t)k * 3], c[(size_t)k * 3 + 1], c[(size_t)k * 3 + 2]});
+    std::stable_sort(list.begin(), list.end(), [](const OfflineArrCmd& x, const OfflineArrCmd& y) { return x.tick < y.tick; });
+    std::vector<OfflineArrEvent> ev; std::string err;
+    if (!arrangeOffline(buf.data(), buf.size(), list, (int64_t)endTick, ev, &err)) return nullptr;
+    std::vector<jlong> outv(ev.size() * 5);
+    for (size_t k = 0; k < ev.size(); ++k) {
+        outv[k * 5] = ev[k].tick; outv[k * 5 + 1] = ev[k].part; outv[k * 5 + 2] = ev[k].note;
+        outv[k * 5 + 3] = ev[k].on ? 1 : 0; outv[k * 5 + 4] = (jlong)(ev[k].vel * 1000.f);
+    }
+    jlongArray r = env->NewLongArray((jsize)outv.size());
+    env->SetLongArrayRegion(r, 0, (jsize)outv.size(), outv.data());
+    return r;
+}

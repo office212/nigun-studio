@@ -87,6 +87,8 @@ object NativeEngine {
     external fun nativeArrCommand(cmd: Int, a: Int, b: Int)
     /** Fills ArrangerApi.ST_* (size 16). */
     external fun nativeArrState(out: IntArray)
+    /** The band arranged offline over a command timeline: 5 longs per event (tick, part, note, on, velocity x 1000). */
+    external fun nativeArrangeOffline(style: ByteArray, ticks: LongArray, cmds: IntArray, endTick: Long): LongArray?
     /** Allocates engine state for a slot that is not a song track (live slot 55). */
     external fun nativeEnsureSlot(slot: Int): Boolean
     /** Sample packs (assets/samples): where they come from, and their loading. Ids: SampleSetIds. */

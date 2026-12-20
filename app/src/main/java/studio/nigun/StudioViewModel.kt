@@ -31,7 +31,7 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PERFORM, RECORD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
+enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -387,6 +387,18 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The rhythm library browser. */
     fun openRhythms() = navigate(Screen.RHYTHMS)
+
+    /** The guided song: builds it as a new project, opens it, and returns its id (null if the style is missing). */
+    fun buildGuidedSong(plan: studio.nigun.ui.wizard.SongPlan, suggestMelody: Boolean, melodyPresetId: String): String? {
+        val h = _ui.value.hebrew
+        val style = studio.nigun.arranger.StyleLibrary.byId(plan.styleId) ?: return null
+        val name = app().getString(R.string.wiz_song_name, if (h) style.nameHe else style.nameEn)
+        val r = studio.nigun.ui.wizard.SongBuilder.build(plan, name, h, melodyPresetId, suggestMelody) ?: return null
+        repo.save(r.project); refreshProjects(); openProject(r.project.id)
+        r.melodyTrackId?.let { id -> _ui.update { it.copy(selectedTrackId = id) } }
+        _ui.update { it.copy(screen = Screen.SONGWIZARD) }   // stay in the wizard for listen / play over / export
+        return r.project.id
+    }
 
     /** Saves a drum clip as one of the player's own rhythms (library, Play screen band). */
     fun saveMyRhythm(trackId: String, clipId: String, name: String) {
