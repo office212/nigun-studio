@@ -93,7 +93,7 @@ android {
         jniLibs { useLegacyPackaging = false }
     }
     androidResources {
-        noCompress += listOf("task")
+        noCompress += listOf("task", "nsp")   // sample packs hold Ogg streams: already compressed, read straight from the APK
         generateLocaleConfig = true
     }
     testOptions {

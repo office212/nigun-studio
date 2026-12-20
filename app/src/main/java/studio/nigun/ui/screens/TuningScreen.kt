@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.nigun.R
+import studio.nigun.model.withDescent
 import studio.nigun.StudioViewModel
 import studio.nigun.model.*
 import studio.nigun.ui.components.*
@@ -100,6 +102,17 @@ fun TuningScreen(vm: StudioViewModel) {
             if (p.scale.family != ScaleFamily.WESTERN && p.keyRoot != p.scale.defaultRoot) {
                 Spacer(Modifier.height(6.dp))
                 StudioButton(label = stringResource(R.string.tuning_traditional) + ": " + NOTE_NAMES_SHARP[p.scale.defaultRoot]) { vm.setKey(p.scale.defaultRoot, p.scale) }
+            }
+            // Avigdor's review: Rast comes down with B-flat, Nahawand with the Kurd upper tetrachord
+            if (p.scale.hasDescent) {
+                SectionTitle(stringResource(R.string.descent_title))
+                Text(stringResource(R.string.descent_hint), color = C.text2, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(4.dp))
+                Segmented(listOf(studio.nigun.model.Descent.AUTO to stringResource(R.string.descent_auto),
+                    studio.nigun.model.Descent.ASCENDING to stringResource(R.string.descent_ascending),
+                    studio.nigun.model.Descent.DESCENDING to stringResource(R.string.descent_descending)), p.descent, Modifier.fillMaxWidth().testTag("descent")) { d ->
+                    vm.edit { it.withDescent(d) }
+                }
             }
             SectionTitle(stringResource(R.string.tuning_custom))
             Text(stringResource(R.string.tuning_on_track), color = C.text2, style = MaterialTheme.typography.bodySmall)

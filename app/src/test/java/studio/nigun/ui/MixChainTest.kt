@@ -36,6 +36,8 @@ import studio.nigun.ui.theme.NigunTheme
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-port-xxxhdpi")   // S25 Ultra, upright
 open class MixChainTest {
+    /** LiveUi is a process-wide switch: put it back so later test classes keep their frame loops */
+    @org.junit.After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
     @get:Rule val compose = createComposeRule()
     private lateinit var h: StudioHarness
     private fun str(id: Int): String = h.app.getString(id)
@@ -43,6 +45,11 @@ open class MixChainTest {
     @Before fun setUp() {
         h = StudioHarness()
         studio.nigun.ui.theme.LiveUi.enabled = false
+        // Round 3: kits and pianos play recorded samples that load in the background. The measurements
+        // below compare renders made milliseconds of wall-clock time apart, so the packs must be in
+        // memory before the first one (otherwise early renders play the synthesised fallback strokes
+        // and later ones the recordings, and the comparison measures the difference between them).
+        studio.nigun.instruments.SampleSetIds.all.forEach { NativeEngine.nativeLoadSampleSet(it) }
     }
 
     private var screen by androidx.compose.runtime.mutableStateOf("mix")
@@ -235,9 +242,13 @@ open class MixChainTest {
         assertTrue("Loud is louder than Clean", db(rms(loudR)) > db(rms(cleanR)) + 2.0)
         assertTrue("Loud is denser", crest(loudR) < crest(cleanR) - 1.0)
         assertTrue("the switch bypasses the chain", abs(db(rms(loudR)) - db(rms(offR))) > 1.0)
-        val noMst = db(rms(offR))
-
-        // master fader
+        // master fader. Round 3: the mastering presets leave the limiter on, and "Loud" drives it +6 dB;
+        // with the recorded drum transients and the true-peak limiter that is ~1.8 dB of average gain
+        // reduction at 0 dB master volume and none at -60 dB, which is the limiter's doing, not the
+        // fader's. So the fader is measured with the limiter switched off.
+        if (NativeEngine.nativeGetMasterParam(MasterParam.LIMITER_ON.id) > 0.5f) tap(node(str(R.string.mx_limiter)))
+        assertEquals(0f, NativeEngine.nativeGetMasterParam(MasterParam.LIMITER_ON.id))
+        val noMst = db(rms(measure().first))
         val f0 = h.project.master(MasterParam.MASTER_VOLUME_DB)
         dragDown(node(str(R.string.mx_master_volume)))
         val f1 = h.project.master(MasterParam.MASTER_VOLUME_DB)

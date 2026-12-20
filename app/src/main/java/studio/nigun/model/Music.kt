@@ -7,13 +7,35 @@ const val PPQ = 960
 enum class ScaleFamily { WESTERN, MAQAM, JEWISH }
 
 /**
+ * Which form of a scale to use when it descends differently than it ascends (Rast descends with
+ * B-flat instead of B-half-flat, Nahawand with the Kurd upper tetrachord A-flat B-flat). Stored per
+ * project. [AUTO] (the default) chooses by melodic direction: a line moving down uses the
+ * descending form, a line moving up the ascending one; both forms count as "in the scale".
+ */
+@Serializable
+enum class Descent { ASCENDING, DESCENDING, AUTO }
+
+/**
  * Scales and maqamat. `intervals` are the keyboard keys (semitones above the root) that belong to
  * the scale; `cents` (same order, optional) shifts each degree off equal temperament — quarter
  * tones are -50 / +50. Everything is relative to the root, so a maqam transposes to any key.
  * `defaultRoot` is the maqam's traditional tonic (pitch class).
  */
 @Serializable
-enum class ScaleType(val intervals: IntArray, val cents: FloatArray? = null, val family: ScaleFamily = ScaleFamily.WESTERN, val defaultRoot: Int = 0) {
+enum class ScaleType(
+    val intervals: IntArray,
+    val cents: FloatArray? = null,
+    val family: ScaleFamily = ScaleFamily.WESTERN,
+    val defaultRoot: Int = 0,
+    /**
+     * The descending form, degree by degree (same count and order as [intervals]), when it differs
+     * from the ascending one; null = the scale descends as it ascends. [descCents] are its tuning
+     * offsets (null = all 0). The two forms never give one pitch class two different tunings, so the
+     * engine's 12-entry tuning table holds both (checked by a test).
+     */
+    val descIntervals: IntArray? = null,
+    val descCents: FloatArray? = null,
+) {
     MAJOR(intArrayOf(0, 2, 4, 5, 7, 9, 11)),
     MINOR(intArrayOf(0, 2, 3, 5, 7, 8, 10)),
     HARMONIC_MINOR(intArrayOf(0, 2, 3, 5, 7, 8, 11)),
@@ -28,16 +50,18 @@ enum class ScaleType(val intervals: IntArray, val cents: FloatArray? = null, val
     CHROMATIC(IntArray(12) { it }),
 
     // ---- Arabic maqamat (24-tone system: -50 cents = half-flat). Traditional tonics in defaultRoot.
-    /** Rast: C D E-half-flat F G A B-half-flat */
-    MAQAM_RAST(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, -50f), ScaleFamily.MAQAM, 0),
+    /** Rast: C D E-half-flat F G A B-half-flat; descending from the octave with B-flat (MaqamWorld: Rast) */
+    MAQAM_RAST(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, -50f), ScaleFamily.MAQAM, 0,
+        descIntervals = intArrayOf(0, 2, 4, 5, 7, 9, 10), descCents = floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, 0f)),
     /** Bayati: D E-half-flat F G A Bb C */
     MAQAM_BAYATI(intArrayOf(0, 2, 3, 5, 7, 8, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
     /** Hijaz: D Eb F# G A Bb C */
     MAQAM_HIJAZ(intArrayOf(0, 1, 4, 5, 7, 8, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
     /** Saba: D E-half-flat F Gb A Bb C */
     MAQAM_SABA(intArrayOf(0, 2, 3, 4, 7, 8, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
-    /** Nahawand: C D Eb F G Ab B */
-    MAQAM_NAHAWAND(intArrayOf(0, 2, 3, 5, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Nahawand: C D Eb F G Ab B (jins Hijaz on G); descending with jins Kurd on G: Ab Bb (MaqamWorld: Nahawand) */
+    MAQAM_NAHAWAND(intArrayOf(0, 2, 3, 5, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0,
+        descIntervals = intArrayOf(0, 2, 3, 5, 7, 8, 10)),
     /** Kurd: D Eb F G A Bb C */
     MAQAM_KURD(intArrayOf(0, 1, 3, 5, 7, 8, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
     /** Ajam: Bb C D Eb F G A */
@@ -69,38 +93,82 @@ enum class ScaleType(val intervals: IntArray, val cents: FloatArray? = null, val
 
     val isMaqam get() = family == ScaleFamily.MAQAM
     val hasQuarterTones get() = cents?.any { it != 0f } == true
+    /** True when the scale descends differently than it ascends (Rast, Nahawand). */
+    val hasDescent get() = descIntervals != null
 
-    /** Cents offset per absolute pitch class (C..B) for this scale on `root`. */
+    /** The keys of one form: the descending one if [descending] and the scale has one. */
+    fun intervals(descending: Boolean): IntArray = if (descending) descIntervals ?: intervals else intervals
+
+    /**
+     * Cents offset per absolute pitch class (C..B) for this scale on `root`. Holds both forms: the
+     * descending form's own degrees (e.g. Rast's B-flat) get their tuning too.
+     */
     fun tuningCents(root: Int): FloatArray {
         val out = FloatArray(12)
+        descIntervals?.let { d -> val dc = descCents; d.forEachIndexed { i, iv -> out[Math.floorMod(root + iv, 12)] = dc?.get(i) ?: 0f } }
         val c = cents ?: return out
         intervals.forEachIndexed { i, iv -> out[Math.floorMod(root + iv, 12)] = c[i] }
         return out
     }
 
     fun mask(): Int = intervals.fold(0) { m, i -> m or (1 shl i) }
+    /** Keys (bit per semitone above the root) of the form(s) [descent] allows; AUTO = both forms. */
+    fun mask(descent: Descent): Int {
+        val desc = (descIntervals ?: intervals).fold(0) { m, i -> m or (1 shl i) }
+        return when (descent) { Descent.ASCENDING -> mask(); Descent.DESCENDING -> desc; Descent.AUTO -> mask() or desc }
+    }
     fun contains(root: Int, pitch: Int): Boolean = mask() and (1 shl Math.floorMod(pitch - root, 12)) != 0
+    fun contains(root: Int, pitch: Int, descent: Descent): Boolean = mask(descent) and (1 shl Math.floorMod(pitch - root, 12)) != 0
 
     /** Nearest pitch in the scale (ties resolve downward). */
-    fun snap(root: Int, pitch: Int): Int {
-        if (contains(root, pitch)) return pitch
+    fun snap(root: Int, pitch: Int): Int = snapToMask(root, pitch, mask())
+    /** Nearest pitch in the form(s) [descent] allows (ties resolve downward). */
+    fun snap(root: Int, pitch: Int, descent: Descent): Int = snapToMask(root, pitch, mask(descent))
+
+    private fun snapToMask(root: Int, pitch: Int, m: Int): Int {
+        fun ok(p: Int) = m and (1 shl Math.floorMod(p - root, 12)) != 0
+        if (ok(pitch)) return pitch
         for (d in 1..6) {
-            if (contains(root, pitch - d)) return pitch - d
-            if (contains(root, pitch + d)) return pitch + d
+            if (ok(pitch - d)) return pitch - d
+            if (ok(pitch + d)) return pitch + d
         }
         return pitch
     }
 
     /** Pitch of scale degree `degree` (0-based, may exceed the octave or be negative). */
-    fun degreeToPitch(root: Int, degree: Int, octaveBase: Int = 60): Int {
-        val n = intervals.size
+    fun degreeToPitch(root: Int, degree: Int, octaveBase: Int = 60): Int = degreeToPitch(root, degree, octaveBase, false)
+
+    /** Same, in the descending form when [descending] (and the scale has one). */
+    fun degreeToPitch(root: Int, degree: Int, octaveBase: Int, descending: Boolean): Int {
+        val iv = intervals(descending)
+        val n = iv.size
         val oct = Math.floorDiv(degree, n)
         val d = Math.floorMod(degree, n)
-        return octaveBase + root + oct * 12 + intervals[d]
+        return octaveBase + root + oct * 12 + iv[d]
     }
 
     /** Scale degree of a pitch, or -1 if outside the scale. */
     fun degreeOf(root: Int, pitch: Int): Int = intervals.indexOf(Math.floorMod(pitch - root, 12))
+
+    /** Scale degree of a pitch in either form (Rast's B and B-flat are both degree 6), or -1. */
+    fun degreeOfAny(root: Int, pitch: Int): Int {
+        val rel = Math.floorMod(pitch - root, 12)
+        val d = intervals.indexOf(rel)
+        return if (d >= 0) d else descIntervals?.indexOf(rel) ?: -1
+    }
+
+    /**
+     * The pitch [steps] scale degrees away from [pitch] (snapped into the scale first). The form
+     * follows [descent]: AUTO takes the descending form for a downward step and the ascending form
+     * for an upward one, which is how Rast and Nahawand melodies are played.
+     */
+    fun step(root: Int, pitch: Int, steps: Int, descent: Descent = Descent.ASCENDING): Int {
+        val descending = when (descent) { Descent.ASCENDING -> false; Descent.DESCENDING -> true; Descent.AUTO -> steps < 0 }
+        val base = snap(root, pitch, descent)
+        val d = degreeOfAny(root, base).coerceAtLeast(0)
+        val octave = Math.floorDiv(base - root, 12)
+        return degreeToPitch(root, d + steps, octave * 12, descending)
+    }
 }
 
 val NOTE_NAMES_SHARP = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")

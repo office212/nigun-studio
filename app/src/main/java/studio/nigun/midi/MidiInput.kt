@@ -51,12 +51,23 @@ class MidiInput(private val app: Application, private val vm: StudioViewModel) {
     private val state = ConcurrentHashMap<String, Device>()
 
     private val sink = object : MidiSink {
-        override fun noteOn(note: Int, velocity: Float) { vm.noteOn(note, velocity); _notes.value++ }
-        override fun noteOff(note: Int) = vm.noteOff(note)
-        override fun bend(semitones: Float) = vm.liveBend(semitones)
-        override fun mod(v: Float) = vm.liveMod(v)
-        override fun sustain(on: Boolean) = vm.liveSustain(on)
-        override fun expression(v: Float) = vm.liveExpression(v)
+        // While the band runs or the Play screen is open (and the arranger reads chords), the keyboard is
+        // the arranger's: keys below the split are chords, above it the Play screen's instrument.
+        private fun toArranger(): Boolean {
+            val a = vm.arranger.ui.value
+            return a.chordMode != studio.nigun.arranger.ChordMode.OFF && (a.running != 0 || vm.ui.value.screen == studio.nigun.Screen.PLAY)
+        }
+        private val viaArranger = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+        override fun noteOn(note: Int, velocity: Float) {
+            if (toArranger()) { viaArranger += note; vm.arranger.keyDown(note, velocity) } else vm.noteOn(note, velocity)
+            _notes.value++
+        }
+        override fun noteOff(note: Int) { if (viaArranger.remove(note)) vm.arranger.keyUp(note) else vm.noteOff(note) }
+        private val live = studio.nigun.arranger.ArrangerApi.LIVE_SLOT
+        override fun bend(semitones: Float) = if (toArranger()) vm.audio.bend(live, semitones) else vm.liveBend(semitones)
+        override fun mod(v: Float) = if (toArranger()) vm.audio.mod(live, v) else vm.liveMod(v)
+        override fun sustain(on: Boolean) = if (toArranger()) vm.audio.sustain(live, on) else vm.liveSustain(on)
+        override fun expression(v: Float) = if (toArranger()) vm.audio.expression(live, v) else vm.liveExpression(v)
     }
 
     init {

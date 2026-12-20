@@ -11,6 +11,10 @@ Engine::~Engine() {
     delete currentSong_;
     Song* s;
     while (retiredSongs_.pop(s)) delete s;
+    delete pendingStyle_.exchange(nullptr);
+    delete currentStyle_;
+    ArrStyle* st;
+    while (retiredStyles_.pop(st)) delete st;
     for (auto& slot : pool_.slot) delete slot.exchange(nullptr);
     for (auto& r : retiredSamples_) delete r.buf;
 }
@@ -41,10 +45,41 @@ bool Engine::commitSong(const uint8_t* data, size_t size, std::string* err) {
     return true;
 }
 
+bool Engine::setStyle(const uint8_t* data, size_t size, std::string* err) {
+    ArrStyle* s = nullptr;
+    if (size > 0) {
+        s = ArrStyle::parse(data, size, err);
+        if (!s) return false;
+        for (int i = 0; i < (int)s->parts.size(); ++i) renderer_.ensureTrack(kBandFirstSlot + i);
+    }
+    std::lock_guard<std::mutex> lk(songMutex_);
+    if (s) delete pendingStyle_.exchange(s, std::memory_order_acq_rel);
+    else { delete pendingStyle_.exchange(nullptr, std::memory_order_acq_rel); styleClear_.store(true); }
+    collectGarbage();
+    if (!streamRunning_.load()) {
+        ArrStyle* p = pendingStyle_.exchange(nullptr, std::memory_order_acq_rel);
+        if (p || styleClear_.exchange(false)) {
+            renderer_.arranger().setStyle(p);
+            delete currentStyle_;
+            currentStyle_ = p;
+        }
+    }
+    return true;
+}
+
+void Engine::arrangerCommand(int cmd, int a, int b) { pushCommand({EngineCommand::Arranger, 0, a, b, cmd}); }
+
+void Engine::arrangerState(int* out, int n) const {
+    const Arranger& ar = const_cast<Engine*>(this)->renderer_.arranger();
+    for (int i = 0; i < n && i < AST_COUNT; ++i) out[i] = ar.state(i);
+}
+
 void Engine::setTrackParam(int slot, int id, float v) {
     if (slot < 0 || slot >= kMaxTracks || id < 0 || id >= TP_COUNT) return;
     const auto& inf = trackParamInfo(id);
     params_.track[slot][id].store(clampf(v, inf.min, inf.max), std::memory_order_relaxed);
+    // a track that uses a sample pack starts loading it now, before its first note
+    if (id == TP_SMP_SET && v >= 0.5f) SampleSetBank::instance().requestAsync((int)(v + 0.5f));
 }
 float Engine::trackParam(int slot, int id) const {
     if (slot < 0 || slot >= kMaxTracks || id < 0 || id >= TP_COUNT) return 0.f;
@@ -87,6 +122,8 @@ const SampleBuffer* Engine::sample(int id) const {
 void Engine::collectGarbage() {
     Song* s;
     while (retiredSongs_.pop(s)) delete s;
+    ArrStyle* st;
+    while (retiredStyles_.pop(st)) delete st;
     std::lock_guard<std::mutex> lk(sampleMutex_);
     const uint64_t now = callbacks_.load();
     const bool running = streamRunning_.load();
@@ -230,6 +267,12 @@ void Engine::audioCallback(float* L, float* R, int frames, const float* input) {
         renderer_.setSong(s);
         if (old && !retiredSongs_.push(old)) { /* queue full: leak rather than free on the audio thread */ }
     }
+    ArrStyle* ns = pendingStyle_.exchange(nullptr, std::memory_order_acq_rel);
+    if (ns || styleClear_.exchange(false, std::memory_order_acq_rel)) {
+        renderer_.arranger().setStyle(ns);
+        if (currentStyle_ && !retiredStyles_.push(currentStyle_)) { /* queue full: leak rather than free here */ }
+        currentStyle_ = ns;
+    }
     EngineCommand c;
     while (commands_.pop(c)) {
         switch (c.type) {
@@ -241,6 +284,7 @@ void Engine::audioCallback(float* L, float* R, int frames, const float* input) {
             case EngineCommand::ArmCapture: renderer_.armAudioCapture(c.a, &captureRing_); break;
             case EngineCommand::DisarmCapture: renderer_.armAudioCapture(0, nullptr); break;
             case EngineCommand::Reset: renderer_.resetAll(); break;
+            case EngineCommand::Arranger: renderer_.arranger().command(c.d, (int)c.b, (int)c.c); break;
             case EngineCommand::Calibrate:
                 calibrating_ = true; calFrame_ = 0; calLastEmit_ = -1; calCount_ = 0; calNoise_ = 0.f; calDetected_ = true;
                 break;

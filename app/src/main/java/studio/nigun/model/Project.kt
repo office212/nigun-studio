@@ -61,6 +61,8 @@ data class Track(
     val armed: Boolean = false,
     val samplerSampleId: Int = -1,
     val slices: List<Float> = emptyList(),
+    /** earlier takes recorded over the same place (newest first); not played, kept to choose from */
+    val takes: List<Clip> = emptyList(),
 ) {
     fun param(p: TrackParam): Float = params[p.name] ?: p.def
     fun withParam(p: TrackParam, v: Float): Track = copy(params = params + (p.name to p.clamp(v)))
@@ -101,6 +103,11 @@ data class Project(
     val composer: studio.nigun.composer.ComposerMeta? = null,
     /** Hand-tuned cents per pitch class (C..B). When set it replaces the scale's own tuning. */
     val customCents: List<Float>? = null,
+    /**
+     * Ascending / descending / both (auto by melodic direction) form of a maqam that descends
+     * differently (Rast, Nahawand). Missing in older projects, which load as AUTO.
+     */
+    val descent: Descent = Descent.AUTO,
 ) {
     /** Effective tuning (cents per pitch class) the engine plays with. */
     fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray() ?: scale.tuningCents(keyRoot)
@@ -113,7 +120,7 @@ data class Project(
     }
     fun withMaster(p: MasterParam, v: Float) = copy(master = master + (p.name to p.clamp(v)))
     fun track(id: String?): Track? = tracks.firstOrNull { it.id == id }
-    fun freeSlot(): Int? = (0 until 64).firstOrNull { s -> tracks.none { it.slot == s } }
+    fun freeSlot(): Int? = (0 until studio.nigun.arranger.ArrangerApi.LIVE_SLOT).firstOrNull { s -> tracks.none { it.slot == s } }
     /** End of the last clip, at least one bar. */
     fun contentEnd(): Long = maxOf(barTicks, tracks.flatMap { it.clips }.maxOfOrNull { it.end } ?: 0L)
     fun ticksToSeconds(t: Long): Double = t.toDouble() / PPQ * 60.0 / tempo
@@ -121,6 +128,20 @@ data class Project(
 
     companion object { const val FORMAT_VERSION = 1 }
 }
+
+/**
+ * The descent choice of the project, for the UI toggle (no ViewModel needed):
+ * `vm.edit { it.withDescent(Descent.DESCENDING) }`. The composer reads it through
+ * [studio.nigun.composer.ComposeSettings.descent] (`settings.copy(descent = project.descent)`), the
+ * arranger snaps maqam phrases into [scaleMask].
+ */
+fun Project.withDescent(mode: Descent): Project = copy(descent = mode)
+
+/** Keys of the project's scale relative to [Project.keyRoot] (bit per semitone) in the form(s) its descent choice allows. */
+fun Project.scaleMask(): Int = scale.mask(descent)
+
+/** True when [pitch] belongs to the project's scale in the allowed form(s). */
+fun Project.inScale(pitch: Int): Boolean = scale.contains(keyRoot, pitch, descent)
 
 fun newId(): String = java.util.UUID.randomUUID().toString().substring(0, 12)
 

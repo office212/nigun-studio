@@ -4,21 +4,26 @@ import java.text.Normalizer
 
 /** Every built-in rhythm, plus search and filtering. */
 object RhythmLibrary {
-    val all: List<Rhythm> by lazy {
+    /** the 270 rhythms that ship with the app */
+    val builtIn: List<Rhythm> by lazy {
         RhythmCollector().apply {
             arabic(); turkish(); mizrahi(); klezmer(); hasidic()
             pop(); rock(); metal(); jazz(); latin(); funk(); electronic(); hiphop(); reggae(); african(); folk()
         }.list.toList()
     }
-    private val byId by lazy { all.associateBy { it.id } }
-    fun byId(id: String?): Rhythm? = id?.let { byId[it] }
+    /** rhythms the player saved from the step sequencer (MyRhythms), shown first */
+    @Volatile var mine: List<Rhythm> = emptyList()
+    val all: List<Rhythm> get() = if (mine.isEmpty()) builtIn else mine + builtIn
+    private val byId by lazy { builtIn.associateBy { it.id } }
+    fun byId(id: String?): Rhythm? = id?.let { byId[it] ?: mine.firstOrNull { r -> r.id == it } }
+    fun isMine(r: Rhythm) = r.id.startsWith(MyRhythms.PREFIX)
 
     /** Meters present in the library, simplest first. */
     val meters: List<String> by lazy {
-        all.map { it.num to it.den }.distinct().sortedWith(compareBy({ it.second }, { it.first })).map { "${it.first}/${it.second}" }
+        builtIn.map { it.num to it.den }.distinct().sortedWith(compareBy({ it.second }, { it.first })).map { "${it.first}/${it.second}" }
     }
-    val styles: List<Style> by lazy { Style.entries.filter { s -> all.any { it.style == s } } }
-    val tempoRange: IntRange by lazy { (all.minOf { it.tempoMin } / 10 * 10)..((all.maxOf { it.tempoMax } + 9) / 10 * 10) }
+    val styles: List<Style> by lazy { Style.entries.filter { s -> builtIn.any { it.style == s } } }
+    val tempoRange: IntRange by lazy { (builtIn.minOf { it.tempoMin } / 10 * 10)..((builtIn.maxOf { it.tempoMax } + 9) / 10 * 10) }
 
     data class Filter(
         val query: String = "",
@@ -26,11 +31,14 @@ object RhythmLibrary {
         val meters: Set<String> = emptySet(),
         val tempoLo: Int = 0,
         val tempoHi: Int = 1000,
+        /** only the player's own rhythms */
+        val mineOnly: Boolean = false,
     )
 
     fun search(f: Filter, source: List<Rhythm> = all): List<Rhythm> {
         val tokens = norm(f.query).split(' ').filter { it.isNotBlank() }
         return source.filter { r ->
+            (!f.mineOnly || isMine(r)) &&
             (f.styles.isEmpty() || r.style in f.styles) &&
                 (f.meters.isEmpty() || r.meter in f.meters) &&
                 r.tempoMax >= f.tempoLo && r.tempoMin <= f.tempoHi &&

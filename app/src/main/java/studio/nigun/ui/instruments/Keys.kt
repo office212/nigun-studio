@@ -86,7 +86,7 @@ class KeyTouch(val pc: Player) {
     private fun find(p: Offset): Pair<Int, Float>? { for (g in geos) g.keyAt(p)?.let { return it }; return null }
     fun down(t: Tp) {
         val (n, d) = find(t.pos) ?: return
-        pc.on(n, strikeVelocity(0.32f + 0.68f * d, t)); held[t.id] = n
+        pc.on(n, strikeVelocity(0.32f + 0.68f * d, t)); studio.nigun.audio.TouchLatency.noteSent(t.time); held[t.id] = n
     }
     fun move(t: Tp) {
         val old = held[t.id] ?: return
@@ -279,7 +279,8 @@ fun MalletsView(pc: Player, metal: Boolean, modifier: Modifier = Modifier) {
     var box by remember { mutableStateOf(Size(1f, 1f)) }
     val kt = remember { KeyTouch(pc) }
     val land = box.width > box.height * 1.15f
-    val whites = if (land) 15 else 8
+    // three octaves of bars in landscape (a real xylophone/vibraphone has 3-4)
+    val whites = if (land) 22 else 11
     val geo = KeyGeo(Rect(0f, 0f, box.width, box.height), 12 * (pc.octave + 1), whites, blackLen = 0.44f, blackW = 0.8f)
     kt.geos = listOf(geo)
     Canvas(modifier.fillMaxSize().testTag("stage.mallets").onSizeChanged { box = Size(it.width.toFloat(), it.height.toFloat()) }.keyTouch(kt)) {
@@ -336,7 +337,8 @@ object Organ {
         val cheek = size.width * 0.03f
         val gap = size.height * 0.025f
         val h = (size.height - top - gap) / 2
-        val whites = if (land) 15 else 10
+        // three octaves per manual in landscape (the reported "organ with few notes")
+        val whites = if (land) 22 else 12
         return listOf(
             KeyGeo(Rect(cheek, top, size.width - cheek, top + h), 12 * (octave + 1), whites, blackLen = 0.6f),
             KeyGeo(Rect(cheek, top + h + gap, size.width - cheek, size.height), 12 * octave, whites, blackLen = 0.6f),

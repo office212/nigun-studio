@@ -32,12 +32,16 @@ import studio.nigun.ui.theme.NigunTheme
  * fails if any text on it is cut off (clipped to its box, ellipsized or over its line limit).
  */
 object AppScreens {
-    val screens = listOf(Screen.HOME, Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX, Screen.FX, Screen.SOUND,
+    val screens = listOf(Screen.PERFORM, Screen.RECORD, Screen.HOME, Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX, Screen.FX, Screen.SOUND,
         Screen.TUNING, Screen.RHYTHMS, Screen.COMPOSE, Screen.EXPORT, Screen.MORE, Screen.SETTINGS, Screen.ABOUT,
         Screen.PROJECTS, Screen.CAMERA_DIAG)
 
     fun check(rule: ComposeContentTestRule, tag: String) {
         LiveUi.enabled = false
+        try { checkAll(rule, tag) } finally { LiveUi.enabled = true }
+    }
+
+    private fun checkAll(rule: ComposeContentTestRule, tag: String) {
         val h = StudioHarness()
         var dark by mutableStateOf(true)
         rule.setContent { NigunTheme(dark) { StudioApp(h.vm) } }

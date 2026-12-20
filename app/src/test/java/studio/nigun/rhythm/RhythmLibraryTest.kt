@@ -51,8 +51,10 @@ class RhythmLibraryTest {
         assertEquals("D T T D T -", sk("yuruk_semai", 6))
         // 8/4: quarter-note grid
         assertEquals("D D - T D - T T", sk("masmoudi_kabir", 8))
-        // chiftetelli: two doums in the second half (eighth grid of the 8/4 bar)
-        assertEquals("D - T T - T T - D - D - T - - -", sk("ciftetelli", 16))
+        // chiftetelli: two doums in the second half (eighth grid of the 8/4 bar); A is the clean
+        // 3+3+2 skeleton, B the MaqamWorld form with more teks
+        assertEquals("D - - T - - T - D - D - T - k -", sk("ciftetelli", 16))
+        RhythmLibrary.byId("ciftetelli")!!.let { assertEquals("D - T T - T T - D - D - T - - -", RhythmAnalysis.skeleton(it, it.mains[1], grid = 16)) }
         assertEquals("D - - T - - T - D - - - T - - -", sk("wahda_kabira", 16))
         // wahda w-nuss / sombati: 3+3+2 then one doum
         assertEquals("D - - T - - T - D - - - T - - -", sk("wahda_w_nuss", 16))

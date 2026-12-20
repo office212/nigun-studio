@@ -11,7 +11,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     SOLO(0.0f, 0.0f, 1.0f),
     SEND_A(0.0f, 0.0f, 1.0f),
     SEND_B(0.0f, 0.0f, 1.0f),
-    KIND(0.0f, 0.0f, 16.0f),
+    KIND(0.0f, 0.0f, 17.0f),
     OSC1_WAVE(1.0f, 0.0f, 4.0f),
     OSC1_OCT(0.0f, -2.0f, 2.0f),
     OSC1_LEVEL(0.8f, 0.0f, 1.0f),
@@ -102,7 +102,9 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     REV_MIX(0.25f, 0.0f, 1.0f),
     ROT_ON(0.0f, 0.0f, 1.0f),
     ROT_FAST(0.0f, 0.0f, 1.0f),
-    ROT_MIX(1.0f, 0.0f, 1.0f);
+    ROT_MIX(1.0f, 0.0f, 1.0f),
+    /** Sample pack of a sampled instrument or drum kit (SampleSetIds); 0 = none. */
+    SMP_SET(0.0f, 0.0f, 31.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)

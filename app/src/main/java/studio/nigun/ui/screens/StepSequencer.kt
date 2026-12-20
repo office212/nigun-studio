@@ -111,6 +111,16 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
             StudioButton(Modifier.testTag("steps_intro"), label = stringResource(R.string.rhythm_part_intro), glyph = Glyph.PLUS) {
                 vm.updateClip(track.id, clip.id) { c -> ClipRhythm.insert(c, p, PartKind.INTRO, step) }
             }
+            var naming by remember { mutableStateOf(false) }
+            StudioButton(Modifier.testTag("steps_save_mine"), label = stringResource(R.string.my_rhythm_save), glyph = Glyph.PLUS) { naming = true }
+            if (naming) {
+                var name by remember { mutableStateOf(clip.name.ifBlank { track.name }) }
+                androidx.compose.material3.AlertDialog(onDismissRequest = { naming = false }, containerColor = C.surface,
+                    title = { Text(stringResource(R.string.my_rhythm_save), color = C.text) },
+                    text = { androidx.compose.material3.OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.my_rhythm_name)) }) },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.saveMyRhythm(track.id, clip.id, name); naming = false }) { Text(stringResource(R.string.ok), color = C.brass) } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { naming = false }) { Text(stringResource(R.string.cancel), color = C.text) } })
+            }
             StudioButton(label = stringResource(R.string.clear)) { vm.setClipNotes(track.id, clip.id, emptyList()) }
             StudioButton(label = "×2") {
                 // double the pattern length (copy) so a second bar can differ

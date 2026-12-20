@@ -33,7 +33,7 @@ class ComposerTest {
                 }
             }
             val melody = p.tracks.first { t -> t.clips.any { it.role == "melody" } }
-            val scaleNotes = melody.clips.flatMap { it.notes }.count { c.meta.scale.contains(c.meta.keyRoot, it.pitch) }
+            val scaleNotes = melody.clips.flatMap { it.notes }.count { c.meta.scale.contains(c.meta.keyRoot, it.pitch, c.meta.settings.descent) }
             val total = melody.clips.sumOf { it.notes.size }
             assertTrue("$g $m melody mostly in scale ($scaleNotes/$total)", total == 0 || scaleNotes >= total * 0.85)
         }

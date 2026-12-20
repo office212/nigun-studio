@@ -29,17 +29,21 @@ import studio.nigun.ui.theme.C
 
 private data class Tab(val screen: Screen, val glyph: Glyph, val label: Int)
 private val tabs = listOf(
-    Tab(Screen.HOME, Glyph.HOME, R.string.tab_home), Tab(Screen.ARRANGE, Glyph.SONG, R.string.tab_arrange),
-    Tab(Screen.EDIT, Glyph.EDIT, R.string.tab_edit), Tab(Screen.PLAY, Glyph.KEYS, R.string.tab_play),
-    Tab(Screen.MIX, Glyph.MIXER, R.string.tab_mix),
+    Tab(Screen.PERFORM, Glyph.KEYS, R.string.nav_play), Tab(Screen.RHYTHMS, Glyph.DRUMS, R.string.nav_rhythms),
+    Tab(Screen.PLAY, Glyph.HAND, R.string.nav_instruments), Tab(Screen.RECORD, Glyph.MIC, R.string.nav_record),
+    Tab(Screen.ARRANGE, Glyph.SONG, R.string.nav_studio), Tab(Screen.HOME, Glyph.SPARK, R.string.nav_create),
 )
-private fun tabOf(s: Screen): Screen = when (s) {
-    Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX, Screen.HOME -> s
-    Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
-    Screen.RHYTHMS -> Screen.EDIT
-    Screen.FX -> Screen.MIX
-    else -> Screen.HOME
+/** Which tab a screen belongs to. Every screen of the app has a home in one of the six. */
+fun tabOf(s: Screen): Screen = when (s) {
+    Screen.PERFORM -> Screen.PERFORM
+    Screen.RHYTHMS -> Screen.RHYTHMS
+    Screen.PLAY, Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
+    Screen.RECORD, Screen.CALIBRATION -> Screen.RECORD
+    Screen.ARRANGE, Screen.EDIT, Screen.MIX, Screen.FX, Screen.EXPORT, Screen.PROJECTS -> Screen.ARRANGE
+    Screen.HOME, Screen.COMPOSE, Screen.TUNING, Screen.SETTINGS, Screen.ABOUT, Screen.MORE -> Screen.HOME
 }
+/** Screens that show the song transport (play/stop/record of the timeline). */
+private fun showsTransport(s: Screen) = s !in setOf(Screen.PERFORM, Screen.HOME, Screen.SETTINGS, Screen.ABOUT, Screen.CAMERA_DIAG)
 
 @Composable
 fun StudioApp(vm: StudioViewModel) {
@@ -51,19 +55,23 @@ fun StudioApp(vm: StudioViewModel) {
     LaunchedEffect(msg) { if (msg != null) { snack.showSnackbar(msg); vm.clearMessage() } }
 
     Box(Modifier.fillMaxSize().background(C.bg)) {
-        if (project == null || ui.screen == Screen.PROJECTS) {
+        if (project == null) {
             Column(Modifier.fillMaxSize().systemBarsPadding()) { ProjectsScreen(vm) }
         } else if (landscape) {
             Row(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
                 NavRail(ui.screen) { vm.tab(it) }
                 Column(Modifier.weight(1f)) {
-                    TransportBar(vm, compact = true)
+                    if (showsTransport(ui.screen)) TransportBar(vm, compact = true)
+                    if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
+                    ScreenHint(vm, ui.screen)
                     Box(Modifier.weight(1f)) { ScreenContent(vm, ui.screen) }
                 }
             }
         } else {
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
-                TransportBar(vm, compact = false)
+                if (showsTransport(ui.screen)) TransportBar(vm, compact = false)
+                if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
+                ScreenHint(vm, ui.screen)
                 Box(Modifier.weight(1f)) { ScreenContent(vm, ui.screen) }
                 BottomNav(ui.screen) { vm.tab(it) }
             }
@@ -77,6 +85,8 @@ fun StudioApp(vm: StudioViewModel) {
 @Composable
 private fun ScreenContent(vm: StudioViewModel, s: Screen) {
     when (s) {
+        Screen.PERFORM -> studio.nigun.ui.perform.PerformScreen(vm)
+        Screen.RECORD -> RecordScreen(vm)
         Screen.HOME -> HomeScreen(vm)
         Screen.TUNING -> TuningScreen(vm)
         Screen.ARRANGE -> ArrangeScreen(vm)
@@ -135,4 +145,34 @@ private fun NavRail(current: Screen, onTab: (Screen) -> Unit) {
             }
         }
     }
+}
+
+/** Song · Edit · Mix · Projects: the studio's own switcher, under the transport. */
+@Composable
+private fun StudioSwitcher(current: Screen, onPick: (Screen) -> Unit) {
+    val items = listOf(Screen.ARRANGE to R.string.studio_song, Screen.EDIT to R.string.studio_edit, Screen.MIX to R.string.studio_mix, Screen.PROJECTS to R.string.studio_projects)
+    val active = when (current) { Screen.FX -> Screen.MIX; Screen.EXPORT -> Screen.ARRANGE; else -> current }
+    Row(Modifier.fillMaxWidth().background(C.surface).padding(horizontal = 6.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        items.forEach { (s, l) ->
+            val on = s == active
+            val label = stringResource(l)
+            Box(
+                Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) C.surface3 else Color.Transparent)
+                    .clickable(role = Role.Tab) { onPick(s) }.semantics { selected = on; contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) { Text(label, color = if (on) C.brass else C.text2, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        }
+    }
+}
+
+/** One sentence that says what the screen is for; tap it to hide it for good. */
+@Composable
+private fun ScreenHint(vm: StudioViewModel, s: Screen) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val res = remember(s) { ctx.resources.getIdentifier("hint_${s.name}", "string", ctx.packageName) }
+    var hidden by remember { mutableStateOf(vm.prefs.hiddenHints) }
+    if (res == 0 || s.name in hidden) return
+    Text(stringResource(res), Modifier.fillMaxWidth().clickable { hidden = hidden + s.name; vm.prefs.hiddenHints = hidden }
+        .padding(horizontal = 12.dp, vertical = 3.dp).semantics { contentDescription = ctx.getString(res) },
+        color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 2)
 }

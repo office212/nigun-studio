@@ -51,9 +51,18 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     private var inputEnabled = false
     private var created = false
 
+    private fun ensureCreated() {
+        if (created) return
+        NativeEngine.nativeCreate()
+        // sample packs (piano, strings, percussion) load from the APK's assets in the background
+        NativeEngine.nativeInitAssets(context.assets, null)
+        created = true
+        registerCallbacks()
+    }
+
     // ------------------------------------------------------------------ stream
     fun start(withInput: Boolean = inputEnabled) {
-        if (!created) { NativeEngine.nativeCreate(); created = true; registerCallbacks() }
+        ensureCreated()
         inputEnabled = withInput
         val ok = NativeEngine.nativeStart(withInput, prefs.bufferBursts, 0)
         refreshInfo()
@@ -163,7 +172,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     fun sync(source: Project, dir: File) {
         lastSynced = source to dir
         val p = overlay?.invoke(source) ?: source
-        if (!created) { NativeEngine.nativeCreate(); created = true; registerCallbacks() }
+        ensureCreated()
         if (p.id != projectId) {
             projectId = p.id
             loadedSamples.keys.toList().forEach { NativeEngine.nativeFreeSample(it) }

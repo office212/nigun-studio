@@ -5,9 +5,11 @@ internal fun RhythmCollector.turkish() {
     val tr = Style.TURKISH
     r("ciftetelli", "Chiftetelli", "צ'יפטטלי", tr, "8/4", 32, 80, 55..120, translit = "Çiftetelli",
         aliases = listOf("chiftitelli", "tsifteteli", "ciftetelli", "sheftetilli", "wahda kabira"), regions = listOf("Turkey", "Greece"),
-        structure = "D - - T - - T - | D - D - T - - - (quarters)") {
-        a(*dt("D . . . T . T . . . T . T . . . D . . . D . . . T . . . . . . ."))     // MaqamWorld
-        b(*dt("D . . . . . T . . . . . T . . . D . . . D . . . T . . . . . . ."))     // the bare Greek/Turkish skeleton
+        structure = "D - - T - - T - | D - D - T - - - (eighths)") {
+        // A is the clean skeleton (one soft ka on the empty last beat, as players breathe into the
+        // repeat); the busier forms come after it (musician review: chiftetelli clean by default)
+        a(*dt("D . . . . . T . . . . . T . . . D . . . D . . . T . . . k . . ."))     // bare Greek/Turkish skeleton
+        b(*dt("D . . . T . T . . . T . T . . . D . . . D . . . T . . . . . . ."))     // MaqamWorld form, more teks
         c(*dt("D . . . k . T . . . k . T . . . D . . . D . . . T . k . t . k ."))
         d(*dt("D . t k t . T . t k D . T . . . D . t k D . . . T k t k t . . ."))
     }

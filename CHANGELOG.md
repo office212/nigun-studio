@@ -1,5 +1,79 @@
 # Changelog
 
+## Round 3 — an arranger keyboard you can play, record and finish a song on
+
+What you reported on 0.1.9: hard to play, unclear, the organ showed few notes, nothing sounded good, and
+no way to start a rhythm while playing. Nothing that existed was removed (list of every screen before and
+after: docs/FEATURES.md).
+
+### The Play screen is the home
+- Opens on a keyboard with a band: instrument, style, **Start/Stop**, tempo, **Intro · A B C D · Fill ·
+  Break · Ending · Sync start**, **Record**, separate band / drums / melody volume, chord display with
+  beat lights. Press Start and play: two taps from a cold start to a melody over the rhythm (measured
+  by test).
+- Keyboard over the full 88 keys: smooth scrolling, big octave buttons, a mini-map of where you are;
+  about three octaves visible in landscape; two stacked keyboards in portrait (chords below, melody
+  above); pitch-bend wheel, hold-to-sustain, vibrato by moving a held finger, velocity from where you
+  strike (S Pen: pressure).
+- Six tabs: **Play · Rhythms · Instruments · Record · Studio · Create**. Every screen explains itself
+  in one sentence (tap to hide).
+- First-run guide that ends with your own recorded take; three demo songs to play over (Mizrahi on
+  Rast, Hasidic wedding, pop) and "play over the open song" mode.
+
+### Auto-accompaniment that follows your chords
+- Native arranger on the audio thread: the left hand's chord moves drums, bass, chords, pad and
+  phrases; sections change on exact ticks with no gap (tested: 0 ms silence across six changes; every
+  hit on its beat frame with any callback size). Movable split, full-chord or one-finger chords,
+  chord memory, chord name shown, sync start, smooth voice leading (1.33 semitones average movement
+  over I-IV-V-vi).
+- **25 complete styles** (each Intro, Main A-D, a Fill per main, Break, Ending): Mizrahi (maqsum),
+  Mizrahi wedding (Rast), Baladi, Saidi, Dabke, Hijaz, Chiftetelli, Mizrahi ballad (Nahawand), Maqsum
+  pop, Hasidic wedding, Freylekhs, Klezmer bulgar, Hora, Waltz, Slow nigun 3/4, Slow nigun (rubato),
+  Pop 8-beat, Pop ballad, Rock, Jazz swing, Bossa nova, Salsa, Electronic/house, Reggae, Country/folk —
+  and **a whole band for every one of the 270 rhythms**. docs/STYLES.md.
+- Quarter tones survive: a maqam style on Rast plays its E and B half-flat (measured on the band's
+  recorded qanun: E4 at 320.04 Hz, −1.1 cents; B3 at 239.94 Hz).
+
+### Rhythms
+- Any rhythm plays with a band on the Play screen in one tap; style picker with search (Hebrew and
+  English), group, maqam and meter filters, favourites and recent.
+- **My rhythms**: save an edited drum clip as your own rhythm; it gets its own band.
+- Avigdor's review: chiftetelli is clean by default; rubato mode for slow nigun; Rast and Nahawand
+  descend differently (B-flat; A-flat and B-flat) with a choice on the Maqam screen; a test compares 17
+  core skeletons with their sources (all match).
+
+### Instruments
+- A test touches every drawn instrument and fails if it shows too few notes or cannot reach its real
+  range (docs/RANGES.md). Fixed: organ manuals now three octaves each in landscape; qanun and harp
+  show 50 semitones; mallets three octaves; winds were an octave too low (the ney started at C3);
+  octave buttons stay inside each instrument's range.
+
+### Sound
+- Real samples where synthesis sounded cheap: piano (Salamander Grand V3, CC BY 3.0), strings
+  (VSCO-2-CE, CC0), percussion incl. darbuka and frame drums (VCSL, CC0), nylon guitar and clarinet
+  (FreePats, CC0). 9.2 MB. Oud, qanun and ney stay synthesised (no verifiable open samples found);
+  their models got body, room, per-stroke variation and sympathetic strings.
+- Every preset level-balanced to −20 LUFS ±1.5 (before: −40 to −2 LUFS); gentler reverb; true-peak
+  limiter (−1 dBTP) that barely works on a full band (0.2 dB average).
+- Before/after demos of the same passages: docs/audio/before-after/ (docs/SOUND.md).
+- Fixed: reverb, delay and chorus read one sample past their buffers (found with AddressSanitizer; also
+  in 0.1.9). A track that produces NaN/Inf is silenced and reset, and the loudness meter can no longer
+  crash on it (it did, once, in a test export).
+
+### Recording
+- Record on the Play screen: band and melody, Stop → each band part and your melody are separate
+  tracks in the Studio; export WAV (tested end to end).
+- Takes and comping: replacing material keeps the old take to switch back to; loop passes become
+  takes; punch in/out on the loop region; replace or overdub; gentle (50 %) or tight quantize.
+- Record screen: microphone/instrument onto an audio track, note overdub, count-in, input gain,
+  latency calibration, other takes.
+- MIDI export keeps quarter tones (a channel per tuning offset with fixed pitch bend).
+- Touch-to-sound latency measured on every key press (Settings shows it with its parts).
+
+### Tested — what actually ran (Linux host + Robolectric; not on a phone)
+See the pull request for numbers. Not tested on a phone: listening on the S25 speaker and headphones,
+real touch latency, sample-pack load time and memory, the camera with a real hand, S Pen, MIDI hardware.
+
 ## 0.2 — round 2: maqamat, oriental and Hasidic instruments, rhythms, camera fix, light theme
 
 ### Fixed (reported broken in 0.1.5)

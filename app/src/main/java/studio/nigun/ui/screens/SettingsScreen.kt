@@ -145,6 +145,14 @@ private fun AudioCard(vm: StudioViewModel, p: studio.nigun.model.Project?) {
         InfoRow(stringResource(R.string.st_buffer_size), "${info.bufferFrames} (${ms(info.bufferFrames)})")
         InfoRow(stringResource(R.string.st_out_latency), if (info.latencyMs >= 0) String.format("%.1f ms", info.latencyMs) else stringResource(R.string.st_not_reported))
         if (info.inputOpen) InfoRow(stringResource(R.string.st_in_latency), if (info.inputLatencyMs >= 0) String.format("%.1f ms", info.inputLatencyMs) else stringResource(R.string.st_not_reported))
+        run {
+            val st = studio.nigun.audio.TouchLatency.stats()
+            val total = studio.nigun.audio.TouchLatency.totalMs(info)
+            val burstMs = if (info.sampleRate > 0) info.burst * 1000f / info.sampleRate else 0f
+            val outMs = if (info.latencyMs >= 0f) info.latencyMs else if (info.sampleRate > 0) info.bufferFrames * 1000f / info.sampleRate else 0f
+            InfoRow(stringResource(R.string.st_touch_latency), if (total < 0f) stringResource(R.string.st_touch_latency_none)
+                else stringResource(R.string.st_touch_latency_value, total, st.medianMs, burstMs / 2f, outMs, st.n))
+        }
         InfoRow(stringResource(R.string.st_xruns), info.xruns.toString(), warn = info.xruns > 0)
         InfoRow(stringResource(R.string.st_cpu), String.format("%.0f%%", info.cpuLoad * 100), warn = info.cpuLoad > 0.8f)
         InfoRow(stringResource(R.string.st_voices), info.voices.toString())
