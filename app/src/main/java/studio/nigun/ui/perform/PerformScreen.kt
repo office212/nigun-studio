@@ -164,8 +164,10 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
         // ---- where the keyboard is on the 88 keys, what it shows, the chord buttons on/off
         Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             OctaveNav(ctx, arr, Modifier.weight(1f))
-            KeyboardLayoutSwitch(vm)
-            ChordPadToggle(vm, Modifier.width(64.dp).fillMaxHeight())
+        }
+        Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            KeyboardLayoutSwitch(vm, Modifier.weight(1f))
+            ChordPadToggle(vm, Modifier.width(96.dp).fillMaxHeight())
         }
         // ---- quarter tones, one button per degree (draws nothing outside a maqam)
         QuarterToneRow(vm, Modifier.fillMaxWidth())
@@ -222,8 +224,8 @@ private fun PerformLandscape(ctx: PlayCtx, p: studio.nigun.model.Project, arr: s
         if (!vm.prefs.onboardingDone) FirstRunGuide(vm)
         // ---- row 3: what the keyboard shows and where; the quarter-tone buttons
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            KeyboardLayoutSwitch(vm)
-            OctaveNav(ctx, arr, Modifier.width(260.dp).height(44.dp))
+            KeyboardLayoutSwitch(vm, Modifier.width(216.dp))
+            OctaveNav(ctx, arr, Modifier.width(250.dp).height(44.dp))
             QuarterToneRow(vm, Modifier.weight(1f))
         }
         // ---- the playing surface (left to right also in Hebrew, like the keys)
@@ -254,7 +256,7 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
             if (chordZone && landscape) ZoneTag(stringResource(R.string.pf_chord_zone), Modifier.align(Alignment.TopStart))
         } else MaqamKeyboard(vm, ctx.pc, layout, Modifier.fillMaxSize())
         // landscape has no room for the one-line hint above: say it over the keys until the band starts
-        if (landscape && vm.prefs.onboardingDone && arr.running == 0)
+        if (landscape && layout == KeyboardLayout.PIANO && vm.prefs.onboardingDone && arr.running == 0)
             Text(stringResource(R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = 6.dp).widthIn(max = 520.dp)
                 .background(C.surface.copy(alpha = 0.85f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp).testTag("pf.hint"),
                 color = C.text2, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 2, textAlign = TextAlign.Center)
