@@ -118,6 +118,25 @@ class PerformFlowTest {
         report("taps from cold start to melody over the rhythm: 2 (Start, a key)")
     }
 
+    @Test fun coldStartToBandInOneSceneTap() {
+        open()
+        assertEquals(Screen.PERFORM, h.vm.ui.value.screen)
+        for (id in listOf("scene.hasidic", "scene.rast", "scene.dabke")) {
+            val sc = "scene.$id"
+            rule.onNodeWithTag(sc).performClick(); rule.waitForIdle()
+            val a = h.render(1.5).first
+            arr.refreshState()   // the UI's state polling is off in tests
+            val first = a.indexOfFirst { kotlin.math.abs(it) > 0.01f }
+            report(String.format("%s: band %s, first sound %.0f ms after the tap, rms %.4f, tempo %.0f, preset %s",
+                sc, arr.ui.value.running, first * 1000.0 / 48000, rms(a), h.project.tempo, h.vm.perform.melodyPresetId))
+            assertTrue("$sc: the band plays after one tap", arr.ui.value.running != 0 && rms(a) > 0.003)
+            assertTrue("$sc: sound within one beat", first in 0..(48000 * 60 / h.project.tempo).toInt())
+            snap("scene-" + id.removePrefix("scene."))  // the chip tag is "scene." + the scene id
+            rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()   // stop before the next scene
+            h.render(0.5)
+        }
+    }
+
     @Test fun sectionsChangeOnTheBeatWithoutAGap() {
         open()
         h.vm.prefs.onboardingDone = true
