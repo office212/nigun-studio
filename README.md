@@ -5,6 +5,12 @@ interface. No account, no server, no ads, no analytics, no Google services — t
 even request the INTERNET permission. Built first for the Samsung Galaxy S25 Ultra, and it runs
 on any arm64 phone with Android 8.0 (API 26) or newer.
 
+* **An arranger keyboard first, a studio underneath**: the app opens on a keyboard with a band.
+  Pick a style, press Start, hold a chord with the left hand and play the melody with the right —
+  drums, bass, chords, pad and phrases follow the chord, with Intro, Main A–D, Fill, Break and Ending
+  changing on the beat. 25 complete styles (Mizrahi, Arabic, Hasidic, klezmer, Israeli, pop, rock,
+  jazz, Latin, dance) plus a band for every one of the 270 rhythms ([docs/STYLES.md](docs/STYLES.md)).
+  Record the take and every band part becomes its own track to edit, mix and export.
 * Kotlin + Jetpack Compose for the interface
 * A C++ audio engine on [Oboe](https://github.com/google/oboe) (AAudio, low-latency exclusive
   streams) with sample-accurate scheduling on the audio thread — no UI timers, no allocation in
@@ -28,8 +34,9 @@ on any arm64 phone with Android 8.0 (API 26) or newer.
   ([docs/RHYTHMS.md](docs/RHYTHMS.md)).
 * Light and dark themes, Hebrew and English.
 
-![Home, Hebrew, dark](docs/screenshots/screens/he-port-dark-home.png) ![Maqam & tuning, English, light](docs/screenshots/screens/en-port-light-tuning.png)
 * Camera hand tracking (CameraX + MediaPipe Hand Landmarker) runs on the phone only.
+
+![The Play screen, Hebrew, landscape](docs/screenshots/flow/he-land-play.png)
 
 ## Install without building
 

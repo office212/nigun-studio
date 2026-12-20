@@ -34,6 +34,15 @@ class StudioHarness {
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
         NativeEngine.nativeResetDsp()
         vm.audio.flush()
+        // and check it: anything still sounding here was left by an earlier test (say which slot)
+        render(0.3)
+        val meters = FloatArray(64 * 3 + 7)
+        NativeEngine.nativeMeters(meters)
+        render(0.2)
+        NativeEngine.nativeMeters(meters)
+        val loud = (0 until 64).filter { maxOf(meters[it * 3], meters[it * 3 + 1]) > 1e-4f }
+        if (loud.isNotEmpty()) System.err.println("StudioHarness: slots still sounding after reset: " +
+            loud.joinToString { "$it=${"%.4f".format(maxOf(meters[it * 3], meters[it * 3 + 1]))}" })
     }
 
     val project: Project get() = vm.project.value!!

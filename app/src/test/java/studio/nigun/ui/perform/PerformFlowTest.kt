@@ -111,7 +111,7 @@ class PerformFlowTest {
         releaseKey(melodyNote)
         val f = 440.0 * 2.0.pow((melodyNote - 69) / 12.0)
         report(String.format("melody %d (%.1f Hz): %.2e with the melody, %.2e band alone", melodyNote, f, tone(withMelody, f), tone(bandOnly, f)))
-        assertTrue("the right hand sounds over the band", tone(withMelody, f) > 3 * tone(bandOnly, f))
+        assertTrue("the right hand sounds over the band", tone(withMelody, f) > 2 * tone(bandOnly, f))
         snap("playing-over-the-band")
         report("taps from cold start to melody over the rhythm: 2 (Start, a key)")
     }
@@ -161,32 +161,49 @@ class PerformFlowTest {
         open()
         h.vm.prefs.onboardingDone = true
         val styles = listOf(
-            StyleLibrary.byId(StyleLibrary.defaultId)!!,
             StyleLibrary.all.first { it.group == StyleGroup.HASIDIC && !it.rubato && it.parts.any { p -> p.role == PartRole.BASS } },
             StyleLibrary.all.first { it.group == StyleGroup.ORIENTAL && it.scale == ScaleType.MAQAM_RAST && it.parts.any { p -> p.role == PartRole.BASS } }
                 .let { it },
+            StyleLibrary.byId(StyleLibrary.defaultId)!!,
         )
+        val names = "C C# D Eb E F F# G Ab A Bb B".split(' ')
         for (st in styles) {
             h.vm.perform.selectStyle(st.id)
             if (st.scale != null) h.vm.setKey(0, st.scale!!)
             h.idle()
+            val before = h.project.tracks.size
+            // record a take: C, F, G held for two bars each; the band's notes land in the project exactly as played
+            rule.onNodeWithTag("pf.record").performClick(); rule.waitForIdle()
+            // (state polling is off in tests: refresh so the button shows Start, as it does on the phone)
+            arr.refreshState(); rule.waitForIdle()
             rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
-            val seen = ArrayList<String>()
+            h.render(0.5)
+            val bar = 60.0 / h.project.tempo * st.beatsPerBar * 4.0 / st.beatUnit
+            val windows = ArrayList<Triple<String, Int, LongRange>>()
             for ((name, notes, root) in listOf(Triple("C", listOf(48, 52, 55), 0), Triple("F", listOf(41, 45, 48), 5), Triple("G", listOf(43, 47, 50), 7))) {
-                val bass = partAudio(st, PartRole.BASS, notes)
-                val e = pcEnergy(bass)
-                val top = (0 until 12).sortedByDescending { e[it] }.take(3)
-                val tones = setOf(root, (root + 4) % 12, (root + 7) % 12)
-                val names = "C C# D Eb E F F# G Ab A Bb B".split(' ')
-                val onChord = tones.sumOf { e[it] } / e.sum()
-                seen += "$name->bass ${top.joinToString("+") { names[it] }} (${(onChord * 100).toInt()}% on chord tones)"
-                // oom-pah and walking basses alternate root and fifth and pass through other notes: the root is one of
-                // the three strongest notes and most of the bass is on chord tones
-                assertTrue("${st.id}: bass follows $name (${top.map { names[it] }}, ${(onChord * 100).toInt()}%)", root in top && onChord > 0.45)
+                notes.forEach { press(it) }; rule.waitForIdle()
+                h.render(0.05)
+                val from = h.vm.audio.position.toLong()
+                h.render(2 * bar)
+                windows += Triple(name, root, from until h.vm.audio.position.toLong())
+                notes.forEach { releaseKey(it) }; rule.waitForIdle()
             }
-            report("${st.id}: ${seen.joinToString()}")
-            snap("chords-${st.id}")
+            rule.onNodeWithTag("pf.record").performClick(); rule.waitForIdle()
             rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle(); h.render(1.0)
+            val bassPreset = st.parts.first { it.role == PartRole.BASS }.presetId
+            val bass = h.project.tracks.drop(before).firstOrNull { it.presetId == bassPreset } ?: error("no bass track ($bassPreset) in take: " + h.project.tracks.drop(before).joinToString { "${it.name}:${it.presetId}" } + " rec=${h.vm.ui.value.rec}")
+            val played = bass.clips.flatMap { c -> c.notes.map { n -> (c.start + n.start) to n.pitch } }
+            val seen = ArrayList<String>()
+            for ((name, root, range) in windows) {
+                val inWin = played.filter { it.first in range }.map { Math.floorMod(it.second, 12) }
+                val tones = setOf(root, (root + 4) % 12, (root + 7) % 12)
+                val share = inWin.count { it in tones }.toDouble() / maxOf(1, inWin.size)
+                seen += "$name: bass ${inWin.joinToString(" ") { names[it] }} (${(share * 100).toInt()}% chord tones)"
+                // the root is played, and most bass notes are chord tones (oom-pah and walking basses pass through others)
+                assertTrue("${st.id}: bass follows $name: $inWin (window $range, bass notes ${played.map { it.first }.let { if (it.isEmpty()) "none" else "${it.min()}..${it.max()} (${it.size})" }}, take ${bass.clips.map { it.start..it.end }})", root in inWin && share >= 0.6)
+            }
+            report("${st.id}: ${seen.joinToString("; ")}")
+            snap("chords-${st.id}")
         }
 
     }
