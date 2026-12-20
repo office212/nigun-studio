@@ -721,7 +721,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val rel = "audio/proc-${System.currentTimeMillis()}.wav"
             val out = File(repo.dir(p.id), rel)
             val ok = if (op == 0) NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f)
-            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scale.mask(), amount, 25f, p.tuning())
+            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scaleMask(), amount, 25f, p.tuning())
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 _busy.value = false
                 if (!ok) { toast(R.string.msg_record_failed); return@withContext }
