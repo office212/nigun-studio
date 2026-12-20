@@ -8,6 +8,7 @@ package studio.nigun.model
  */
 
 /** Tuning traditions: they do not tune the neutral degrees the same, and must never be mixed silently. */
+@kotlinx.serialization.Serializable
 enum class TuningSchool(val en: String, val he: String) {
     LEVANTINE("Levantine / Syrian", "לבנטינית / סורית"),
     EGYPTIAN("Egyptian", "מצרית"),
@@ -21,9 +22,9 @@ data class JinsSpec(
     val nameEn: String,
     val nameAr: String,
     val nameHe: String,
-    /** steps above the jins tonic in 12-TET semitones (the key on a keyboard) */
+    /** steps above the jins tonic in 12-TET semitones (the key on a keyboard); index 0 is the tonic itself (0) */
     val semis: List<Int>,
-    /** cents of each step above the jins tonic, per school (falls back to LEVANTINE) */
+    /** cents of each step above the jins tonic (same indices as [semis], so index 0 = 0), per school (falls back to LEVANTINE) */
     val cents: Map<TuningSchool, List<Float>>,
     val note: String = "",
 )
@@ -75,6 +76,11 @@ data class MaqamInfo(
     val accompaniment: String = "melodic",
     /** source(s) for this entry (book, website page, recording), and [uncertain] notes */
     val source: String = "",
+    /**
+     * Offset of the tonic itself from equal temperament, per school (cents): non-zero only where the
+     * tonic is a neutral note (Sikah family: E or B half-flat). Added to every degree by [Maqamat.tuningCents].
+     */
+    val tonicCents: Map<TuningSchool, Float> = emptyMap(),
 )
 
 /** The maqam library (content filled by the maqam theory work). */
