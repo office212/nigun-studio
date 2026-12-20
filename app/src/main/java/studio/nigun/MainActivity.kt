@@ -30,10 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestHighestRefreshRate()
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = vm.onAppForeground()
-            override fun onStop(owner: LifecycleOwner) = vm.onAppBackground()
-        })
+        ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycle)
         setContent {
             val ui by vm.ui.collectAsState()
             val dark = when (ui.theme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
@@ -44,11 +41,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Foreground/background of the whole app (not of this activity: rotation and dialogs do not count). */
+    private val appLifecycle = object : DefaultLifecycleObserver {
+        override fun onStart(owner: LifecycleOwner) = vm.onAppForeground()
+        override fun onStop(owner: LifecycleOwner) = vm.onAppBackground()
+    }
+
+    /** The process outlives the activity: do not leave it holding this one (and its view model). */
+    override fun onDestroy() { ProcessLifecycleOwner.get().lifecycle.removeObserver(appLifecycle); super.onDestroy() }
+
     override fun onPause() { super.onPause(); vm.saveNow() }
 
     /** The S25 Ultra panel goes to 120 Hz; ask for the fastest mode at the current resolution. */
     private fun requestHighestRefreshRate() {
-        val display = if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+        // (a test host without a display throws here: then there is nothing to ask for)
+        val display = runCatching { if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay }.getOrNull()
         val d = display ?: return
         val cur = d.mode
         val best = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }

@@ -63,3 +63,4 @@ fun BendRangeSetting(vm: StudioViewModel, modifier: Modifier = Modifier) = BendR
  */
 @Composable
 fun ChordPad(vm: StudioViewModel, vertical: Boolean, modifier: Modifier = Modifier) = ChordPadContent(vm, vertical, modifier)
+
