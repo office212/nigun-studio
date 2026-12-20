@@ -98,7 +98,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
     // hand(): a hand or stick stroke with a contact pulse at radius r, and the usual variation
     auto hand = [&](float r, float contact, float tension, float tensionTime) {
         s.position = r; s.contact = contact * (1.25f - 0.5f * tone); s.tension = tension; s.tensionTime = tensionTime;
-        s.varPos = 0.05f; s.varTime = 0.0012f; s.varPitch = 0.003f; s.varLevel = 0.7f; s.varForce = 0.1f;
+        s.varPos = r > 0.8f ? 0.02f : 0.05f; s.varTime = 0.0012f; s.varPitch = 0.003f; s.varLevel = 0.7f; s.varForce = 0.1f;
     };
     // darbuka(): the measured darbuka modes with per-stroke amplitudes and decays (seconds)
     auto darbuka = [&](float scale, const float* amp, const float* dec, float ring) {
@@ -286,7 +286,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             static const float a[10] = {0.06f, 0.05f, 0.55f, 1.f, 0.5f, 1.6f, 1.5f, 1.1f, 1.6f, 0.8f};
             static const float d[10] = {0.4f, 0.26f, 0.28f, 0.26f, 0.26f, 0.21f, 0.19f, 0.17f, 0.14f, 0.11f};
             darbuka(1.f, a, d, oriental ? 1.f : 0.75f); shell(0.25f, 0.15f);
-            hand(0.9f, 0.0005f, 0.004f, 0.05f); s.handPos = -0.06f; s.handContact = 1.35f;
+            hand(0.9f, 0.0005f, 0.004f, 0.05f); s.handPos = -0.02f; s.handContact = 1.35f;
             noise(0.35f, 0.012f, 4500, 0.8f, 2); s.gain = 1.0f; s.pan = 0.08f;
             if (note == DN_DARBUKA_ROLL) {
                 s.roll = true; s.rollRate = 24.f; s.rollMin = 4; s.contact *= 1.25f; s.gain = 0.85f; s.pan = 0.f;
@@ -306,7 +306,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             static const float d[10] = {0.5f, 0.3f, 0.25f, 0.2f, 0.2f, 0.15f, 0.15f, 0.12f, 0.1f, 0.08f};
             darbuka(1.f, a, d, 1.f); shell(0.1f, 0.06f);
             hand(0.55f, 0.0015f, 0.01f, 0.05f); s.dampAt = 0.05f; s.dampMul = 0.6f;
-            noise(0.9f, 0.035f, 2800, 0.6f, 2); s.gain = 0.95f;
+            noise(1.1f, 0.035f, 3400, 0.6f, 2); s.gain = 0.95f;
             break;
         }
         case DN_DARBUKA_POP: {  // pop / snap: cupped closed slap, the head choked at once, air popping out
@@ -340,7 +340,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             break;
         case DN_RIQ_TIK:  // the holding hand's ring finger flicks the rim: light, dry, a few jingles
             frame(190.f, 0.95f, 0.06f, 8, 0.1f); hand(0.95f, 0.0005f, 0.f, 0.04f); s.naturalHand = HAND_LEFT;
-            riqJingles(0.4f, 0.04f); noise(0.5f, 0.006f, 6000, 0.8f, 2); s.gain = 0.55f; s.pan = -0.08f;
+            riqJingles(0.12f, 0.03f); noise(0.6f, 0.005f, 7000, 0.8f, 2); s.gain = 0.55f; s.pan = -0.08f;
             break;
         case DN_RIQ:  // riq jingles: a flick of the frame, the zils alone
             riqJingles(1.f, 0.08f); s.jRate = 400.f; s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0012f;
@@ -436,6 +436,25 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
 static inline void rotation(float f, float r, float& c, float& s) {
     const float w = kTwoPi * std::min(f, 0.45f * kSampleRate) / kSampleRate;
     c = r * std::cos(w); s = r * std::sin(w);
+}
+// One sample of a bank of decaying rotations (x, y) <- r R(w) (x, y) + (e w_m, 0); returns the sum of
+// the y outputs. Independent lanes, so the compiler vectorises it.
+static inline float modeBank(float* __restrict X, float* __restrict Y, const float* __restrict C, const float* __restrict S,
+                             const float* __restrict W, float e, int n) {
+    float sum = 0.f;
+    for (int m = 0; m < n; ++m) {
+        const float a = X[m], b = Y[m];
+        const float y = S[m] * a + C[m] * b;
+        X[m] = C[m] * a - S[m] * b + e * W[m];
+        Y[m] = y;
+        sum += y;
+    }
+    return sum;
+}
+// the same from the sine table (error ~3e-7, far below any mode's damping), for glide updates
+static inline void rotationFast(float f, float r, float& c, float& s) {
+    const float ph = std::min(f, 0.45f * kSampleRate) / kSampleRate;
+    s = r * sin01(ph); c = r * sin01(ph + 0.25f);
 }
 static inline float radiusFor(float t60) { return std::exp(-6.9f / (std::max(t60, 0.002f) * kSampleRate)); }
 
@@ -576,6 +595,7 @@ void DrumVoice::strike(float amp, int hnd) {
 
 bool DrumVoice::render(float* L, float* R, int n) {
     if (!active) return false;
+    static const float jZero[kJingleModes] = {0};
     static const float metalRatios[6] = {205.3f, 304.4f, 369.6f, 522.7f, 540.0f, 800.0f};
     const float dt = 1.f / kSampleRate;
     const float panL = std::sqrt(0.5f * (1.f - spec.pan));
@@ -587,6 +607,12 @@ bool DrumVoice::render(float* L, float* R, int n) {
     (void)noiseRes;
     int i = 0;
     if (delay > 0) { i = std::min(delay, n); delay -= i; }   // micro-timing: this hit lands a little late
+    // modes that have died away (and will not be struck again in this block) are dropped from the top:
+    // the high modes decay first. A roll or a stroke in progress keeps them all.
+    int live = nModes;
+    if (!rolling && pulsePos >= pulseLen) {
+        while (live > 0 && std::fabs(mx[live - 1]) + std::fabs(my[live - 1]) < 1e-7f) { mx[live - 1] = my[live - 1] = 0.f; --live; }
+    }
     float energy = 0.f;
     for (; i < n; ++i) {
         // ---- scheduled strokes (rolls alternate hands; shakes re-throw the jingles)
@@ -613,10 +639,10 @@ bool DrumVoice::render(float* L, float* R, int n) {
             exc = pulseLen == 1 ? pulseAmp : pulseAmp * pulseNorm * sin01(0.5f * ((float)pulsePos + 0.5f) * pulseInc);
             ++pulsePos;
         }
-        if (glides && (coefCount++ & 7) == 0) {
+        if (glides && (coefCount++ & 15) == 0) {
             const float pe = spec.pitchEnv * std::exp(-t / spec.pitchTime) + tensionNow;
-            for (int m = 0; m < nModes; ++m)
-                if (mf[m] > 0.f) rotation(mf[m] * (1.f + spec.modes[m].glide * pe), damped ? mrDamp[m] : mr[m], mc[m], ms[m]);
+            for (int m = 0; m < live; ++m)
+                if (mf[m] > 0.f) rotationFast(mf[m] * (1.f + spec.modes[m].glide * pe), damped ? mrDamp[m] : mr[m], mc[m], ms[m]);
         }
         tensionNow *= tensionCoef;
         if (!damped && spec.dampAt > 0.f && t >= spec.dampAt) {
@@ -624,15 +650,8 @@ bool DrumVoice::render(float* L, float* R, int n) {
             for (int m = 0; m < nModes; ++m) if (mf[m] > 0.f) rotation(mf[m], mrDamp[m], mc[m], ms[m]);
             if (glides) coefCount = 0;
         }
-        float x = 0.f, y0 = 0.f;
-        for (int m = 0; m < nModes; ++m) {
-            const float a = mx[m], b = my[m];
-            const float nx = mc[m] * a - ms[m] * b + exc * pulseW[m];
-            const float ny = ms[m] * a + mc[m] * b;
-            mx[m] = nx; my[m] = ny;
-            x += ny;
-            if (m == 0) y0 = ny;
-        }
+        float x = modeBank(mx, my, mc, ms, pulseW, exc, live);
+        const float y0 = my[0];
         // ---- contact noise: rises over the contact, then decays (skin, fingers, the stick's crack)
         if (spec.noiseAmp > 0.f) {
             if (noiseAge < attackTime) noiseEnv = std::min(noiseLevel, noiseEnv + noiseLevel * dt / attackTime);
@@ -691,13 +710,7 @@ bool DrumVoice::render(float* L, float* R, int n) {
                 }
                 jEnergy *= jEnergyCoef;
             }
-            float j = 0.f;
-            for (int k = 0; k < nJ; ++k) {
-                const float a = jx[k], b = jy[k];
-                jx[k] = jc[k] * a - js[k] * b;
-                jy[k] = js[k] * a + jc[k] * b;
-                j += jy[k];
-            }
+            float j = modeBank(jx, jy, jc, js, jZero, 0.f, nJ);
             if (jClick > 1e-5f) { j += jNoiseF.process(rng.bi(), 1) * jClick * spec.jNoise; jClick *= 0.97f; }
             x += j * 0.5f;
         }

@@ -72,7 +72,7 @@ struct DrumSpec {
     float rollMax = 8.f;       // seconds, if no note-off arrives
     // hands: how the other hand differs from the stroke's natural one
     int naturalHand = HAND_RIGHT;
-    float handLevel = 0.82f, handContact = 1.3f, handPos = -0.05f, handNoise = 0.85f;
+    float handLevel = 0.78f, handContact = 1.3f, handPos = -0.03f, handNoise = 0.85f;
     float handPitch = 1.f;     // the other hand's instrument is tuned differently (sagat: one pair per hand)
     // per-hit variation (0 = none): pitch ratio, level dB, position, force, onset delay s
     float varPitch = 0.004f, varLevel = 0.6f, varPos = 0.f, varForce = 0.08f, varTime = 0.f;
