@@ -87,6 +87,12 @@ class RotationKeepsPlayingTest {
         println("  longest silence across three rotations: $gap ms")
         assertTrue("no hole in the music across rotations: $gap ms", gap <= 30)
         vm.perform.stop(ending = false); idle()
+        // let the instrument recordings the app asked for finish loading before the activity goes
+        // (a pack still loading keeps a poll on the main looper that would outlive this test)
+        val until = System.currentTimeMillis() + 30_000
+        var st = vm.audio.refreshLoading()
+        while (st.busy && System.currentTimeMillis() < until) { h.render(0.05); idle(); Thread.sleep(20); st = vm.audio.refreshLoading() }
+        assertTrue("instrument packs finished loading", !st.busy)
         controller.pause().stop().destroy()
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
     }
