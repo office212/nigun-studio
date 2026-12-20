@@ -117,8 +117,8 @@ private:
 
 // True-peak lookahead limiter. The gain it needs is taken from a 4x oversampled estimate of the
 // signal (so peaks between samples stay under the ceiling too: the ceiling is in dBTP), applied
-// over a 3 ms lookahead, and released program-dependently: quickly after an isolated peak, slowly
-// while the limiter is working continuously, so dense mixes are held down without pumping.
+// over a 3 ms lookahead, and released program-dependently: in 60 ms after isolated peaks, up to 300 ms
+// while it is working hard continuously, so dense mixes are held down without pumping.
 class Limiter {
 public:
     Limiter();

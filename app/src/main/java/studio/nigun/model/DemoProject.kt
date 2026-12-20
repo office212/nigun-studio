@@ -22,7 +22,7 @@ object DemoProject {
             tempo = 92f, keyRoot = 9, scale = ScaleType.MINOR, loopEnabled = true, loopStart = 0, loopEnd = 8 * BAR,
         )
         p = p.withMaster(MasterParam.MST_COMP_THRESH, -16f).withMaster(MasterParam.MST_COMP_RATIO, 1.8f)
-            .withMaster(MasterParam.LIMITER_GAIN, 1.5f).withMaster(MasterParam.MST_EQ_HIGH_G, 1.5f)
+            .withMaster(MasterParam.LIMITER_GAIN, 3f).withMaster(MasterParam.MST_EQ_HIGH_G, 1.5f)
             .withMaster(MasterParam.BUS_A_SIZE, 0.65f)
 
         val chords = listOf(listOf(57, 60, 64, 67), listOf(53, 57, 60, 64), listOf(55, 60, 62, 64), listOf(55, 59, 62, 67))
@@ -81,7 +81,7 @@ object DemoProject {
         }
         add("keys.tine", if (hebrew) "פסנתר חשמלי" else "Keys", keys, TrackParam.VOLUME_DB to -7f, TrackParam.PAN to -0.2f, TrackParam.SEND_A to 0.2f)
         add("bass.finger", if (hebrew) "בס" else "Bass", bass, TrackParam.VOLUME_DB to -3.5f)
-        add("drums.acoustic", if (hebrew) "תופים" else "Drums", drums, TrackParam.VOLUME_DB to -3f, TrackParam.SEND_A to 0.05f)
+        add("drums.acoustic", if (hebrew) "תופים" else "Drums", drums, TrackParam.VOLUME_DB to -6f, TrackParam.SEND_A to 0.05f)
         add("pad.warm", if (hebrew) "פד" else "Pad", pad, TrackParam.VOLUME_DB to -15f, TrackParam.SEND_A to 0.35f)
         add("mallet.vibes", if (hebrew) "מלודיה" else "Melody", mel, TrackParam.VOLUME_DB to -6f, TrackParam.PAN to 0.18f,
             TrackParam.SEND_A to 0.25f, TrackParam.SEND_B to 0.15f)

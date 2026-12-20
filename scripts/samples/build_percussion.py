@@ -8,8 +8,8 @@ Keys follow the app's drum map (General MIDI 35-81, the oriental strokes 84-113,
 instruments/DrumKits.kt). Strokes that VCSL has no recording for (kick, ride, the jingle frame
 drums riq/daf/bendir/mazhar, tabl, poyk ...) stay synthesised by the engine. Processing: mono
 average, 48 kHz (soxr), onset trim, tail cut at -60 dB or a per-stroke length with a cosine fade,
-velocity layers from the library's dynamics (vl/v numbers), round robins kept, each stroke scaled to
-a target peak (its loudest layer) so the kit is balanced, Ogg Vorbis q4."""
+velocity layers from the library's dynamics (vl/v numbers), round robins kept (levelled to each other),
+each stroke scaled to a target peak (its loudest layer) so the kit is balanced, Ogg Vorbis q4."""
 import glob
 import os
 import re
@@ -101,6 +101,11 @@ for keys, root, pattern, max_s, target, choke, decay in strokes:
     for li, d in enumerate(dyns):
         lo, hi = round(li * 128 / n), round((li + 1) * 128 / n) - 1
         group = sorted(by_dyn[d], key=lambda it: rr_of(it[0]))
+        # round robins should differ in detail, not in level: bring each to its layer's mean level
+        if len(group) > 1:
+            lv = [float(np.sqrt(np.mean(x[: int(0.1 * nsp.SR)] ** 2))) for _, x in group]
+            m = float(np.mean(lv))
+            group = [(f, x * float(np.clip(m / l, 0.5, 2.0))) for (f, x), l in zip(group, lv)]
         if li > 0:
             vel_lo = level[dyns[li - 1]] / level[d]
         elif n > 1:

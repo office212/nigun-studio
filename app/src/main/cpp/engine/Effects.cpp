@@ -253,7 +253,7 @@ void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGai
     const float in = dbToGain(inputGainDb);
     const float att = std::exp(-1.f / (kLook / 5.f));                 // reaches the target well inside the lookahead
     const float relFast = std::exp(-1.f / (0.06f * kSampleRate));     // an isolated peak lets go in ~60 ms
-    const float relSlow = std::exp(-1.f / (0.6f * kSampleRate));      // sustained limiting releases slowly: no pumping
+    const float relSlow = std::exp(-1.f / (0.3f * kSampleRate));      // sustained heavy limiting releases slower: no pumping
     const float slowCoef = std::exp(-1.f / (0.4f * kSampleRate));
     float maxGr = 0.f, sumGr = 0.f;
     for (int i = 0; i < n; ++i) {
@@ -277,7 +277,7 @@ void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGai
         if (target < gain_) gain_ = att * gain_ + (1.f - att) * target;
         else {
             // the longer the limiter has been working, the slower it lets go
-            const float w = clampf(slowGr_ / 3.f, 0.f, 1.f);
+            const float w = clampf((slowGr_ - 1.f) / 4.f, 0.f, 1.f);
             const float rel = relFast + (relSlow - relFast) * w;
             gain_ = rel * gain_ + (1.f - rel) * target;
         }

@@ -85,16 +85,17 @@ indexing bug in the reverb, delay and chorus that could read one sample past the
 produces NaN/Inf is now silenced and reset instead of silencing the master.
 
 **Limiter.** The ceiling is now a true-peak ceiling (4x oversampled detection), with 3 ms lookahead
-and a program-dependent release (60 ms after an isolated peak, up to 600 ms while it works
+and a program-dependent release (60 ms after isolated peaks, up to 300 ms while it works hard
 continuously), so dense passages are held down without pumping. On dense material
 (`MixHeadroomTest`, default master chain):
 
 | Passage | Loudness | True peak | Limiter gain reduction: mean / max / time over 1 dB |
 |---|---|---|---|
-| 7-part band (piano, strings, nylon guitar, bass, drums, darbuka, oud) | -18.6 LUFS | -0.97 dBTP | 0.21 dB / 4.9 dB / 7 % |
-| Demo song (6 parts) | -15.8 LUFS | -0.97 dBTP | 0.29 dB / 5.9 dB / 9 % |
+| 7-part band (piano, strings, nylon guitar, bass, drums, darbuka, oud) | -18.6 LUFS | -0.97 dBTP | 0.20 dB / 4.7 dB / 7 % |
+| Demo song (6 parts, mastered loud: limiter driven +3 dB) | -15.1 LUFS | -0.97 dBTP | 0.25 dB / 6.1 dB / 8 % |
 
-The demo song now drives the limiter 1.5 dB instead of 3 dB (with 3 dB it limited 14 % of the time).
+The demo song's drums sit 3 dB lower (-6 dB fader): the recorded snare and crash have sharper
+transients than the synthesised ones, and at -3 dB the limiter held them down 14 % of the time.
 
 ## 4. Before/after recordings
 
@@ -111,13 +112,13 @@ range; crest = sample peak over RMS):
 |---|---|---|---|
 | Piano ballad phrase ([before](audio/before-after/piano-before.mp3), [after](audio/before-after/piano-after.mp3)) | -20.6 LUFS, -4.3 dBTP, LRA 8.7, crest 19.7 | -18.8 LUFS, -2.1 dBTP, LRA 8.4, crest 19.2 | modal synthesis -> Salamander recording |
 | Strings chord progression ([before](audio/before-after/strings-before.mp3), [after](audio/before-after/strings-after.mp3)) | -12.0, -1.3, 2.7, 14.4 | -13.7, -1.8, 2.3, 14.9 | detuned saws -> violin and cello sections |
-| Drum groove with fill ([before](audio/before-after/drums-before.mp3), [after](audio/before-after/drums-after.mp3)) | -19.1, -1.0, 3.9, 21.2 | -16.1, -0.8, 6.5, 18.2 | recorded snare, hats, toms, crash (synthesised kick) |
-| Darbuka maqsum ([before](audio/before-after/darbuka-before.mp3), [after](audio/before-after/darbuka-after.mp3)) | -19.8, -2.0, 4.9, 20.7 | -17.7, -2.3, 4.5, 18.6 | recorded doum, tek, ka, slap |
+| Drum groove with fill ([before](audio/before-after/drums-before.mp3), [after](audio/before-after/drums-after.mp3)) | -19.1, -1.0, 3.9, 21.2 | -16.0, -0.8, 6.5, 18.2 | recorded snare, hats, toms, crash (synthesised kick) |
+| Darbuka maqsum ([before](audio/before-after/darbuka-before.mp3), [after](audio/before-after/darbuka-after.mp3)) | -19.8, -2.0, 4.9, 20.7 | -17.8, -2.5, 4.6, 18.4 | recorded doum, tek, ka, slap |
 | Oud taqsim, Rast ([before](audio/before-after/oud-before.mp3), [after](audio/before-after/oud-after.mp3)) | -20.0, -9.9, 3.7, 14.8 | -20.7, -10.2, 3.7, 15.0 | model: room, stroke variation |
 | Qanun runs, Rast ([before](audio/before-after/qanun-before.mp3), [after](audio/before-after/qanun-after.mp3)) | -15.9, -1.0, 13.1, 19.6 | -18.3, -2.7, 13.3, 19.3 | model: room, variation, sympathetic course, level |
 | Ney phrase, Rast ([before](audio/before-after/ney-before.mp3), [after](audio/before-after/ney-after.mp3)) | **-7.5**, -2.8, 5.4, 6.6 | -18.7, -14.6, 3.8, 6.5 | model: coloured breath, room; 11 LU quieter (it was far louder than everything else) |
 | Band passage, 7 parts ([before](audio/before-after/band-before.mp3), [after](audio/before-after/band-after.mp3)) | -18.9, -0.8, 2.6, 20.7 | -18.7, -0.9, 2.7, 19.9 | all of the above, balance, chain |
-| App demo song ([before](audio/before-after/demo-song-before.mp3), [after](audio/before-after/demo-song-after.mp3)) | -15.0, **-0.4**, 0.8, 17.1 | -15.8, -0.9, 1.2, 17.3 | recorded drum strokes, true-peak limiter (v0.1.9 went over its -1 dB ceiling between samples) |
+| App demo song ([before](audio/before-after/demo-song-before.mp3), [after](audio/before-after/demo-song-after.mp3)) | -15.0, **-0.4**, 0.8, 17.1 | -15.1, -0.9, 1.1, 16.8 | recorded drum strokes (3 dB lower), true-peak limiter (v0.1.9 went over its -1 dB ceiling between samples) |
 
 Loudness numbers are given so the comparison is fair: when one side is louder, listen at matched
 level (the louder one usually seems "better" for that reason alone).
