@@ -125,6 +125,13 @@ float Renderer::eqResponseDb(int slot, float freq) {
 }
 
 void Renderer::handleLive(const LiveEvent& e) {
+    if (e.type == LiveEvent::Tune) {
+        if (e.track == 255) { liveTuneMask_ = 0; return; }
+        if (e.track < 12) { liveTune_[e.track] = clampf(e.value, -200.f, 200.f); liveTuneMask_ |= (uint16_t)(1u << e.track); }
+        // every instrument takes it now (the next block would too): the note that follows sounds retuned
+        for (auto& tp : trackPtr_) if (TrackState* ts = tp.load(std::memory_order_acquire)) ts->inst.setTuning(currentTuning());
+        return;
+    }
     if (e.type == LiveEvent::AllOff) {
         for (auto& tp : trackPtr_) if (TrackState* ts = tp.load(std::memory_order_acquire)) { ts->inst.releaseAll(false); ts->bend = 0; }
         return;
@@ -134,7 +141,7 @@ void Renderer::handleLive(const LiveEvent& e) {
     if (!ts) return;
     for (int i = 0; i < TP_COUNT; ++i) ts->p[i] = params_->track[e.track][i].load(std::memory_order_relaxed);
     ts->applyLiveOverrides();
-    if (song_ || arranger_.tuningOverride()) ts->inst.setTuning(currentTuning());
+    if (song_ || arranger_.tuningOverride() || liveTuneMask_) ts->inst.setTuning(currentTuning());
     const TrackData* td = (song_ && song_->slotToIndex[e.track] >= 0) ? &song_->tracks[song_->slotToIndex[e.track]] : nullptr;
     int sid = td ? td->sampleId : -1;
     const SampleBuffer* smp = (sid >= 0 && sid < kMaxSamples) ? pool_->slot[sid].load(std::memory_order_acquire) : nullptr;
@@ -225,6 +232,13 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         incl_ = incl;
     }
 
+    // the song (or a modulation) has caught up with what the player retuned live: it rules again
+    if (liveTuneMask_) {
+        const float* o = arranger_.tuningOverride();
+        const float* base = o ? o : (song_ ? song_->tuningCents : nullptr);
+        if (base) for (int i = 0; i < 12; ++i)
+            if (((liveTuneMask_ >> i) & 1) && std::fabs(base[i] - liveTune_[i]) < 0.02f) liveTuneMask_ &= (uint16_t)~(1u << i);
+    }
     if (realtime_) {
         arranger_.run(n, spt);
         // the project has caught up with a modulation (its committed tuning is the modulation's): the song's tuning rules again

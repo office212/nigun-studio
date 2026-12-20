@@ -6,7 +6,15 @@ import androidx.compose.runtime.setValue
 import studio.nigun.StudioViewModel
 import studio.nigun.arranger.StyleLibrary
 import studio.nigun.instruments.Presets
+import studio.nigun.model.QuarterTones
+import studio.nigun.model.quarterKey
+import studio.nigun.model.quarterToneCents
+import studio.nigun.model.quarterToneOffsets
+import studio.nigun.model.quarterToneStates
 import studio.nigun.model.scaleMask
+import studio.nigun.model.withPitchClassAbsolute
+import studio.nigun.model.withQuarterToneOffsets
+import studio.nigun.model.withoutQuarterTones
 
 object PerformSlots {
     /** engine slot the Play screen's melody instrument plays on (not a project track) */
@@ -30,8 +38,18 @@ class PerformController(private val vm: StudioViewModel) {
 
     /** where the Play screen's keyboard is on the 88 keys (kept while you visit other screens) */
     val window = KeyWindow(firstNote = 36)
-    /** Round 5 (PlayParts.kt): what the melody keyboard shows; set by the keyboard switch, saved by its owner. */
-    var keyboardLayout by mutableStateOf(KeyboardLayout.PIANO)
+    private var kbLayout by mutableStateOf(runCatching { KeyboardLayout.valueOf(vm.prefs.keyboardLayout) }.getOrDefault(KeyboardLayout.PIANO))
+    /** What the melody keyboard shows (PlayParts.kt): the piano, the maqam's notes, or all 24 quarter tones. Kept across restarts. */
+    var keyboardLayout: KeyboardLayout
+        get() = kbLayout
+        set(v) { kbLayout = v; vm.prefs.keyboardLayout = v.name }
+    private var bendRangeState by mutableStateOf(vm.prefs.bendRange.coerceIn(0.25f, 12f))
+    /** Semitones the bend wheel reaches at full throw (0.5 = a quarter tone: the wheel's end is the quarter tone). Kept across restarts. */
+    var bendRange: Float
+        get() = bendRangeState
+        set(v) { bendRangeState = v.coerceIn(0.25f, 12f); vm.prefs.bendRange = bendRangeState }
+    /** The bend the wheel sends for a throw of [wheel] (-1..1). */
+    fun bendSemis(wheel: Float): Float = wheel.coerceIn(-1f, 1f) * bendRange
     /** Round 5: the chord buttons are shown (the default way to steer the band); hidden for full-keyboard playing. */
     var chordPadShown by mutableStateOf(true)
     val windowForTests: KeyWindow? get() = window
@@ -106,6 +124,59 @@ class PerformController(private val vm: StudioViewModel) {
     }
     fun keyUp(note: Int) = vm.arranger.keyUp(note)
 
+    /**
+     * A note of the melody keyboards that have no chord zone (maqam and 24-tone layouts): always the melody
+     * instrument, whatever the split; the free taqsim follows it as it follows the piano.
+     */
+    fun melodyKeyDown(note: Int, velocity: Float) {
+        melodyNotes++
+        taqsim?.let { f -> f.noteOn(note, clock())?.let { c -> impl()?.setBandChord(c) } }
+        vm.noteOnSlot(PerformSlots.LIVE_SLOT, note, velocity)
+    }
+    fun melodyKeyUp(note: Int) = vm.noteOffSlot(PerformSlots.LIVE_SLOT, note)
+
+    // ------------------------------------------------------------------ quarter tones in the hands
+    /**
+     * Retunes pitch class [pc] to [cents] while playing: the engine takes it at once (before the next note),
+     * the project keeps it (undoable, saved, recorded and exported with the song's tuning).
+     */
+    fun retune(pc: Int, cents: Float) {
+        vm.audio.liveTune(pc, cents)
+        vm.edit { it.withPitchClassAbsolute(pc, cents) }
+    }
+
+    /** A quarter-tone button: pitch class [pc] half-flat (-1), natural (0) or half-sharp (+1). */
+    fun setQuarterTone(pc: Int, state: Int) {
+        val p = vm.project.value ?: return
+        retune(pc, p.quarterToneCents(pc, state))
+    }
+
+    /** One tap on a quarter-tone button: natural -> half-flat -> half-sharp -> natural. */
+    fun cycleQuarterTone(pc: Int) {
+        val p = vm.project.value ?: return
+        setQuarterTone(pc, QuarterTones.next(p.quarterToneStates()[Math.floorMod(pc, 12)]))
+    }
+
+    /** The buttons back to the scale's (maqam's) own pattern. */
+    fun resetQuarterTones() {
+        val p = vm.project.value ?: return
+        val next = p.withoutQuarterTones()
+        val t = next.tuning(); val was = p.tuning()
+        for (k in 0 until 12) if (t[k] != was[k]) vm.audio.liveTune(k, t[k])
+        vm.edit { next }
+    }
+
+    /**
+     * The 24-tone keyboard: the MIDI note that plays quarter-tone step [q] (note x 2, +1 for the quarter tone
+     * above), retuning its pitch class first when the project's tuning does not already give it.
+     */
+    fun quarterStepNote(q: Int): Int {
+        val p = vm.project.value ?: return Math.floorDiv(q, 2)
+        val k = p.quarterKey(q)
+        if (k.retune) retune(k.note, k.cents)
+        return k.note
+    }
+
     fun setTempo(bpm: Int) {
         val b = bpm.coerceIn(30, 300)
         vm.setTempo(b.toFloat())
@@ -152,6 +223,8 @@ class PerformController(private val vm: StudioViewModel) {
         setMelodyPreset(sc.presetId)
         val scale = runCatching { studio.nigun.model.ScaleType.valueOf(sc.scale) }.getOrDefault(studio.nigun.model.ScaleType.MAJOR)
         vm.setKey(sc.root, scale)
+        // the scene's own quarter tones (null: the scale's, with what you set for it before)
+        sc.quarterTones?.let { o -> vm.edit { it.withQuarterToneOffsets(o) } }
         // a scene that names a chord mode sets it for now; the others go back to the player's own choice
         (runCatching { studio.nigun.arranger.ChordMode.valueOf(sc.chordMode) }.getOrNull()
             ?: studio.nigun.arranger.ArrangerControllerImpl.initialChordMode(vm.prefs)).let { a.setChordMode(it, remember = false) }
@@ -271,7 +344,8 @@ class PerformController(private val vm: StudioViewModel) {
         val p = vm.project.value
         val sc = Scene("user." + System.currentTimeMillis().toString(36), name, name, melodyPresetId,
             a.styleId.ifEmpty { null }, a.tempo.takeIf { it > 0 } ?: (p?.tempo?.toInt() ?: 100), (p?.scale ?: studio.nigun.model.ScaleType.MAJOR).name,
-            p?.keyRoot ?: 0, a.chordMode.name, a.bandVolumeDb, a.drumsVolumeDb, a.melodyVolumeDb, space, start = a.styleId.isNotEmpty(), user = true)
+            p?.keyRoot ?: 0, a.chordMode.name, a.bandVolumeDb, a.drumsVolumeDb, a.melodyVolumeDb, space, start = a.styleId.isNotEmpty(), user = true,
+            quarterTones = p?.quarterToneOffsets())
         userScenes = userScenes + sc
         vm.prefs.userScenes = Scenes.encode(userScenes)
         sceneId = sc.id; vm.prefs.performScene = sc.id

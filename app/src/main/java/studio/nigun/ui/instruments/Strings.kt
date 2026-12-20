@@ -300,13 +300,24 @@ fun DrawScope.drawNeckInstrument(g: NeckGeo, spec: NeckSpec, pc: Player, tuning:
             }
         }
     } else {
-        // fretless: maqam degrees as faint dots on each string, where the finger must stop it
+        // fretless: maqam degrees as dots on each string, where the finger must stop it (the maqam's real
+        // positions: the tuned pitch, so a half-flat sits between the frets of a guitar); the quarter-tone
+        // degrees are larger, copper, and named with their sign ("E½♭") on the lowest string's side
+        val hebrew = pc.vm.ui.value.hebrew
+        val tn = pc.tuning()
         tuning.forEachIndexed { s, open ->
             for (n in open + 1..open + 12) if (pc.inScale(n)) {
                 val a = g.posOf(pc.tuned(n) - pc.tuned(open))
                 val c = g.pt(a, g.stringAt(s) + g.spacing * 0.32f)
-                val cents = pc.tuning()[Math.floorMod(n, 12)]
-                drawCircle((if (cents != 0f) Color(0xFFFFA36B) else Color(0xFFE8DCC0)).copy(alpha = 0.55f), if (Math.floorMod(n - pc.root, 12) == 0) 5f else 3.5f, c)
+                val cents = tn[Math.floorMod(n, 12)]
+                val quarter = studio.nigun.model.QuarterTones.isQuarter(cents)
+                val tonic = Math.floorMod(n - pc.root, 12) == 0
+                drawCircle((if (quarter) Color(0xFFFF8A4C) else if (cents != 0f) Color(0xFFFFA36B) else Color(0xFFE8DCC0)).copy(alpha = if (quarter) 0.9f else 0.55f),
+                    (if (quarter || tonic) 2.4f else 1.6f) * density, c)
+                if (quarter && s == 0) {
+                    val lp = g.pt(a, g.stringAt(s) - g.spacing * 0.5f)
+                    label(studio.nigun.model.QuarterTones.name(n, cents, hebrew), lp.x, lp.y, 10.sp.toPx(), Color(0xFFFFB07A), bold = true, shadow = true)
+                }
             }
         }
     }
@@ -648,7 +659,8 @@ fun MandalRow(pc: Player) {
             val cents = tuning[k]
             val stops = studio.nigun.model.Mandals.positions(p.school, base[k])
             val at = stops.indexOfFirst { abs(it - cents) < 0.5f }
-            val name = studio.nigun.model.NOTE_NAMES_SHARP[k] + studio.nigun.model.centsMark(cents)
+            val name = if (studio.nigun.model.QuarterTones.isQuarter(cents)) studio.nigun.model.QuarterTones.name(k, cents, pc.vm.ui.value.hebrew)
+                else studio.nigun.model.NOTE_NAMES_SHARP[k] + studio.nigun.model.centsMark(cents)
             Column(Modifier.width(54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFFE8C068), Color(0xFF9A6A2A)))), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth().height(22.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { pc.vm.stepMandal(k, 1) }
@@ -780,7 +792,8 @@ private fun BoardCanvas(pc: Player, style: BoardStyle, modifier: Modifier = Modi
                 string(g.pt(a0, cc), g.pt(a1, cc), if (style == BoardStyle.HARP) 2.6f else 1.6f, col, false, amp, fx.now / 8f + i)
             }
             val cents = pc.tuning()[Math.floorMod(n, 12)]
-            val tag = if (cents != 0f) pc.tunedName(n) else if (Math.floorMod(n - pc.root, 12) == 0) pc.tunedName(n) else ""
+            val tag = if (studio.nigun.model.QuarterTones.isQuarter(cents)) studio.nigun.model.QuarterTones.noteLabel(n, cents, pc.vm.ui.value.hebrew)
+                else if (cents != 0f) pc.tunedName(n) else if (Math.floorMod(n - pc.root, 12) == 0) pc.tunedName(n) else ""
             if (tag.isNotEmpty()) {
                 val p = g.pt(a1 + 26f, c)
                 label(tag, p.x, p.y, 10.sp.toPx(), if (cents != 0f) C.copper else C.text2, bold = cents != 0f, maxWidth = 56f)

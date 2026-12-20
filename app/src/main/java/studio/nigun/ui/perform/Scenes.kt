@@ -31,6 +31,11 @@ data class Scene(
     /** start the band at once (true for band scenes) */
     val start: Boolean = true,
     val user: Boolean = false,
+    /**
+     * The scene's quarter tones: 12 offsets in cents by semitone above [root], added to the scale's (maqam's)
+     * own tuning, as the quarter-tone buttons set them. null = the scale's own (older scenes, built-in ones).
+     */
+    val quarterTones: List<Float>? = null,
 )
 
 object Scenes {
