@@ -234,7 +234,7 @@
     <string name="ab_license">רישיון</string>
     <string name="ab_mit_summary">‏Nigun Studio היא תוכנה חופשית ברישיון MIT: מותר להשתמש בה, להעתיק, לשנות ולהפיץ אותה, גם מסחרית, כל עוד הודעת זכויות היוצרים ונוסח הרישיון נשמרים. היא מסופקת ללא כל אחריות.</string>
     <string name="ab_sounds">צלילים</string>
-    <string name="ab_sounds_desc">רוב הכלים מסונתזים בזמן אמת במנוע של האפליקציה עצמה. לפסנתר, מיתרים, גיטרה קלאסית, קלרינט וחלק מכלי ההקשה יש הקלטות אמיתיות. פסנתר: Salamander Grand Piano V3 מאת Alexander Holm, ברישיון CC BY 3.0. מיתרים: VS Chamber Orchestra Community Edition (Versilian Studios), CC0. כלי הקשה: Versilian Community Sample Library, CC0. גיטרה קלאסית וקלרינט: FreePats, CC0. הפרטים ונוסחי הרישיונות: THIRD_PARTY_ASSETS.md בקוד המקור.</string>
+    <string name="ab_sounds_desc">רוב הכלים מסונתזים בזמן אמת במנוע של האפליקציה עצמה. לפסנתר, מיתרים, גיטרה קלאסית, קלרינט וחלק מכלי ההקשה יש הקלטות אמיתיות. פסנתר: Salamander Grand Piano V3 מאת Alexander Holm, ברישיון CC BY 3.0. מיתרים: VS Chamber Orchestra Community Edition (Versilian Studios), CC0. כלי הקשה: Versilian Community Sample Library, CC0. גיטרה קלאסית וקלרינט: FreePats, CC0. חללי הריוורב: חדר הישיבות Spirit באוניברסיטה הטכנית של ברלין (H. Wierstorf, M. Geier); אולם ברהמס והקונצרטהאוס של האוניברסיטה למוזיקה בדטמולד (S. V. Amengual Garí, B. Sahin, D. Eddy, M. Kob); קפלת סנט ניקולאס בקתדרלת אאכן (M. Zerwas, S. Kayku); תגובות החלל ברישיון CC BY 4.0, בעריכה (קיצור, דגימה מחדש, השלמת זנב, נרמול). הפרטים ונוסחי הרישיונות: THIRD_PARTY_ASSETS.md בקוד המקור.</string>
     <string name="ab_third_party">רכיבי צד שלישי</string>
     <string name="ab_use_oboe">זרמי אודיו בשיהוי נמוך (AAudio / OpenSL ES)</string>
     <string name="ab_use_kotlin">שפת התכנות והספרייה הסטנדרטית</string>
@@ -245,4 +245,27 @@
     <string name="ab_use_mediapipe">זיהוי ידיים על המכשיר</string>
     <string name="ab_use_handmodel">מודל נקודות היד שמצורף לאפליקציה</string>
     <string name="ab_apache_note">רישיון Apache 2.0 תואם הפצה ברישיון MIT. הנוסח המלא של הרישיונות נמצא במאגר קוד המקור של הפרויקט.</string>
+    <!-- Round 4: reverb spaces (MasterParam.BUS_A_TYPE, audio/ReverbSpace.kt) and output profiles -->
+    <string name="sp_space">חלל</string>
+    <string name="sp_classic">קלאסי</string>
+    <string name="sp_classic_desc">הריוורב המקורי של האפליקציה, ארוך וחלק</string>
+    <string name="sp_room">חדר</string>
+    <string name="sp_room_desc">חדר קטן, קצר וקרוב (0.6 שנ\')</string>
+    <string name="sp_small_hall">אולם קטן</string>
+    <string name="sp_small_hall_desc">אולם מוזיקה קאמרית של 120 מקומות (1.3 שנ\')</string>
+    <string name="sp_wedding_hall">אולם חתונות</string>
+    <string name="sp_wedding_hall_desc">אולם גדול של 600 מקומות (1.5 שנ\'), נמדד באולם קונצרטים</string>
+    <string name="sp_stone">בית כנסת</string>
+    <string name="sp_stone_desc">היכל אבן גבוה (2.4 שנ\'), נמדד בקפלת אבן</string>
+    <string name="sp_plate">פלטה</string>
+    <string name="sp_plate_desc">פלטת אולפן בהירה, צפופה מהרגע הראשון (2 שנ\')</string>
+    <string name="sp_predelay">השהיה לפני ההד</string>
+    <string name="sp_width">רוחב</string>
+    <string name="op_profile">צליל עבור</string>
+    <string name="op_auto">אוטומטי</string>
+    <string name="op_auto_desc">לפי מה שמחובר: הרמקול של הטלפון, או אוזניות ורמקולים</string>
+    <string name="op_speaker">רמקול הטלפון</string>
+    <string name="op_speaker_desc">מוציא את הבס העמוק שהרמקול הקטן לא מסוגל לנגן, קצת יותר חזק וברור</string>
+    <string name="op_headphones">אוזניות</string>
+    <string name="op_headphones_desc">כל הטווח, בלי שינוי: אוזניות, אוזניות אלחוטיות, רמקולים חיצוניים</string>
 </resources>

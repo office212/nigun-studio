@@ -36,4 +36,6 @@ class Prefs(context: Context) {
     fun instrumentView(key: String): String? = sp.getString("view.$key", null)
     fun setInstrumentView(key: String, v: String) = sp.edit().putString("view.$key", v).apply()
     var midiFollowsSelection: Boolean get() = sp.getBoolean("midiFollow", true); set(v) = sp.edit().putBoolean("midiFollow", v).apply()
+    /** Output profile choice (audio/OutputProfile): "AUTO", "SPEAKER" or "HEADPHONES". */
+    var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }

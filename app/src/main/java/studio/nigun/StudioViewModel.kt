@@ -642,7 +642,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val notes = buildNotes(ev, end)
             if (notes.isEmpty()) return@mapNotNull null
             val preset = Presets.byId(part.presetId) ?: Presets.defaultInstrument
-            BandTake(preset, if (h) part.nameHe else part.nameEn, mapOf(TrackParam.VOLUME_DB to part.volumeDb, TrackParam.PAN to part.pan), clipOf(notes))
+            BandTake(preset, if (h) part.nameHe else part.nameEn, studio.nigun.arranger.BandMix.partMix(style, part), clipOf(notes))
         }.also { bandEvents.clear() }
     }
 
@@ -651,7 +651,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val notes = buildNotes(liveEvents, end).also { liveEvents.clear() }
         if (notes.isEmpty()) return emptyList()
         val preset = Presets.byId(perform.melodyPresetId) ?: Presets.defaultInstrument
-        return listOf(BandTake(preset, preset.name(_ui.value.hebrew), emptyMap(), clipOf(notes)))
+        return listOf(BandTake(preset, preset.name(_ui.value.hebrew), mapOf(TrackParam.SEND_A to studio.nigun.arranger.BandMix.MELODY_SEND_A), clipOf(notes)))
     }
 
     private fun buildNotes(ev: List<Triple<Long, Int, Float>>, end: Long): List<Note> {
