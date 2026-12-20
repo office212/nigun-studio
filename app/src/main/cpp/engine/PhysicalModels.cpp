@@ -72,7 +72,7 @@ const PostDef kLutePost[6] = {
     // 431, 461, 555 Hz) and the skin panels under the bridge: light, tense and damped, they give the
     // bright, quickly decaying top. Open strings: the scale's own courses (mandals from the table).
     {12, {{106, 16, 1.2f}, {187, 22, 1.4f}, {268, 24, 1.1f}, {359, 24, 1.0f}, {431, 26, 0.8f}, {461, 26, 0.7f},
-          {555, 24, 0.7f}, {820, 5, 1.1f}, {1350, 4, 1.2f}, {2200, 4, 1.0f}, {3300, 3, 0.7f}, {5000, 2, 0.4f}},
+          {555, 24, 0.7f}, {820, 5, 0.9f}, {1350, 4, 0.9f}, {2200, 4, 0.75f}, {3300, 3, 0.5f}, {5000, 2, 0.3f}},
      0.4f, 11000, 8, {43, 48, 55, 60, 62, 64, 65, 67}, 0.0025f, 2.5f},
     // buzuq: small bowl, long neck, metal strings; drones C3 G3 C4
     {8, {{240, 12, 1.4f}, {380, 15, 0.9f}, {520, 15, 0.9f}, {820, 12, 1.0f}, {1250, 10, 0.6f}, {1800, 8, 0.5f},
@@ -116,8 +116,8 @@ const PostDef kBowedPost[5] = {
      0.25f, 4500, 4, {36, 43, 50, 57}, 0.001f, 1.5f},
     {6, {{420, 8, 0.8f}, {650, 5, 1.0f}, {1150, 6, 2.2f}, {1700, 5, 1.3f}, {2400, 5, 1.4f}, {3600, 4, 0.7f}},
      0.1f, 6000, 0, {0}, 0.f, 1.f},
-    {7, {{480, 6, 1.0f}, {900, 5, 1.8f}, {1350, 5, 1.2f}, {1900, 4, 1.9f}, {2600, 4, 1.3f}, {3300, 4, 1.1f}, {4400, 3, 0.5f}},
-     0.12f, 9000, 4, {55, 62, 69, 76}, 0.0008f, 1.0f},
+    {8, {{330, 8, 0.9f}, {480, 6, 1.0f}, {900, 5, 1.8f}, {1350, 5, 1.2f}, {1900, 4, 1.9f}, {2600, 4, 1.3f}, {3300, 4, 1.1f}, {4400, 3, 0.5f}},
+     0.18f, 9000, 4, {55, 62, 69, 76}, 0.0008f, 1.0f},
 };
 
 // Lutes: strings per course, octave course (bouzouki), course detune (cents), loop lowpass, T60 at
@@ -294,6 +294,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.relMute = std::pow(10.f, -3.f / (std::max(0.3f, 3.f * p[TP_AMP_R]) * f0));
             // rosin noise: the hair's stick-slip roughness, a band around 3-5 kHz
             v.chiffF.set(clampf(3500.f + 1500.f * vel, 1000.f, 9000.f), 0.35f);
+            // no two bow strokes alike: speed and weight vary a little
+            v.excG[0] = 1.f + 0.06f * v.rng.bi();
+            v.excG[1] = 1.f + 0.06f * v.rng.bi();
+            // intonation listener (see renderModel): fresh crossing history, the learned correction stays
+            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
+            if (!wasActive) v.ph[5] = 0.f;
             const float pan = clampf((note - 64) / 48.f, -1.f, 1.f) * 0.1f;
             v.panL = panGainL(pan); v.panR = panGainR(pan);
             break;
@@ -313,6 +319,10 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.dc[0].R = 0.9995f;
             if (!wasActive) { v.dlLen[0] = v.dlLen[1] = v.dlLen[2] = -1.f; }
             v.chiff = p[TP_K5] * (0.4f + 0.6f * vel) * (1.f + 0.15f * v.rng.bi());
+            v.excG[0] = 1.f + 0.04f * v.rng.bi();   // this breath's pressure
+            v.excG[1] = 1.f + 0.2f * v.rng.bi();    // and its airiness
+            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
+            if (!wasActive) v.ph[5] = 0.f;
             v.chiffF.set(std::min(10000.f, f0 * 3.5f), 0.6f);
             // the ney rises into the note (a little differently each time)
             v.scoop = -p[TP_K6] * 1.5f * (1.f + 0.2f * v.rng.bi());
@@ -339,7 +349,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.strings = 1 + pick(p[TP_K2], 3);
             v.lines = v.strings;
             const float spread = p[TP_K3] * 7.f;
-            const float hard = clampf(p[TP_K1] * (0.5f + 0.5f * vel) * (1.f + 0.08f * v.rng.bi()), 0.f, 1.f);   // per-hit variation
+            const float hard = clampf(p[TP_K1] * (0.5f + 0.5f * vel) * (1.f + 0.12f * v.rng.bi()), 0.f, 1.f);   // per-hit variation
             float t60 = expMap(p[TP_K4], 0.8f, 14.f) * std::pow(2.f, -(note - 60) / 20.f) * (1.f + 0.06f * v.rng.bi());
             for (int s = 0; s < 4; ++s) {
                 float cents = 0.f;
@@ -358,7 +368,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.z3 = 0.25f;
             v.amp.set(0.001f, 1.f, 1.f, std::max(0.1f, 3.f * p[TP_AMP_R]));
             v.excLen = std::max(4.f, expMap(1.f - hard, 0.00035f, 0.004f) * kSampleRate);
-            v.excAmp = 0.5f + 0.5f * vel;
+            v.excAmp = (0.5f + 0.5f * vel) * dbToGain(0.7f * v.rng.bi());
             v.excCount = -v.rng.uni() * 0.002f * kSampleRate;   // the hand is never exactly on the grid
             v.z4 = p[TP_K6];   // side string coupling
             const float pan = clampf((note - 64) / 30.f, -1.f, 1.f) * 0.55f;
@@ -377,7 +387,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             P.strokeDir = dir; P.lastStroke = P.clock;
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
-            const float hard = clampf(p[TP_K2] * (0.3f + 0.7f * vel) * (dir ? 0.85f : 1.f) * (1.f + 0.1f * v.rng.bi()), 0.02f, 1.f);
+            const float hard = clampf(p[TP_K2] * (0.3f + 0.7f * vel) * (dir ? 0.85f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -390,7 +400,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             } else if (d.lenOct > 0.f) {
                 beta *= std::exp2((note - 60) / (12.f * d.lenOct));
             }
-            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (1.f + 0.1f * v.rng.bi()), 0.04f, 0.45f);
+            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (1.f + 0.15f * v.rng.bi()), 0.04f, 0.45f);
             v.pickD = beta;
             v.riseLen = expMap(1.f - hard, 0.00018f, 0.002f) * kSampleRate;
             // lines: every string of the course; with two polarizations when there are lines to spare
@@ -399,7 +409,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             if (d.strings == 3) { str[0] = 0; str[1] = 1; str[2] = 2; str[3] = 1; pol[0] = pol[1] = pol[2] = 0; pol[3] = 1; L = 4; }
             else for (int s = 0; s < d.strings && L < 4; ++s) { str[L] = s; pol[L] = 0; ++L; str[L] = s; pol[L] = 1; ++L; }
             v.lines = L;
-            const float theta = (dir ? 0.85f : 0.55f) + 0.25f * v.rng.bi();   // stroke angle: how much goes into each polarization
+            const float theta = (dir ? 0.85f : 0.55f) + 0.3f * v.rng.bi();   // stroke angle: how much goes into each polarization
             const float micro = v.rng.uni() * 0.0025f * kSampleRate;         // micro timing of the whole stroke
             const float flam = d.flamMs * 0.001f * kSampleRate * (0.7f + 0.6f * v.rng.uni());
             const float pitchVar = std::exp2(d.pitchVar * v.rng.bi() / 1200.f); // fretless: intonation varies a hair
@@ -427,7 +437,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 maxEnd = std::max(maxEnd, v.excOff[s] + beta * D + v.riseLen + 4.f);
             }
             v.excLen = maxEnd;
-            v.excAmp = (dir ? -0.85f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f));
+            v.excAmp = (dir ? -0.85f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
             contactDamp((float)kSampleRate / f0);
             // the plectrum scrapes the string surface: a short noise burst
             v.chiff = p[TP_K8] * (0.3f + 0.7f * vel) * (1.f + 0.2f * v.rng.bi());
@@ -606,18 +616,26 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
             case KIND_BOWED: {
                 // the bow stays at a fixed distance from the bridge: on a stopped (shorter) string it is
                 // relatively further from the end (high notes would otherwise be bowed sul ponticello)
-                const float bScale = clampf(std::exp2((v.note - 60) / 36.f), 0.85f, 1.7f);
+                const float bScale = clampf(std::exp2((v.note - 60) / 36.f), 1.f, 1.7f);
                 const float beta = clampf((0.04f + 0.2f * p[TP_K2]) * bScale, 0.03f, 0.35f);
                 // +0.15: measured phase of the stick-slip junction and the two interpolated reads (and
                 // how it grows as the bow moves away from the bridge on stopped strings)
-                const float Dt = (float)kSampleRate / f - onePoleDelay(v.lp[0].a, w) + 0.15f + 0.15f * (bScale - 1.f);
+                // ... and the player's ear: the stick-slip junction's phase depends on pressure, bow
+                // position and string damping in ways no fixed constant captures (up to 5 cents on a
+                // kamancheh's high notes), so the measured period of the string trims the length, as a
+                // violinist's finger settles on the pitch (ph[5]: relative correction, learned slowly)
+                const float Dt = ((float)kSampleRate / f - onePoleDelay(v.lp[0].a, w) + 0.15f + 0.15f * (bScale - 1.f)) * (1.f + v.ph[5]);
+                const float Ptarget = (float)kSampleRate / f;
+                const bool listen = v.noteT > 0.06f && v.slideT >= 1.f && v.amp.stage != Adsr::Release && v.amp.stage != Adsr::Idle;
+                const float listenRate = 0.03f;
+                v.fR.set(std::min(f, 16000.f), 0.3f);   // band around the fundamental: no DC, few harmonics
                 float Db = std::max(2.5f, beta * Dt), Dn = clampf(Dt - Db, 2.5f, (float)(kKsMax - 8));
                 Db = std::min(Db, (float)(kWgAux - 8));
                 if (v.dlLen[0] < 0.f) { v.dlLen[0] = Dn; v.dlLen[1] = Db; }
                 float dn = v.dlLen[0], db = v.dlLen[1];
                 const float ddn = (Dn - dn) * invM, ddb = (Db - db) * invM;
-                const float maxVel = 0.05f + 0.22f * p[TP_K3] * (0.6f + 0.4f * v.vel);
-                const float pressure = clampf(p[TP_K1] * (0.75f + 0.35f * v.vel) + v.z4, 0.f, 1.2f);
+                const float maxVel = (0.05f + 0.22f * p[TP_K3] * (0.6f + 0.4f * v.vel)) * v.excG[0];
+                const float pressure = clampf(p[TP_K1] * (0.75f + 0.35f * v.vel) * v.excG[1] + v.z4, 0.f, 1.2f);
                 const float slope = std::max(0.6f, 5.f - 4.f * pressure);
                 const float loss = 0.985f + 0.012f * p[TP_K5];
                 const float noise = p[TP_K6] * 0.08f;
@@ -642,10 +660,26 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float bridgeRefl = -v.lp[0].process(bridgeOut) * loss * v.damp;
                     const float nutRefl = -v.dl[0].read(dn);
                     const float dv = bowVel - (bridgeRefl + nutRefl);
-                    const float nv = dv * bowTable(dv, slope) * c;
+                    // a player sets the bow's weight together with its speed: during the attack and the
+                    // release both grow and shrink together (full weight on a slow bow is a scratch)
+                    const float sl = slope + (5.f - slope) * (1.f - e) * 0.6f;
+                    const float nv = dv * bowTable(dv, sl) * c;
                     v.dl[0].write(bridgeRefl + nv);
                     v.dl[1].write(nutRefl + nv);
                     out[k] = (bridgeOut + rosin * hair * e * c * maxVel * 3.f) * gain * kBowedOut[v.variant];
+                    // intonation listener: upward zero crossings of the string's fundamental
+                    const float yl = v.fR.process(bridgeOut, 2);
+                    v.ph[3] += 1.f;
+                    if (v.ph[2] < 0.f && yl >= 0.f) {
+                        const float cross = v.ph[3] - 1.f + v.ph[2] / (v.ph[2] - yl);
+                        if (v.ph[4] >= 0.f && listen) {
+                            const float P = cross - v.ph[4];
+                            const float err = (P - Ptarget) / Ptarget;
+                            if (std::fabs(err) < 0.06f) v.ph[5] = clampf(v.ph[5] - listenRate * err, -0.025f, 0.025f);
+                        }
+                        v.ph[3] -= cross; v.ph[4] = 0.f;
+                    }
+                    v.ph[2] = yl;
                 }
                 v.dlLen[0] = Dn; v.dlLen[1] = Db;
                 break;
@@ -703,7 +737,11 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 const float period = (float)kSampleRate / f;
                 // measured correction for the phase the saturating jet adds (keeps every note within ~2 cents)
                 const float jetFix = 0.85f - 0.0005f * std::min(period, 600.f) - 0.004f * std::max(0.f, 90.f - period);
-                const float Db = clampf(period - lpd + jetFix, 2.5f, (float)(kKsMax - 8));
+                // ... and the player's ear (as for the bowed string): the jet's phase still depends on
+                // how hard and how aimed the breath is; the measured period trims the bore (ph[5])
+                const float Db = clampf((period - lpd + jetFix) * (1.f + v.ph[5]), 2.5f, (float)(kKsMax - 8));
+                const bool listen = v.noteT > 0.06f && v.slideT >= 1.f && v.amp.stage != Adsr::Release && v.amp.stage != Adsr::Idle;
+                v.fR.set(std::min(f, 16000.f), 0.3f);
                 // the jet responds only to the low partials (it is a slow, unstable air sheet): a
                 // pitch-tracking lowpass in the jet path keeps the flute in its first register
                 v.lp[1].setCutoff(std::min(16000.f, f * 3.5f));
@@ -717,9 +755,11 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 if (v.dlLen[2] < 0.f) v.dlLen[2] = Dn;
                 float d0 = v.dlLen[0], d1 = v.dlLen[1], d2 = v.dlLen[2];
                 const float dd0 = (Db - d0) * invM, dd1 = (Dj - d1) * invM, dd2 = (Dn - d2) * invM;
-                const float maxP = 0.85f + 0.3f * p[TP_K2] + 0.15f * v.vel;
-                const float noise = (0.04f + 0.4f * p[TP_K3]) * (reg == 1 ? 1.4f : 1.f);
+                const float maxP = (0.85f + 0.3f * p[TP_K2] + 0.15f * v.vel) * v.excG[0];
+                const float noise = (0.04f + 0.4f * p[TP_K3]) * (reg == 1 ? 1.4f : 1.f) * v.excG[1];
                 const float endRefl = 0.45f + 0.25f * p[TP_K7];
+                // the audible air: a ney is played with much more of it than an orchestral flute
+                const float airG = 0.32f + 1.6f * p[TP_K3] * p[TP_K3];
                 // breath vibrato rides on the same (wandering, fading-in) vibrato as the pitch
                 const float trem = p[TP_K8] * 0.25f * lfo;
                 const float edge = 0.3f;
@@ -753,9 +793,20 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float turb = clampf(1.f + 25.f * v.lp[2].process(wn), 0.2f, 2.2f);
                     const float comb = v.dl[2].read(d2);
                     v.lp[3].y += (1.f - v.lp[3].a) * (comb - v.lp[3].y);
-                    v.dl[2].write(wn + 0.82f * v.lp[3].y);
-                    s += noise * 0.16f * (v.breath + 0.6f * puff) * turb * v.body[1].process(0.45f * comb + 0.25f * wn);
+                    v.dl[2].write(wn + 0.88f * v.lp[3].y);
+                    s += noise * airG * (v.breath + 0.6f * puff) * turb * v.body[1].process(0.45f * comb + 0.25f * wn);
                     out[k] = v.tone.process(s) * 0.55f;
+                    const float yl = v.fR.process(bore, 2);
+                    v.ph[3] += 1.f;
+                    if (v.ph[2] < 0.f && yl >= 0.f) {
+                        const float cross = v.ph[3] - 1.f + v.ph[2] / (v.ph[2] - yl);
+                        if (v.ph[4] >= 0.f && listen) {
+                            const float err = (cross - v.ph[4] - period) / period;
+                            if (std::fabs(err) < 0.06f) v.ph[5] = clampf(v.ph[5] - 0.03f * err, -0.012f, 0.012f);
+                        }
+                        v.ph[3] -= cross; v.ph[4] = 0.f;
+                    }
+                    v.ph[2] = yl;
                 }
                 v.dlLen[0] = Db; v.dlLen[1] = Dj; v.dlLen[2] = Dn;
                 break;
