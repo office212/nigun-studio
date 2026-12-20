@@ -205,6 +205,12 @@ basses 6.4 -> 14.4, keys 7.3 -> 16.0, organs 0.4 -> 0.8. All presets: median 7.4
 PresetLevels.kt was regenerated (NIGUN_WRITE_LEVELS=1): the phrase at velocity 0.8 is back at
 -20 LUFS for every preset; no new preset reaches the +12 dB GAIN limit.
 
+StyleLevels.kt was regenerated too (NIGUN_WRITE_STYLE_LEVELS=1): band parts that play softly now play
+softer, so each style's gain moved (most by under 1 dB). The two free taqsim bands (a cello and a soft
+drone at velocity 0.34-0.5, parts at -6 / -9 dB) needed +12.5 / +13 dB, over the generator's old +9 dB
+cap, which is now +13 dB; every style is again within 1.1 LU of the median. **Both files must be
+regenerated once more after the round-5 merges** (the rhythm and style changes move them).
+
 ## 5. Default mix: the player in front, the band behind
 
 **Measured before** (`scripts/demos/mixmeasure.py`: the four band passages of R4DemoSpec mixed as the
@@ -242,7 +248,8 @@ than the melody in about half of the melody's own frequency bands: the band was 
 | Classical takht | -2.9 -> **0.0** | 49.6 -> **22.1 %** | -13.0 -> -28.1 / -3.3 -> -8.7 dB | -17.0 -> -15.6 LUFS |
 | Dabke | -5.6 -> **-2.5** | 45.1 -> **31.4 %** | -12.7 -> -19.5 / -4.1 -> -6.2 dB | -15.5 -> -15.1 LUFS |
 
-(The "after" side is this round's engine and presets too: the oud, qanun and violin models, the
+(Both sides use v0.1.16's style gains; this round's regenerated StyleLevels move these four bands by
+-0.1..+0.3 dB. The "after" side is this round's engine and presets too: the oud, qanun and violin models, the
 velocity law and PresetLevels; the melody's notes are the same.) The dabke's mizmar is still 2.5 LU
 under its band: the drums are the scene's (+1 dB) and belong to the rhythm worker this round. The
 mud measure says the chord, pad and phrase parts now put 6-15 dB less into the band's bottom octave
