@@ -99,9 +99,11 @@ private fun ratio(r: Float): Float = (fmRatios.indexOfFirst { it >= r }.coerceAt
 private fun p(vararg pairs: Pair<TrackParam, Float>) = mapOf(*pairs)
 
 object Presets {
-    private val reverbSmall = p(REV_ON to 1f, REV_SIZE to 0.35f, REV_MIX to 0.18f)
-    private val reverbHall = p(REV_ON to 1f, REV_SIZE to 0.75f, REV_MIX to 0.3f)
-    private val reverbChurch = p(REV_ON to 1f, REV_SIZE to 0.97f, REV_DAMP to 0.3f, REV_MIX to 0.42f)
+    // Insert reverbs, trimmed in round 3 so a band of 6-8 parts stays clear: room 0.18 -> 0.14,
+    // hall 0.30 -> 0.22, church 0.42 -> 0.34 (the reverb also no longer takes the bass, see Effects.cpp)
+    private val reverbSmall = p(REV_ON to 1f, REV_SIZE to 0.35f, REV_MIX to 0.14f)
+    private val reverbHall = p(REV_ON to 1f, REV_SIZE to 0.75f, REV_DAMP to 0.45f, REV_MIX to 0.22f)
+    private val reverbChurch = p(REV_ON to 1f, REV_SIZE to 0.97f, REV_DAMP to 0.3f, REV_MIX to 0.34f)
     private val chorus = p(CHO_ON to 1f, CHO_RATE to 0.7f, CHO_DEPTH to 0.5f, CHO_MIX to 0.45f)
     private val vibrato = p(LFO_RATE to 5.2f, LFO_DELAY to 0.35f, LFO_PITCH to 14f)
     private val rotarySlow = p(ROT_ON to 1f, ROT_FAST to 0f, ROT_MIX to 1f)
@@ -186,7 +188,12 @@ object Presets {
     private const val KIT_909 = 4; private const val KIT_ROCK = 5; private const val KIT_LOFI = 6; private const val KIT_ORIENTAL = 7
     private const val KIT_WORLD = 8
 
-    val all: List<Preset> = listOf(
+    /** Every preset, its GAIN set from the measured balance table (PresetLevels, see PresetLevelTest). */
+    val all: List<Preset> get() = leveled
+    private val leveled: List<Preset> by lazy {
+        unleveled.map { p -> PresetLevels.gainDb[p.id]?.let { g -> p.copy(params = p.params + (GAIN to g)) } ?: p }
+    }
+    private val unleveled: List<Preset> = listOf(
         // ---------------- pianos: the recorded Salamander grand (Yamaha C5), and the modal synthesis models
         sampled("piano.grand", Family.PIANO, "Concert Grand", "פסנתר כנף", SampleSetIds.PIANO, InstrumentIds.PIANO, AMP_R to 0.32f,
             K1 to 0.25f, K2 to 0.55f, K3 to 0.25f, K4 to 0.25f, VEL_SENS to 0.8f),

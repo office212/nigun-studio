@@ -160,6 +160,7 @@ void Delay::process(float* L, float* R, int n, float seconds, float feedback, fl
 
 // ---------------------------------------------------------------- Reverb (8-line FDN)
 Reverb::Reverb() {
+    inHp_.setHighpass(180.f, 0.6f);
     static const float ms[kLines] = {29.7f, 37.1f, 41.1f, 43.7f, 53.3f, 59.9f, 67.7f, 73.1f};
     for (int i = 0; i < kLines; ++i) line_[i].assign((size_t)(ms[i] * 1.7f * kSampleRate / 1000.f) + 64, 0.f);
     pre_.assign(kSampleRate / 20, 0.f);
@@ -171,6 +172,7 @@ void Reverb::clear() {
     for (auto& a : ap_) std::fill(a.begin(), a.end(), 0.f);
     std::fill(pre_.begin(), pre_.end(), 0.f);
     for (float& x : lp_) x = 0.f;
+    inHp_.reset();
 }
 void Reverb::process(float* L, float* R, int n, float size, float damp, float mix, bool wetOnly) {
     static const float ms[kLines] = {29.7f, 37.1f, 41.1f, 43.7f, 53.3f, 59.9f, 67.7f, 73.1f};
@@ -187,7 +189,7 @@ void Reverb::process(float* L, float* R, int n, float size, float damp, float mi
     const int preLen = (int)(0.018f * kSampleRate);
     const int PN = (int)pre_.size();
     for (int i = 0; i < n; ++i) {
-        float in = 0.5f * (L[i] + R[i]);
+        float in = inHp_.process(0.5f * (L[i] + R[i]));
         // pre-delay
         pre_[preW_] = in;
         int pr = preW_ - preLen; if (pr < 0) pr += PN;
@@ -236,33 +238,61 @@ void Reverb::process(float* L, float* R, int n, float size, float damp, float mi
 }
 
 // ---------------------------------------------------------------- Limiter
-Limiter::Limiter() { for (float& x : need_) x = 1.f; }
+Limiter::Limiter() {
+    for (float& x : need_) x = 1.f;
+    // 4x oversampling interpolator for the true-peak detector: windowed sinc, 48 taps (12 per phase)
+    for (int i = 0; i < 48; ++i) {
+        float x = (i - 23.5f) / 4.f;
+        float sinc = std::fabs(x) < 1e-6f ? 1.f : std::sin(kPi * x) / (kPi * x);
+        float w = 0.42f - 0.5f * std::cos(kTwoPi * i / 47.f) + 0.08f * std::cos(2 * kTwoPi * i / 47.f);
+        taps_[i] = sinc * w;
+    }
+}
 void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGainDb) {
     const float ceil = dbToGain(ceilingDb);
     const float in = dbToGain(inputGainDb);
-    const float rel = std::exp(-1.f / (0.08f * kSampleRate));
-    const float att = std::exp(-1.f / (kLook / 4.f));
-    float maxGr = 0.f;
+    const float att = std::exp(-1.f / (kLook / 5.f));                 // reaches the target well inside the lookahead
+    const float relFast = std::exp(-1.f / (0.06f * kSampleRate));     // an isolated peak lets go in ~60 ms
+    const float relSlow = std::exp(-1.f / (0.6f * kSampleRate));      // sustained limiting releases slowly: no pumping
+    const float slowCoef = std::exp(-1.f / (0.4f * kSampleRate));
+    float maxGr = 0.f, sumGr = 0.f;
     for (int i = 0; i < n; ++i) {
-        float xl = L[i] * in, xr = R[i] * in;
+        const float xl = L[i] * in, xr = R[i] * in;
+        hist_[0][hpos_] = xl; hist_[1][hpos_] = xr;
         float pk = std::max(std::fabs(xl), std::fabs(xr));
-        float req = pk > ceil ? ceil / pk : 1.f;
+        for (int c = 0; c < 2; ++c)
+            for (int ph = 1; ph < 4; ++ph) {
+                float acc = 0.f;
+                for (int k = 0; k < 12; ++k) acc += taps_[k * 4 + ph] * hist_[c][(hpos_ - k + 12) % 12];
+                pk = std::max(pk, std::fabs(acc));
+            }
+        hpos_ = (hpos_ + 1) % 12;
+        const float req = pk > ceil ? ceil / pk : 1.f;
         // delay the audio by the lookahead; remember the required gain for the window
-        float outL = dl_[pos_], outR = dr_[pos_];
+        const float outL = dl_[pos_], outR = dr_[pos_];
         dl_[pos_] = xl; dr_[pos_] = xr; need_[pos_] = req;
         if (++pos_ >= kLook) pos_ = 0;
         float target = 1.f;
         for (int k = 0; k < kLook; ++k) target = std::min(target, need_[k]);
-        gain_ = target < gain_ ? att * gain_ + (1 - att) * target : rel * gain_ + (1 - rel) * target;
-        float g = gain_;
-        float ol = outL * g, orr = outR * g;
+        if (target < gain_) gain_ = att * gain_ + (1.f - att) * target;
+        else {
+            // the longer the limiter has been working, the slower it lets go
+            const float w = clampf(slowGr_ / 3.f, 0.f, 1.f);
+            const float rel = relFast + (relSlow - relFast) * w;
+            gain_ = rel * gain_ + (1.f - rel) * target;
+        }
+        const float grNow = -gainToDb(gain_);
+        slowGr_ = slowCoef * slowGr_ + (1.f - slowCoef) * grNow;
+        float ol = outL * gain_, orr = outR * gain_;
         // safety: nothing ever leaves above the ceiling
         if (ol > ceil) ol = ceil; else if (ol < -ceil) ol = -ceil;
         if (orr > ceil) orr = ceil; else if (orr < -ceil) orr = -ceil;
         L[i] = ol; R[i] = orr;
-        maxGr = std::max(maxGr, -gainToDb(g));
+        maxGr = std::max(maxGr, grNow);
+        sumGr += grNow;
     }
     grDb_ = maxGr;
+    meanGrDb_ = n > 0 ? sumGr / n : 0.f;
 }
 
 // ---------------------------------------------------------------- Loudness

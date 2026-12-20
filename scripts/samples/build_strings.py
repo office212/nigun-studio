@@ -64,6 +64,6 @@ for i, (a, (k, root, li, ls, le, rms, tune)) in enumerate(zip(audio, meta)):
     lo = 0 if k == 0 else (roots[k - 1] + root) // 2 + 1
     hi = 127 if k == len(roots) - 1 else (root + roots[k + 1]) // 2
     zones.append(nsp.Zone(i, lo, hi, root, *layers[li], tune=tune, vel_lo=vel_lo))
-size = nsp.write_pack(out, samples, zones)
+size = nsp.write_pack(out, samples, zones, gain=2.5)  # section samples are quiet next to a solo piano: +8 dB at playback
 secs = sum(len(a) for a in audio) / nsp.SR
 print(f"{len(samples)} samples, {secs:.0f} s ({secs * nsp.SR * 2 / 1e6:.1f} MB as 16-bit mono), pack {size / 1e6:.2f} MB")

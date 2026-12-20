@@ -112,20 +112,31 @@ private:
     float lastSize_ = -1.f;
     float g_[kLines] = {0};
     float modPh_ = 0.f;
+    Biquad inHp_;            // keeps the bass out of the tail (a reverb that does not muddy the mix)
 };
 
+// True-peak lookahead limiter. The gain it needs is taken from a 4x oversampled estimate of the
+// signal (so peaks between samples stay under the ceiling too: the ceiling is in dBTP), applied
+// over a 3 ms lookahead, and released program-dependently: quickly after an isolated peak, slowly
+// while the limiter is working continuously, so dense mixes are held down without pumping.
 class Limiter {
 public:
     Limiter();
     void process(float* L, float* R, int n, float ceilingDb, float inputGainDb);
     float gainReductionDb() const { return grDb_; }
-    static constexpr int kLook = 96;  // 2 ms lookahead
+    /** Gain reduction averaged over the last block (dB), for headroom measurements. */
+    float meanGainReductionDb() const { return meanGrDb_; }
+    static constexpr int kLook = 144;  // 3 ms lookahead
 private:
     float dl_[kLook] = {0}, dr_[kLook] = {0};
     float need_[kLook] = {0};
+    float hist_[2][12] = {{0}};
+    float taps_[48];
+    int hpos_ = 0;
     int pos_ = 0;
     float gain_ = 1.f;
-    float grDb_ = 0.f;
+    float slowGr_ = 0.f;
+    float grDb_ = 0.f, meanGrDb_ = 0.f;
 };
 
 // ITU-R BS.1770-4 / EBU R128 loudness: momentary (400 ms), short-term (3 s), gated integrated,

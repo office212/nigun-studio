@@ -57,8 +57,8 @@ strokes = [
     ((88,), 88, I + "Tambourine 2/Tamb2_Hit_v*_rr*_Mid.wav", 0.6, -10.0, -1, 0),  # riq jingles
     ((89,), 89, M + "Frame Drum/HDrumL_Hit_v*_rr*_Sum.wav", 1.6, -3.0, -1, 0),
     ((90,), 90, M + "Frame Drum/HDrumS_Hit_v*_rr*_Sum.wav", 1.4, -5.0, -1, 0),
-    ((105,), 105, I + "Finger Cymbals/Fing_Cymb.wav", 2.5, -9.0, 2, 0),          # sagat open
-    ((106,), 106, I + "Finger Cymbals/Fing_Cymb.wav", 0.4, -9.0, 2, 0.06),       # sagat closed: damped at once
+    ((105,), 105, I + "Finger Cymbals/Fing_Cymb.wav", 2.5, -1.0, 2, 0),          # sagat open
+    ((106,), 106, I + "Finger Cymbals/Fing_Cymb.wav", 0.4, -3.0, 2, 0.06),       # sagat closed: damped at once
     ((93,), 93, I + "Cajon/Cajon_hit2_*_rr*.wav", 0.6, -3.0, -1, 0),
     ((94,), 94, I + "Cajon/Cajon_hit1_*_rr*.wav", 0.5, -4.0, -1, 0),
 ]
