@@ -27,8 +27,14 @@ object ArrangerApi {
     const val CMD_MODULATE = 11      // a: new key root, b: new scale mask; takes the staged tuning and chord with it; lands on the next bar line (at once when not running / rubato)
     const val CMD_STAGE = 12         // a: 0..11 pitch class, b: cents x 100 of the next modulation's tuning; a = 12: b = packed chord the band takes with the modulation
     const val CMD_TUNE_CLEAR = 13    // the project's tuning was changed by hand: drop a modulation's tuning
+    const val CMD_PLAYER = 14        // a player note (offline arranging and tests; live notes reach the band from the engine itself): a = note (-1 all off), b = velocity x 1000 (0 = off)
+    const val CMD_FOLLOW = 15        // a: bit 0 = the band follows the player's energy, bit 1 = it answers phrases (fills, echoes, heterophony); the engine starts with 3
+    /** CMD_STAGE a = STAGE_BRIDGE: one note of the next modulation's bridge (b = [ModulationBridge.pack]) */
+    const val STAGE_BRIDGE = 13
     /** offline arranging only (nativeArrangeOffline): a = the song's BPM, for the band's human timing */
     const val CMD_OFFLINE_TEMPO = 100
+    /** offline arranging only: a = 1 lets an ending's ritardando stretch the band (off by default: a song's tracks end at their end tick) */
+    const val CMD_OFFLINE_RIT = 101
     const val CHORD_RELEASED = -2
 
     // nativeArrState(out: IntArray(16))
@@ -43,4 +49,9 @@ object ArrangerApi {
     const val ST_VARIATION = 8       // current main variation 0..3
     const val ST_TRANSPORT_LINKED = 9 // 1 while a CMD_LINK_TRANSPORT is pending
     const val ST_MODULATIONS = 10    // modulations landed since the engine started (counter)
+    const val ST_ENERGY = 11         // the player's energy as the band follows it, x 1000 (500 = neutral)
+    const val ST_LIFT = 12           // variations the band moved by itself, + 4 (4 = none)
+    const val ST_ANSWERS = 13        // phrases the band has answered (counter)
+    const val ST_TRANSITION = 14     // 1 while a modulation's transition plays
+    const val ST_RUN = 15            // 1 while the player plays a run (the band drops back)
 }

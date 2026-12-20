@@ -647,6 +647,10 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
                     SectionButton(stringResource(R.string.pf_sync), arr.syncStart || arr.running == 2, false, Modifier.weight(1.4f).testTag("pf.sync"), stringResource(R.string.pf_sync_long)) { vm.arranger.setSyncStart(!arr.syncStart) }
                 }
             }
+            DrawerItem(stringResource(R.string.pf_follow), stringResource(R.string.pf_follow_hint)) {
+                StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.follow"), label = stringResource(R.string.pf_follow),
+                    active = arr.followEnergy, activeColor = C.sage) { vm.arranger.setFollowEnergy(!arr.followEnergy) }
+            }
             if (vm.perform.spaces.isNotEmpty()) DrawerItem(stringResource(R.string.pf_space), stringResource(R.string.pf_space_hint)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     vm.perform.spaces.forEach { (key, label) ->

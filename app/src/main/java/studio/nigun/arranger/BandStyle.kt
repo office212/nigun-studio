@@ -23,6 +23,25 @@ enum class PartRole {
 
 enum class SectionKind { INTRO, MAIN, FILL, BREAK, ENDING }
 
+/** How a band part listens to the player (engine/Arranger.h ArrListen). */
+enum class Listen {
+    NONE,
+    /** plays the player's melody in heterophony, on the next 16th (the takht's qanun) */
+    FOLLOW,
+    /** echoes the end of the player's phrase in the rest after it (the strings) */
+    ANSWER,
+    /** turns around a note the player holds (the oud) */
+    ORNAMENT,
+}
+
+/**
+ * How a style ends (round 6): [STOP] in tempo, one short unison stroke (dance bands: dabke, freylekhs,
+ * rock); [HELD] a slight ritardando into a held final chord (pop, jazz); [BROAD] a broad ritardando
+ * into a held final (slow songs); [CLASSICAL] the takht's qafla: the broadest ritardando, the lead's
+ * cadence onto the maqam's tonic.
+ */
+enum class EndingKind(val rit: Int) { STOP(0), HELD(1), BROAD(2), CLASSICAL(3) }
+
 /** tick: from the start of the section (PPQ 960); note over C major 7 (pitched) or a Dn drum number. */
 data class PatternNote(val tick: Int, val length: Int, val note: Int, val velocity: Float)
 
@@ -40,6 +59,8 @@ data class StylePart(
     val nameHe: String = "",
     /** how far behind the grid this part sits, in ms (null = the role's default: drums 2, bass 5, chords 7, pad 9, phrase 6) */
     val lagMs: Int? = null,
+    /** how this part listens to the player (null/NONE = it plays its pattern only) */
+    val listen: Listen = Listen.NONE,
 )
 
 data class StyleSection(
@@ -92,6 +113,10 @@ data class BandStyle(
      * Several MAIN sections with the same index are alternates: each part picks one per cycle.
      */
     val feel: Int = 0,
+    /** how the ending lands (its ritardando goes to the engine; the content is written for it) */
+    val ending: EndingKind = EndingKind.HELD,
+    /** the ending lands on the maqam's tonic whatever drone or chord is held (maqam bands) */
+    val qafla: Boolean = false,
 ) {
     /** the MAIN alternates of variation [index] (the first is what [section] gives) */
     fun alternates(index: Int): List<StyleSection> = sections.filter { it.kind == SectionKind.MAIN && it.index == index }
