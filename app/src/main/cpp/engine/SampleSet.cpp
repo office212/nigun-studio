@@ -935,7 +935,7 @@ void SampleSetBank::loaderLoop(bool urgent) {
             continue;
         }
         // the audio thread cannot notify: poll its request bits a few times a second
-        impl_->cv.wait_for(lk, std::chrono::milliseconds(urgent ? 20 : 200));
+        impl_->cv.wait_for(lk, std::chrono::milliseconds(urgent ? 25 : 1000));
     }
 }
 
@@ -960,15 +960,18 @@ void SampleSetBank::prefetchLoop() {
     int64_t done[kStreamSlots] = {0};
     auto lastHeads = std::chrono::steady_clock::now() - std::chrono::seconds(10);
     auto lastCollect = lastHeads;
+    auto lastStream = std::chrono::steady_clock::now();
     std::unique_lock<std::mutex> lk(impl_->m);
     while (!impl_->quit) {
         lk.unlock();
         const auto now = std::chrono::steady_clock::now();
         clock_.store((uint32_t)std::chrono::duration_cast<std::chrono::seconds>(now - impl_->t0).count(), std::memory_order_relaxed);
         // read ahead of every playing voice of a mapped sample
+        int streaming = 0;
         for (int i = 0; i < kStreamSlots; ++i) {
             const SampleData* sd = streams_[i].sd.load(std::memory_order_acquire);
             if (!sd) { last[i] = nullptr; continue; }
+            ++streaming;
             if (sd != last[i]) { last[i] = sd; done[i] = 0; }
             const int64_t pos = std::max<int64_t>(0, streams_[i].pos.load(std::memory_order_relaxed));
             const int64_t ahead = (int64_t)(kAheadSeconds * kSampleRate * 2.f * sd->rateRatio);   // x2: notes pitched up read faster
@@ -999,8 +1002,13 @@ void SampleSetBank::prefetchLoop() {
             }
         }
         if (now - lastCollect > std::chrono::milliseconds(500)) { lastCollect = now; collect(false); }
+        // wake often only while voices stream (4 ms; the read-ahead is 0.6 s); idle, rarely, so that a phone
+        // at rest is not kept awake: a new voice plays its resident 0.35 s head until the next wake-up
+        if (streaming) lastStream = now;
+        const auto idle = now - lastStream;
+        const int waitMs = streaming ? 4 : (idle < std::chrono::seconds(60) ? 40 : 200);   // < the 0.35 s head
         lk.lock();
-        impl_->cv.wait_for(lk, std::chrono::milliseconds(4));
+        impl_->cv.wait_for(lk, std::chrono::milliseconds(waitMs));
     }
 }
 

@@ -95,7 +95,13 @@ one voice.
 Not included: the convolution reverb another worker is building (its cost adds to the band figure).
 
 Polyphony: 64 sounding voices per track (96 slots: the spare ones let up to 32 stolen voices fade out
-at the same moment); physical models 26 per track (their delay lines exist for 32 slots).
+at the same moment); physical models 26 per track (their delay lines exist for 32 slots). Memory per
+track grows by about 0.4 MB (voice slots 117 -> 343 KB, sympathetic strings 196 KB): some 7 MB for a
+song with a band.
+
+Background threads: the urgent loader polls the audio thread's load requests every 25 ms; the prefetch
+thread wakes every 4 ms while voices stream from mapped samples, every 40 ms when idle, every 200 ms
+after a minute without voices (a new note plays its resident 0.35 s head until the next wake-up).
 
 ## 4. What the app shows (for the UI)
 

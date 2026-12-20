@@ -16,36 +16,36 @@ modulation and short-note ring. Distances are in "clearly audible units" (4 dB R
 Closest pairs overall:
 
 - `drums.acoustic.synth` / `drums.jazz`: 1.01
-- `drums.tight` / `drums.rock`: 1.09
+- `drums.tight` / `drums.rock`: 1.14
+- `piano.dark` / `piano.mellow`: 1.20
 - `clarinet.turkish` / `klezmer.clarinet`: 1.23
 - `pad.reeds` / `cello.arabic`: 1.35
 - `str.fiddle` / `klezmer.violin`: 1.39
 - `wind.trombone` / `klezmer.trombone`: 1.42
 - `drums.acoustic.synth` / `drums.808`: 1.50
-- `drums.world` / `drums.oriental`: 1.61
+- `piano.grand` / `piano.mellow`: 1.51
 - `drums.808` / `drums.jazz`: 1.61
+- `drums.world` / `drums.oriental`: 1.62
 - `str.violin` / `str.fiddle`: 1.72
-- `wind.trumpet` / `klezmer.trumpet`: 1.72
-- `str.violin.romantic` / `kamancheh`: 1.75
 
 | Preset id | Name | Family | Instrument | Kind | Note | Centroid Hz | Attack ms | Sustain dB | Release ms | Nearest | Distance |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `piano.grand` | Concert Grand / פסנתר כנף | PIANO | piano | ? | 60 | 497 | 40 | -32.1 | 100 | `piano.dark` | 1.85 |
-| `piano.bright` | Bright Pop Piano / פסנתר פופ בהיר | PIANO | piano | ? | 60 | 526 | 20 | -29.7 | 100 | `piano.stage` | 3.37 |
-| `piano.felt` | Soft Felt Piano / פסנתר לבד רך | PIANO | piano | ? | 60 | 484 | 30 | -31.6 | 200 | `piano.dark` | 2.56 |
+| `piano.grand` | Concert Grand / פסנתר כנף | PIANO | piano | ? | 60 | 497 | 30 | -32.0 | 110 | `piano.mellow` | 1.51 |
+| `piano.bright` | Bright Pop Piano / פסנתר פופ בהיר | PIANO | piano | ? | 60 | 526 | 20 | -29.4 | 90 | `piano.felt` | 3.16 |
+| `piano.felt` | Soft Felt Piano / פסנתר לבד רך | PIANO | piano | ? | 60 | 485 | 50 | -31.9 | 160 | `piano.dark` | 1.91 |
 | `piano.modal` | Modal Grand (synthesised) / פסנתר כנף מסונתז | PIANO | piano | piano | 60 | 362 | 20 | -19.8 | 40 | `piano.modal.bright` | 2.05 |
 | `piano.honky` | Honky-Tonk / פסנתר בר | PIANO | piano | piano | 60 | 396 | 20 | -20.5 | 40 | `piano.modal.bright` | 2.41 |
 | `piano.upright` | Lo-fi Upright / פסנתר זקוף לו-פיי | PIANO | piano | piano | 60 | 323 | 20 | -19.6 | 40 | `piano.modal` | 2.38 |
-| `piano.dark` | Dark Cinematic Piano / פסנתר קולנועי כהה | PIANO | piano | ? | 60 | 497 | 20 | -33.2 | 200 | `piano.grand` | 1.85 |
-| `piano.stage` | Stage Piano / פסנתר במה | PIANO | piano | ? | 60 | 529 | 20 | -27.9 | 100 | `piano.bright` | 3.37 |
-| `piano.mellow` | Warm Ballad Piano / פסנתר בלדה חם | PIANO | piano | ? | 60 | 504 | 20 | -32.3 | 180 | `piano.dark` | 3.82 |
+| `piano.dark` | Dark Cinematic Piano / פסנתר קולנועי כהה | PIANO | piano | ? | 60 | 498 | 30 | -32.5 | 170 | `piano.mellow` | 1.20 |
+| `piano.stage` | Stage Piano / פסנתר במה | PIANO | piano | ? | 60 | 530 | 20 | -27.6 | 90 | `piano.bright` | 3.47 |
+| `piano.mellow` | Warm Ballad Piano / פסנתר בלדה חם | PIANO | piano | ? | 60 | 510 | 30 | -31.9 | 150 | `piano.dark` | 1.20 |
 | `piano.modal.bright` | Bright Modal Piano (synthesised) / פסנתר מסונתז בהיר | PIANO | piano | piano | 60 | 453 | 20 | -20.3 | 40 | `piano.modal` | 2.05 |
 | `keys.tine` | Tine Electric Piano / פסנתר חשמלי | KEYS | epiano | fm | 60 | 263 | 70 | -6.0 | 330 | `keys.suitcase` | 2.38 |
 | `keys.wurl` | Reed Electric Piano / פסנתר חשמלי לשונית | KEYS | epiano | fm | 60 | 569 | 10 | -9.2 | 250 | `world.bouzouki` | 4.31 |
 | `keys.suitcase` | Suitcase EP with Tremolo / פסנתר חשמלי עם טרמולו | KEYS | epiano | fm | 60 | 281 | 70 | -5.3 | 410 | `keys.tine` | 2.38 |
 | `keys.glass` | Glass Keys / קלידי זכוכית | KEYS | epiano | fm | 60 | 906 | 20 | -12.5 | 580 | `synth.digital` | 6.66 |
 | `keys.clav` | Funky Clav / קלביה פאנקי | KEYS | epiano | fm | 60 | 947 | 20 | -14.3 | 60 | `organ.reggae` | 5.44 |
-| `keys.celesta` | Celesta / צ'לסטה | KEYS | epiano | fm | 60 | 562 | 20 | -26.6 | 450 | `piano.felt` | 5.76 |
+| `keys.celesta` | Celesta / צ'לסטה | KEYS | epiano | fm | 60 | 562 | 20 | -26.6 | 450 | `piano.dark` | 5.98 |
 | `keys.harpsi` | Harpsichord / צ'מבלו | KEYS | harpsichord | analog | 60 | 634 | 10 | -39.5 | 10 | `world.mandolin` | 4.02 |
 | `keys.harpsi.lute` | Harpsichord Lute Stop / צ'מבלו רגיסטר לאוטה | KEYS | harpsichord | pluck | 60 | 959 | 10 | -111.3 | 10 | `klezmer.guitar` | 7.36 |
 | `organ.jazz` | Jazz Organ (perc, slow rotor) / אורגן ג'אז | ORGAN | organ.tonewheel | organ | 60 | 256 | 240 | -3.1 | 60 | `organ.ballad` | 3.96 |
@@ -65,9 +65,9 @@ Closest pairs overall:
 | `organ.combo.flute` | Combo Organ Flute Tabs / אורגן קומבו חליל | ORGAN | organ.combo | combo | 60 | 276 | 20 | -0.6 | 230 | `organ.soft` | 5.46 |
 | `organ.combo.surf` | Sixties Combo with Percussion / אורגן שנות ה-60 | ORGAN | organ.combo | combo | 60 | 1017 | 10 | -22.5 | 20 | `piano.modal.bright` | 4.22 |
 | `organ.harmonium` | Harmonium / הרמוניום | ORGAN | accordion | freereed | 60 | 552 | 500 | -0.6 | 810 | `klezmer.accordion.bandoneon` | 2.07 |
-| `str.ensemble` | String Ensemble / אנסמבל מיתרים | STRINGS | violin | ? | 67 | 1683 | 900 | -3.0 | 810 | `str.slow` | 2.22 |
-| `str.slow` | Slow Strings / מיתרים איטיים | STRINGS | violin | ? | 67 | 1648 | 840 | -2.4 | 810 | `str.ensemble` | 2.22 |
-| `str.cello` | Cello Section / קבוצת צ'לו | STRINGS | cello | ? | 48 | 286 | 170 | -2.5 | 810 | `str.contrabass` | 2.80 |
+| `str.ensemble` | String Ensemble / אנסמבל מיתרים | STRINGS | violin | ? | 67 | 1693 | 910 | -3.3 | 800 | `str.slow` | 2.07 |
+| `str.slow` | Slow Strings / מיתרים איטיים | STRINGS | violin | ? | 67 | 1652 | 900 | -2.7 | 810 | `str.ensemble` | 2.07 |
+| `str.cello` | Cello Section / קבוצת צ'לו | STRINGS | cello | ? | 48 | 286 | 170 | -2.7 | 810 | `str.contrabass` | 2.82 |
 | `str.ensemble.analog` | String Machine (analog) / מכונת מיתרים אנלוגית | STRINGS | violin | analog | 67 | 712 | 410 | -6.3 | 780 | `str.slow.analog` | 1.79 |
 | `str.slow.analog` | Slow Analog Strings / מיתרים אנלוגיים איטיים | STRINGS | violin | analog | 67 | 694 | 880 | -0.9 | 810 | `str.ensemble.analog` | 1.79 |
 | `str.pizz` | Pizzicato / פיציקטו | STRINGS | violin | analog | 67 | 613 | 10 | -46.8 | 10 | `world.koto` | 4.50 |
@@ -78,14 +78,14 @@ Closest pairs overall:
 | `str.fiddle` | Folk Fiddle / כינור עממי | STRINGS | violin | bowed | 67 | 1098 | 430 | -0.4 | 440 | `klezmer.violin` | 1.39 |
 | `str.viola` | Solo Viola / ויולה סולו | STRINGS | violin | bowed | 67 | 474 | 290 | -0.9 | 810 | `violin.arabic` | 1.97 |
 | `str.cello.solo` | Solo Cello (bowed model) / צ'לו סולו | STRINGS | cello | bowed | 48 | 692 | 400 | -1.2 | 810 | `klezmer.accordion.bandoneon` | 3.36 |
-| `str.contrabass` | Bowed Contrabass / קונטרבס בקשת | STRINGS | cello | bowed | 48 | 293 | 520 | -0.9 | 770 | `str.cello` | 2.80 |
+| `str.contrabass` | Bowed Contrabass / קונטרבס בקשת | STRINGS | cello | bowed | 48 | 293 | 520 | -0.9 | 770 | `str.cello` | 2.82 |
 | `choir.aah` | Choir Aah / מקהלה אָה | CHOIR | voice | formant | 60 | 785 | 320 | -8.2 | 740 | `choir.female` | 2.98 |
 | `choir.ooh` | Choir Ooh / מקהלה אוּ | CHOIR | voice | formant | 60 | 291 | 300 | -4.4 | 760 | `pad.warm` | 3.04 |
 | `choir.female` | Female Voices / קולות נשים | CHOIR | voice | formant | 60 | 569 | 650 | -6.9 | 810 | `pad.shimmer` | 2.65 |
 | `choir.chant` | Male Chant / שירת גברים | CHOIR | voice | formant | 60 | 391 | 760 | -8.5 | 810 | `choir.breath` | 4.36 |
 | `choir.breath` | Breathy Voices / קולות נשימה | CHOIR | voice | formant | 60 | 390 | 620 | -2.3 | 810 | `choir.female` | 3.66 |
 | `choir.solo` | Solo Voice Eh / קול סולו אֶה | CHOIR | voice | formant | 60 | 471 | 120 | -1.9 | 810 | `synth.keys` | 4.12 |
-| `gtr.nylon` | Nylon Guitar / גיטרה קלאסית | GUITAR | guitar | ? | 52 | 214 | 30 | -17.5 | 180 | `oud.taqsim` | 5.11 |
+| `gtr.nylon` | Nylon Guitar / גיטרה קלאסית | GUITAR | guitar | ? | 52 | 213 | 30 | -17.5 | 200 | `oud.taqsim` | 5.10 |
 | `gtr.nylon.model` | Nylon Guitar (string model) / גיטרה קלאסית מסונתזת | GUITAR | guitar | pluck | 52 | 616 | 10 | -43.6 | 10 | `bass.pick` | 4.83 |
 | `gtr.steel` | Steel Acoustic / גיטרה אקוסטית | GUITAR | guitar | pluck | 52 | 1283 | 10 | -34.8 | 20 | `gtr.12` | 4.27 |
 | `gtr.clean` | Clean Electric / גיטרה חשמלית נקייה | GUITAR | guitar | pluck | 52 | 858 | 10 | -25.7 | 40 | `gtr.12` | 3.21 |
@@ -98,7 +98,7 @@ Closest pairs overall:
 | `bass.finger` | Finger Bass / בס אצבעות | BASS | bass | pluck | 40 | 510 | 10 | -35.3 | 10 | `world.mandolin` | 5.39 |
 | `bass.pick` | Pick Bass / בס מפרט | BASS | bass | pluck | 40 | 1094 | 10 | -42.2 | 10 | `gtr.nylon.model` | 4.83 |
 | `bass.upright` | Upright Bass / קונטרבס | BASS | bass | pluck | 40 | 472 | 10 | -59.8 | 10 | `gtr.jazz` | 5.80 |
-| `bass.fretless` | Fretless Bass / בס פרטלס | BASS | bass | pluck | 40 | 577 | 10 | -18.5 | 70 | `piano.bright` | 4.79 |
+| `bass.fretless` | Fretless Bass / בס פרטלס | BASS | bass | pluck | 40 | 577 | 10 | -18.5 | 70 | `piano.bright` | 4.76 |
 | `bass.synth` | Classic Synth Bass / בס סינתיסייזר | BASS | synth | analog | 40 | 137 | 10 | -4.7 | 120 | `bass.reese` | 5.85 |
 | `bass.808` | Sub 808 / סאב 808 | BASS | synth | analog | 40 | 83 | 20 | -5.3 | 280 | `bass.acid` | 6.13 |
 | `bass.acid` | Acid Bass / בס אסיד | BASS | synth | analog | 40 | 175 | 60 | -0.8 | 80 | `bass.fm` | 4.56 |
@@ -113,7 +113,7 @@ Closest pairs overall:
 | `wind.flute` | Concert Flute (jet model) / חליל צד | WIND | flute | flute | 72 | 701 | 480 | -3.3 | 560 | `wind.shakuhachi` | 2.07 |
 | `wind.piccolo` | Piccolo / פיקולו | WIND | flute | flute | 72 | 1236 | 80 | -1.4 | 330 | `lead.mizrahi` | 5.38 |
 | `wind.shakuhachi` | Bamboo Flute (breath tremolo) / חליל במבוק | WIND | flute | flute | 72 | 638 | 470 | -3.5 | 810 | `wind.flute` | 2.07 |
-| `wind.clarinet.sampled` | Clarinet / קלרינט מוקלט | WIND | clarinet | ? | 62 | 375 | 70 | -0.7 | 280 | `wind.harmonica` | 4.38 |
+| `wind.clarinet.sampled` | Clarinet / קלרינט מוקלט | WIND | clarinet | ? | 62 | 373 | 70 | -0.7 | 280 | `wind.harmonica` | 4.36 |
 | `wind.clarinet` | Clarinet (reed model) / קלרינט | WIND | clarinet | reed | 62 | 668 | 160 | -0.3 | 240 | `klezmer.clarinet` | 5.02 |
 | `wind.sax` | Tenor Saxophone / סקסופון טנור | WIND | sax | reed | 62 | 341 | 200 | -1.1 | 150 | `wind.trombone` | 4.88 |
 | `wind.altosax` | Alto Sax (bright) / סקסופון אלט | WIND | sax | reed | 62 | 1463 | 130 | -0.1 | 200 | `klezmer.clarinet` | 2.19 |
@@ -126,7 +126,7 @@ Closest pairs overall:
 | `world.koto` | Koto / קוטו | WORLD | harp | pluck | 60 | 1064 | 10 | -44.2 | 10 | `str.pizz` | 4.50 |
 | `world.mandolin` | Mandolin / מנדולינה | WORLD | bouzouki | lute | 62 | 422 | 10 | -34.4 | 20 | `keys.harpsi` | 4.02 |
 | `world.balalaika` | Balalaika (tremolo picking) / בללייקה | WORLD | bouzouki | lute | 62 | 719 | 70 | -98.3 | 10 | `synth.arp` | 6.73 |
-| `world.dulcimer` | Hammered Dulcimer / דולצימר מוקש | WORLD | santur | hammered | 67 | 485 | 10 | -33.7 | 150 | `piano.mellow` | 5.27 |
+| `world.dulcimer` | Hammered Dulcimer / דולצימר מוקש | WORLD | santur | hammered | 67 | 485 | 10 | -33.7 | 150 | `world.qanun` | 6.36 |
 | `mallet.marimba` | Marimba / מרימבה | MALLETS | mallets | fm | 72 | 1069 | 10 | -104.4 | 10 | `klezmer.guitar` | 8.15 |
 | `mallet.vibes` | Vibraphone / ויברפון | MALLETS | mallets | fm | 72 | 639 | 20 | -13.6 | 810 | `lead.square` | 4.95 |
 | `mallet.bell` | FM Bell / פעמון | MALLETS | mallets | fm | 72 | 3397 | 10 | -13.6 | 810 | `lead.saw` | 7.38 |
@@ -156,16 +156,16 @@ Closest pairs overall:
 | `synth.keys` | Poly Keys / קלידים פוליפוניים | SYNTH | synth | analog | 60 | 452 | 20 | -4.8 | 330 | `synth.stab` | 3.54 |
 | `synth.digital` | Digital Bell Keys / קלידים דיגיטליים | SYNTH | synth | fm | 60 | 540 | 20 | -9.5 | 420 | `world.bouzouki` | 5.74 |
 | `synth.arp` | Arp Blip / בליפ ארפג'יו | SYNTH | synth | analog | 60 | 506 | 10 | -70.5 | 10 | `world.balalaika` | 6.73 |
-| `drums.acoustic` | Studio Acoustic Kit / ערכת תופים אקוסטית | DRUMS | drumkit | drums | 36 | 545 | 19 | 0.0 | 377 | `drums.lofi` | 1.91 |
+| `drums.acoustic` | Studio Acoustic Kit / ערכת תופים אקוסטית | DRUMS | drumkit | drums | 36 | 516 | 27 | 0.0 | 367 | `drums.lofi` | 2.14 |
 | `drums.acoustic.synth` | Synthesised Acoustic Kit / ערכת תופים מסונתזת | DRUMS | drumkit | drums | 36 | 667 | 10 | 0.0 | 246 | `drums.jazz` | 1.01 |
-| `drums.tight` | Tight Pop Kit / ערכת פופ הדוקה | DRUMS | drumkit | drums | 36 | 1558 | 16 | 0.0 | 331 | `drums.rock` | 1.09 |
+| `drums.tight` | Tight Pop Kit / ערכת פופ הדוקה | DRUMS | drumkit | drums | 36 | 1538 | 14 | 0.0 | 333 | `drums.rock` | 1.14 |
 | `drums.808` | Boom 808 Kit / ערכת 808 | DRUMS | drumkit | drums | 36 | 785 | 11 | 0.0 | 301 | `drums.acoustic.synth` | 1.50 |
 | `drums.909` | Punch 909 Kit / ערכת 909 | DRUMS | drumkit | drums | 36 | 1656 | 10 | 0.0 | 260 | `drums.wedding` | 2.10 |
-| `drums.lofi` | Lo-fi Kit / ערכת לו-פיי | DRUMS | drumkit | drums | 36 | 545 | 13 | 0.0 | 247 | `drums.acoustic` | 1.91 |
+| `drums.lofi` | Lo-fi Kit / ערכת לו-פיי | DRUMS | drumkit | drums | 36 | 545 | 13 | 0.0 | 247 | `drums.acoustic` | 2.14 |
 | `drums.jazz` | Jazz Kit (brushes feel) / ערכת ג'אז | DRUMS | drumkit | drums | 36 | 591 | 10 | 0.0 | 287 | `drums.acoustic.synth` | 1.01 |
-| `drums.rock` | Big Rock Kit / ערכת רוק | DRUMS | drumkit | drums | 36 | 1469 | 19 | 0.0 | 393 | `drums.tight` | 1.09 |
-| `drums.world` | Middle Eastern & World Percussion / כלי הקשה מזרחיים ועולמיים | DRUMS | percussion | drums | 84 | 111 | 12 | 0.0 | 200 | `drums.oriental` | 1.61 |
-| `drums.oriental` | Oriental Ensemble Kit / ערכת אנסמבל מזרחי | DRUMS | percussion | drums | 84 | 100 | 12 | 0.0 | 343 | `drums.world` | 1.61 |
+| `drums.rock` | Big Rock Kit / ערכת רוק | DRUMS | drumkit | drums | 36 | 1429 | 19 | 0.0 | 390 | `drums.tight` | 1.14 |
+| `drums.world` | Middle Eastern & World Percussion / כלי הקשה מזרחיים ועולמיים | DRUMS | percussion | drums | 84 | 111 | 12 | 0.0 | 200 | `drums.oriental` | 1.62 |
+| `drums.oriental` | Oriental Ensemble Kit / ערכת אנסמבל מזרחי | DRUMS | percussion | drums | 84 | 100 | 12 | 0.0 | 350 | `drums.world` | 1.62 |
 | `drums.wedding` | Wedding Band Kit / ערכת תופי חתונה | DRUMS | drumkit.wedding | drums | 36 | 1114 | 10 | 0.0 | 204 | `drums.909` | 2.10 |
 | `world.oud` | Oud (Arabic) / עוד | ORIENTAL_STRINGS | oud | lute | 55 | 217 | 20 | -31.4 | 30 | `oud.iraqi` | 5.99 |
 | `oud.turkish` | Turkish Ud (bright, light) / עוד טורקי | ORIENTAL_STRINGS | oud | lute | 55 | 228 | 20 | -20.9 | 70 | `oud.taqsim` | 3.35 |
@@ -191,16 +191,16 @@ Closest pairs overall:
 | `zurna` | Zurna (outdoor, piercing) / זורנה | ORIENTAL_WIND | mizmar | reed | 67 | 1463 | 120 | -0.3 | 110 | `mizmar` | 2.87 |
 | `duduk` | Duduk / Mey (soft double reed) / דודוק | ORIENTAL_WIND | mizmar | reed | 67 | 443 | 220 | -0.3 | 720 | `str.viola` | 3.26 |
 | `clarinet.turkish` | Turkish G Clarinet (glissando) / קלרינט טורקי | ORIENTAL_WIND | clarinet | reed | 62 | 1797 | 150 | -0.4 | 300 | `klezmer.clarinet` | 1.23 |
-| `perc.darbuka` | Darbuka (clay, dry) / דרבוקה | ORIENTAL_PERCUSSION | darbuka | drums | 84 | 671 | 22 | 0.0 | 278 | `drums.lofi` | 2.89 |
-| `perc.darbuka.egyptian` | Egyptian Darbuka (aluminium, ringing) / דרבוקה מצרית | ORIENTAL_PERCUSSION | darbuka | drums | 84 | 317 | 12 | 0.0 | 210 | `klezmer.drums` | 3.28 |
-| `perc.doholla` | Doholla (bass darbuka) / דוחולה | ORIENTAL_PERCUSSION | darbuka | drums | 111 | 82 | 13 | 0.0 | 507 | `drums.world` | 4.00 |
-| `perc.riq` | Riq / ריק | ORIENTAL_PERCUSSION | riq | drums | 96 | 1170 | 10 | 0.0 | 140 | `drums.wedding` | 2.78 |
-| `perc.daf` | Daf (ring jingles) / דף | ORIENTAL_PERCUSSION | daf | drums | 98 | 110 | 13 | 0.0 | 223 | `drums.oriental` | 2.25 |
-| `perc.bendir` | Bendir (snare buzz) / בנדיר | ORIENTAL_PERCUSSION | bendir | drums | 101 | 294 | 10 | 0.0 | 180 | `klezmer.drums` | 2.34 |
+| `perc.darbuka` | Darbuka (clay, dry) / דרבוקה | ORIENTAL_PERCUSSION | darbuka | drums | 84 | 647 | 22 | 0.0 | 277 | `drums.lofi` | 2.90 |
+| `perc.darbuka.egyptian` | Egyptian Darbuka (aluminium, ringing) / דרבוקה מצרית | ORIENTAL_PERCUSSION | darbuka | drums | 84 | 317 | 12 | 0.0 | 210 | `perc.bendir` | 3.30 |
+| `perc.doholla` | Doholla (bass darbuka) / דוחולה | ORIENTAL_PERCUSSION | darbuka | drums | 111 | 82 | 13 | 0.0 | 507 | `drums.oriental` | 3.95 |
+| `perc.riq` | Riq / ריק | ORIENTAL_PERCUSSION | riq | drums | 96 | 1175 | 10 | 0.0 | 137 | `drums.wedding` | 2.80 |
+| `perc.daf` | Daf (ring jingles) / דף | ORIENTAL_PERCUSSION | daf | drums | 98 | 110 | 13 | 0.0 | 223 | `drums.oriental` | 2.26 |
+| `perc.bendir` | Bendir (snare buzz) / בנדיר | ORIENTAL_PERCUSSION | bendir | drums | 101 | 294 | 10 | 0.0 | 180 | `klezmer.drums` | 2.43 |
 | `perc.mazhar` | Mazhar (heavy jingles) / מזהר | ORIENTAL_PERCUSSION | mazhar | drums | 103 | 178 | 10 | 0.0 | 225 | `drums.world` | 4.44 |
-| `perc.sagat` | Sagat (finger cymbals) / צאגאת | ORIENTAL_PERCUSSION | sagat | drums | 105 | 4523 | 40 | 0.0 | 350 | `drums.909` | 5.97 |
-| `perc.tabl` | Tabl Baladi (big drum) / תבל בלדי | ORIENTAL_PERCUSSION | tabl | drums | 112 | 88 | 10 | 0.0 | 195 | `drums.oriental` | 2.65 |
-| `perc.tof` | Tof (frame drum) / תוף מרים | ORIENTAL_PERCUSSION | daf | drums | 89 | 243 | 20 | 0.0 | 500 | `perc.darbuka.egyptian` | 3.32 |
+| `perc.sagat` | Sagat (finger cymbals) / צאגאת | ORIENTAL_PERCUSSION | sagat | drums | 105 | 4459 | 40 | 0.0 | 330 | `drums.909` | 5.89 |
+| `perc.tabl` | Tabl Baladi (big drum) / תבל בלדי | ORIENTAL_PERCUSSION | tabl | drums | 112 | 88 | 10 | 0.0 | 195 | `drums.oriental` | 2.72 |
+| `perc.tof` | Tof (frame drum) / תוף מרים | ORIENTAL_PERCUSSION | daf | drums | 89 | 228 | 20 | 0.0 | 500 | `perc.darbuka.egyptian` | 3.37 |
 | `klezmer.clarinet` | Klezmer Clarinet (krekhts via bend) / קלרינט כליזמר | KLEZMER | clarinet | reed | 62 | 1737 | 160 | -0.2 | 270 | `clarinet.turkish` | 1.23 |
 | `klezmer.clarinet.eb` | E-flat Clarinet (piercing) / קלרינט מי במול | KLEZMER | clarinet | reed | 62 | 2552 | 100 | -0.6 | 250 | `wind.piccolo` | 6.97 |
 | `klezmer.violin` | Klezmer Fiddle (sobbing) / כינור כליזמר | KLEZMER | violin | bowed | 67 | 1044 | 440 | -0.6 | 500 | `str.fiddle` | 1.39 |
@@ -214,5 +214,5 @@ Closest pairs overall:
 | `klezmer.flute` | Hasidic Flute (chalil, pure) / חליל חסידי | KLEZMER | flute | flute | 72 | 689 | 230 | -1.4 | 190 | `kawala` | 2.62 |
 | `klezmer.sax` | Hasidic Wedding Sax / סקסופון חתונה חסידית | KLEZMER | sax | reed | 62 | 1628 | 150 | -0.3 | 800 | `wind.altosax` | 2.46 |
 | `klezmer.organ` | Simcha Keyboard Organ / אורגן שמחה | KLEZMER | organ.tonewheel | organ | 60 | 277 | 140 | -2.2 | 190 | `organ.ballad` | 2.79 |
-| `klezmer.drums` | Wedding Drums (poyk, splash) / תופי חתונה | KLEZMER | drumkit.wedding | drums | 36 | 213 | 20 | 0.0 | 404 | `perc.bendir` | 2.34 |
+| `klezmer.drums` | Wedding Drums (poyk, splash) / תופי חתונה | KLEZMER | drumkit.wedding | drums | 36 | 203 | 19 | 0.0 | 403 | `perc.bendir` | 2.43 |
 | `klezmer.poyk` | Poyk (bass drum with cymbal) / פויק | KLEZMER | drumkit.wedding | drums | 109 | 81 | 10 | 0.0 | 510 | `perc.tabl` | 3.30 |
