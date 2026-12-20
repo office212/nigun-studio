@@ -170,7 +170,7 @@ class QuarterToneHandsTest {
     @Test fun pianoLayoutAndButtonsOnThePlayScreen() {
         LiveUi.enabled = false
         h = StudioHarness()
-        rule.setContent { NigunTheme(true) { Column(Modifier.fillMaxSize()) { QuarterToneRow(h.vm); Box(Modifier.weight(1f)) { StudioApp(h.vm) } } } }
+        rule.setContent { NigunTheme(true) { StudioApp(h.vm) } }   // the Play screen shows the quarter-tone row itself
         rule.waitForIdle()
         header()
         val keysNode = { rule.onNodeWithTag("perform.keys") }
