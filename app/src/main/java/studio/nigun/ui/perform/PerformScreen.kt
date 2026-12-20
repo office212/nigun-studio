@@ -57,12 +57,14 @@ import studio.nigun.ui.theme.LcdStyle
 import studio.nigun.ui.theme.NumberStyle
 
 /** Sends the keyboard to the band: left of the split = chords, right = the melody instrument. */
-class PerformSink(vm: StudioViewModel) : LiveSink(vm) {
+open class PerformSink(vm: StudioViewModel) : LiveSink(vm) {
     override fun noteOn(note: Int, velocity: Float) = vm.perform.keyDown(note, velocity)
     override fun noteOff(note: Int) = vm.perform.keyUp(note)
     override fun vibrato(depth: Float) = vm.audio.vibrato(PerformSlots.LIVE_SLOT, depth)
     override fun sustain(on: Boolean) = vm.audio.sustain(PerformSlots.LIVE_SLOT, on)
     override fun bend(semis: Float) = vm.audio.bend(PerformSlots.LIVE_SLOT, semis)
+    /** the glide of a finger sliding along the keys: the melody instrument's slot, not the selected track's */
+    override fun slide(seconds: Float) = vm.audio.slide(PerformSlots.LIVE_SLOT, seconds)
     override fun allOff() { vm.arranger.panic(); vm.audio.allNotesOff() }
 }
 
@@ -85,8 +87,8 @@ private class PlayCtx(val vm: StudioViewModel, val pc: Player) {
  * Landscape keyboard: at least three octaves (21 white keys) across whatever width is left, keys never
  * narrower than that; with room to spare (chord buttons hidden) more keys of [LAND_KEY_DP] or more.
  */
-internal const val LAND_MIN_WHITES = 21
-internal const val LAND_KEY_DP = 36f
+internal const val LAND_MIN_WHITES = KeySize.LAND_MIN_WHITES
+internal const val LAND_KEY_DP = KeySize.LAND_KEY_DP
 /** Landscape chord-button column: two 86 dp buttons per row ("Bbdim7" needs 82) (one per row in a maqam) beside the keyboard. */
 internal const val LAND_PAD_DP = 184
 
@@ -110,6 +112,8 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     val pc = remember { Player(vm, sink ?: PerformSink(vm), haptics) }
     pc.project = p
     pc.track = null
+    // a finger sliding along the keys glides on an instrument that plays one note at a time (Glide, beside the bend wheel)
+    pc.slideOn = vm.perform.glideActive
     val ctx = remember { PlayCtx(vm, pc) }
     val window = vm.perform.window
     // portrait: the upper keyboard is the right hand's, so it starts at the split (the chord zone has its own keyboard)
@@ -258,14 +262,28 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
     val layout = vm.perform.keyboardLayout
     BoxWithConstraints(modifier.clip(RoundedCornerShape(10.dp))) {
         if (layout == KeyboardLayout.PIANO) {
-            // landscape: at least three octaves whatever the width; portrait: a comfortable key and scroll
-            val target = if (landscape) maxWidth / maxOf(LAND_MIN_WHITES.toFloat(), kotlin.math.floor(maxWidth.value / LAND_KEY_DP)) else 38.dp
-            ScrollKeyboard(ctx.pc, vm.perform.window, split = if (chordZone) arr.split else null, targetWhiteWidth = target, setSplit = splitSetter(ctx))
-            if (chordZone && landscape) ZoneTag(stringResource(R.string.pf_chord_zone), Modifier.align(Alignment.TopStart))
+            // round 6: wide keys by default (about 9.5 mm on the S25 Ultra), three octaves on request (More, "Keys");
+            // the strip on top moves the keys (drag; a quick swipe = an octave), and the keys follow the hand
+            val kbWidth = maxWidth
+            val whites = KeySize.whites(vm.perform.keySize, kbWidth.value, landscape)
+            // left-hand chords on big keys (landscape): the split sits a third in from the left, like on an arranger
+            // keyboard (chord zone under the left hand, melody under the right); the keys then stay put
+            val anchor = landscape && chordZone && vm.perform.keySize == KeySize.COMFORT
+            LaunchedEffect(anchor, arr.split, whites) {
+                if (anchor) vm.perform.window.first = (Piano88.whiteIndex(arr.split) - Math.round(whites * 0.35f)).toFloat().coerceIn(0f, (Piano88.whiteCount - whites).coerceAtLeast(0f))
+            }
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                KeyRail(vm.perform.window, Modifier.height(RAIL_DP.dp), vm.ui.collectAsState().value.hebrew, stringResource(R.string.pf_rail))
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    ScrollKeyboard(ctx.pc, vm.perform.window, split = if (chordZone) arr.split else null, targetWhiteWidth = kbWidth / whites,
+                        setSplit = splitSetter(ctx), whites = whites, follow = !chordZone)
+                    if (chordZone && landscape) ZoneTag(stringResource(R.string.pf_chord_zone), Modifier.align(Alignment.TopStart))
+                }
+            }
         } else MaqamKeyboard(vm, ctx.pc, layout, Modifier.fillMaxSize())
         // landscape has no room for the one-line hint above: say it over the keys until the band starts
         if (landscape && layout == KeyboardLayout.PIANO && vm.prefs.onboardingDone && arr.running == 0)
-            Text(stringResource(if (arr.chordMode == ChordMode.OFF) R.string.pf_hint_stopped_pad else R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = 6.dp).widthIn(max = 520.dp)
+            Text(stringResource(if (arr.chordMode == ChordMode.OFF) R.string.pf_hint_stopped_pad else R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = (RAIL_DP + 8).dp).widthIn(max = 520.dp)
                 .background(C.surface.copy(alpha = 0.85f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp).testTag("pf.hint"),
                 color = C.text2, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 2, textAlign = TextAlign.Center)
         if (ctx.settingSplit) SplitPrompt(Modifier.align(Alignment.Center))
@@ -273,14 +291,32 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
     }
 }
 
-/** Bend wheel and sustain; in landscape also the switch that shows or hides the chord buttons. */
+/** Bend wheel and sustain; in landscape also the switch that shows or hides the chord buttons; Glide for one-note-at-a-time instruments. */
 @Composable
 private fun BendColumn(ctx: PlayCtx, modifier: Modifier, padToggle: Boolean) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (padToggle) ChordPadToggle(ctx.vm, Modifier.fillMaxWidth().height(48.dp))
         BendWheel(Modifier.fillMaxWidth().weight(1f), stringResource(R.string.pf_bend), { ctx.vm.perform.bendSemis(it) }) { ctx.pc.sink.bend(it) }
+        // only where it changes the sound: an instrument that plays one note at a time (violin, ney, clarinet, voice, leads)
+        if (ctx.vm.perform.melodyGlides && ctx.vm.perform.keyboardLayout != KeyboardLayout.QUARTER24) GlideToggle(ctx.vm, Modifier.fillMaxWidth().height(48.dp))
         SustainButton(Modifier.fillMaxWidth().height(52.dp), stringResource(R.string.pf_sustain)) { ctx.pc.sink.sustain(it) }
     }
+}
+
+/** Height of the strip over the piano keys that moves them (KeyRail). */
+internal const val RAIL_DP = 26
+
+/** Glide on: a finger sliding along the keys glides from note to note (legato); off: every key is struck anew. */
+@Composable
+private fun GlideToggle(vm: StudioViewModel, modifier: Modifier) {
+    val on = vm.perform.glide
+    val desc = stringResource(R.string.pf_glide_desc)
+    Box(
+        modifier.clip(RoundedCornerShape(10.dp)).background(if (on) C.sage else C.surface2)
+            .clickable(role = Role.Switch) { vm.perform.glide = !on }
+            .semantics { contentDescription = desc; stateDescription = if (on) "on" else "off" }.testTag("pf.glide"),
+        contentAlignment = Alignment.Center,
+    ) { FitText(stringResource(R.string.pf_glide), color = if (on) Color.White else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
 }
 
 /** Shows or hides the chord buttons (hidden: the whole width is keyboard). */
@@ -644,6 +680,16 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
             DrawerItem(stringResource(R.string.pf_pad_title), stringResource(R.string.pf_pad_hint)) {
                 StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.drawer.pad"), label = stringResource(R.string.pf_pad_title),
                     active = vm.perform.chordPadShown, activeColor = C.sage) { vm.perform.chordPadShown = !vm.perform.chordPadShown }
+            }
+            DrawerItem(stringResource(R.string.pf_keys_title), stringResource(R.string.pf_keys_hint)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StudioButton(Modifier.weight(1f).heightIn(min = 48.dp).testTag("pf.keys.comfort"), label = stringResource(R.string.pf_keys_comfort),
+                        active = vm.perform.keySize == KeySize.COMFORT) { vm.perform.keySize = KeySize.COMFORT }
+                    StudioButton(Modifier.weight(1f).heightIn(min = 48.dp).testTag("pf.keys.three"), label = stringResource(R.string.pf_keys_three),
+                        active = vm.perform.keySize == KeySize.THREE_OCTAVES) { vm.perform.keySize = KeySize.THREE_OCTAVES }
+                }
+                StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.keys.follow"), label = stringResource(R.string.pf_keys_follow),
+                    active = vm.perform.keysFollow, activeColor = C.sage) { vm.perform.keysFollow = !vm.perform.keysFollow }
             }
             BendRangeSetting(vm, Modifier.fillMaxWidth())
             DrawerItem(stringResource(R.string.pf_balance), stringResource(R.string.pf_balance_hint)) { BalanceRowColumn(vm, arr) }

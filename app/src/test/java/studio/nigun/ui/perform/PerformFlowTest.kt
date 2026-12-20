@@ -68,6 +68,10 @@ class PerformFlowTest {
         h = StudioHarness()
         // these tests play chords with the left hand: a fresh install starts with the chord buttons (ChordMode.OFF)
         h.vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.FINGERED)
+        // round 6 (written reason): big keys are the new default; these tests play left-hand chords from F2 and a
+        // melody above the split on one keyboard at once, which is what the 3-octave layout (More, "Keys") is for
+        h.vm.perform.keySize = KeySize.THREE_OCTAVES
+        h.vm.perform.window.first = Piano88.whiteIndex(36).toFloat()   // where a start with 3 octaves chosen puts it (C2)
         rule.setContent { NigunTheme(true) { StudioApp(h.vm) } }
         rule.waitForIdle()
     }

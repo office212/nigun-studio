@@ -342,4 +342,49 @@ private:
     std::atomic<uint32_t> write_{0}, read_{0};
 };
 
+
+// Lock-free multi-producer single-consumer ring (D. Vyukov's bounded queue): every cell carries a
+// sequence number, a producer claims a cell with one compare-and-swap, so a touch, the MIDI thread and
+// the band's thread can all post at once without a mutex (a producer never waits for another one that
+// the scheduler preempted while it held a lock). The audio thread pops without any atomic RMW.
+template <typename T, int N>
+class Mpsc {
+    static_assert((N & (N - 1)) == 0, "N must be a power of two");
+public:
+    Mpsc() { for (int i = 0; i < N; ++i) cells_[i].seq.store((uint32_t)i, std::memory_order_relaxed); }
+    bool push(const T& v) {
+        uint32_t pos = enq_.load(std::memory_order_relaxed);
+        for (;;) {
+            Cell& c = cells_[pos & (N - 1)];
+            const uint32_t seq = c.seq.load(std::memory_order_acquire);
+            const int32_t dif = (int32_t)(seq - pos);
+            if (dif == 0) {
+                if (enq_.compare_exchange_weak(pos, pos + 1, std::memory_order_relaxed)) {
+                    c.v = v;
+                    c.seq.store(pos + 1, std::memory_order_release);
+                    return true;
+                }
+            } else if (dif < 0) {
+                return false;   // full
+            } else {
+                pos = enq_.load(std::memory_order_relaxed);
+            }
+        }
+    }
+    bool pop(T& v) {
+        Cell& c = cells_[deq_ & (N - 1)];
+        const uint32_t seq = c.seq.load(std::memory_order_acquire);
+        if ((int32_t)(seq - (deq_ + 1)) < 0) return false;   // empty (or a producer is still writing it)
+        v = c.v;
+        c.seq.store(deq_ + N, std::memory_order_release);
+        ++deq_;
+        return true;
+    }
+private:
+    struct Cell { std::atomic<uint32_t> seq; T v; };
+    Cell cells_[N];
+    alignas(64) std::atomic<uint32_t> enq_{0};
+    alignas(64) uint32_t deq_ = 0;   // the consumer's own
+};
+
 }  // namespace nigun

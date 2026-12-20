@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 6: playing that feels like an instrument (key size, following keyboard, glide). -->
+<resources>
+    <string name="pf_glide">Glide</string>
+    <string name="pf_glide_desc">Glide: slide a finger along the keys and the note glides from key to key</string>
+    <string name="pf_rail">Drag to move the keys; a quick swipe moves one octave</string>
+    <string name="pf_keys_title">Keys</string>
+    <string name="pf_keys_hint">Big keys (about 1 cm) are easy to hit; More keys shows three octaves across in landscape.</string>
+    <string name="pf_keys_comfort">Big keys</string>
+    <string name="pf_keys_three">More keys</string>
+    <string name="pf_keys_follow">Keyboard follows my hand</string>
+</resources>

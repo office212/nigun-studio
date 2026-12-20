@@ -179,7 +179,7 @@ void Engine::setMidiRecording(bool on) { pushCommand({EngineCommand::MidiRecord,
 void Engine::resetDsp() { pushCommand({EngineCommand::Reset}); }
 
 void Engine::live(const LiveEvent& e) {
-    std::lock_guard<std::mutex> lk(liveMutex_);
+    // lock-free (Mpsc): a key press never waits behind another thread posting a note
     live_.push(e);
 }
 

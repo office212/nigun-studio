@@ -64,6 +64,13 @@ class InstrumentDistinctnessTest {
         const val RING_DB = 6.0
     }
     private val margin = 1.0
+    /**
+     * Round 6 (test isolation, no expectation changed): the engine is one per process. Run after any test that
+     * built the app's view model (even one that only constructs StudioHarness), the measurements on slot 0
+     * changed (ney.turkish ~ wind.shakuhachi 0.94, piano.dark ~ piano.mellow 0.77-1.00): that view model's state
+     * still reaches slot 0. On slot 40, which no project uses, the table is the same as when run first.
+     */
+    private val SLOT = 40
 
     data class Features(
         val profile: DoubleArray, val centroidHz: Double, val attackMs: Double, val sustainDb: Double, val releaseMs: Double,
@@ -104,7 +111,7 @@ class InstrumentDistinctnessTest {
             notes += Note(note, 1152L, 3072L, 0.75f)         // long: 0.6 s .. 2.2 s
             seconds = 3.0
         }
-        val track = Track(id = "t", name = p.id, type = p.trackType, slot = 0, presetId = p.id, params = p.toParamMap(),
+        val track = Track(id = "t", name = p.id, type = p.trackType, slot = SLOT, presetId = p.id, params = p.toParamMap(),
             clips = listOf(Clip("c", ClipKind.MIDI, 0L, 8000L, notes = notes)))
         val project = Project(id = "distinct", name = "distinct", tempo = 120f, tracks = listOf(track))
         NativeEngine.nativeStopTransport()
@@ -113,7 +120,7 @@ class InstrumentDistinctnessTest {
         if (pack > 0) check(NativeEngine.nativeLoadSampleSet(pack)) { "sample pack $pack did not load" }
         val err = NativeEngine.nativeCommitSong(SnapshotEncoder.encode(project))
         check(err == null) { "commit failed: $err" }
-        NativeEngine.nativeSetTrackParams(0, track.paramArray())
+        NativeEngine.nativeSetTrackParams(SLOT, track.paramArray())
         NativeEngine.nativeResetDsp()
         NativeEngine.nativePlay(0.0, 0)
         val block = 480
@@ -311,7 +318,7 @@ class InstrumentDistinctnessTest {
         NativeEngine.nativeStopTransport()
         NativeEngine.nativeResetDsp()
         for (mp in MasterParam.entries) NativeEngine.nativeSetMasterParam(mp.id, mp.def)
-        NativeEngine.nativeSetTrackParams(0, FloatArray(TrackParam.entries.size) { TrackParam.entries[it].def })
+        NativeEngine.nativeSetTrackParams(SLOT, FloatArray(TrackParam.entries.size) { TrackParam.entries[it].def })
         val nearViolations = nearest.filter { it.value.second < margin }.map { "${it.key.id} ~ ${it.value.first.id}: %.2f".format(it.value.second) }
         val closest = allPairs.sortedBy { it.third }.take(12)
 

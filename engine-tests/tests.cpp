@@ -1277,6 +1277,7 @@ TEST(tonewheel_organ_every_key_sounds) {
 
 #include "sampler_tests.inc"
 #include "fx_tests.inc"
+#include "play_tests.inc"
 
 // ---------------------------------------------------------------- pitch tracker (hum a song)
 // A voice-like tone: harmonics with a weak fundamental (the classic octave trap), a quarter tone, a slide.
