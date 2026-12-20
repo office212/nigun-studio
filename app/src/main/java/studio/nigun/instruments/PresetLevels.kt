@@ -75,7 +75,7 @@ object PresetLevels {
         "gtr.12" to 3.9f,
         "gtr.jazz" to 4.6f,
         "gtr.flamenco" to 3.7f,
-        "bass.finger" to 10.7f,
+        "bass.finger" to 10.6f,
         "bass.finger.model" to 4.9f,
         "bass.pick" to 0.7f,
         "bass.upright" to 9.6f,
@@ -172,7 +172,7 @@ object PresetLevels {
         "kamancheh" to -12.0f,
         "cello.arabic" to -9.5f,
         "wind.ney" to -13.4f,
-        "ney.recorded" to 4.1f,
+        "ney.recorded" to 7.1f,
         "ney.turkish" to -10.9f,
         "kawala" to -17.9f,
         "mizmar" to -5.3f,
@@ -202,7 +202,7 @@ object PresetLevels {
         "klezmer.flute" to -15.1f,
         "klezmer.sax" to -10.3f,
         "klezmer.organ" to -0.8f,
-        "klezmer.drums" to 8.1f,
+        "klezmer.drums" to 1.8f,
         "klezmer.poyk" to -1.6f,
     )
 }

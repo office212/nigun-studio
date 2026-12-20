@@ -694,6 +694,8 @@ object Presets {
         "perc.tabl" -> listOf(112, 113)
         "perc.tof" -> listOf(89, 90)
         "klezmer.poyk" -> listOf(109, 110)
+        // the wedding kit's own sound is the poyk and its cymbal (the kit pieces are the shared recorded kit)
+        "klezmer.drums" -> listOf(36, 38, 109, 110, 42, 49)
         "drums.world", "drums.oriental" -> listOf(84, 85, 86, 88, 89, 98)
         else -> listOf(36, 38, 42, 46, 49, 51, 45)
     }
