@@ -76,6 +76,8 @@ data class DiagState(
     val lastFrameAtMs: Long = 0L,
     val lastResultAtMs: Long = 0L,
     val luma: Float = -1f,
+    /** Spread of the brightness (standard deviation, 0..~128), -1 unknown; see [LightingRules]. */
+    val contrast: Float = -1f,
     val hands: Int = 0,
     val bestScore: Float = 0f,
     val lastHandAtMs: Long = 0L,
@@ -245,6 +247,7 @@ object DiagReport {
         line("Dropped (model not ready)", s.droppedNoModel)
         line("Convert errors", s.convertErrors); line("Detect errors", s.detectErrors)
         line("Brightness", if (s.luma >= 0) "${f1(s.luma)} / 255" else null)
+        line("Contrast", if (s.contrast >= 0) "${f1(s.contrast)} (${LightingRules.assess(s.luma, s.contrast).name.lowercase()})" else null)
         line("Hands", "${s.hands}" + if (s.hands > 0) ", best ${Math.round(s.bestScore * 100)}%" else "")
         line("Last frame", ago(s.lastFrameAtMs)); line("Last result", ago(s.lastResultAtMs)); line("Last hand", ago(s.lastHandAtMs))
         append("\n[Errors]\n")

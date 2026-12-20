@@ -305,4 +305,7 @@
     <string name="backup_all">גיבוי הכול</string>
     <string name="backup_project">גיבוי הפרויקט הזה</string>
     <string name="import_backup">ייבוא גיבוי</string>
+    <string name="pen_draw_mode">ציור בעט</string>
+    <string name="pen_draw_hint">צייר קו בעט: הוא הופך לתווים במקאם (כולל רבעי טון), הלחץ קובע עוצמה, ועצירה קצרה פורטת שוב. בנתיב עוצמה, פאן או פילטר הוא מצייר עקומה חלקה. שתי אצבעות עדיין גוללות ומגדילות.</string>
+    <string name="pen_draw_hint_finger">צייר קו: הוא הופך לתווים במקאם (כולל רבעי טון), ועצירה קצרה פורטת שוב. בנתיב עוצמה, פאן או פילטר הוא מצייר עקומה חלקה. עם S Pen רק העט מצייר והלחץ קובע עוצמה.</string>
 </resources>

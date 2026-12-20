@@ -80,6 +80,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
     var fnMenu by remember { mutableStateOf(false) }
     var rubber by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     var penHint by remember { mutableStateOf(false) }
+    val pen = remember { PenDraw() }   // S Pen Draw mode (PenDraw.kt)
     val grid = ui.gridTicks
     val clipRef = rememberUpdatedState(clip)
     var canvasH by remember { mutableFloatStateOf(1f) }
@@ -100,6 +101,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
             StudioButton(glyph = Glyph.PEN, active = tool == RollTool.DRAW, description = stringResource(R.string.tool_draw)) { tool = RollTool.DRAW }
             StudioButton(glyph = Glyph.SELECT, active = tool == RollTool.SELECT, description = stringResource(R.string.tool_select)) { tool = RollTool.SELECT }
             StudioButton(glyph = Glyph.ERASER, active = tool == RollTool.ERASE, description = stringResource(R.string.tool_erase)) { tool = RollTool.ERASE }
+            StudioButton(glyph = Glyph.PEN, label = stringResource(R.string.pen_draw_mode), active = pen.enabled) { pen.enabled = !pen.enabled }
             GridPicker(vm, grid)
             StudioButton(label = stringResource(R.string.scale_lock), active = scaleLock) { scaleLock = !scaleLock }
             StudioButton(label = listOf(stringResource(R.string.chord_off), stringResource(R.string.chord_triad), stringResource(R.string.chord_seventh))[chordMode], active = chordMode > 0) { chordMode = (chordMode + 1) % 3 }
@@ -111,6 +113,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
                 Lane.PAN to stringResource(R.string.auto_pan), Lane.FILTER to stringResource(R.string.auto_filter)), lane, Modifier.width(320.dp)) { lane = it }
             if (lane != Lane.VELOCITY) StudioButton(label = stringResource(R.string.clear_automation)) { vm.setAutomation(track.id, laneParam(lane), emptyList()) }
         }
+        if (pen.enabled) Text(stringResource(if (pen.stylusSeen) R.string.pen_draw_hint else R.string.pen_draw_hint_finger), Modifier.padding(horizontal = 10.dp), color = C.brass, style = MaterialTheme.typography.bodySmall)
         if (penHint) Text(stringResource(R.string.pen_hint), Modifier.padding(horizontal = 10.dp), color = C.text2, style = MaterialTheme.typography.bodySmall)
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -125,6 +128,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
                 Modifier.fillMaxSize().clipToBounds().onSizeChanged { canvasH = it.height.toFloat() }.pointerInteropFilter { ev ->
                     val c = clipRef.value
                     if (ppt == 0f) return@pointerInteropFilter false
+                    if (pen.onEvent(ev, PenGeom(keyW, canvasH - laneH, laneH, scrollX, ppt, topPitch, rowH), vmPenTarget(vm, p, track.id, c.id, lane, grid))) return@pointerInteropFilter true
                     val gridTop = 0f
                     val gridBottom = canvasH - laneH
                     fun tickAt(x: Float) = (scrollX + (x - keyW) / ppt).toLong()
@@ -289,6 +293,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
             ) {
                 if (ppt == 0f) { ppt = ((size.width - keyW) / clip.length.coerceAtLeast(PPQ.toLong()).toFloat()).coerceIn(0.01f, 3f) }
                 drawRoll(p, track, clip, selected, keyW, laneH, rowH, ppt, scrollX, topPitch, grid, lane, rubber, playhead)
+                pen.draw(this, PenGeom(keyW, size.height - laneH, laneH, scrollX, ppt, topPitch, rowH), p.tuning())
             }
         }
     }

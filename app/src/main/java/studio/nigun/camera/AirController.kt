@@ -37,6 +37,11 @@ data class AirConfig(
     val smoothing: Float = 0.4f,
     /** MediaPipe's minimum hand detection and presence confidence. */
     val confidence: Float = 0.5f,
+    /**
+     * Air keys latency compensation in ms (see [KeysInstrument.lookaheadMs]): a fast finger plays this much earlier.
+     * 20 ms is about two thirds of a 30 fps frame; AirPipelineTest measures what it wins on recorded taps.
+     */
+    val predictMs: Float = 20f,
 )
 
 object AirSettings {
@@ -68,6 +73,11 @@ class AirController(vm: StudioViewModel, context: Context) {
     }
 
     val engine = GestureEngine(sink)
+    /**
+     * The project's tuning (cents per pitch class, [studio.nigun.model.Project.tuning]). The engine already plays every
+     * air note with it, so a Rast E is a quarter tone low; this copy only names the keys on the overlay.
+     */
+    val tuning = MutableStateFlow<FloatArray?>(null)
     val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "nigun-camera-analysis") }
 
     private val _snapshot = MutableStateFlow<AirSnapshot?>(null)
@@ -78,8 +88,25 @@ class AirController(vm: StudioViewModel, context: Context) {
     private var lastLatencyPublish = 0L
     @Volatile private var resetStats = false
 
+    /** Records what the hand model sees, for a replayable fixture (diagnostics: "record hand motion"). */
+    val recorder = LandmarkRecorder()
+    private val _recorded = MutableStateFlow<String?>(null)
+    /** The text of the last finished recording (null until one finishes). */
+    val recorded: StateFlow<String?> = _recorded
+    private val _recordingLeft = MutableStateFlow(0)
+    val recordingLeft: StateFlow<Int> = _recordingLeft
+
+    fun startRecording(seconds: Int = 10) {
+        _recorded.value = null
+        recorder.start(SystemClock.elapsedRealtimeNanos(), seconds)
+        _recordingLeft.value = seconds
+    }
+
     val tracker = HandTracker(context.applicationContext) { frame, cap, det ->
         val g0 = SystemClock.elapsedRealtimeNanos()
+        if (recorder.recording) {
+            if (recorder.add(frame, g0)) { _recorded.value = recorder.text(); _recordingLeft.value = 0 }
+        }
         val snap = engine.process(frame)
         val ges = SystemClock.elapsedRealtimeNanos() - g0
         _snapshot.value = snap
@@ -119,6 +146,7 @@ class AirController(vm: StudioViewModel, context: Context) {
         keys.mode = if (c.keysAir) KeysInstrument.Mode.AIR else KeysInstrument.Mode.TABLE
         keys.octaves = c.octaves
         keys.scaleAware = c.scaleKeys
+        keys.lookaheadMs = c.predictMs
         drums.padCount = c.pads
         guitar.chordSideLeft = c.chordLeft
         guitar.sevenths = c.sevenths
