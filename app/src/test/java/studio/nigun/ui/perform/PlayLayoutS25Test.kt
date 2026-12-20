@@ -89,7 +89,7 @@ object PlayLayoutS25 {
         val landscape = rule.onAllNodesWithTag("pf.layout.land").fetchSemanticsNodes().isNotEmpty()
         if (!landscape) return
         assertTrue("$what: at least three octaves (21 white keys), got ${win.visible}", win.visible >= 21f - 0.01f)
-        assertTrue("$what: white keys ≥ 33 dp, got $whiteDp", whiteDp >= 33f)
+        assertTrue("$what: white keys ≥ 30 dp, got $whiteDp", whiteDp >= 30f)
         // the control strip: every target at least 48 dp high
         val strip = listOf("pf.tabs", "pf.search", "scene.scene.hasidic", "pf.instrument", "pf.style", "pf.tempoChip", "pf.varA", "pf.varB", "pf.varC", "pf.varD",
             "pf.fill", "pf.ending", "pf.start", "pf.record", "pf.more", "pf.octDown", "pf.octUp", "pf.padToggle", "pf.bend", "pf.sustain")
