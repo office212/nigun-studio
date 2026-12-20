@@ -27,7 +27,20 @@ import studio.nigun.ui.StudioHarness.Companion.tone
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class TakhtPlayTest {
-    @After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
+    @After fun cleanUp() {
+        // leave nothing playing for the next test class: band stopped, held notes off, taqsim ended
+        if (::h.isInitialized) {
+            perform.endTaqsim()
+            arr.refreshState(); h.idle()
+            NativeEngine.nativeArrCommand(ArrangerApi.CMD_STOP, 0, 0)
+            NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
+            NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
+            muteBand(false)
+            h.render(0.1)
+            h.vm.audio.stop()
+        }
+        studio.nigun.ui.theme.LiveUi.enabled = true
+    }
     private lateinit var h: StudioHarness
     private val perform get() = h.vm.perform
     private val arr get() = h.vm.arranger as ArrangerControllerImpl

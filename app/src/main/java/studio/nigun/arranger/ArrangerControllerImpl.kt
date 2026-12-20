@@ -64,6 +64,8 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         NativeEngine.nativeCreate()
         NativeEngine.nativeEnsureSlot(ArrangerApi.LIVE_SLOT)
         engineReady = true
+        // a new controller never inherits the tuning of a modulation it did not ask for
+        NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
         if (s.value.melodyPresetId.isEmpty()) setMelodyPreset(Presets.defaultInstrument.id)
         sendScale()
     }

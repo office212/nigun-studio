@@ -33,6 +33,8 @@ class StudioHarness {
         NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_STOP, 0, 0)
         // the band's chord memory lives in the engine: forget the last test's chord, as a fresh start would
         NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_CHORD, studio.nigun.arranger.ArrangerApi.CHORD_RELEASED, 0)
+        // nor a modulation's tuning
+        NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
         render(0.02)                 // the engine takes queued commands at the start of an audio block
         NativeEngine.nativeResetDsp()
