@@ -93,7 +93,10 @@ class RotationKeepsPlayingTest {
         var st = vm.audio.refreshLoading()
         while (st.busy && System.currentTimeMillis() < until) { h.render(0.05); idle(); Thread.sleep(20); st = vm.audio.refreshLoading() }
         assertTrue("instrument packs finished loading", !st.busy)
-        controller.pause().stop().destroy()
+        // take the app's views off the window first: a Compose root left attached after the test keeps
+        // later Compose tests in this process from ever going idle
+        activity.findViewById<android.view.ViewGroup>(android.R.id.content).removeAllViews(); idle()
+        controller.pause().stop().destroy(); idle()
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
     }
 }
