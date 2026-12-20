@@ -36,6 +36,18 @@ class StudioHarness {
         // nor a modulation's tuning
         NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
+        // instrument recordings an earlier test asked for: let them finish loading. A pack still loading
+        // keeps that test's poll alive on the main looper, and a Compose test then never goes idle.
+        run {
+            val st = IntArray(32); val pr = FloatArray(32)
+            val until = System.currentTimeMillis() + 30_000
+            while (System.currentTimeMillis() < until) {
+                NativeEngine.nativeSampleSetStates(st, pr)
+                if (st.none { it == 1 }) break
+                render(0.05); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10)
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))   // the last polls see it done
+        }
         render(0.02)                 // the engine takes queued commands at the start of an audio block
         NativeEngine.nativeResetDsp()
         vm.audio.flush()
