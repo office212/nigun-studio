@@ -288,30 +288,6 @@ private fun StartStop(running: Int, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Chord mode (full chords / one finger / off), split point and chord memory. */
-@Composable
-private fun KeyboardTools(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi, settingSplit: Boolean, onSplit: (Boolean) -> Unit) {
-    val modeLabel = stringResource(when (arr.chordMode) {
-        ChordMode.FINGERED -> R.string.pf_mode_fingered; ChordMode.SINGLE_FINGER -> R.string.pf_mode_single; ChordMode.OFF -> R.string.pf_mode_off
-    })
-    StudioButton(Modifier.heightIn(min = 48.dp).testTag("pf.chordMode"), label = modeLabel, active = arr.chordMode != ChordMode.OFF, activeColor = C.sage,
-        description = stringResource(R.string.pf_mode_desc, modeLabel)) {
-        vm.arranger.setChordMode(ChordMode.entries[(arr.chordMode.ordinal + 1) % ChordMode.entries.size])
-    }
-    StudioButton(Modifier.heightIn(min = 48.dp).testTag("pf.split"), label = stringResource(R.string.pf_split, studio.nigun.model.noteName(arr.split)), active = settingSplit) { onSplit(!settingSplit) }
-    StudioButton(Modifier.heightIn(min = 48.dp).testTag("pf.memory"), label = stringResource(R.string.pf_memory), active = arr.memory, activeColor = C.sage) { vm.arranger.setMemory(!arr.memory) }
-}
-
-/** Band, drums and melody volume, always on the main screen. */
-@Composable
-private fun BalanceRow(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        MiniLevel(stringResource(R.string.pf_vol_band), arr.bandVolumeDb, Modifier.weight(1f).testTag("pf.volBand")) { vm.arranger.setVolumes(bandDb = it) }
-        MiniLevel(stringResource(R.string.pf_vol_drums), arr.drumsVolumeDb, Modifier.weight(1f).testTag("pf.volDrums")) { vm.arranger.setVolumes(drumsDb = it) }
-        MiniLevel(stringResource(R.string.pf_vol_melody), arr.melodyVolumeDb, Modifier.weight(1f).testTag("pf.volMelody")) { vm.arranger.setVolumes(melodyDb = it) }
-    }
-}
-
 @Composable
 private fun MiniLevel(label: String, db: Float, modifier: Modifier, onChange: (Float) -> Unit) {
     Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
