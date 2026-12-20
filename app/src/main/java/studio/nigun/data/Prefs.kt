@@ -37,6 +37,10 @@ class Prefs(context: Context) {
     var maqamPresets: String? get() = sp.getString("maqam.presets", null); set(v) = sp.edit().putString("maqam.presets", v).apply()
     var lastScreen: String? get() = sp.getString("ui.lastScreen", null); set(v) = sp.edit().putString("ui.lastScreen", v).apply()
     var recentPresets: List<String> get() = (sp.getString("presets.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("presets.recent", v.distinct().take(8).joinToString(",")).apply()
+    /** the player's chord mode on the Play screen (arranger ChordMode name); null = never chosen */
+    var chordMode: String? get() = sp.getString("perform.chordMode", null); set(v) = sp.edit().putString("perform.chordMode", v).apply()
+    /** chord buttons: a long press plays the chord only while held (true), or latches like a tap (false) */
+    var padMomentary: Boolean get() = sp.getBoolean("pad.momentary", true); set(v) = sp.edit().putBoolean("pad.momentary", v).apply()
     var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
     var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()
     var recentStyles: List<String> get() = (sp.getString("styles.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("styles.recent", v.take(12).joinToString(",")).apply()

@@ -21,7 +21,8 @@ data class Scene(
     val tempo: Int = 100,
     val scale: String = ScaleType.MAJOR.name,
     val root: Int = 0,
-    val chordMode: String = ChordMode.FINGERED.name,
+    /** ChordMode name for this scene, or "" = the player's own choice (chord buttons on a new install, the left hand if chosen) */
+    val chordMode: String = "",
     val bandDb: Float = 0f,
     val drumsDb: Float = 0f,
     val melodyDb: Float = 0f,

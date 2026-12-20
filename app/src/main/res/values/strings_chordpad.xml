@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pad_title">Chords</string>
+    <string name="pad_view_chords">Chords</string>
+    <string name="pad_view_maqam">Maqam</string>
+    <string name="pad_group_scale">In the key</string>
+    <string name="pad_group_major">Major</string>
+    <string name="pad_group_minor">Minor</string>
+    <string name="pad_group_seventh">Sevenths</string>
+    <string name="pad_group_dim">Diminished</string>
+    <string name="pad_group_centres">Maqam</string>
+    <string name="pad_group_moves">Modulations</string>
+    <string name="pad_hint">Tap a chord: the band takes it on the spot and keeps it. Hold it: the band plays it only while you hold, then goes back.</string>
+    <string name="pad_hint_maqam">Tap: the band\'s drone and bass move to that note. → moves to a new maqam on the next bar.</string>
+    <string name="pad_waiting">on the next bar</string>
+    <string name="chords_title">Chord track</string>
+    <string name="chords_empty">No chords yet. Record on the Play screen and the chords you play go here.</string>
+    <string name="chords_add">Add at the playhead</string>
+    <string name="chords_rearrange">Play the band again from these chords</string>
+    <string name="chords_rearranged">The band follows the chord track</string>
+    <string name="chords_none">no chord</string>
+    <string name="chords_earlier">Earlier</string>
+    <string name="chords_later">Later</string>
+    <string name="chords_root_down">Root down</string>
+    <string name="chords_root_up">Root up</string>
+    <string name="chords_type">Chord kind</string>
+    <string name="chords_to_maqam">into %1$s</string>
+</resources>

@@ -119,6 +119,11 @@ data class Project(
      * back keeps it. Qanun mandals write here too. Missing in older projects (= none).
      */
     val maqamOffsets: Map<String, List<Float>> = emptyMap(),
+    /**
+     * The chord track: the band's chords as played (chord buttons or the left hand) while recording on the
+     * Play screen, editable afterwards. Missing in older projects (= empty).
+     */
+    val chordTrack: ChordTrack = ChordTrack(),
 ) {
     /**
      * Effective tuning (cents per pitch class) the engine plays with: the hand-set table if any, else the
@@ -144,6 +149,32 @@ data class Project(
     fun updateTrack(id: String, f: (Track) -> Track) = copy(tracks = tracks.map { if (it.id == id) f(it) else it })
 
     companion object { const val FORMAT_VERSION = 1 }
+}
+
+/**
+ * One chord of the chord track at [tick] (song ticks): [root] / [bass] pitch classes, [type] a
+ * studio.nigun.arranger.ChordType name (ROOT = a maqam centre: the band's drone and bass on that note).
+ * [maqam]: the band modulated into this maqam (id) here.
+ */
+@Serializable
+data class ChordMark(val tick: Long, val root: Int, val type: String = "MAJ", val bass: Int = -1, val maqam: String? = null)
+
+/**
+ * A band take recorded on the Play screen: the style, where it ran, and the tracks its parts became
+ * (part index -> track id), so the band can be arranged again from an edited chord track.
+ */
+@Serializable
+data class BandTakeRef(
+    val styleId: String, val start: Long, val end: Long, val parts: Map<Int, String> = emptyMap(), val variation: Int = 0,
+    /** key and scale (ScaleType name) the take started in */
+    val keyRoot: Int = 0, val scale: String = "MAJOR",
+)
+
+@Serializable
+data class ChordTrack(val marks: List<ChordMark> = emptyList(), val takes: List<BandTakeRef> = emptyList()) {
+    /** the chord sounding at [tick] (the last mark at or before it) */
+    fun at(tick: Long): ChordMark? = marks.lastOrNull { it.tick <= tick }
+    fun sorted(): ChordTrack = copy(marks = marks.sortedBy { it.tick })
 }
 
 /**

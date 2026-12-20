@@ -502,6 +502,9 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val midiEvents = ArrayList<Triple<Long, Int, Float>>()  // tick, note | on<<8, velocity
     private val bandEvents = HashMap<Int, ArrayList<Triple<Long, Int, Float>>>()   // band slot -> events
     private val liveEvents = ArrayList<Triple<Long, Int, Float>>()   // the Play screen's melody (slot 55)
+    private val chordEvents = ArrayList<ChordMark>()   // the band's chords during a take (chord track)
+    private var takeStyleId: String? = null
+    private var takeVariation = 0
 
     /** Target track for recording: the armed one, otherwise the selected one. */
     fun recordTarget(): Track? = _project.value?.tracks?.firstOrNull { it.armed } ?: selectedTrack
@@ -535,6 +538,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             discardRecorded()
             midiEvents.clear(); bandEvents.clear(); liveEvents.clear(); _recordedCount.value = 0
+            synchronized(chordEvents) {
+                chordEvents.clear()
+                // the take starts on the chord the band holds now
+                arranger.ui.value.chord?.let { c -> chordEvents += chordMark(start, c) }
+            }
+            takeStyleId = (arranger as? studio.nigun.arranger.ArrangerControllerImpl)?.style?.id
+            takeVariation = arranger.ui.value.variation
             if (prefs.punch && p.loopEnabled) NativeEngine.nativeSetLoop(false, 0, 0)   // punch: play through, keep only the region
             NativeEngine.nativeSetMidiRecording(true)
             _ui.update { it.copy(rec = RecState.MIDI, recStartTick = start) }
@@ -615,17 +625,32 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val clips = midiTakes(p, midiEvents, endTick)
                 val band = bandTracks(endTick, ::clipOf) + melodyTake(endTick, ::clipOf)
+                val takeStart = _ui.value.recStartTick
+                val marks = synchronized(chordEvents) { chordEvents.filter { it.tick in takeStart..endTick }.also { chordEvents.clear() } }
+                    // a chord changed twice at one tick keeps the last; the same chord twice in a row is one mark
+                    .let { m -> m.filterIndexed { i, x -> i == m.lastIndex || m[i + 1].tick != x.tick } }
+                    .let { m -> m.filterIndexed { i, x -> i == 0 || m[i - 1].copy(tick = x.tick) != x } }
                 if (clips.isEmpty() && band.isEmpty()) return
                 val mode = runCatching { studio.nigun.edit.RecordMode.valueOf(prefs.recordMode) }.getOrDefault(studio.nigun.edit.RecordMode.REPLACE)
                 val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
                 edit { pp ->
                     // loop recording: every pass is a take, the last one plays, the others wait in the track's takes
                     var np = if (clips.isNotEmpty() && trackId != null) pp.updateTrack(trackId) { t -> clips.fold(t) { acc, c -> studio.nigun.edit.Takes.land(acc, c, mode, spt) } } else pp
-                    for ((preset, name, mix, c) in band) {
+                    val partTracks = HashMap<Int, String>()
+                    for ((preset, name, mix, c, part) in band) {
                         val (withTrack, t) = ProjectFactory.addTrack(np, preset, _ui.value.hebrew)
                         np = if (t == null) withTrack else withTrack.updateTrack(t.id) { tt ->
                             mix.entries.fold(tt.copy(name = name.ifBlank { tt.name }, clips = listOf(c))) { acc, (k, v) -> acc.withParam(k, v) }
                         }
+                        if (t != null && part >= 0) partTracks[part] = t.id
+                    }
+                    // the chord track: this take's chords replace what the track had in its range
+                    if (marks.isNotEmpty() || partTracks.isNotEmpty()) {
+                        val ct = np.chordTrack
+                        val kept = ct.marks.filter { it.tick < takeStart || it.tick > endTick }
+                        val takes = if (partTracks.isEmpty() || takeStyleId == null) ct.takes
+                            else ct.takes + BandTakeRef(takeStyleId!!, takeStart, endTick, partTracks, takeVariation, p.keyRoot, p.scale.name)
+                        np = np.copy(chordTrack = ChordTrack((kept + marks).sortedBy { it.tick }, takes))
                     }
                     np
                 }
@@ -665,7 +690,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteTake(trackId: String, takeId: String) = edit { pp -> pp.updateTrack(trackId) { t -> t.copy(takes = t.takes.filter { it.id != takeId }) } }
 
-    private data class BandTake(val preset: Preset, val name: String, val mix: Map<TrackParam, Float>, val clip: Clip)
+    private data class BandTake(val preset: Preset, val name: String, val mix: Map<TrackParam, Float>, val clip: Clip, val part: Int = -1)
     /** The band parts that played during a take, each as a new track with the part's sound and its notes. */
     private fun bandTracks(end: Long, clipOf: (List<Note>) -> Clip): List<BandTake> {
         val style = (arranger as? studio.nigun.arranger.ArrangerControllerImpl)?.style ?: return emptyList()
@@ -675,7 +700,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val notes = buildNotes(ev, end)
             if (notes.isEmpty()) return@mapNotNull null
             val preset = Presets.byId(part.presetId) ?: Presets.defaultInstrument
-            BandTake(preset, if (h) part.nameHe else part.nameEn, studio.nigun.arranger.BandMix.partMix(style, part), clipOf(notes))
+            BandTake(preset, if (h) part.nameHe else part.nameEn, studio.nigun.arranger.BandMix.partMix(style, part), clipOf(notes), slot - studio.nigun.arranger.ArrangerApi.FIRST_SLOT)
         }.also { bandEvents.clear() }
     }
 
@@ -700,6 +725,51 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         }
         open.forEach { (note, sv) -> out += Note(note, sv.first, maxOf(30, end - sv.first), sv.second) }
         return out.sortedBy { it.start }
+    }
+
+    // ------------------------------------------------------------------ chord track
+    private fun chordMark(tick: Long, c: studio.nigun.arranger.Chord?, maqam: String? = null): ChordMark =
+        if (c == null) ChordMark(tick, -1, "NONE") else ChordMark(tick, c.root, c.type.name, if (c.bass != c.root) c.bass else -1, maqam)
+
+    /**
+     * The band took chord [c] (a chord button, the left hand, the taqsim drone; null = let go): while a
+     * take records, it goes into the chord track at the song position the band switched at.
+     */
+    fun recordBandChord(c: studio.nigun.arranger.Chord?, maqam: String? = null, onBarLine: Boolean = false) {
+        if (_ui.value.rec != RecState.MIDI) return
+        val start = _ui.value.recStartTick
+        var tick = maxOf(start, audio.position.toLong())
+        // a modulation lands on the band's bar line (the take starts on one); it is reported a little after
+        val bar = _project.value?.barTicks ?: 0L
+        if (onBarLine && bar > 0) tick = start + (tick - start) / bar * bar
+        synchronized(chordEvents) { chordEvents += chordMark(tick, c, maqam) }
+    }
+
+    /** Replaces the chord track's chords (the chord track editor); kept in time order. */
+    fun setChordMarks(marks: List<ChordMark>) = edit { it.copy(chordTrack = it.chordTrack.copy(marks = marks.sortedBy { m -> m.tick })) }
+
+    /**
+     * Arranges the band of every recorded take again from the (edited) chord track: the same style, the same
+     * part tracks, through the same engine code as the Play screen (offline). Returns the takes re-arranged.
+     */
+    fun rearrangeBandFromChords(): Int {
+        val p = _project.value ?: return 0
+        var np = p
+        var done = 0
+        for (take in p.chordTrack.takes) {
+            val style = studio.nigun.arranger.StyleLibrary.byId(take.styleId) ?: continue
+            val notes = studio.nigun.arranger.ChordTrackArranger.arrange(p, take, style) ?: continue
+            for ((part, trackId) in take.parts) {
+                val ns = notes[part].orEmpty()
+                np = np.updateTrack(trackId) { t ->
+                    val keep = t.clips.filter { it.end <= take.start || it.start >= take.end }
+                    t.copy(clips = (keep + Clip(newId(), ClipKind.MIDI, take.start, take.end - take.start, name = t.name, notes = ns)).sortedBy { it.start })
+                }
+            }
+            done++
+        }
+        if (done > 0) edit { np }
+        return done
     }
 
     fun toggleRecord(fromPlayScreen: Boolean = false) { if (_ui.value.rec == RecState.IDLE) startRecording(fromPlayScreen) else stopRecording() }

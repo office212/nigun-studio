@@ -69,13 +69,13 @@ class PerformController(private val vm: StudioViewModel) {
         vm.arranger.stop(false)
         songMode = true
         modeBeforeSong = vm.arranger.ui.value.chordMode
-        vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF)
+        vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false)
     }
 
     fun selectStyle(id: String) {
         val s = StyleLibrary.byId(id) ?: return
         endTaqsim()
-        if (songMode) { if (vm.playing) vm.stop(); songMode = false; modeBeforeSong?.let { vm.arranger.setChordMode(it) } }
+        if (songMode) { if (vm.playing) vm.stop(); songMode = false; modeBeforeSong?.let { vm.arranger.setChordMode(it, remember = false) } }
         vm.prefs.performStyle = id
         vm.arranger.selectStyle(id)
         setTempo(s.tempo)
@@ -152,7 +152,9 @@ class PerformController(private val vm: StudioViewModel) {
         setMelodyPreset(sc.presetId)
         val scale = runCatching { studio.nigun.model.ScaleType.valueOf(sc.scale) }.getOrDefault(studio.nigun.model.ScaleType.MAJOR)
         vm.setKey(sc.root, scale)
-        runCatching { studio.nigun.arranger.ChordMode.valueOf(sc.chordMode) }.getOrNull()?.let { a.setChordMode(it) }
+        // a scene that names a chord mode sets it for now; the others go back to the player's own choice
+        (runCatching { studio.nigun.arranger.ChordMode.valueOf(sc.chordMode) }.getOrNull()
+            ?: studio.nigun.arranger.ArrangerControllerImpl.initialChordMode(vm.prefs)).let { a.setChordMode(it, remember = false) }
         sc.styleId?.let { id -> StyleLibrary.byId(id)?.let { vm.prefs.performStyle = id; a.selectStyle(id) } }
         setTempo(sc.tempo)
         a.setVolumes(sc.bandDb, sc.drumsDb, sc.melodyDb)
@@ -186,7 +188,7 @@ class PerformController(private val vm: StudioViewModel) {
         if (a.ui.value.running != 0) a.stop(false)
         val id = "taqsim." + info.id
         StyleLibrary.byId(id)?.let { a.selectStyle(it.id); vm.prefs.performStyle = it.id }
-        a.setChordMode(studio.nigun.arranger.ChordMode.OFF)
+        a.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false)
         val f = studio.nigun.arranger.TaqsimFollower(info, p.keyRoot)
         taqsim = f
         impl()?.setBandChord(f.chord())
@@ -253,6 +255,10 @@ class PerformController(private val vm: StudioViewModel) {
         pending = null
         modulatingTo = null
         vm.edit { it.copy(keyRoot = root, scale = scale, customCents = null) }
+        // the chord track marks where the band moved into the maqam (and the centre it took with it)
+        val maqamBand = impl()?.style?.chordFollow == false
+        vm.recordBandChord(if (maqamBand) studio.nigun.arranger.Chord(root, studio.nigun.arranger.ChordType.ROOT) else vm.arranger.ui.value.chord, maqam = id,
+            onBarLine = impl()?.style?.rubato == false && vm.arranger.ui.value.running == 1)
         val impl = impl() ?: return
         val cur = impl.style ?: return
         StyleLibrary.inMaqam(cur.id, id)?.let { nid -> StyleLibrary.byId(nid)?.let { st -> impl.selectStyle(st) } }

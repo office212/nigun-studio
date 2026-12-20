@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -72,6 +73,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
     var trackMenu by remember { mutableStateOf<String?>(null) }
     var renameTrack by remember { mutableStateOf<String?>(null) }
     var clipMenu by remember { mutableStateOf(false) }
+    var chordSheet by remember { mutableStateOf(false) }
     var presetPicker by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }  // (forNewTrack, trackId)
     var laneWidth by remember(p.id) { mutableFloatStateOf(1f) }
     val playhead by rememberPlayhead(vm)
@@ -110,7 +112,9 @@ fun ArrangeScreen(vm: StudioViewModel) {
             StudioButton(label = stringResource(R.string.follow), active = follow) { follow = !follow }
             StudioButton(glyph = Glyph.SPARK, label = stringResource(R.string.compose)) { vm.navigate(Screen.COMPOSE) }
             RhythmBrowserButton(vm)
+            StudioButton(Modifier.testTag("arr.chords"), label = stringResource(R.string.chords_title), active = chordSheet) { chordSheet = true }
         }
+        if (chordSheet) ChordTrackSheet(vm) { chordSheet = false }
         if (p.tracks.isEmpty()) {
             Box(Modifier.fillMaxWidth().padding(24.dp)) { Text(stringResource(R.string.empty_song_hint), color = C.text2) }
         }
@@ -350,6 +354,8 @@ fun ArrangeScreen(vm: StudioViewModel) {
     }
 }
 
+private fun Color.toArgbInt(): Int = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
+
 private fun hitClip(p: Project, o: Offset, scrollTick: Float, scrollY: Float, ppt: Float, rulerH: Float, trackH: Float): Pair<Track, Clip>? {
     if (o.y < rulerH) return null
     val ti = ((o.y - rulerH + scrollY) / trackH).toInt()
@@ -468,6 +474,19 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTimeline(
         drawLine(C.outline, Offset(x, rulerH * 0.55f), Offset(x, rulerH), 1.5f)
         if (bar % labelEvery == 0L) drawContext.canvas.nativeCanvas.drawText("${bar + 1}", x + 4f, rulerH * 0.62f, rp)
         bar++
+    }
+    // the chord track: each chord's name where the band took it
+    if (p.chordTrack.marks.isNotEmpty()) {
+        val cp = android.graphics.Paint().apply { isAntiAlias = true; textSize = 11.sp.toPx(); color = C.brass.toArgbInt(); isFakeBoldText = true }
+        var lastX = -1e9f
+        for (m in p.chordTrack.marks) {
+            if (m.tick < firstTick - p.barTicks || m.tick > lastTick) continue
+            val x = (m.tick - scrollTick) * ppt
+            if (x - lastX < 22f) continue
+            drawLine(C.brass, Offset(x, rulerH * 0.7f), Offset(x, rulerH), 1.5f)
+            drawContext.canvas.nativeCanvas.drawText(chordMarkName(m, p.keyRoot, p.scale), x + 3f, rulerH - 3f, cp)
+            lastX = x
+        }
     }
     // playhead
     val px = (playhead - scrollTick) * ppt

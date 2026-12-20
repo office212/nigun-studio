@@ -46,7 +46,7 @@ fun MaqamKeyboard(vm: StudioViewModel, pc: Player, layout: KeyboardLayout, modif
  * major, minor, sevenths, diminished. Maqam: tonic, ghammaz, jins centres and the usual moves.
  */
 @Composable
-fun ChordPad(vm: StudioViewModel, vertical: Boolean, modifier: Modifier = Modifier) { Box(modifier) }
+fun ChordPad(vm: StudioViewModel, vertical: Boolean, modifier: Modifier = Modifier) = ChordPadContent(vm, vertical, modifier)
 
 /**
  * Switches [studio.nigun.ui.perform.PerformController.keyboardLayout] (piano / maqam / 24 quarter

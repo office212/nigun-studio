@@ -110,6 +110,8 @@ class StyleLevelTest {
 
     @Test fun stylesPlayAtTheSameLoudness() {
         h = StudioHarness()
+        // these tests play chords with the left hand: a fresh install starts with the chord buttons (ChordMode.OFF)
+        h.vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.FINGERED)
         studio.nigun.ui.theme.LiveUi.enabled = false
         studio.nigun.instruments.SampleSetIds.all.forEach { NativeEngine.nativeLoadSampleSet(it) }
         NativeEngine.nativeLoadSpace(ReverbSpace.DEFAULT.id)
