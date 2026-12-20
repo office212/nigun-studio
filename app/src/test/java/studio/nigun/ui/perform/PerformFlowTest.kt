@@ -183,13 +183,17 @@ class PerformFlowTest {
             for ((name, notes, root) in listOf(Triple("C", listOf(48, 52, 55), 0), Triple("F", listOf(41, 45, 48), 5), Triple("G", listOf(43, 47, 50), 7))) {
                 notes.forEach { press(it) }; rule.waitForIdle()
                 h.render(0.05)
+                arr.refreshState()
+                assertTrue("${st.id} $name: band running (${arr.ui.value.running}) and song playing (${h.vm.playing}) during the take", arr.ui.value.running == 1 && h.vm.playing)
                 val from = h.vm.audio.position.toLong()
                 h.render(2 * bar)
                 windows += Triple(name, root, from until h.vm.audio.position.toLong())
                 notes.forEach { releaseKey(it) }; rule.waitForIdle()
             }
             rule.onNodeWithTag("pf.record").performClick(); rule.waitForIdle()
+            arr.refreshState(); rule.waitForIdle()
             rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle(); h.render(1.0)
+            arr.refreshState(); assertEquals("band stopped", 0, arr.ui.value.running)
             val bassPreset = st.parts.first { it.role == PartRole.BASS }.presetId
             val bass = h.project.tracks.drop(before).firstOrNull { it.presetId == bassPreset } ?: error("no bass track ($bassPreset) in take: " + h.project.tracks.drop(before).joinToString { "${it.name}:${it.presetId}" } + " rec=${h.vm.ui.value.rec}")
             val played = bass.clips.flatMap { c -> c.notes.map { n -> (c.start + n.start) to n.pitch } }

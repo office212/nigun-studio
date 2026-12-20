@@ -32,6 +32,7 @@ class StudioHarness {
         // play into this one (band and Play-screen slots are not part of any song)
         NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_STOP, 0, 0)
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
+        render(0.02)                 // the engine takes queued commands at the start of an audio block
         NativeEngine.nativeResetDsp()
         vm.audio.flush()
         // and check it: anything still sounding here was left by an earlier test (say which slot)
