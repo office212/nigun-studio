@@ -107,9 +107,9 @@ class MaqamAudioTest {
             println(String.format("%s %s key %d: table %.2f, measured error %+.2f c", id, school.en, key, expected, err))
             return expected + err / 100
         }
-        val e = at("rast", 64); assertTrue("Rast E¼♭ is 354.6 c over C, not 350", abs((e - 60) * 100 - 354.6) < 2)
-        val b = at("rast", 71); assertTrue("Rast B¼♭ 1063.6 c over C", abs((b - 60) * 100 - 1063.6) < 2)
-        val bay = at("bayati", 64); assertTrue("Bayati E¼♭ 150.7 c over D", abs((bay - 62) * 100 - 150.7) < 2)
+        val e = at("rast", 64); assertTrue("Rast E½♭ is 354.6 c over C, not 350", abs((e - 60) * 100 - 354.6) < 2)
+        val b = at("rast", 71); assertTrue("Rast B½♭ 1063.6 c over C", abs((b - 60) * 100 - 1063.6) < 2)
+        val bay = at("bayati", 64); assertTrue("Bayati E½♭ 150.7 c over D", abs((bay - 62) * 100 - 150.7) < 2)
         val sik = at("sikah", 64); assertTrue("Sikah tonic E is low (about 33 c)", abs((sik - 64) * 100 + 32.7) < 2)
         val gb = at("saba", 66); assertTrue("Saba G♭ 392.6 c over D", abs((gb - 62) * 100 - 392.6) < 2)
         val tur = at("rast", 64, TuningSchool.TURKISH); assertTrue("Turkish segah 384.9 c", abs((tur - 60) * 100 - 384.9) < 2)

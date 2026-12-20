@@ -86,6 +86,10 @@ struct DrumSpec {
     float lofi = 0.f;          // bit/sample-rate reduction amount
 };
 
+// How a sampled kit plays the recorded kit pieces (Instrument::noteOn): see Instrument.cpp.
+struct KitColour { float semis = 0.f, tilt = 0.f, decay = 0.f, layer = 0.f, gain = 1.f; int velShift = 0; bool synthOnly = false; };
+KitColour kitColour(int kit, int note);
+
 // Fills spec for a note in a kit. tune: semitones, decayMul, tone 0..1.
 void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, float velocity, DrumSpec& s);
 

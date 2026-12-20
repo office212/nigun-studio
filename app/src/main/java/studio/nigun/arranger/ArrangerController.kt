@@ -18,6 +18,7 @@ data class ArrangerUi(
     val chord: Chord? = null,
     val syncStart: Boolean = false,
     val autoFill: Boolean = true,
+    /** how the keyboard's left part is read; OFF = the whole keyboard is melody and the chord buttons steer the band (new installs) */
     val chordMode: ChordMode = ChordMode.FINGERED,
     /** first key of the right hand; keys below it read chords */
     val split: Int = 54,
@@ -55,6 +56,10 @@ interface Arranger {
     fun setSyncStart(on: Boolean)
     fun setAutoFill(on: Boolean)
     fun setChordMode(m: ChordMode)
+    /** [remember] = false: for the moment only (a scene, the taqsim), the player's own choice stays saved */
+    fun setChordMode(m: ChordMode, remember: Boolean) = setChordMode(m)
+    /** a chord button: the band takes [c] now (same path as the left hand); null lets the chord go */
+    fun padChord(c: Chord?) {}
     fun setSplit(note: Int)
     fun setMemory(on: Boolean)
     fun setLeftVoice(on: Boolean)
@@ -87,6 +92,7 @@ class NoArranger : Arranger {
     override fun setSyncStart(on: Boolean) { s.value = s.value.copy(syncStart = on) }
     override fun setAutoFill(on: Boolean) { s.value = s.value.copy(autoFill = on) }
     override fun setChordMode(m: ChordMode) { s.value = s.value.copy(chordMode = m) }
+    override fun padChord(c: Chord?) { s.value = s.value.copy(chord = c) }
     override fun setSplit(note: Int) { s.value = s.value.copy(split = note) }
     override fun setMemory(on: Boolean) { s.value = s.value.copy(memory = on) }
     override fun setLeftVoice(on: Boolean) { s.value = s.value.copy(leftVoice = on) }

@@ -31,6 +31,8 @@ class ArrangerEngineTest {
 
     @Before fun setUp() {
         h = StudioHarness()
+        // these tests play chords with the left hand: a fresh install starts with the chord buttons (ChordMode.OFF)
+        h.vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.FINGERED)
         studio.nigun.ui.theme.LiveUi.enabled = false
     }
 

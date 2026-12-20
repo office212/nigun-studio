@@ -119,15 +119,28 @@ data class Project(
      * back keeps it. Qanun mandals write here too. Missing in older projects (= none).
      */
     val maqamOffsets: Map<String, List<Float>> = emptyMap(),
+    /**
+     * The chord track: the band's chords as played (chord buttons or the left hand) while recording on the
+     * Play screen, editable afterwards. Missing in older projects (= empty).
+     */
+    val chordTrack: ChordTrack = ChordTrack(),
+    /**
+     * The same for a scale that is not a maqam (major, minor, the shtaygers), by ScaleType name: 12 offsets
+     * in cents by semitone above the key, set by the quarter-tone buttons (a half-flat E in a Hasidic tune).
+     * Missing in older projects (= none).
+     */
+    val scaleOffsets: Map<String, List<Float>> = emptyMap(),
 ) {
     /**
      * Effective tuning (cents per pitch class) the engine plays with: the hand-set table if any, else the
      * maqam's tuning in the project's school (both forms; see [MaqamTuning.table]) plus the player's offsets,
-     * else the scale's own (24-tone) offsets.
+     * else the scale's own (24-tone) offsets plus the player's ([scaleOffsets]).
      */
     fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray()
         ?: Maqamat.forScale(scale)?.let { m -> MaqamTuning.table(m, keyRoot, school, descent, maqamOffsets[m.id]) }
-        ?: scale.tuningCents(keyRoot)
+        ?: scale.tuningCents(keyRoot).also { t ->
+            scaleOffsets[scale.name]?.takeIf { it.size == 12 }?.let { o -> for (k in 0 until 12) t[Math.floorMod(keyRoot + k, 12)] += o[k] }
+        }
     val beatTicks: Long get() = PPQ * 4L / timeSigDen
     val barTicks: Long get() = beatTicks * timeSigNum
     fun master(p: MasterParam): Float = when (p) {
@@ -144,6 +157,32 @@ data class Project(
     fun updateTrack(id: String, f: (Track) -> Track) = copy(tracks = tracks.map { if (it.id == id) f(it) else it })
 
     companion object { const val FORMAT_VERSION = 1 }
+}
+
+/**
+ * One chord of the chord track at [tick] (song ticks): [root] / [bass] pitch classes, [type] a
+ * studio.nigun.arranger.ChordType name (ROOT = a maqam centre: the band's drone and bass on that note).
+ * [maqam]: the band modulated into this maqam (id) here.
+ */
+@Serializable
+data class ChordMark(val tick: Long, val root: Int, val type: String = "MAJ", val bass: Int = -1, val maqam: String? = null)
+
+/**
+ * A band take recorded on the Play screen: the style, where it ran, and the tracks its parts became
+ * (part index -> track id), so the band can be arranged again from an edited chord track.
+ */
+@Serializable
+data class BandTakeRef(
+    val styleId: String, val start: Long, val end: Long, val parts: Map<Int, String> = emptyMap(), val variation: Int = 0,
+    /** key and scale (ScaleType name) the take started in */
+    val keyRoot: Int = 0, val scale: String = "MAJOR",
+)
+
+@Serializable
+data class ChordTrack(val marks: List<ChordMark> = emptyList(), val takes: List<BandTakeRef> = emptyList()) {
+    /** the chord sounding at [tick] (the last mark at or before it) */
+    fun at(tick: Long): ChordMark? = marks.lastOrNull { it.tick <= tick }
+    fun sorted(): ChordTrack = copy(marks = marks.sortedBy { it.tick })
 }
 
 /**

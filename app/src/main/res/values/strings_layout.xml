@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5: the landscape Play layout (full screen) -->
+<resources>
+    <string name="pf_screens">Screens</string>
+    <string name="pf_screens_close">Back to playing</string>
+    <string name="pf_pad">Chords</string>
+    <string name="pf_pad_show">Show the chord buttons</string>
+    <string name="pf_pad_hide">Hide the chord buttons: the whole width for the keyboard</string>
+    <string name="pf_pad_title">Chord buttons</string>
+    <string name="pf_pad_hint">Big buttons that change the band\'s chord on the beat. Hide them to play on the whole keyboard.</string>
+</resources>

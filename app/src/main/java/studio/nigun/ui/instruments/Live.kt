@@ -99,17 +99,36 @@ fun Modifier.multiTouch(
 }
 
 /**
- * Strike velocity. Fingers: where on the key or skin you strike (the instrument's position curve)
- * together with how much finger lands on the glass at touch-down: a fast, firm strike flattens the
- * fingertip, a light one touches with its tip. Android's touch "pressure" is not used for fingers
+ * Strike velocity. Fingers: how much finger lands on the glass at touch-down (a fast, firm strike
+ * flattens the fingertip, a light one touches with its tip) together with where on the key or skin
+ * you strike (the instrument's position curve). Android's touch "pressure" is not used for fingers
  * (most panels report a constant or noise). S Pen: the pen's pressure is the velocity.
+ *
+ * Round 5: the contact size leads (72 %) and the position adds (28 %), through the player's touch
+ * curve ([TouchCurve], Settings). Simulated touches (median of light taps / firm strikes, random
+ * place on the key): v0.1.16 gave 0.51 / 0.81, which the engine played 3-6 dB apart (a toy); now
+ * 0.28 / 0.79 (normal curve), 17.0 dB apart on the grand piano (docs/SOUND_RANKING.md, section 4).
  */
-fun strikeVelocity(position: Float, t: Tp): Float {
+fun strikeVelocity(position: Float, t: Tp, curve: Int = TouchCurve.mode): Float {
     val pos = position.coerceIn(0f, 1f)
-    val v = if (t.stylus) 0.12f + 0.88f * t.pressure * (0.75f + 0.25f * pos)
-    else if (t.contact >= 0f) pos * (0.62f + 0.6f * t.contact)
+    val raw = if (t.stylus) t.pressure * (0.75f + 0.25f * pos)
+    else if (t.contact >= 0f) 0.72f * t.contact.coerceIn(0f, 1f) + 0.28f * pos
     else pos
-    return v.coerceIn(0.08f, 1f)
+    return TouchCurve.velocity(raw, curve)
+}
+
+/** The player's touch curve: how firmly a strike must land for full velocity (Settings, "Touch"). */
+object TouchCurve {
+    const val SOFT = 0
+    const val NORMAL = 1
+    const val HARD = 2
+    /** set from Prefs at start-up and by Settings */
+    @Volatile var mode: Int = NORMAL
+    /** exponent on the raw strike strength: soft = light touches already play out, hard = they stay quiet */
+    fun gamma(curve: Int): Float = when (curve) { SOFT -> 0.9f; HARD -> 1.8f; else -> 1.3f }
+    /** raw strike strength 0..1 -> note velocity; the lightest touch still sounds (0.08) */
+    fun velocity(raw: Float, curve: Int = mode): Float =
+        (0.08f + 0.92f * Math.pow(raw.coerceIn(0f, 1f).toDouble(), gamma(curve).toDouble()).toFloat()).coerceIn(0.08f, 1f)
 }
 
 /**
@@ -223,7 +242,7 @@ class Player(val vm: StudioViewModel, val sink: LiveSink, val haptics: Haptics?)
     fun inScale(n: Int) = scale == ScaleType.CHROMATIC || scale.contains(root, n)
     fun tunedName(n: Int) = studio.nigun.model.tunedNoteName(n, tuning())
 
-    /** Interval from [n] to the next note of the scale or maqam, in tuned semitones (Rast E¼♭ -> F = 1.5). */
+    /** Interval from [n] to the next note of the scale or maqam, in tuned semitones (Rast E½♭ -> F = 1.5). */
     fun trillInterval(n: Int): Float {
         val next = if (scale == ScaleType.CHROMATIC) n + 1 else (n + 1..n + 12).first { scale.contains(root, it) }
         return tuned(next) - tuned(n)

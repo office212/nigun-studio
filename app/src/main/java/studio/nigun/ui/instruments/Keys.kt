@@ -102,7 +102,8 @@ class KeyTouch(val pc: Player) {
 fun Modifier.keyTouch(kt: KeyTouch) = this.multiTouch(kt, onDown = kt::down, onMove = { t, _ -> kt.move(t) }, onUp = kt::up)
 
 /** Keys with real travel: a pressed key sinks (shorter front lip, shadow from its neighbours). */
-fun DrawScope.drawKeys(g: KeyGeo, style: KeyStyle, pc: Player, labelSize: Float) {
+/** [bigQuarterMarks]: the caller draws its own large quarter-tone marks (the Play screen), so the small cents labels are left out. */
+fun DrawScope.drawKeys(g: KeyGeo, style: KeyStyle, pc: Player, labelSize: Float, bigQuarterMarks: Boolean = false) {
     val r = g.rect
     val ww = g.ww
     val (wTop, wBot) = when (style) {
@@ -137,9 +138,9 @@ fun DrawScope.drawKeys(g: KeyGeo, style: KeyStyle, pc: Player, labelSize: Float)
             val c = tuning[Math.floorMod(n, 12)]
             val dot = Offset(k.center.x, face.bottom - min(ww * 0.42f, face.height * 0.1f))
             drawCircle(if (style == KeyStyle.HARPSICHORD) Color(0xFF9FD6B0) else C.sage.copy(alpha = 0.85f), min(ww * 0.09f, 6f), dot)
-            if (c != 0f) label(centsMark(c), k.center.x, dot.y - labelSize * 1.15f, labelSize * 0.95f, Color(0xFFB4501E), bold = true, maxWidth = ww - 4f)
+            if (c != 0f && !(bigQuarterMarks && studio.nigun.model.QuarterTones.isQuarter(c))) label(centsMark(c), k.center.x, dot.y - labelSize * 1.15f, labelSize * 0.95f, Color(0xFFB4501E), bold = true, maxWidth = ww - 4f)
         }
-        if (Math.floorMod(n - pc.root, 12) == 0 || Math.floorMod(n, 12) == 0) {
+        if ((Math.floorMod(n - pc.root, 12) == 0 || Math.floorMod(n, 12) == 0) && !(bigQuarterMarks && studio.nigun.model.QuarterTones.isQuarter(tuning[Math.floorMod(n, 12)]))) {
             val ink = if (style == KeyStyle.HARPSICHORD) Color(0xFFE8E0CC) else Color(0xFF6B6154)
             label(pc.tunedName(n), k.center.x, face.bottom - min(ww * 0.42f, face.height * 0.1f) - labelSize * (if (marks && pc.inScale(n) && tuning[Math.floorMod(n, 12)] != 0f) 2.4f else 1.3f),
                 labelSize, ink, maxWidth = ww - 4f)
@@ -158,7 +159,7 @@ fun DrawScope.drawKeys(g: KeyGeo, style: KeyStyle, pc: Player, labelSize: Float)
             val c = tuning[Math.floorMod(n, 12)]
             val dot = Offset(b.center.x, face.bottom - b.width * 0.35f)
             drawCircle(C.sage.copy(alpha = 0.95f), min(b.width * 0.12f, 5f), dot)
-            if (c != 0f) label(centsMark(c), b.center.x, dot.y - labelSize * 1.15f, labelSize * 0.9f, Color(0xFFFFB07A), bold = true, maxWidth = b.width - 2f)
+            if (c != 0f && !(bigQuarterMarks && studio.nigun.model.QuarterTones.isQuarter(c))) label(centsMark(c), b.center.x, dot.y - labelSize * 1.15f, labelSize * 0.9f, Color(0xFFFFB07A), bold = true, maxWidth = b.width - 2f)
         }
     }
     // shadow cast by the key slip / fallboard onto the keys

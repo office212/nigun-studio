@@ -87,6 +87,17 @@ inline bool notFinite(float x) { uint32_t b; std::memcpy(&b, &x, 4); return (b &
 
 inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 inline float dbToGain(float db) { return db <= -96.f ? 0.f : std::pow(10.f, db * 0.05f); }
+// Velocity -> level, the same law for every synthesised and modelled instrument: a straight line in
+// dB, -32 x VEL_SENS x (1 - velocity). VEL_SENS 0.75 spans 18 dB between velocity 0.25 and 1.0, 1.0
+// spans 24 dB, 0.6 spans 14.4 dB; every velocity step is the same size (0.19 dB at 0.75: no audible
+// steps between neighbouring velocities). (Before round 5 it was a linear blend, (1 - s) + s x
+// vel^1.4, whose floor at 1 - s left most presets 3-9 dB between a soft and a hard touch: median
+// 6.7 dB over 179 presets.)
+inline float velocityGain(float vel, float sens) {
+    const float v = vel < 0.f ? 0.f : (vel > 1.f ? 1.f : vel);
+    const float s = sens < 0.f ? 0.f : (sens > 1.f ? 1.f : sens);
+    return std::pow(10.f, -1.6f * s * (1.f - v));   // 10^(-32 s (1 - v) / 20)
+}
 inline float gainToDb(float g) { return g <= 1e-6f ? -120.f : 20.f * std::log10(g); }
 inline float midiToHz(float note) { return 440.f * std::exp2((note - 69.f) / 12.f); }
 inline float fastTanh(float x) {

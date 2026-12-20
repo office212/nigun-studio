@@ -140,6 +140,52 @@ Voice* Instrument::allocVoice(int kind) {
 }
 
 // ---------------------------------------------------------------- notes
+namespace {
+// How a sampled kit voices the recorded kit pieces (GM notes below 60; hand percussion keeps its
+// recordings as they are). semis: tuning; tilt: tone (+ brighter, - darker); velShift: which loudness
+// layer a stroke takes (a rock drummer hits harder); decay: s, 0 = the recording's own tail; layer: the
+// kit's synthesised stroke mixed under the recording at this fraction of the velocity (its body: a
+// rock kick's drive, a wedding kick's click); synthOnly: the kit's own synthesised piece instead.
+KitColour kitColourImpl(int kit, int note) {
+    KitColour k;
+    if (note >= 60) return k;
+    const bool kick = note == 35 || note == 36, snare = note == 38 || note == 40 || note == 37 || note == 39;
+    const bool tom = note == 41 || note == 43 || note == 45 || note == 47 || note == 48 || note == 50;
+    const bool hat = note == 42 || note == 44 || note == 46, cym = note == 49 || note == 57 || note == 51 || note == 53 || note == 55 || note == 59;
+    switch (kit) {
+        case KIT_ROCK:   // big, hit hard, a little lower, the synthesised body with its drive under kick, snare and toms
+            k.velShift = 18; k.gain = 1.f;
+            if (kick) { k.semis = -1.5f; k.layer = 0.6f; k.tilt = -0.15f; }
+            else if (snare) { k.semis = -2.f; k.layer = 0.45f; k.tilt = -0.1f; }
+            else if (tom) { k.semis = -2.5f; k.layer = 0.4f; }
+            else if (hat) { k.tilt = -0.15f; }
+            else if (cym) { k.tilt = -0.25f; }
+            break;
+        case KIT_WEDDING:   // a live wedding kit: a clicky kick, a high, tight and bright snare, splashy cymbals
+            if (kick) { k.layer = 0.55f; k.semis = 1.f; k.tilt = 0.3f; k.decay = 0.35f; }
+            else if (snare) { k.semis = 2.5f; k.tilt = 0.45f; k.decay = 0.25f; k.velShift = 6; }
+            else if (tom) { k.semis = 2.f; k.decay = 0.4f; }
+            else if (hat) { k.tilt = 0.4f; }
+            else if (note == 49 || note == 57) { k.synthOnly = true; }
+            break;
+        case KIT_ORIENTAL:   // the oriental ensemble's kit: low, dark and roomy under the darbuka
+            k.velShift = -14;
+            if (kick) { k.semis = -3.f; k.tilt = -0.55f; k.layer = 0.45f; }
+            else if (snare) { k.semis = -2.5f; k.tilt = -0.5f; k.layer = 0.25f; }
+            else if (tom) { k.semis = -2.f; k.tilt = -0.4f; k.layer = 0.25f; }
+            else if (hat || cym) { k.tilt = -0.55f; }
+            break;
+        case KIT_JAZZ:   // (the jazz kit is synthesised; a pack on it plays soft and dark)
+            k.velShift = -20; k.tilt = -0.3f;
+            break;
+        default: break;
+    }
+    return k;
+}
+}  // namespace
+
+KitColour kitColour(int kit, int note) { return kitColourImpl(kit, note); }
+
 void Instrument::noteOn(int note, float vel, bool live, const float* p, const SampleBuffer* smp, const TrackData* td) {
     note = std::max(0, std::min(127, note));
     vel = clampf(vel, 0.f, 1.f);
@@ -149,12 +195,19 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
         makeDrumSpec(note, drumKitFromKnob(p[TP_K1]), (p[TP_K2] - 0.5f) * 24.f, expMap(p[TP_K3], 0.3f, 3.f),
                      p[TP_K4], vel, spec);
         // Sampled hits: a kit with a sample pack plays the recorded strokes it has and synthesises the rest.
+        // The kit pieces (GM notes) take the kit's own character (K1, see kitColour): the same recordings
+        // tuned, struck, damped and voiced as that kit, with its own synthesised body layered under them
+        // where the kit has one, so a rock kit, a wedding kit and an oriental kit sound like themselves
+        // (round 5: they all played the one recorded kit). K4 (tone) brightens or darkens every recorded hit.
         const int sid = (int)(p[TP_SMP_SET] + 0.5f);
-        if (sid > 0) {
+        const KitColour kc = kitColour(drumKitFromKnob(p[TP_K1]), note);
+        float synthVel = vel;
+        if (sid > 0 && !kc.synthOnly) {
             SampleSetBank& bank = SampleSetBank::instance();
             if (const SampleSet* set = bank.get(sid)) {
                 ZonePick pk[2];
-                const int np = set->select(note, (int)(vel * 127.f + 0.5f), TRIG_ATTACK, rng_.next(), lastRr_, pk);
+                const int v127 = std::max(1, std::min(127, (int)(vel * 127.f + 0.5f) + kc.velShift));
+                const int np = set->select(note, v127, TRIG_ATTACK, rng_.next(), lastRr_, pk);
                 if (np > 0) {
                     const int group = pk[0].z->choke >= 0 ? pk[0].z->choke : spec.choke;
                     if (group >= 0) chokeGroup(group, nullptr);
@@ -162,13 +215,31 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
                     v->note = note; v->vel = vel; v->live = live; v->held = false; v->sustained = false;
                     v->age = ++ageCounter_;
                     v->rng = Rng(rng_.next());
-                    if (startSampled(*v, *set, pk, np, note, vel, p, true, spec.pan, START_ATTACK)) { v->msChoke = (int8_t)group; v->msSetId = sid; }
-                    else endVoice(*v);
-                    return;
+                    if (startSampled(*v, *set, pk, np, note, vel, p, true, spec.pan, START_ATTACK)) {
+                        v->msChoke = (int8_t)group; v->msSetId = sid;
+                        if (note < 60) {
+                            const float pr = std::exp2(kc.semis / 12.f);
+                            v->msFixedInc *= pr; v->msFixedInc2 *= pr;
+                            v->msTilt = clampf(v->msTilt + kc.tilt + (p[TP_K4] - 0.5f) * 0.9f, -0.9f, 1.6f);
+                            v->msGainL *= kc.gain; v->msGainR *= kc.gain; v->ms2GainL *= kc.gain; v->ms2GainR *= kc.gain;
+                            if (kc.decay > 0.f) {
+                                const float c = std::exp(-1.f / (kc.decay * kSampleRate));
+                                v->msEnvCoef = std::min(v->msEnvCoef, c);
+                            }
+                        }
+                    } else endVoice(*v);
+                    if (kc.layer <= 0.f) return;
+                    synthVel = vel * kc.layer;   // the kit's own body under the recording
                 }
             } else {
                 bank.request(sid);   // synthesised until the pack has loaded
             }
+        }
+        if (synthVel != vel) {
+            makeDrumSpec(note, drumKitFromKnob(p[TP_K1]), (p[TP_K2] - 0.5f) * 24.f, expMap(p[TP_K3], 0.3f, 3.f), p[TP_K4], vel, spec);
+            spec.gain *= synthVel / std::max(1e-4f, vel);
+            spec.choke = -1;
+            vel = synthVel;
         }
         if (spec.choke >= 0) chokeGroup(spec.choke, nullptr);
         const int hand = pickHand(note, spec);
@@ -568,7 +639,7 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
     if (isModelKind(kind)) { renderModel(v, L, R, n, p, bend, mod); return; }
     if (kind == KIND_SAMPLED) { renderSampled(v, L, R, n, p, bend); return; }
     const float dtS = 1.f / kSampleRate;
-    const float velGain = (1.f - p[TP_VEL_SENS]) + p[TP_VEL_SENS] * std::pow(v.vel, 1.4f);
+    const float velGain = velocityGain(v.vel, p[TP_VEL_SENS]);
     const int U = std::max(1, std::min(7, (int)(p[TP_UNISON] + 0.5f)));
     const int w1 = (int)p[TP_OSC1_WAVE], w2 = (int)p[TP_OSC2_WAVE];
     const float l1 = p[TP_OSC1_LEVEL], l2 = p[TP_OSC2_LEVEL];
@@ -859,6 +930,18 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
         const float t = inZone ? clampf(tr, -0.6f, 1.6f) : clampf(tr, 0.f, 1.f);
         float g = std::max(0.02f, z.velGainLo + (1.f - z.velGainLo) * t);
         g = 1.f - vs * (1.f - g);
+        // Melodic packs (drum kits keep their own velocity handling):
+        // - one recorded dynamic for every velocity (qanun, ney, accordion): the level follows the same
+        //   law as the synthesised instruments, or a soft touch sounds nearly as loud as a hard one;
+        // - several recorded dynamics: the recordings carry the timbre and part of the level; half the
+        //   law on top gives the range a player expects (recorded layers are often levelled closer
+        //   together than the instrument plays: Meta's guitars p and mf 1 dB apart, Weresax 3 dB).
+        // Both are anchored at velocity 0.8 (the level the packs and PresetLevels were balanced at): a
+        // harder touch plays louder than before, a softer one quieter.
+        if (!drum) {
+            if (z.loVel <= 1 && z.hiVel >= 127) g = velocityGain(vel, vs) / velocityGain(0.8f, vs);
+            else g *= velocityGain(vel, 0.5f * vs) / velocityGain(0.8f, 0.5f * vs);
+        }
         g *= gVar * z.gain * set.gain * pk[k].w;
         float pk2 = drum ? clampf(pan + z.pan, -1.f, 1.f) : clampf((note - 64) / 40.f * p[TP_K2] + z.pan, -1.f, 1.f);
         if (sd.channels == 2) { gl[k] = g * std::min(1.f, 1.f - pk2); gr[k] = g * std::min(1.f, 1.f + pk2); }   // keep a stereo image
@@ -1134,7 +1217,7 @@ void Instrument::renderFallback(Voice& v, float* L, float* R, int n, const float
     const bool struck = samplePackFallback(v.msSetId) == FALLBACK_STRUCK;
     const float dtS = 1.f / kSampleRate;
     const float vs = clampf(p[TP_VEL_SENS], 0.f, 1.f);
-    const float velG = (1.f - vs) + vs * std::pow(v.vel, 1.4f);
+    const float velG = velocityGain(v.vel, vs);
     float pk = 0.f;
     for (int i0 = 0; i0 < n; i0 += kControl) {
         const int m = std::min(kControl, n - i0);

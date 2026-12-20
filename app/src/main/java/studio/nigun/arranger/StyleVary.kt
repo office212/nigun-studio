@@ -46,11 +46,14 @@ internal object Vary {
             for ((n, s) in l) { val a = lines.getOrPut(n) { CharArray(total) { '-' } }; for (i in 0 until spb) a[b * spb + i] = s[i] }
         }
         val fam = Autogen.family(r)
-        // the ornamented bar (alternates 1 and 2 at B and up: what the player adds on the repeat)
-        if (alt >= 1 && energy >= 1 && bars >= 2) {
+        // the ornamented bar (alternates 1 and 2: what the player adds on the repeat; on Main A a step softer)
+        if (alt >= 1 && bars >= 2) {
             val b0 = RhythmPart(PartKind.MAIN, "x", bar(alt % (bars - 1)))
             val orn = Autogen.ornament(r, b0, fam)
-            if (orn.lines != b0.lines) put(alt % (bars - 1), orn.lines)
+            if (orn.lines != b0.lines) put(alt % (bars - 1), if (energy > 0) orn.lines else orn.lines.mapValues { (n, l) ->
+                val was = b0.lines[n]
+                String(CharArray(l.length) { i -> if (was != null && was[i] == l[i]) l[i] else studio.nigun.rhythm.OrnamentLayer.soften(l[i]) })
+            })
         }
         // the last bar leads in: a pickup on its last eighth (a different one per alternate)
         val last = bars - 1
@@ -59,6 +62,14 @@ internal object Vary {
         put(last, lead)
         return RhythmPart(PartKind.MAIN, m.label, lines.mapValues { String(it.value) }.filterValues { l -> l.any { it != '-' } }, generated = true)
     }
+
+    /**
+     * The rhythm's own hand-written fills (their last bar), the source of its pickups: a maqsum leads in
+     * with its own "t k S S", a dabke with the tabl, a bulgar with its own figure (round 5: before, every
+     * style of a family took the same generic tek-ka).
+     */
+    private fun ownFills(r: Rhythm): List<Map<Int, String>> =
+        r.parts(PartKind.FILL).filter { !it.generated }.map { DrumKit.lastBar(r, it).lines }.filter { it.isNotEmpty() }
 
     /** One bar with a lead-in on its last eighth (or quarter for C/D-like alternates); always differs from [bar]. */
     fun pickup(r: Rhythm, bar: Map<Int, String>, alt: Int, fam: Autogen.Family): Map<Int, String> {
@@ -72,6 +83,15 @@ internal object Vary {
         for ((n, a) in g) if (DrumRole.of(n) != DrumRole.LOW) for (i in from until spb) a[i] = '-'
         val region = spb - from
         val notes = bar.keys
+        // alternates 0 and 2: the end of the rhythm's own fill where it has one (alternate 2 its second fill, or a quarter of the first)
+        val own = ownFills(r)
+        val src = if (alt == 0) own.firstOrNull() else if (alt == 2) own.getOrNull(1) ?: own.firstOrNull() else null
+        if (src != null) {
+            for ((n, l) in src) if (l.length == spb) for (i in from until spb) if (l[i] != '-' && (DrumRole.of(n) != DrumRole.LOW || g[n]?.get(i) == '-' || g[n] == null)) set(n, i, l[i])
+            val out = g.mapValues { String(it.value) }.filterValues { l -> l.any { it != '-' } }
+            if (out != bar) return out
+        }
+        val st = r.style
         for (k in 0 until region) {
             val i = from + k
             val c = when { k == region - 1 -> 'x'; k % 2 == 0 -> 'o'; else -> '.' }
@@ -94,10 +114,29 @@ internal object Vary {
                     val v = notes.filter { DrumRole.of(it) == DrumRole.HAND || DrumRole.of(it) == DrumRole.BACK }.ifEmpty { listOf(Dn.CONGA_OPEN) }
                     set(v[(k + alt) % v.size], i, c)
                 }
-                Autogen.Family.KIT -> when (alt) {
-                    0 -> set(Dn.SNARE, i, if (k == region - 1) 'x' else '.')
-                    1 -> set(if (k == region - 1) Dn.TOM_HIGH else Dn.SNARE, i, c)
-                    else -> set(if (k % 2 == 0) Dn.TOM_MID else Dn.SNARE, i, c)
+                // a kit leads in the way its idiom does
+                Autogen.Family.KIT -> when {
+                    // Mizrahi kit with darbuka: the darbuka's tek-ka and a slap
+                    Dn.DOUM in notes || Dn.TEK in notes -> set(if (k == region - 1) Dn.SLAP else if (k % 2 == 0) Dn.TEK else Dn.KA, i, c)
+                    // jazz: a kick "bomb" answered by the snare, no rolls
+                    st == studio.nigun.rhythm.Style.JAZZ -> if (k == 0) set(Dn.SNARE, i, 'o') else if (k == region - 1) set(Dn.KICK, i, 'x')
+                    // Latin: timbale / tom strokes (abanico-like)
+                    st == studio.nigun.rhythm.Style.LATIN -> set(if (k % 2 == 0) Dn.TOM_HIGH else Dn.TOM_MID, i, if (k == region - 1) 'x' else 'o')
+                    // reggae: rim clicks into a tom
+                    st == studio.nigun.rhythm.Style.REGGAE || st == studio.nigun.rhythm.Style.AFRICAN -> set(if (k == region - 1) Dn.TOM_LOW else Dn.RIM, i, c)
+                    // rock and metal: toms down to the floor, with the kick
+                    st == studio.nigun.rhythm.Style.ROCK || st == studio.nigun.rhythm.Style.METAL -> {
+                        set(listOf(Dn.TOM_HIGH, Dn.TOM_MID, Dn.TOM_LOW, Dn.TOM_FLOOR)[(k * 4) / maxOf(1, region)], i, c); if (k == region - 1) set(Dn.KICK, i, 'x')
+                    }
+                    // funk and soul: ghost notes and an open hat
+                    st == studio.nigun.rhythm.Style.FUNK -> { set(Dn.SNARE, i, if (k == region - 1) 'x' else '.'); if (k == region - 1) set(Dn.OPEN_HAT, i, 'o') }
+                    // country and folk: a rim click and the snare
+                    st == studio.nigun.rhythm.Style.FOLK -> set(if (k == region - 1) Dn.SNARE else Dn.RIM, i, c)
+                    else -> when (alt) {
+                        0 -> set(Dn.SNARE, i, if (k == region - 1) 'x' else '.')
+                        1 -> set(if (k == region - 1) Dn.TOM_HIGH else Dn.SNARE, i, c)
+                        else -> set(if (k % 2 == 0) Dn.TOM_MID else Dn.SNARE, i, c)
+                    }
                 }
             }
         }

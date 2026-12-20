@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5: quarter tones in the hands (Play screen) -->
+    <string name="qt_row">Quarter tones</string>
+    <string name="qt_button">%1$s: %2$s. Tap: half-flat, half-sharp, natural</string>
+    <string name="qt_half_flat">half-flat</string>
+    <string name="qt_half_sharp">half-sharp</string>
+    <string name="qt_natural">natural</string>
+    <string name="qt_reset">Back to the scale\'s own tuning</string>
+    <string name="kb_layout">Keyboard</string>
+    <string name="kb_piano">Piano</string>
+    <string name="kb_maqam">Maqam notes</string>
+    <string name="kb_q24">24 quarter tones</string>
+    <string name="kb_tonic">tonic</string>
+    <string name="kb_ghammaz">ghammaz</string>
+    <string name="kb_maqam_desc">Maqam keyboard: only the notes of %1$s</string>
+    <string name="kb_q24_desc">Keyboard of all 24 quarter tones</string>
+    <string name="bend_range">Bend wheel range</string>
+    <string name="bend_quarter">¼ tone</string>
+    <string name="bend_half">½ tone</string>
+    <string name="bend_whole">1 tone</string>
+    <string name="bend_octave">Octave</string>
+</resources>

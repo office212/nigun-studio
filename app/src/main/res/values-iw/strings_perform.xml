@@ -194,4 +194,7 @@
     <string name="pf_loading_first">פעם ראשונה אחרי התקנה: כמה שניות. בפעם הבאה זה מיידי.</string>
     <string name="pf_loading_standin">אפשר כבר לנגן: צליל קל ממלא את המקום עד שזה מוכן.</string>
     <string name="guide_melody_all">עכשיו נגן מלודיה בכל המקלדת: הלהקה מחזיקה בשבילך את הטוניקה של המקאם.</string>
+    <string name="pf_hint_stopped_pad">בחר סצנה או לחץ Start, בחר אקורדים בכפתורים, ונגן מלודיה על הקלידים.</string>
+    <string name="pf_hint_running_pad">הלהקה הולכת אחרי כפתור האקורד שהקשת. מילוי, A–D וסיום מתחלפים על הפעימה.</string>
+    <string name="guide_chord_pad">הקש על כפתור אקורד (למשל F ואז G). הלהקה עוברת אליו על הפעימה.</string>
 </resources>

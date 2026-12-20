@@ -1,5 +1,57 @@
 # Changelog
 
+## Round 5: quarter tones in the hands, chord buttons, landscape, rhythms that sound like themselves
+
+Measured, not listened to. Nothing that existed was removed (docs/FEATURES.md).
+
+### What was really wrong (found before building)
+- **The rhythms sounded alike** because Start and every scene play variation A, and A was the bare
+  dum/tek skeleton (every ornament layer was off on A by default); the skeletons of maqsum, saidi,
+  baladi and dabke differ by one stroke, every style ended its bar with the same pickup, 88 pairs of
+  styles shared the same bass line, and a drum kit with recordings played the same recordings whatever
+  kit was chosen (acoustic, pop, rock, oriental and klezmer kits measured 0.1-1.1 dB apart).
+- **The quarter tones did not reach the hands** because nothing on the screen showed them or let a
+  finger reach them; the engine tuned the keys right. On top of that the physical models' vibrato could
+  grow to 4x its setting (up to +-136 cents on the Arabic violin), smearing the half-flat.
+- **Rotating the phone stopped the band**: the portrait and landscape screens were two separate trees,
+  and leaving the Play screen's tree stops the band.
+
+### Rhythms
+- Variation A plays its ornaments (a little softer than D); bars vary; fills and pickups belong to each
+  style; every named style has its own bass line; each rhythm family has its own bass and comping.
+- Kits with their own character (the recorded kit takes the kit's tuning, tone, decay and body); 808 for
+  pop, brushes for jazz and the slow nigun, riq-led takht, clay or aluminium darbuka, tabl, claps,
+  doholla and def where idiomatic, the poyk in the Hasidic wedding kit.
+- `StyleDistinctnessTest` renders 8 bars of every style and fails if two are too close (pattern and
+  audio); table in docs/STYLE_SIMILARITY.md, the bars in docs/audio/styles/. Honest library count in
+  the same doc.
+
+### Quarter tones in the hands
+- A row of quarter-tone buttons (half-flat / half-sharp per note, while playing, saved with the scene
+  and the project); the piano keys marked with ½♭/½♯ and the note name; a maqam keyboard (only the
+  maqam's notes, big, tonic and ghammaz marked); a 24-tone keyboard; bend range from a quarter tone to
+  an octave; oud and qanun positions named. Measured by pressing the key on the screen: 7 maqamat and
+  the buttons, every key on the table within 0.1 c.
+- The Arabic violin, kamancheh, rebab and ney: a narrower vibrato centred on the note.
+
+### Chord buttons
+- The default way to steer the band: the key's own chords first, then majors, minors, sevenths,
+  diminished; suggestions for what comes next; tap = the band moves on the finger's touch, hold = a
+  passing chord. In a maqam: tonic, ghammaz, jins centres and the usual modulations. Chords played while
+  recording go into an editable chord track; the band can be played again from it.
+
+### Landscape
+- A layout of its own: the keyboard fills the screen (21 white keys with the chord buttons, 23
+  without), a thin control strip, the quarter-tone row and the keyboard choice without a drawer, chord
+  buttons on the left (can be hidden), true full screen; rotation no longer stops the music.
+
+### Sound
+- Instruments ranked weakest first (docs/SOUND_RANKING.md); the oud and qanun models fitted to real
+  recordings (oud spectrum error 12.4 -> 5.7 dB); touch velocity with a real range (light to firm on
+  the piano: 5.6 -> 17 dB) and a Light / Normal / Firm choice; a mix that puts your instrument in front
+  and keeps the band's low end clean; A/B files matched to the same loudness (docs/AB.md).
+- Spelling: טאח'ת (takht).
+
 ## Round 4: professional sound, Arabic music as a pillar, and easier to use
 
 Measured, not listened to: every number below comes from a test or a render script in the repository.

@@ -194,4 +194,7 @@
     <string name="pf_loading_first">First time after installing: a few seconds. Next time it is instant.</string>
     <string name="pf_loading_standin">You can already play: a light sound fills in until it is ready.</string>
     <string name="guide_melody_all">Now play a melody anywhere on the keyboard: the band holds the maqam\'s tonic for you.</string>
+    <string name="pf_hint_stopped_pad">Pick a scene or press Start, choose chords with the buttons, and play a melody on the keys.</string>
+    <string name="pf_hint_running_pad">The band follows the chord button you tap. Fill, A–D and Ending change on the beat.</string>
+    <string name="guide_chord_pad">Tap a chord button (for example F, then G). The band moves to it on the beat.</string>
 </resources>

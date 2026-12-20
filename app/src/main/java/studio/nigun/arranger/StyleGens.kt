@@ -1,5 +1,6 @@
 package studio.nigun.arranger
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -26,19 +27,20 @@ internal object Gen {
     /** Bass on the low strokes: root, then octave / fifth; walk-ups and pickups as the energy rises. */
     fun bassOnLows(root: Int = 36): BarGen = { c, bar ->
         val lows = c.lows.filter { it < c.barQ }.ifEmpty { listOf(0.0) }
-        val chosen = when (c.energy) {
-            0 -> lows.filterIndexed { i, q -> i == 0 || (q >= c.barQ / 2 && lows.none { it >= c.barQ / 2 && it < q }) }
-            else -> lows
-        }
+        // every low stroke from Main A on: the bass doubles the doums / kicks, so each groove's bass line is its own
+        // (round 5: A took only the first and the mid-bar stroke, the same two notes under every 4/4 rhythm)
+        val chosen = lows
         val out = ArrayList<N>()
         chosen.forEachIndexed { i, q ->
             val next = chosen.getOrNull(i + 1) ?: c.barQ
             val note = when {
                 i == 0 -> root
+                // Main A doubles every doum on the root, the fifth only on the last one of the second bar
+                c.energy == 0 -> if (bar % 2 == 1 && i == chosen.size - 1) root + 7 else root
                 c.energy >= 1 && i % 2 == 1 -> root + 12
                 else -> root + 7
             }
-            out += N(q, (next - q) * (if (c.energy >= 2) 0.7 else 0.92), note, if (i == 0) 0.88f else 0.74f)
+            out += N(q, (next - q) * (if (c.energy >= 2) 0.7 else 0.92), note, (if (i == 0) 0.88f else 0.74f) - (if (c.energy == 0 && i > 0) 0.08f else 0f))
         }
         if (c.energy >= 2 && bar % 2 == 1) {
             val at = max(chosen.last() + 0.25, c.barQ - 0.5)
@@ -181,6 +183,43 @@ internal object Gen {
                 if ((lows + backs).none { kotlin.math.abs(it - q) < 0.1 }) out += N(q, 0.08, Dn.RIQ, if (k % 2 == 0) 0.45f else 0.3f)
             } else c.beats.filter { q -> (lows + backs).none { kotlin.math.abs(it - q) < 0.1 } }.forEach { out += N(it, 0.08, Dn.RIQ, 0.4f) }
         }
+        out.sortedBy { it.q }
+    }
+
+    /** Tabl baladi following the iqa': the big skin on the doums, the stick's tak on the teks, tak pickups as the energy rises. */
+    fun tabl(): BarGen = { c, bar ->
+        val lows = c.lows.filter { it < c.barQ }
+        val backs = c.backs.filter { it < c.barQ }
+        val out = ArrayList<N>()
+        lows.forEach { out += N(it, 0.1, Dn.TABL_DOUM, if (it == 0.0) 0.85f else 0.72f) }
+        if (c.energy >= 1 || bar % 2 == 1) backs.forEach { out += N(it, 0.1, Dn.TABL_TAK, 0.55f) }
+        if (c.energy >= 2) c.beats.map { it + c.beatQ / 2 }.filter { q -> q < c.barQ && (lows + backs).none { abs(it - q) < 0.1 } }
+            .forEach { out += N(it, 0.08, Dn.TABL_TAK, 0.42f) }
+        out.sortedBy { it.q }
+    }
+
+    /** Doholla (bass darbuka) doubling the doums, with a soft second doum before the bar line at C and D. */
+    fun doholla(): BarGen = { c, _ ->
+        val lows = c.lows.filter { it < c.barQ }.ifEmpty { listOf(0.0) }
+        lows.mapIndexed { i, q -> N(q, 0.2, Dn.DOHOLLA, if (i == 0) 0.8f else 0.66f) } +
+            if (c.energy >= 2 && lows.none { it >= c.barQ - 0.5 }) listOf(N(c.barQ - 0.5, 0.2, Dn.DOHOLLA, 0.5f)) else emptyList()
+    }
+
+    /** Hand claps of a wedding line on the back strokes (from B on; every other bar at A). */
+    fun claps(): BarGen = { c, bar ->
+        val backs = c.backs.filter { it < c.barQ }.ifEmpty { c.beats.drop(1) }
+        if (c.energy == 0 && bar % 2 == 0) emptyList() else backs.map { N(it, 0.1, Dn.CLAP, if (c.energy >= 2) 0.7f else 0.55f) }
+    }
+
+    /** Def / daf: the frame's doum on the lows, its tak on the backs, the rings on the free eighths. */
+    fun daf(): BarGen = { c, _ ->
+        val lows = c.lows.filter { it < c.barQ }
+        val backs = c.backs.filter { it < c.barQ }
+        val out = ArrayList<N>()
+        lows.forEach { out += N(it, 0.1, Dn.DAF_DOUM, 0.75f) }
+        backs.forEach { out += N(it, 0.1, Dn.DAF_TAK, 0.6f) }
+        (0 until (c.barQ / 0.5).roundToInt()).map { it * 0.5 }.filter { q -> (lows + backs).none { abs(it - q) < 0.1 } }
+            .forEach { out += N(it, 0.08, Dn.DAF_JINGLE, if (c.energy >= 1) 0.45f else 0.32f) }
         out.sortedBy { it.q }
     }
 

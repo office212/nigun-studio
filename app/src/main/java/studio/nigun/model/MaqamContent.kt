@@ -24,7 +24,7 @@ import studio.nigun.model.TuningSchool.TURKISH
  *  - IRAQI [uncertain]: no measured table was available to us. The neutral steps are placed between the
  *    Levantine and the Turkish ones, after the common description of Iraqi (and Aleppine) intonation as
  *    closer to the Turkish (a higher sikah). Treat as a starting point and tune by ear.
- *  - Saba is cross-checked with Habib Hassan Touma, The Music of the Arabs (1996), p. 45: D-E¼♭ and E¼♭-F
+ *  - Saba is cross-checked with Habib Hassan Touma, The Music of the Arabs (1996), p. 45: D-E½♭ and E½♭-F
  *    are two medium seconds of about 160 and 140 c, F-G♭ a minor second of about 95 c.
  *
  * A maqam's degrees come from its ajnas: each jins is placed with its tonic on a degree; a degree takes
@@ -42,16 +42,16 @@ internal object MaqamContent {
     private val JINS: List<JinsSpec> = listOf(
         jins("rast", "Rast", "راست", "ראסט", listOf(0, 2, 4, 5, 7), l(0.0, 203.9, 354.6, 498.0, 702.0), aeu(0, 9, 17, 22, 31),
             egy = l(0.0, 203.9, 350.0, 498.0, 702.0), irq = l(0.0, 203.9, 366.0, 498.0, 702.0),
-            note = "MaqamWorld Jins/Maqam Rast: E¼♭ 320 Hz over C 260.74 Hz = 354.6 c (\"variable\"). Egyptian: the 24-tone 350 c [uncertain]. " +
+            note = "MaqamWorld Jins/Maqam Rast: E½♭ 320 Hz over C 260.74 Hz = 354.6 c (\"variable\"). Egyptian: the 24-tone 350 c [uncertain]. " +
                 "Iraqi: 366 c [uncertain, interpolated]. Turkish: segah, 17 commas = 384.9 c (in Turkish Rast it is a near-major third)."),
         jins("upper_rast", "Upper Rast", "راست", "ראסט עליון", listOf(0, 2, 4, 5), l(0.0, 203.9, 361.6, 498.0), aeu(0, 9, 17, 22),
             egy = l(0.0, 203.9, 350.0, 498.0), irq = l(0.0, 203.9, 370.0, 498.0),
-            note = "MaqamWorld Jins Upper Rast: G A B¼♭ C with B¼♭ 482 Hz over G 391.11 Hz = 361.6 c (a little higher than Rast's E¼♭). " +
+            note = "MaqamWorld Jins Upper Rast: G A B½♭ C with B½♭ 482 Hz over G 391.11 Hz = 361.6 c (a little higher than Rast's E½♭). " +
                 "Turkish: eviç, 1086.8 c over rast = 384.9 c over neva."),
         jins("bayati", "Bayati", "بياتي", "ביאתי", listOf(0, 2, 3, 5), l(0.0, 150.7, 294.1, 498.1), aeu(0, 8, 13, 22),
             egy = l(0.0, 140.0, 294.1, 498.1), irq = l(0.0, 160.0, 294.1, 498.1),
-            note = "MaqamWorld Jins/Maqam Bayati: E¼♭ 320 Hz over D 293.33 Hz = 150.7 c; F 347.65 Hz = 294.1 c (the maqam page tunes F down to 345 Hz, 281 c). " +
-                "Egyptian 140 c: Marcus (1989, 1993) — the Bayati E¼♭ is lower than Rast's [uncertain value]. Turkish: Uşşak, 8+5+9 commas."),
+            note = "MaqamWorld Jins/Maqam Bayati: E½♭ 320 Hz over D 293.33 Hz = 150.7 c; F 347.65 Hz = 294.1 c (the maqam page tunes F down to 345 Hz, 281 c). " +
+                "Egyptian 140 c: Marcus (1989, 1993) — the Bayati E½♭ is lower than Rast's [uncertain value]. Turkish: Uşşak, 8+5+9 commas."),
         jins("hijaz", "Hijaz", "حجاز", "חיג'אז", listOf(0, 1, 4, 5), l(0.0, 123.4, 397.3, 498.0), aeu(0, 5, 17, 22),
             note = "MaqamWorld: \"the interval between the 2nd and 3rd degrees is usually played smaller than notated by raising the 2nd a little and lowering the 3rd\". " +
                 "Its pages play the 2nd at 98.5 c (on F, Saba), 104.8 c (on C, Hijazkar), 123.4 c (on D, Maqam Hijaz), 135.7 c (on G, Suznak/Nahawand/Huzam), " +
@@ -67,17 +67,17 @@ internal object MaqamContent {
             note = "MaqamWorld Jins Upper Ajam: G A B C with B 495 Hz = 407.8 c over G (a Pythagorean major third)."),
         jins("saba", "Saba", "صبا", "צבא", listOf(0, 2, 3, 4), l(0.0, 150.7, 294.1, 392.6), aeu(0, 8, 13, 18),
             egy = l(0.0, 140.0, 294.1, 392.6), irq = l(0.0, 160.0, 294.1, 400.0),
-            note = "MaqamWorld Maqam Saba: E¼♭ 320 Hz, F 347.65 Hz, G♭ 368 Hz (\"tuned up from 365.32\") over D 293.33 Hz. Touma (1996, p. 45): seconds of about 160, 140 and 95 c. " +
+            note = "MaqamWorld Maqam Saba: E½♭ 320 Hz, F 347.65 Hz, G♭ 368 Hz (\"tuned up from 365.32\") over D 293.33 Hz. Touma (1996, p. 45): seconds of about 160, 140 and 95 c. " +
                 "Egyptian/Iraqi [uncertain]. Turkish: Saba 8+5+5 commas."),
         jins("saba_zamzam", "Saba Zamzam", "صبا زمزم", "צבא זמזם", listOf(0, 1, 3, 4), l(0.0, 85.9, 294.1, 392.6), aeu(0, 4, 13, 18),
             note = "MaqamWorld Maqam Saba Zamzam: E♭ 308.25 Hz, F, G♭ 368 Hz over D."),
         jins("sikah", "Sikah", "سيكاه", "סיכא", listOf(0, 1, 3), l(0.0, 132.7, 336.6), aeu(0, 5, 14),
             egy = l(0.0, 148.0, 352.0), irq = l(0.0, 128.0, 332.0),
-            note = "MaqamWorld Maqam Sikah/Huzam: the tonic E¼♭ at 322 Hz (\"variable 318~324\"), F 347.65 Hz = 132.7 c, G 391.11 Hz = 336.6 c. " +
+            note = "MaqamWorld Maqam Sikah/Huzam: the tonic E½♭ at 322 Hz (\"variable 318~324\"), F 347.65 Hz = 132.7 c, G 391.11 Hz = 336.6 c. " +
                 "Egyptian: tonic at the 24-tone 350 c over C, so F is 148 c above it [uncertain]. Iraqi: tonic near 370 c [uncertain]. Turkish: segah, 5+9 commas."),
         jins("mustaar", "Mustaar", "مستعار", "מוסתעאר", listOf(0, 2, 3), l(0.0, 274.6, 347.4), aeu(0, 10, 14),
             egy = l(0.0, 279.0, 352.0), irq = l(0.0, 259.0, 332.0),
-            note = "MaqamWorld Maqam Mustaar: E¼♭ 320 Hz, F♯ 375 Hz (274.6 c), G 391.11 Hz (347.4 c). Egyptian/Iraqi follow their sikah tonic [uncertain]. " +
+            note = "MaqamWorld Maqam Mustaar: E½♭ 320 Hz, F♯ 375 Hz (274.6 c), G 391.11 Hz (347.4 c). Egyptian/Iraqi follow their sikah tonic [uncertain]. " +
                 "Turkish: Müsteâr has no exact AEU jins; F♯ as hicâz (27 commas over rast) [uncertain]."),
         jins("jiharkah", "Jiharkah", "جهاركاه", "ג'יהארכה", listOf(0, 2, 4, 5, 7), l(0.0, 203.9, 380.0, 462.0, 702.0), l(0.0, 203.9, 380.0, 462.0, 702.0),
             note = "MaqamWorld Jins Jiharkah on F: A 433 Hz (\"variable down from 440\") = 380 c, B♭ 454 Hz (\"variable down from 463.53\") = 462 c — " +
@@ -123,7 +123,7 @@ internal object MaqamContent {
             "Bayati", asc = listOf(P("bayati", 0), P("nahawand", 3)), ghammaz = 3, emphasis = setOf(0, 2, 3), passing = setOf(6),
             sayrEn = "Centres on D, F and G; the E half-flat is heard mostly on the way down to the tonic. It may climb to A and the octave with B-flat; touching B half-flat on the way up turns it toward Husseini.",
             sayrHe = "מתרכז ברה, פה וסול; מי חצי־במול נשמע בעיקר בירידה לטוניקה. יכול לטפס ללה ולאוקטבה עם סי במול; נגיעה בסי חצי־במול בעלייה מטה אותו לחוסייני.",
-            phrases = listOf(ph(3, 2, 1, 2, 1, 0, en = "G F E¼♭ F E¼♭ D: the Bayati cadence", he = "סול פה מי¼♭ פה מי¼♭ רה: הקדנצה של ביאתי"),
+            phrases = listOf(ph(3, 2, 1, 2, 1, 0, en = "G F E½♭ F E½♭ D: the Bayati cadence", he = "סול פה מי½♭ פה מי½♭ רה: הקדנצה של ביאתי"),
                 ph(0, 1, 2, 3, 4, 3, 2, 1, 0, last = 2.0, en = "Around the lower jins and the ghammaz", he = "סביב הג'נס התחתון והע'מז")),
             modulations = listOf("husseini", "saba", "rast", "bayati_shuri", "hijaz", "kurd", "muhayyar", "nahawand"), acc = "melodic",
             source = mw("Bayati") + "; the upper jins may also be Rast on G (same page)."),
@@ -139,7 +139,7 @@ internal object MaqamContent {
             "Saba", asc = listOf(P("saba", 0), P("hijaz", 2), P("ajam", 5)), ghammaz = 2, emphasis = setOf(0, 2, 3), passing = setOf(4),
             sayrEn = "Stays close to the tonic: D, E half-flat and F, with the low G-flat pressing down on F. It has no perfect octave: above C the line goes to D-flat. Sad and intimate.",
             sayrHe = "נשאר קרוב לטוניקה: רה, מי חצי־במול ופה, וסול במול נמוך שלוחץ על פה. אין לו אוקטבה זכה: מעל דו הקו הולך לרה במול. עצוב ואינטימי.",
-            phrases = listOf(ph(0, 1, 2, 3, 2, 1, 0, beat = 0.75, last = 2.0, en = "D E¼♭ F G♭ F E¼♭ D", he = "רה מי¼♭ פה סול♭ פה מי¼♭ רה"),
+            phrases = listOf(ph(0, 1, 2, 3, 2, 1, 0, beat = 0.75, last = 2.0, en = "D E½♭ F G♭ F E½♭ D", he = "רה מי½♭ פה סול♭ פה מי½♭ רה"),
                 ph(2, 3, 4, 3, 2, 1, 2, 0, en = "Through the Hijaz on F and back", he = "דרך חיג'אז על פה וחזרה")),
             modulations = listOf("bayati", "hijaz", "ajam", "saba_zamzam", "kurd", "nikriz"), acc = "drone",
             source = mw("Saba") + "; Touma (1996) p. 45 for the step sizes; the octave is D♭ (Nikriz on B♭), not D — kept out of the 7-degree scale and described in the sayr."),
@@ -168,7 +168,7 @@ internal object MaqamContent {
             "Sikah", asc = listOf(P("sikah", 0), P("upper_rast", 2), P("rast", 5)), ghammaz = 2, emphasis = setOf(0, 2, 5), passing = setOf(1), anchor = 1,
             sayrEn = "The tonic itself is a neutral note (E half-flat): phrases hover just above it and settle down onto it from F and G. C is a second resting point.",
             sayrHe = "הטוניקה עצמה היא תו ניטרלי (מי חצי־במול): המשפטים מרחפים מעליה ונוחתים עליה מפה ומסול. דו היא נקודת מנוחה שנייה.",
-            phrases = listOf(ph(2, 1, 0, 1, 0, beat = 0.75, last = 2.0, en = "G F E¼♭ F E¼♭", he = "סול פה מי¼♭ פה מי¼♭"),
+            phrases = listOf(ph(2, 1, 0, 1, 0, beat = 0.75, last = 2.0, en = "G F E½♭ F E½♭", he = "סול פה מי½♭ פה מי½♭"),
                 ph(0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, last = 2.0)),
             modulations = listOf("huzam", "rast", "mustaar", "iraq", "bastanikar"), acc = "drone",
             source = mw("Sikah") + " (tonic 322 Hz, \"variable 318~324\")."),
@@ -176,7 +176,7 @@ internal object MaqamContent {
             "Sikah", asc = listOf(P("sikah", 0), P("hijaz", 2), P("rast", 5)), ghammaz = 2, emphasis = setOf(0, 2, 5), passing = setOf(3), anchor = 1,
             sayrEn = "Sikah below, Hijaz on G above: the A-flat to B step gives the colour. Phrases rise to C and fall back to the neutral tonic. On B half-flat the same maqam is called Rahat al-Arwah.",
             sayrHe = "סיכא למטה וחיג'אז על סול מעליו: הצעד לה במול–סי נותן את הצבע. המשפטים עולים לדו ונופלים חזרה לטוניקה הניטרלית. על סי חצי־במול אותו מקאם נקרא ראחת אל־ארואח.",
-            phrases = listOf(ph(2, 3, 4, 5, 4, 3, 2, 1, 0, last = 2.0, en = "G A♭ B C B A♭ G F E¼♭", he = "סול לה♭ סי דו סי לה♭ סול פה מי¼♭")),
+            phrases = listOf(ph(2, 3, 4, 5, 4, 3, 2, 1, 0, last = 2.0, en = "G A♭ B C B A♭ G F E½♭", he = "סול לה♭ סי דו סי לה♭ סול פה מי½♭")),
             modulations = listOf("sikah", "mustaar", "iraq", "awj_iraq", "farahfaza", "rast"), acc = "drone",
             source = mw("Huzam") + "; Rahat al-Arwah is its transposition to B (same page)."),
         Def("suznak", ScaleType.MAQAM_SUZNAK, "Suznak", "سوزناك", "סוזנאק", listOf("Suznak", "Sooznak", "Suzinak", "Suzinâk", "סוזנאכ", "סוזנק"),
@@ -214,9 +214,9 @@ internal object MaqamContent {
             ghammaz = 4, emphasis = setOf(4, 3, 0), passing = setOf(1),
             sayrEn = "Bayati that leans on the fifth: A is a note of tension resolving down to G. Going up, B half-flat (Bayati on A); coming down, B-flat.",
             sayrHe = "ביאתי שנשען על הקווינטה: לה הוא תו של מתח שנפתר מטה אל סול. בעלייה סי חצי־במול (ביאתי על לה); בירידה סי במול.",
-            phrases = listOf(ph(4, 5, 4, 3, 4, 3, 2, 1, 0, last = 2.0, en = "A B¼♭ A G A G F E¼♭ D", he = "לה סי¼♭ לה סול לה סול פה מי¼♭ רה")),
+            phrases = listOf(ph(4, 5, 4, 3, 4, 3, 2, 1, 0, last = 2.0, en = "A B½♭ A G A G F E½♭ D", he = "לה סי½♭ לה סול לה סול פה מי½♭ רה")),
             modulations = listOf("bayati", "muhayyar", "saba", "rast", "hijaz", "ushaq_masri"), acc = "melodic",
-            source = mw("Husayni") + "; ascending eviç (B¼♭) / descending acem (B♭) also in AEU Hüseynî (Wikipedia \"Turkish makam\")."),
+            source = mw("Husayni") + "; ascending eviç (B½♭) / descending acem (B♭) also in AEU Hüseynî (Wikipedia \"Turkish makam\")."),
         Def("muhayyar", ScaleType.MAQAM_MUHAYYAR, "Muhayyar", "محير", "מוחייר", listOf("Muhayyar", "Muhayyer", "Muhayer", "Mohayyar", "Muhayyir", "מוחיאר", "מחייר"),
             "Bayati", asc = listOf(P("bayati", 0), P("rast", 3)), desc = listOf(P("bayati", 0), P("nahawand", 3)),
             ghammaz = 3, emphasis = setOf(0, 3, 4), passing = setOf(1),
@@ -253,7 +253,7 @@ internal object MaqamContent {
         Def("awj_iraq", ScaleType.MAQAM_AWJ_IRAQ, "Awj Iraq", "أوج عراق", "אווג' עיראק", listOf("Awj Iraq", "Awj", "Awj 'Iraq", "Evc", "Eviç", "Awdj", "Auj", "אווג'", "אוג' עיראק", "אווג"),
             "Sikah", asc = listOf(P("sikah", 0), P("hijaz", 2)), ghammaz = 2, emphasis = setOf(0, 2, 6), passing = setOf(3), anchor = 1,
             fixed = listOf(Fixed(6, mapOf(LEVANTINE to 1132.3f, EGYPTIAN to 1132.3f, IRAQI to 1132.3f, TURKISH to 1109.4f),
-                "MaqamWorld Awj Iraq: A♯ 463.54 Hz under the octave B¼♭ 482 Hz = 1132.3 c over the tonic; Turkish: acem under eviç, 1109.4 c [uncertain]")),
+                "MaqamWorld Awj Iraq: A♯ 463.54 Hz under the octave B½♭ 482 Hz = 1132.3 c over the tonic; Turkish: acem under eviç, 1109.4 c [uncertain]")),
             sayrEn = "Shares Huzam's ajnas but its path starts at the octave B half-flat (Sikah on top) and descends through Hijaz on D to the tonic.",
             sayrHe = "חולק את הג'נסים של הוזאם, אבל המסלול מתחיל בסי חצי־במול של האוקטבה (סיכא למעלה) ויורד דרך חיג'אז על רה אל הטוניקה.",
             phrases = listOf(ph(7, 6, 5, 4, 3, 2, 1, 0, last = 2.0, en = "From the octave down", he = "מהאוקטבה למטה")),

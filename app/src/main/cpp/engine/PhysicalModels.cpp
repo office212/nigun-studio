@@ -59,21 +59,27 @@ struct Mode { float f, q, g; };
 struct PostDef {
     int n; Mode m[ModelPost::kModes]; float dry, lpHz;
     int nSymp; int symp[ModelPost::kSymp]; float coup, sympT60;
+    // what the body radiates: 0 = the string's displacement at the bridge (as before round 5),
+    // 1 = the force on the bridge, i.e. its rate of change (+6 dB per octave). Fitted per instrument
+    // against reference recordings (docs/ORIENTAL_MODELS.md, round 5).
+    float force = 0.f;
 };
 // Lutes: oud, qanun, buzuq, saz, bouzouki, mandolin.
 const PostDef kLutePost[6] = {
-    // oud: bowl back, spruce top with three roses. Helmholtz air mode ~105 Hz, the coupled top
-    // mode ~200 Hz, plate modes 250-800 Hz, little above 3 kHz (nylon/gut strings, wide top).
+    // oud: bowl back, spruce top with three roses. Round 5: the modes are measured on a real oud's
+    // body (CC0 tap recording, Freesound 640582: knuckle taps on the bowl and top, 8 taps averaged):
+    // a broad air mode at 91 Hz, 138 Hz, the main top mode at 208 Hz (the strongest), a cluster
+    // 250-330 Hz, plate modes 440-1050 Hz, and a fall of ~-12 dB per octave above 1 kHz.
     // Open courses (Arabic tuning) C2 F2 A2 D3 G3 C4 ring in sympathy.
-    {12, {{105, 14, 2.4f}, {205, 18, 1.8f}, {250, 22, 1.1f}, {330, 20, 1.0f}, {410, 25, 0.8f}, {490, 25, 0.7f},
-          {620, 25, 0.6f}, {780, 25, 0.5f}, {1050, 20, 0.45f}, {1400, 14, 0.4f}, {2000, 6, 0.35f}, {3000, 4, 0.2f}},
-     0.35f, 6500, 6, {36, 41, 45, 50, 55, 60}, 0.0015f, 1.6f},
+    {12, {{91, 6, 0.8f}, {138, 14, 0.8f}, {208, 20, 2.0f}, {2200, 3, 0.35f}, {278, 25, 1.0f}, {305, 22, 0.8f},
+          {331, 25, 0.6f}, {442, 28, 0.35f}, {557, 28, 0.3f}, {624, 28, 0.3f}, {885, 12, 0.7f}, {1250, 8, 0.4f}},
+     0.22f, 7500, 6, {36, 41, 45, 50, 55, 60}, 0.0015f, 1.6f, 1.f},
     // qanun: trapezoid spruce top (fixed-plate modes measured by Omeroglu 2020: 106, 187, 268, 359,
     // 431, 461, 555 Hz) and the skin panels under the bridge: light, tense and damped, they give the
     // bright, quickly decaying top. Open strings: the scale's own courses (mandals from the table).
-    {12, {{106, 16, 1.2f}, {187, 22, 1.4f}, {268, 24, 1.1f}, {359, 24, 1.0f}, {431, 26, 0.8f}, {461, 26, 0.7f},
+    {12, {{106, 16, 1.2f}, {187, 22, 0.7f}, {268, 24, 1.1f}, {359, 24, 1.0f}, {431, 26, 0.8f}, {461, 26, 0.7f},
           {555, 24, 0.7f}, {820, 5, 0.9f}, {1350, 4, 0.9f}, {2200, 4, 0.75f}, {3300, 3, 0.5f}, {5000, 2, 0.3f}},
-     0.4f, 11000, 8, {43, 48, 55, 60, 62, 64, 65, 67}, 0.0025f, 2.5f},
+     0.4f, 11000, 8, {43, 48, 55, 60, 62, 64, 65, 67}, 0.0025f, 2.5f, 1.f},
     // buzuq: small bowl, long neck, metal strings; drones C3 G3 C4
     {8, {{240, 12, 1.4f}, {380, 15, 0.9f}, {520, 15, 0.9f}, {820, 12, 1.0f}, {1250, 10, 0.6f}, {1800, 8, 0.5f},
          {2400, 5, 0.6f}, {3500, 3, 0.3f}},
@@ -85,7 +91,7 @@ const PostDef kLutePost[6] = {
     // bouzouki: staved bowl, flat top, metal strings
     {8, {{210, 12, 1.2f}, {360, 15, 0.9f}, {520, 15, 0.9f}, {780, 14, 0.7f}, {1100, 12, 0.6f}, {1900, 6, 0.6f},
          {2800, 5, 0.5f}, {4000, 3, 0.4f}},
-     0.5f, 11000, 4, {48, 53, 57, 62}, 0.002f, 3.0f},
+     0.5f, 11000, 4, {48, 53, 57, 62}, 0.002f, 3.0f, 1.f},
     // mandolin
     {7, {{380, 12, 1.3f}, {560, 15, 0.9f}, {800, 15, 0.9f}, {1000, 12, 0.9f}, {1500, 10, 0.6f}, {2600, 5, 0.6f},
          {3600, 4, 0.4f}},
@@ -108,9 +114,9 @@ const PostDef kBowedPost[5] = {
     {12, {{275, 15, 1.2f}, {400, 20, 0.6f}, {470, 20, 1.4f}, {540, 18, 1.3f}, {700, 15, 0.6f}, {850, 15, 0.5f},
           {1050, 12, 0.5f}, {1400, 10, 0.5f}, {2000, 6, 0.6f}, {2600, 3, 0.9f}, {3300, 4, 0.6f}, {4500, 3, 0.3f}},
      0.2f, 7500, 4, {55, 62, 69, 76}, 0.001f, 1.2f},
-    {12, {{262, 15, 1.3f}, {380, 20, 0.6f}, {440, 20, 1.5f}, {505, 18, 1.3f}, {660, 15, 0.6f}, {800, 15, 0.5f},
+    {12, {{262, 15, 1.3f}, {380, 20, 0.4f}, {440, 20, 0.8f}, {505, 18, 1.3f}, {660, 15, 0.6f}, {800, 15, 0.5f},
           {980, 12, 0.5f}, {1300, 10, 0.5f}, {1850, 6, 0.6f}, {2350, 3, 0.8f}, {3100, 4, 0.5f}, {4200, 3, 0.25f}},
-     0.2f, 6000, 4, {55, 62, 67, 74}, 0.001f, 1.2f},
+     0.2f, 6000, 4, {55, 62, 67, 74}, 0.001f, 1.2f, 0.5f},
     {9, {{100, 12, 1.6f}, {175, 15, 0.8f}, {205, 15, 1.2f}, {250, 15, 0.8f}, {400, 15, 0.9f}, {600, 12, 0.5f},
          {900, 10, 0.4f}, {1250, 5, 0.6f}, {2000, 3, 0.3f}},
      0.25f, 4500, 4, {36, 43, 50, 57}, 0.001f, 1.5f},
@@ -130,8 +136,8 @@ struct LuteDef {
     int nOpen; int open[6];
 };
 const LuteDef kLute[6] = {
-    {2, false, 2.0f, 0.22f, 1.6f, 0.17f, 0.00f, 0.0015f, 0.6f, 0.12f, 0.f, 0.5f, 6, {36, 41, 45, 50, 55, 60}},   // oud
-    {3, false, 1.6f, 0.06f, 3.0f, 0.16f, 0.00f, 0.0030f, 0.15f, 0.55f, 1.8f, 0.f, 0, {0}},                     // qanun
+    {2, false, 2.0f, 0.10f, 1.9f, 0.17f, 0.00f, 0.0015f, 0.6f, 0.12f, 0.f, 0.5f, 6, {36, 41, 45, 50, 55, 60}},   // oud
+    {3, false, 1.6f, 0.10f, 3.8f, 0.16f, 0.00f, 0.0030f, 0.15f, 0.55f, 1.8f, 0.f, 0, {0}},                     // qanun
     {2, false, 3.0f, 0.10f, 3.6f, 0.14f, 0.35f, 0.0020f, 0.5f, 0.12f, 0.f, 0.f, 3, {48, 55, 60}},              // buzuq
     {2, false, 4.0f, 0.12f, 3.0f, 0.13f, 0.55f, 0.0020f, 0.5f, 0.12f, 0.f, 0.f, 3, {45, 50, 55}},              // saz
     {2, true, 1.2f, 0.09f, 4.0f, 0.15f, 0.05f, 0.0015f, 0.4f, 0.15f, 0.f, 0.f, 4, {48, 53, 57, 62}},           // bouzouki
@@ -141,6 +147,8 @@ const float kHammerSide[3] = {1.5f, 2.f, 1.5f};
 const float kHammerLoopA[3] = {0.12f, 0.3f, 0.2f};
 // output level of the string models into the shared body (calibrated against round 3's levels)
 constexpr float kHammerOut = 1.6f, kPostOut = 0.62f;
+// bridge-force radiation (PostDef::force): differentiator gain (unity near 1.3 kHz) and level make-up
+constexpr float kForceG = 6.f, kForceLevel = 3.2f;   // (+10 dB; the presets' GAIN does the rest)
 // plate diffusion (modelPost): allpass delays per microphone (samples, 0.2-1.6 ms) and gain
 const int kApDelL[4] = {11, 29, 47, 73}, kApDelR[4] = {13, 31, 53, 79};
 constexpr float kApG = 0.55f;
@@ -300,7 +308,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // more bow weight and speed: sharper slip corners, a brighter string
             v.tone.setCutoff(expMap(vel, 1200.f, 14000.f));
             // intonation listener (see renderModel): fresh crossing history, the learned correction stays
-            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
+            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f; v.ph[6] = v.ph[7] = 0.f;
             if (!wasActive) v.ph[5] = 0.f;
             const float pan = clampf((note - 64) / 48.f, -1.f, 1.f) * 0.1f;
             v.panL = panGainL(pan); v.panR = panGainR(pan);
@@ -323,7 +331,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.chiff = p[TP_K5] * (0.4f + 0.6f * vel) * (1.f + 0.15f * v.rng.bi());
             v.excG[0] = 1.f + 0.04f * v.rng.bi();   // this breath's pressure
             v.excG[1] = 1.f + 0.2f * v.rng.bi();    // and its airiness
-            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
+            v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f; v.ph[6] = v.ph[7] = 0.f;
             if (!wasActive) v.ph[5] = 0.f;
             v.chiffF.set(std::min(10000.f, f0 * 3.5f), 0.6f);
             // the ney rises into the note (a little differently each time)
@@ -441,13 +449,14 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 // down-strokes reach the upper string of the course first, up-strokes the lower
                 const int order = dir ? (d.strings - 1 - k) : k;
                 v.excOff[s] = micro + order * flam;
-                maxEnd = std::max(maxEnd, v.excOff[s] + std::max(D, beta * D + v.riseLen) + 4.f);
+                maxEnd = std::max(maxEnd, v.excOff[s] + std::max(D, beta * D) + v.riseLen + 4.f);
             }
             v.excLen = maxEnd;
             v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
             contactDamp((float)kSampleRate / f0);
             // the plectrum scrapes the string surface: a short noise burst
-            v.chiff = p[TP_K8] * (0.3f + 0.7f * vel) * (1.f + 0.2f * v.rng.bi()) * (dir ? 0.6f : 1.f);
+            // (it grows with the stroke's force like the string does: a soft stroke is not a scrape)
+            v.chiff = p[TP_K8] * (0.15f + 0.85f * vel * vel) * (1.f + 0.2f * v.rng.bi()) * (dir ? 0.6f : 1.f);
             v.chiffF.set(std::min(9000.f, (dir ? 1800.f : 2500.f) + 4000.f * hard), 0.3f);
             // nylon / gut is a little sharp while the stroke is large (tension modulation)
             v.scoop = 0.035f * vel * vel;
@@ -522,11 +531,29 @@ void Instrument::releaseModel(Voice& v) {
     }
 }
 
+// The player's ear on a self-tuned model (bowed string, ney): one measured period of the string or bore.
+// Without vibrato each period trims the length a little at once. With vibrato the player hears the
+// centre of the vibrato, not each swing: the errors (against the vibrato-free pitch) are averaged over a
+// whole vibrato cycle and the mean is corrected at the cycle's end, so the listener never chases the
+// vibrato (round 5: chasing it, the tarab violin's 34 c vibrato sat beside the half-flat, not on it).
+static inline void intonationHeard(Voice& v, float err, bool vibOn, float limit) {
+    if (std::fabs(err) >= 0.06f) return;
+    if (!vibOn) { v.ph[5] = clampf(v.ph[5] - 0.03f * err, -limit, limit); return; }
+    v.ph[6] += err; v.ph[7] += 1.f;
+}
+static inline void intonationCycle(Voice& v, bool vibOn, bool cycleEnd, float limit) {
+    if (!vibOn) { v.ph[6] = v.ph[7] = 0.f; return; }
+    if (cycleEnd && v.ph[7] >= 4.f) {
+        v.ph[5] = clampf(v.ph[5] - 0.7f * v.ph[6] / v.ph[7], -limit, limit);
+        v.ph[6] = v.ph[7] = 0.f;
+    }
+}
+
 // ------------------------------------------------------------------------------------------------
 void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p, float bend, float mod) {
     const int kind = v.kind;
     const float dtS = 1.f / kSampleRate;
-    const float velGain = (1.f - p[TP_VEL_SENS]) + p[TP_VEL_SENS] * std::pow(v.vel, 1.4f);
+    const float velGain = velocityGain(v.vel, p[TP_VEL_SENS]);
     // slides between legato notes take an S-shaped path (a finger moving along the string: a slow
     // start, a quick middle, a gentle arrival exactly on the target), not an exponential that never
     // quite arrives
@@ -587,9 +614,13 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
         else if (shape == 2) lfo = v.lfoPh < 0.5f ? 1.f : -1.f;
         else lfo = v.lfoSh;
         const float lfoRaw = lfo;
-        lfo *= lfoFade * (shape == 0 ? 1.f + 3.f * v.vibDepth : 1.f);
-        v.lfoPh += p[TP_LFO_RATE] * (shape == 0 ? 1.f + 3.f * v.vibDrift : 1.f) * m * dtS;
-        if (v.lfoPh >= 1.f) { v.lfoPh -= 1.f; v.lfoSh = v.rng.bi(); }
+        lfo *= lfoFade * (shape == 0 ? 1.f + 0.25f * v.vibDepth : 1.f);
+        v.lfoPh += p[TP_LFO_RATE] * (shape == 0 ? 1.f + 0.15f * v.vibDrift : 1.f) * m * dtS;
+        bool lfoCycle = false;
+        if (v.lfoPh >= 1.f) { v.lfoPh -= 1.f; v.lfoSh = v.rng.bi(); lfoCycle = true; }
+        // the intonation listeners aim at the centre of the vibrato (see intonationHeard)
+        const float vibCents = lfo * p[TP_LFO_PITCH];
+        const bool vibOn = std::fabs(p[TP_LFO_PITCH]) * lfoFade > 1.f && p[TP_LFO_RATE] > 0.5f;
         v.scoop *= std::exp(-(float)m / (0.09f * kSampleRate));
         const float logF = v.logFreq + std::round(p[TP_OSC1_OCT]) + (bend + v.scoop) / 12.f + lfo * p[TP_LFO_PITCH] / 1200.f;
         const float f = std::exp2(logF);
@@ -632,9 +663,9 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 // kamancheh's high notes), so the measured period of the string trims the length, as a
                 // violinist's finger settles on the pitch (ph[5]: relative correction, learned slowly)
                 const float Dt = ((float)kSampleRate / f - onePoleDelay(v.lp[0].a, w) + 0.15f + 0.15f * (bScale - 1.f)) * (1.f + v.ph[5]);
-                const float Ptarget = (float)kSampleRate / f;
+                const float Ptarget = (float)kSampleRate / f * std::exp2(vibCents / 1200.f);   // vibrato-free period
+                intonationCycle(v, vibOn, lfoCycle, 0.025f);
                 const bool listen = v.noteT > 0.06f && v.slideT >= 1.f && v.amp.stage != Adsr::Release && v.amp.stage != Adsr::Idle;
-                const float listenRate = 0.03f;
                 v.fR.set(std::min(f, 16000.f), 0.3f);   // band around the fundamental: no DC, few harmonics
                 float Db = std::max(2.5f, beta * Dt), Dn = clampf(Dt - Db, 2.5f, (float)(kKsMax - 8));
                 Db = std::min(Db, (float)(kWgAux - 8));
@@ -682,7 +713,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                         if (v.ph[4] >= 0.f && listen) {
                             const float P = cross - v.ph[4];
                             const float err = (P - Ptarget) / Ptarget;
-                            if (std::fabs(err) < 0.06f) v.ph[5] = clampf(v.ph[5] - listenRate * err, -0.025f, 0.025f);
+                            intonationHeard(v, err, vibOn, 0.025f);
                         }
                         v.ph[3] -= cross; v.ph[4] = 0.f;
                     }
@@ -748,6 +779,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 // how hard and how aimed the breath is; the measured period trims the bore (ph[5])
                 const float Db = clampf((period - lpd + jetFix) * (1.f + v.ph[5]), 2.5f, (float)(kKsMax - 8));
                 const bool listen = v.noteT > 0.06f && v.slideT >= 1.f && v.amp.stage != Adsr::Release && v.amp.stage != Adsr::Idle;
+                const float periodC = period * std::exp2(vibCents / 1200.f);   // vibrato-free period (the listener's aim)
+                intonationCycle(v, vibOn, lfoCycle, 0.012f);
                 v.fR.set(std::min(f, 16000.f), 0.3f);
                 // the jet responds only to the low partials (it is a slow, unstable air sheet): a
                 // pitch-tracking lowpass in the jet path keeps the flute in its first register
@@ -809,8 +842,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     if (v.ph[2] < 0.f && yl >= 0.f) {
                         const float cross = v.ph[3] - 1.f + v.ph[2] / (v.ph[2] - yl);
                         if (v.ph[4] >= 0.f && listen) {
-                            const float err = (cross - v.ph[4] - period) / period;
-                            if (std::fabs(err) < 0.06f) v.ph[5] = clampf(v.ph[5] - 0.03f * err, -0.012f, 0.012f);
+                            const float err = (cross - v.ph[4] - periodC) / periodC;
+                            intonationHeard(v, err, vibOn, 0.012f);
                         }
                         v.ph[3] -= cross; v.ph[4] = 0.f;
                     }
@@ -965,10 +998,12 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                             // the stroke: the string is pushed aside and released; its reflection from the
                             // near end follows after the pluck point's share of the period
                             const float tau = t - v.excOff[s];
-                            // (minus the pulse's mean over one period: a string fixed at both ends holds no DC)
+                            // (minus the pulse's mean over one period: a string fixed at both ends holds no DC.
+                            // Round 5: with the plectrum's own rise; v0.1.16 subtracted it as a hard step,
+                            // an edge as bright for the softest stroke as for the hardest)
                             if (tau >= 0.f)
                                 y += v.excAmp * v.excG[s] * (rcStep(tau * invRise) - rcStep((tau - v.pickD * Dt[s]) * invRise)
-                                                             - (tau < Dt[s] ? v.pickD : 0.f));
+                                                             - v.pickD * (rcStep(tau * invRise) - rcStep((tau - Dt[s]) * invRise)));
                         }
                         v.dl[s].write(y);
                         sum += y;
@@ -1161,6 +1196,9 @@ void Instrument::modelPost(float* L, float* R, int n, const float* p) {
     const float coup = d->coup * sym;
     const int NM = P.nModes, NS = coup > 0.f ? P.nSymp : 0;
     const float dry = P.dry;
+    const float force = d->force;
+    // the force path is weaker in the low register where the oud's energy is: keep the phrase level
+    const float outScale = 1.f / (1.f - force * (1.f - 1.f / kForceLevel));
     constexpr int SM = ModelPost::kSympLen - 1;
     float e = 0.f;
     for (int i = 0; i < n; ++i) {
@@ -1195,8 +1233,15 @@ void Instrument::modelPost(float* L, float* R, int n, const float* p) {
             dL = zl - kApG * vl; dR = zr - kApG * vr;
         }
         P.apW = (P.apW + 1) & (ModelPost::kApLen - 1);
-        const float oL = P.dcL.process(P.toneL.process(dry * dL + mL)) * kPostOut;
-        const float oR = P.dcR.process(P.toneR.process(dry * dR + mR)) * kPostOut;
+        float sL = dry * dL + mL, sR = dry * dR + mR;
+        if (force > 0.f) {
+            // the bridge force (the rate of change of the string's motion), normalised to unity near 1.3 kHz
+            const float fL = (sL - P.prevL) * kForceG, fR = (sR - P.prevR) * kForceG;
+            P.prevL = sL; P.prevR = sR;
+            sL += force * (fL - sL); sR += force * (fR - sR);
+        }
+        const float oL = P.dcL.process(P.toneL.process(sL)) * kPostOut * outScale;
+        const float oR = P.dcR.process(P.toneR.process(sR)) * kPostOut * outScale;
         L[i] += oL; R[i] += oR;
         e = std::max(e, std::fabs(oL) + std::fabs(oR) + std::fabs(symSum));
     }

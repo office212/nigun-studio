@@ -110,6 +110,8 @@ class StyleLevelTest {
 
     @Test fun stylesPlayAtTheSameLoudness() {
         h = StudioHarness()
+        // these tests play chords with the left hand: a fresh install starts with the chord buttons (ChordMode.OFF)
+        h.vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.FINGERED)
         studio.nigun.ui.theme.LiveUi.enabled = false
         studio.nigun.instruments.SampleSetIds.all.forEach { NativeEngine.nativeLoadSampleSet(it) }
         NativeEngine.nativeLoadSpace(ReverbSpace.DEFAULT.id)
@@ -131,8 +133,10 @@ class StyleLevelTest {
         report.append(String.format("  spread: %+.1f .. %+.1f LU\n", dev.minOrNull(), dev.maxOrNull()))
         println(report)
         if (write) {
-            // (capped at +9 dB: a part's fader stops at +6 dB, so more would not be heard anyway)
-            val gains = styles.associate { s -> s.id to Math.round(minOf(9.0, BandMix.styleGainDb(s.id) + (target - measured[s.id]!!)) * 10) / 10.0 }
+            // (capped at +13 dB: a part's fader stops at +6 dB; round 5's velocity law plays the taqsim
+            // bands' soft drone (velocity 0.34-0.5) 4-6 dB softer than v0.1.16, and their parts sit at
+            // -6 / -9 dB, so they need up to +13)
+            val gains = styles.associate { s -> s.id to Math.round(minOf(13.0, BandMix.styleGainDb(s.id) + (target - measured[s.id]!!)) * 10) / 10.0 }
             val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "app/src/main/java").exists() }
             val f = File(root, "app/src/main/java/studio/nigun/arranger/StyleLevels.kt")
             val body = gains.entries.joinToString(",\n") { (k, v) -> "        \"$k\" to ${String.format(java.util.Locale.ROOT, "%.1f", v)}f" }

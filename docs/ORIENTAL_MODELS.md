@@ -6,6 +6,18 @@ mechanics where they were weakest, and measured every change. **Nobody here can 
 below is a measurement or a design decision with its reason; whether it now *sounds* like an oud is
 for the ears, with the before/after files at the end.
 
+## Round 5 (summary; details and numbers in [SOUND_RANKING.md](SOUND_RANKING.md) section 3)
+
+The models were measured against reference recordings this round (a real oud's body taps, two real
+ouds, a bouzouki, a tanbur, the app's recorded kanun and violin) and changed where the measurement
+said so: the plucked models (oud, qanun, bouzouki) and the Arabic violin radiate the **force on the
+bridge** instead of the string's displacement (their partials 2-6 were 13-35 dB too weak); the oud's
+body modes are **measured** (Freesound 640582, CC0: 91, 138, 208, 250-330, 440-885 Hz) instead of
+designed; the stroke's DC compensation follows the plectrum's rise (a hard step made a soft stroke as
+bright as a hard one); oud and qanun decay and two presets' plectrum and sustain were fitted. The
+kamancheh's body and the ney were measured and left (reasons there). The vibrato and the bowed
+intonation listener are unchanged. Sections 1-7 below describe round 4.
+
 ## 1. What changed, per instrument
 
 ### Oud (`world.oud`, `oud.turkish`, `oud.iraqi`, `oud.taqsim`)
@@ -147,8 +159,8 @@ Standard acoustics, quoted from memory of the textbooks, **not re-checked in thi
 - J. O. Smith, *Physical Audio Signal Processing* (online book, CCRMA): waveguides, bowed-string
   friction junction, DC in string loops.
 
-**Uncertain, my design choices** (no measurement of the real instrument used): the oud's body modes
-above the air mode, the skin-mode frequencies of qanun and kamancheh, pluck points (oud 0.17 of the
+**Uncertain, my design choices** (no measurement of the real instrument used): (round 4: the oud's body modes
+above the air mode, measured in round 5), the skin-mode frequencies of qanun and kamancheh, pluck points (oud 0.17 of the
 open string, qanun 0.16 at C4), the ney's noise-to-harmonic ratio (target ~-30 dB for "breathy"; I
 found no measured value), the ney's "strong fundamental, weak even harmonics" spectrum (kept from
 round 3: H2 ≈ -33 dB, H3 ≈ -11 dB under H1 at G4; a real ney, open at both ends, may have stronger

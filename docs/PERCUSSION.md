@@ -260,6 +260,31 @@ stroke, rolls and shakes held and released (tested). Phone numbers were not meas
 - All CPU numbers are host numbers.
 - Nothing here was listened to.
 
+## 11b. Drum kits that sound like themselves (round 5)
+
+Before round 5 a drum kit preset with a sample pack (`drums.acoustic`, `drums.tight`, `drums.rock`,
+`drums.oriental`, `klezmer.drums`) played the one recorded kit (MuldjordKit) and its K1 (kit) and K4 (tone)
+were ignored, so 156 of the 272 rhythms and most named styles came out on the same drums; only K2 (tune) and
+a shortening K3 (decay) reached the recording. Now (`Instrument.cpp`, `kitColour`) the kit pieces (GM notes
+below 60; hand percussion keeps its recordings as they are) take the kit's character:
+
+| kit (K1) | kick | snare | toms | hats / cymbals |
+|---|---|---|---|---|
+| acoustic | the recording | the recording | the recording | the recording |
+| rock | -1.5 st, hit harder (+18 velocity), the rock kit's synthesised kick (drive) under it at 60 % | -2 st, harder, synthesised body at 45 % | -2.5 st, body at 40 % | darker |
+| wedding | +1 st, brighter, short (0.35 s), the wedding kit's clicky kick under it at 55 % | +2.5 st, bright, tight (0.25 s) | +2 st, short | bright hats; the crash is the kit's synthesised splash |
+| oriental | -3 st, dark, softer layers, body at 45 % | -2.5 st, dark | -2 st, dark | dark |
+
+K4 (tone) tilts every recorded kit piece brighter or darker (`drums.tight`: K4 0.85, bright). The jazz kit
+(synthesised) plays brushes: the snare is a brush tap (no stick click, the wires' spray) and snare 2 (note
+40) a brush sweep (a slow swish); `jazz.swing` sweeps once per half bar, `latin.bossa` and
+`hasidic.slow_nigun` play on it. No new recording was added: the brushes are synthesised (no brush
+recording was searched for or licence-checked in this round).
+
+Measured (`StyleDistinctnessTest.everyKitSoundsLikeItself`): one groove on every kit the styles use, the mean
+spectrum compared; the closest pair must differ by at least 1.5 dB RMS over 24 bands. See
+docs/STYLE_SIMILARITY.md for the styles themselves.
+
 ## 12. Files
 
 - `app/src/main/cpp/engine/Drums.h`, `Drums.cpp`: the models, hands, rolls, shakes, trims.

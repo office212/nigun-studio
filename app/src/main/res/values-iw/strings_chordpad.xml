@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pad_title">אקורדים</string>
+    <string name="pad_view_chords">אקורדים</string>
+    <string name="pad_view_maqam">מקאם</string>
+    <string name="pad_group_scale">בסולם</string>
+    <string name="pad_group_major">מז\'ור</string>
+    <string name="pad_group_minor">מינור</string>
+    <string name="pad_group_seventh">שביעיות</string>
+    <string name="pad_group_dim">מוקטנים</string>
+    <string name="pad_group_centres">מקאם</string>
+    <string name="pad_group_moves">מעברים</string>
+    <string name="pad_hint">לחיצה על אקורד: הלהקה עוברת אליו מיד ונשארת בו. לחיצה ארוכה: הלהקה מנגנת אותו רק כל עוד אתה לוחץ, ואז חוזרת.</string>
+    <string name="pad_hint_maqam">לחיצה: הבורדון והבס של הלהקה עוברים לתו הזה. ← עובר למקאם אחר בתיבה הבאה.</string>
+    <string name="pad_waiting">בתיבה הבאה</string>
+    <string name="chords_title">רצועת אקורדים</string>
+    <string name="chords_empty">עוד אין אקורדים. הקלט במסך הנגינה, והאקורדים שתנגן יופיעו כאן.</string>
+    <string name="chords_add">הוסף במיקום הנגינה</string>
+    <string name="chords_rearrange">נגן את הלהקה מחדש לפי האקורדים</string>
+    <string name="chords_rearranged">הלהקה מנגנת לפי רצועת האקורדים</string>
+    <string name="chords_none">בלי אקורד</string>
+    <string name="chords_earlier">מוקדם יותר</string>
+    <string name="chords_later">מאוחר יותר</string>
+    <string name="chords_root_down">שורש למטה</string>
+    <string name="chords_root_up">שורש למעלה</string>
+    <string name="chords_type">סוג אקורד</string>
+    <string name="chords_to_maqam">אל %1$s</string>
+</resources>

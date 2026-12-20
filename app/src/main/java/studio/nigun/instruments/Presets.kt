@@ -182,15 +182,15 @@ object Presets {
     private fun bowed(id: String, fam: Family, en: String, he: String, inst: String, body: Int, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbHall) =
         Preset(id, fam, en, he, p(KIND to Kind.BOWED.toFloat(), K4 to body / 4f, AMP_A to 0.09f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.22f,
-            CUTOFF to 18000f, VEL_SENS to 0.4f, LFO_RATE to 5.6f, LFO_DELAY to 0.35f, LFO_PITCH to 18f) + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, LFO_RATE to 5.6f, LFO_DELAY to 0.35f, LFO_PITCH to 18f) + fx + mapOf(*x), inst)
     private fun reed(id: String, fam: Family, en: String, he: String, inst: String, type: Int, vararg x: Pair<TrackParam, Float>,
                      fx: Map<TrackParam, Float> = reverbSmall) =
         Preset(id, fam, en, he, p(KIND to Kind.REED.toFloat(), K1 to type / 3f, AMP_A to 0.035f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.08f,
-            CUTOFF to 18000f, VEL_SENS to 0.45f, MONO to 1f, GLIDE to 0.04f) + vibrato + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.04f) + vibrato + fx + mapOf(*x), inst)
     private fun flute(id: String, fam: Family, en: String, he: String, inst: String, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbHall) =
         Preset(id, fam, en, he, p(KIND to Kind.FLUTE.toFloat(), AMP_A to 0.07f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.12f,
-            CUTOFF to 18000f, VEL_SENS to 0.4f, MONO to 1f, GLIDE to 0.05f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 12f) + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.05f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 12f) + fx + mapOf(*x), inst)
     private fun brass(id: String, fam: Family, en: String, he: String, inst: String, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbSmall) =
         Preset(id, fam, en, he, p(KIND to Kind.BRASS.toFloat(), AMP_A to 0.03f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.09f,
@@ -562,12 +562,12 @@ object Presets {
         lute("world.oud", Family.ORIENTAL_STRINGS, "Oud (Arabic)", "עוד", InstrumentIds.OUD, 0, K2 to 0.55f, K3 to 0.5f, K4 to 0.5f, K5 to 0.5f,
             K6 to 0f, K7 to 0.3f, K8 to 0.45f, MONO to 0f, VEL_SENS to 0.75f, fx = reverbSmall + p(SAT_ON to 1f, SAT_DRIVE to 0.12f)),
         lute("oud.turkish", Family.ORIENTAL_STRINGS, "Turkish Ud (bright, light)", "עוד טורקי", InstrumentIds.OUD, 0, K2 to 0.85f, K3 to 0.25f,
-            K4 to 0.75f, K5 to 0.3f, K6 to 0f, K7 to 0.5f, K8 to 0.7f, EQ_ON to 1f, EQ_MID2_F to 2600f, EQ_MID2_G to 4f),
+            K4 to 0.5f, K5 to 0.3f, K6 to 0f, K7 to 0.5f, K8 to 0.7f, EQ_ON to 1f, EQ_MID2_F to 2600f, EQ_MID2_G to 4f),
         lute("oud.iraqi", Family.ORIENTAL_STRINGS, "Iraqi Oud (deep)", "עוד עיראקי עמוק", InstrumentIds.OUD, 0, K2 to 0.3f, K3 to 0.8f, K4 to 0.35f,
             K5 to 0.8f, K6 to 0f, K7 to 0.6f, K8 to 0.25f, EQ_ON to 1f, EQ_LOW_F to 140f, EQ_LOW_G to 5f, fx = reverbHall),
         lute("oud.taqsim", Family.ORIENTAL_STRINGS, "Oud Taqsim (slides, mono)", "עוד לטקסים", InstrumentIds.OUD, 0, K2 to 0.6f, K3 to 0.4f,
             K4 to 1f, K5 to 0.5f, K6 to 0f, K7 to 0.8f, K8 to 0.35f, MONO to 1f, GLIDE to 0.09f, AMP_R to 0.3f, VEL_SENS to 0.75f, fx = reverbHall),
-        lute("world.qanun", Family.ORIENTAL_STRINGS, "Qanun", "קאנון", InstrumentIds.QANUN, 1, K2 to 0.7f, K3 to 0.5f, K4 to 0.6f, K5 to 0.5f,
+        lute("world.qanun", Family.ORIENTAL_STRINGS, "Qanun", "קאנון", InstrumentIds.QANUN, 1, K2 to 0.95f, K3 to 0.3f, K4 to 0.6f, K5 to 0.5f,
             K6 to 0f, K8 to 0.35f, AMP_R to 0.5f, VEL_SENS to 0.75f, fx = reverbHall),
         // recorded kanun (Barış Bozkurt, CompMusic, CC0): one take per semitone F3-E6, a single dynamic, lossy source
         sampled("qanun.recorded", Family.ORIENTAL_STRINGS, "Qanun (recorded notes)", "קאנון מוקלט", SampleSetIds.QANUN_REC, InstrumentIds.QANUN,
@@ -587,21 +587,23 @@ object Presets {
             K7 to 0f),
         hammered("santur.felt", Family.ORIENTAL_STRINGS, "Santur with Felt Mallets", "סנטור במקושי לבד", 0, K1 to 0.1f, K2 to 1f, K3 to 0.25f,
             K4 to 0.85f, K5 to 0.5f, K6 to 0.2f, K7 to 0f, VEL_SENS to 0.4f),
+        // Arabic bowed strings: a narrow vibrato centred on the note (about +-15 c, fading in), so the quarter
+        // tones stay heard as quarter tones (round 5; the tarab violin had +-34 c)
         bowed("violin.arabic", Family.ORIENTAL_STRINGS, "Arabic Violin (slides)", "כינור ערבי", InstrumentIds.ARABIC_VIOLIN, 1, K1 to 0.4f,
             K2 to 0.35f, K3 to 0.5f, K5 to 0.3f, K6 to 0.15f, K7 to 0.85f, K8 to 0.2f, MONO to 1f, GLIDE to 0.12f, LFO_RATE to 6f,
-            LFO_PITCH to 26f, LFO_DELAY to 0.25f),
+            LFO_PITCH to 16f, LFO_DELAY to 0.25f),
         bowed("violin.arabic.tarab", Family.ORIENTAL_STRINGS, "Tarab Violin (lyrical, hall)", "כינור טרב", InstrumentIds.ARABIC_VIOLIN, 1,
             K1 to 0.3f, K2 to 0.55f, K3 to 0.35f, K5 to 0.15f, K6 to 0.05f, K7 to 1f, K8 to 0f, AMP_A to 0.28f, AMP_R to 0.45f, MONO to 1f,
-            GLIDE to 0.18f, LFO_RATE to 5.2f, LFO_PITCH to 34f, LFO_DELAY to 0.4f,
+            GLIDE to 0.18f, LFO_RATE to 5.2f, LFO_PITCH to 18f, LFO_DELAY to 0.4f,
             fx = p(REV_ON to 1f, REV_SIZE to 0.9f, REV_MIX to 0.4f, DLY_ON to 1f, DLY_MIX to 0.12f)),
         // polyphonic: two keys at once are a double stop (two strings under one bow), not a legato step
         bowed("violin.arabic.double", Family.ORIENTAL_STRINGS, "Arabic Violin (double stops)", "כינור ערבי בדאבל סטופ",
             InstrumentIds.ARABIC_VIOLIN, 1, K1 to 0.55f, K2 to 0.3f, K3 to 0.6f, K5 to 0.45f, K6 to 0.3f, K7 to 0.7f, K8 to 0.45f,
             AMP_A to 0.05f, AMP_R to 0.15f, MONO to 0f, GLIDE to 0f, LFO_RATE to 6.5f, LFO_PITCH to 14f, LFO_DELAY to 0.2f, fx = reverbSmall),
         bowed("rebab", Family.ORIENTAL_STRINGS, "Rebab (spike fiddle)", "רבאב", InstrumentIds.REBAB, 3, K1 to 0.65f, K2 to 0.3f, K3 to 0.45f,
-            K5 to 0.5f, K6 to 0.5f, K7 to 0.9f, K8 to 0.4f, MONO to 1f, GLIDE to 0.1f, LFO_PITCH to 20f, fx = reverbSmall),
+            K5 to 0.5f, K6 to 0.5f, K7 to 0.9f, K8 to 0.4f, MONO to 1f, GLIDE to 0.1f, LFO_PITCH to 15f, fx = reverbSmall),
         bowed("kamancheh", Family.ORIENTAL_STRINGS, "Kamancheh", "כמנצ'ה", InstrumentIds.REBAB, 4, K1 to 0.45f, K2 to 0.25f, K3 to 0.6f, K5 to 0.75f,
-            K6 to 0.3f, K7 to 0.8f, K8 to 0.2f, MONO to 1f, GLIDE to 0.08f, LFO_RATE to 6.5f, LFO_PITCH to 22f),
+            K6 to 0.3f, K7 to 0.8f, K8 to 0.2f, MONO to 1f, GLIDE to 0.08f, LFO_RATE to 6.5f, LFO_PITCH to 15f),
         bowed("cello.arabic", Family.ORIENTAL_STRINGS, "Arabic Cello (takht bass)", "צ'לו ערבי", InstrumentIds.CELLO, 2, K1 to 0.6f, K2 to 0.3f,
             K3 to 0.6f, K5 to 0.7f, K6 to 0.3f, K7 to 0.6f, K8 to 0.6f, AMP_A to 0.05f, GLIDE to 0.08f, MONO to 1f, LFO_PITCH to 12f,
             fx = reverbSmall),

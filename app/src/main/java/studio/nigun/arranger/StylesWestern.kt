@@ -24,7 +24,8 @@ internal object Western {
         val gu = "G3+C4+E4"
         val parts = listOf(
             PartSpec(bassPart("bass.finger"), main = byEnergy(
-                "0 1.9 C2; 2 1.9 C2 .7",
+                // the pop push: root, the and of two, three
+                "0 1.4 C2; 1.5 .45 C2 .6; 2 1.9 C2 .72",
                 "0 1 C2; 1.5 .5 C2 .6; 2 1 C2 .75; 3.5 .5 G2 .6",
                 "0 .5 C2; .5 .45 C2 .55; 1.5 .45 C2 .6; 2 .5 C2 .75; 2.5 .45 C2 .55; 3 .45 G2 .65; 3.5 .45 B1 .6",
                 "0 .45 C2; .5 .45 C3 .6; 1 .45 C2 .65; 1.5 .45 C2 .6; 2 .45 C2 .75; 2.5 .45 C3 .6; 3 .45 G2 .65; 3.5 .45 A2 .6")),
@@ -46,8 +47,9 @@ internal object Western {
         )
         val m = meta(StyleContent.DEFAULT_ID, "Pop 8-beat", "פופ 8 פעמות", StyleGroup.POP, r,
             descEn = "Straight-eighths pop: bass, piano, strummed guitar and a warm pad, with a hook at D.",
-            descHe = "פופ בשמיניות ישרות: בס, פסנתר, גיטרה פורטת ומשטח חם, ומוטיב ב-D.", tags = listOf("pop", "8 beat", "default"))
-        return Assembler.build(m, drums("pop", "drums.tight"), parts)
+            descHe = "פופ בשמיניות ישרות: בס, פסנתר, גיטרה פורטת ומשטח חם, ומוטיב ב-D.", tags = listOf("pop", "8 beat", "default"), feel = 70)
+        // modern pop: the electronic 808 kit (round 5: "electronic for modern pop")
+        return Assembler.build(m, drums("pop", "drums.808"), parts)
     }
 
     private fun popBallad(): BandStyle {
@@ -71,7 +73,7 @@ internal object Western {
         )
         val m = meta("pop.ballad", "Pop ballad", "בלדת פופ", StyleGroup.POP, r,
             descEn = "Slow ballad: flowing piano arpeggios, bass, strings joining at B and a violin line at C and D.",
-            descHe = "בלדה איטית: ארפג'י פסנתר זורם, בס, כלי קשת מצטרפים ב-B וקו כינור ב-C ו-D.", tags = listOf("ballad", "slow"))
+            descHe = "בלדה איטית: ארפג'י פסנתר זורם, בס, כלי קשת מצטרפים ב-B וקו כינור ב-C ו-D.", tags = listOf("ballad", "slow"), feel = 120)
         return Assembler.build(m, drums("pop_ballad", "drums.acoustic"), parts)
     }
 
@@ -82,7 +84,8 @@ internal object Western {
         val p = "C3+G3+C4"
         val parts = listOf(
             PartSpec(bassPart("bass.pick"), main = byEnergy(
-                "0 1.9 C2; 2 1.9 C2 .75",
+                // rock: driving eighths on the root from the start, the fifth leading back
+                "0 .45 C2 .8; .5 .45 C2 .6; 1 .45 C2 .65; 1.5 .45 C2 .6; 2 .45 C2 .75; 2.5 .45 C2 .6; 3 .45 G1 .65; 3.5 .45 G1 .6",
                 "0 .9 C2; 1 .9 C2 .7; 2 .9 C2 .75; 3 .9 C2 .7",
                 "0 .45 C2 .8; .5 .45 C2 .6; 1 .45 C2 .65; 1.5 .45 C2 .6; 2 .45 C2 .75; 2.5 .45 C2 .6; 3 .45 C2 .65; 3.5 .45 C2 .6",
                 "0 .45 C2 .82; .5 .45 C2 .6; 1 .45 C3 .66; 1.5 .45 C2 .6; 2 .45 C2 .76; 2.5 .45 C2 .6; 3 .45 G2 .66; 3.5 .45 Bb1 .62")),
@@ -99,7 +102,7 @@ internal object Western {
         )
         val m = meta("rock.8beat", "Rock", "רוק", StyleGroup.ROCK, r,
             descEn = "Rock: eighth-note bass, power chords that open up from A to D, organ and a lead lick at D.",
-            descHe = "רוק: בס בשמיניות, אקורדי פאוור שנפתחים מ-A ל-D, אורגן וליק סולו ב-D.", tags = listOf("rock"))
+            descHe = "רוק: בס בשמיניות, אקורדי פאוור שנפתחים מ-A ל-D, אורגן וליק סולו ב-D.", tags = listOf("rock"), feel = 90)
         return Assembler.build(m, drums("rock", "drums.rock"), parts)
     }
 
@@ -108,8 +111,12 @@ internal object Western {
         val s = "E4+G4+B4"
         val gs = "E3+G3+B3"
         val parts = listOf(
+            // the brush sweep: one circle of the left hand's brush per half bar (the drum kit's snare 2 on the jazz kit)
+            PartSpec(part(PartRole.DRUMS, "drums.jazz", "Brushes", "מברשות", 0, 127, -3f, -0.1f), main = { c, _ ->
+                (0 until (c.barQ / 2.0).toInt()).map { N(it * 2.0, 1.8, studio.nigun.rhythm.Dn.SNARE2, if (c.energy >= 2) 0.6f else 0.5f) } }),
             PartSpec(part(PartRole.BASS, "bass.upright", "Bass", "בס", 28, 60, -1f), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1|0 1.9 C2; 2 1.9 E2",
+                // walking from the start (lighter at A): chord tones on the quarters, a chromatic approach into the next bar
+                "0 .9 C2 .7; 1 .9 E2 .58; 2 .9 G2 .64; 3 .9 B1 .58|0 .9 A1 .7; 1 .9 C2 .58; 2 .9 E2 .64; 3 .9 Db2 .58",
                 "0 .9 C2; 1 .9 E2; 2 .9 G2; 3 .9 A2|0 .9 C3; 1 .9 A2; 2 .9 G2; 3 .9 Db2",
                 "0 .9 C2; 1 .9 D2; 2 .9 E2; 3 .9 G2|0 .9 A2; 1 .9 G2; 2 .9 E2; 3 .9 B1",
                 "0 .9 C2; 1 .9 E2; 2 .9 G2; 2.5 .4 G2 .5; 3 .9 A2|0 .9 C3; 1 .9 B2; 2 .9 A2; 3 .5 G2; 3.5 .4 B1 .55")),
@@ -128,8 +135,8 @@ internal object Western {
                 "|1.5 .5 E5 .6; 2 .5 G5 .62; 2.5 .5 A5 .6; 3 .9 G5 .62")),
         )
         val m = meta("jazz.swing", "Jazz swing", "סווינג ג'אז", StyleGroup.JAZZ, r, swing = 1f,
-            descEn = "Medium swing: two-feel bass at A, walking from B, piano comping, rhythm guitar on the quarters and sax riffs.",
-            descHe = "סווינג בינוני: בס בשתיים ב-A, וולקינג מ-B, פסנתר מלווה, גיטרת קצב ברבעים וריפים של סקסופון.", tags = listOf("jazz", "swing", "walking bass"))
+            descEn = "Medium swing on brushes: walking bass (lighter at A), piano comping, rhythm guitar on the quarters and sax riffs.",
+            descHe = "סווינג בינוני במברשות: בס מהלך (קל יותר ב-A), פסנתר מלווה, גיטרת קצב ברבעים וריפים של סקסופון.", tags = listOf("jazz", "swing", "walking bass"), feel = 135)
         return Assembler.build(m, drums("swing", "drums.jazz"), parts)
     }
 
@@ -138,7 +145,8 @@ internal object Western {
         val c = "E4+G4+B4"
         val parts = listOf(
             PartSpec(part(PartRole.BASS, "bass.upright", "Bass", "בס", 28, 60, -2f), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1",
+                // bossa: root and fifth, the fifth anticipated on the and of two
+                "0 1.4 C2 .7; 1.5 .45 G1 .55; 2 1.9 G1 .65",
                 "0 1.4 C2; 1.5 .45 G1 .6; 2 1.4 G1; 3.5 .45 C2 .6",
                 "0 1.4 C2; 1.5 .45 G1 .6; 2 1.4 G1; 3.5 .45 C2 .6|0 1.4 C2; 1.5 .45 G2 .6; 2 1.4 G2; 3.5 .45 C2 .6",
                 "0 .9 C2; 1 .45 C2 .5; 1.5 .45 G1 .6; 2 1.4 G1; 3.5 .45 C2 .6|0 .9 C2; 1 .45 E2 .5; 1.5 .45 G2 .6; 2 1.4 G2; 3.5 .45 B1 .6")),
@@ -155,17 +163,18 @@ internal object Western {
         )
         val m = meta("latin.bossa", "Bossa nova", "בוסה נובה", StyleGroup.LATIN, r,
             descEn = "Bossa nova: rim-click groove, nylon guitar on the bossa syncopation, root-fifth bass and a flute at D.",
-            descHe = "בוסה נובה: גרוב רים, גיטרה קלאסית בסינקופה של הבוסה, בס יסוד-קווינטה וחליל ב-D.", tags = listOf("brazil", "bossa"))
-        return Assembler.build(m, drums("bossa", "drums.acoustic"), parts)
+            descHe = "בוסה נובה: גרוב רים, גיטרה קלאסית בסינקופה של הבוסה, בס יסוד-קווינטה וחליל ב-D.", tags = listOf("brazil", "bossa"), feel = 115)
+        // brushes and the cross-stick, as a bossa is played
+        return Assembler.build(m, drums("bossa", "drums.jazz"), parts)
     }
 
     private fun salsa(): BandStyle {
         val r = rhythm("salsa")
         val parts = listOf(
             PartSpec(part(PartRole.BASS, "bass.upright", "Bass", "בס", 28, 60, -1f), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1",
-                // tumbao: the and of two and four, tied over
-                "1.5 1.45 C2 .75; 3 .95 G1 .7",
+                // tumbao from the start: the and of two and four, no downbeat
+                "1.5 1.45 C2 .7; 3 .95 G1 .65",
+                "1.5 1.45 C2 .75; 3 .95 G1 .7; 3.5 .45 C2 .6",
                 "0 .4 C2 .5; 1.5 1.45 C2 .75; 3 .95 G1 .7",
                 "0 .4 C2 .5; 1.5 1.45 C2 .78; 3 .45 G1 .7; 3.5 .45 A1 .65")),
             PartSpec(part(PartRole.CHORD, "piano.bright", "Piano montuno", "פסנתר מונטונו", 55, 88, -3f, -0.2f), TRIAD, main = byEnergy(
@@ -182,7 +191,7 @@ internal object Western {
         )
         val m = meta("latin.salsa", "Salsa", "סלסה", StyleGroup.LATIN, r,
             descEn = "Salsa on son clave 3-2: tumbao bass, piano montuno, congas and cowbell, mambo brass at C and D.",
-            descHe = "סלסה על קלאבה 3-2: בס טומבאו, פסנתר מונטונו, קונגות ופעמון, כלי נשיפה של מאמבו ב-C ו-D.", tags = listOf("cuba", "salsa", "clave"))
+            descHe = "סלסה על קלאבה 3-2: בס טומבאו, פסנתר מונטונו, קונגות ופעמון, כלי נשיפה של מאמבו ב-C ו-D.", tags = listOf("cuba", "salsa", "clave"), feel = 105)
         return Assembler.build(m, drums("salsa", "drums.world"), parts)
     }
 
@@ -209,7 +218,7 @@ internal object Western {
         )
         val m = meta("dance.house", "Electronic / house", "אלקטרוני / האוס", StyleGroup.DANCE, r,
             descEn = "Four-on-the-floor house: offbeat synth bass, chord stabs, a warm pad and a plucked arpeggio at C and D.",
-            descHe = "האוס ארבע ברצפה: בס סינתי על ההקשות, סטאבים, משטח חם וארפג'יו פלאק ב-C ו-D.", tags = listOf("house", "edm", "dance"))
+            descHe = "האוס ארבע ברצפה: בס סינתי על ההקשות, סטאבים, משטח חם וארפג'יו פלאק ב-C ו-D.", tags = listOf("house", "edm", "dance"), feel = 35)
         return Assembler.build(m, drums("house", "drums.909"), parts)
     }
 
@@ -237,8 +246,9 @@ internal object Western {
         )
         val m = meta("world.reggae", "Reggae one drop", "רגאיי וואן דרופ", StyleGroup.WORLD, r,
             descEn = "One drop: the kick on three, melodic bass, skank guitar on two and four and the organ bubble.",
-            descHe = "וואן דרופ: הבס-תוף על שלוש, בס מלודי, גיטרת סקאנק על שתיים וארבע ובועות אורגן.", tags = listOf("reggae", "jamaica"))
-        return Assembler.build(m, drums("one_drop", "drums.acoustic"), parts)
+            descHe = "וואן דרופ: הבס-תוף על שלוש, בס מלודי, גיטרת סקאנק על שתיים וארבע ובועות אורגן.", tags = listOf("reggae", "jamaica"), feel = 150)
+        // reggae: the tight, high-tuned kit with its rim clicks
+        return Assembler.build(m, drums("one_drop", "drums.tight"), parts)
     }
 
     private val TRIAD_LOW_ORG = intArrayOf(60, 64, 67)
@@ -249,7 +259,8 @@ internal object Western {
         val gu = "G3+C4+E4"
         val parts = listOf(
             PartSpec(bassPart("bass.upright"), main = byEnergy(
-                "0 1.9 C2; 2 1.9 G1",
+                // the country two-beat: root on one, fifth on three, a walk-up into the next bar
+                "0 .9 C2; 2 .9 G1; 3 .45 A1 .55; 3.5 .45 B1 .6|0 .9 C2; 2 .9 G2 .7",
                 "0 .9 C2; 2 .9 G1|0 .9 C2; 2 .9 G1; 3 .9 E2 .6",
                 "0 .9 C2; 2 .9 G1; 3 .45 A1 .62; 3.5 .45 B1 .65",
                 "0 .9 C2; 1.5 .4 C2 .55; 2 .9 G1; 3 .45 A1 .62; 3.5 .45 B1 .65")),

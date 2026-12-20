@@ -41,7 +41,7 @@ import studio.nigun.ui.scaleName
 import studio.nigun.ui.theme.C
 import studio.nigun.ui.theme.NumberStyle
 
-/** Names of a scale's degrees on a tonic, with quarter-tone marks: "D E¼♭ F G A B♭ C". */
+/** Names of a scale's degrees on a tonic, with quarter-tone marks: "D E½♭ F G A B♭ C". */
 fun degreeNames(scale: ScaleType, root: Int, cents: FloatArray): List<String> = scale.intervals.map { iv ->
     val pc = Math.floorMod(root + iv, 12)
     NOTE_NAMES_SHARP[pc] + centsMark(cents[pc])

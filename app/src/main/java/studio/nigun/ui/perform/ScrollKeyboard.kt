@@ -34,6 +34,8 @@ import studio.nigun.ui.instruments.drawKeys
 import studio.nigun.ui.instruments.isBlack
 import studio.nigun.ui.instruments.multiTouch
 import studio.nigun.ui.instruments.strikeVelocity
+import studio.nigun.model.QuarterTones
+import studio.nigun.ui.instruments.label
 import studio.nigun.ui.theme.C
 
 /** The 88 keys of a piano, A0 (21) .. C8 (108), as white-key indices. */
@@ -132,14 +134,20 @@ fun ScrollKeyboard(
         return KeyGeo(Rect(-frac * ww, 0f, -frac * ww + count * ww, sz.height), Piano88.whites[i0], count)
     }
     kt.geo = geoFor(size)
+    val hebrew = pc.vm.ui.value.hebrew
+    val tuning = pc.tuning()
+    val marked = QuarterMarks.of(tuning, Piano88.LOW, Piano88.HIGH, hebrew)
+    val qtDesc = androidx.compose.ui.res.stringResource(studio.nigun.R.string.qt_row)
     Canvas(
         modifier.fillMaxSize().testTag(tag)
+            .semantics { if (marked.isNotEmpty()) stateDescription = qtDesc + ": " + QuarterMarks.pitchClassNames(tuning, hebrew).joinToString(", ") }
             .onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }
             .multiTouch(kt, onDown = kt::down, onMove = { t, _ -> kt.move(t, size.height) }, onUp = kt::up)
     ) {
         pc.sounding.size
         val g = geoFor(size)
-        drawKeys(g, style, pc, 11.sp.toPx())
+        drawKeys(g, style, pc, 11.sp.toPx(), bigQuarterMarks = true)
+        drawQuarterMarks(g, tuning, hebrew)
         if (split != null) {
             // tint the chord zone and draw the split line
             val ww = g.ww
@@ -151,6 +159,42 @@ fun ScrollKeyboard(
             }
         }
     }
+}
+
+/**
+ * The keys a quarter tone away from equal temperament (the maqam's neutral degrees, or what the quarter-tone
+ * buttons set), with the mark the keyboard shows on them before they are pressed: "½♭" and the note's name.
+ */
+object QuarterMarks {
+    fun isQuarter(cents: Float) = QuarterTones.isQuarter(cents)
+    /** (note, label) for the quarter-tone keys from [from] to [to]: "E5½♭" / "מי½♭". */
+    fun of(tuning: FloatArray, from: Int, to: Int, hebrew: Boolean): List<Pair<Int, String>> =
+        (from..to).filter { isQuarter(tuning[Math.floorMod(it, 12)]) }.map { it to QuarterTones.noteLabel(it, tuning[Math.floorMod(it, 12)], hebrew) }
+    /** The quarter-tone pitch classes by name ("E½♭", "B½♭"), for the screen reader. */
+    fun pitchClassNames(tuning: FloatArray, hebrew: Boolean): List<String> =
+        (0 until 12).filter { isQuarter(tuning[it]) }.map { QuarterTones.name(it, tuning[it], hebrew) }
+}
+
+/** Large quarter-tone marks: the key tinted, a copper badge with the half-flat / half-sharp sign over the note's name. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawQuarterMarks(g: KeyGeo, tuning: FloatArray, hebrew: Boolean) {
+    val badge = Color(0xFFB4501E)
+    fun mark(r: Rect, n: Int, black: Boolean) {
+        val c = tuning[Math.floorMod(n, 12)]
+        if (!QuarterMarks.isQuarter(c)) return
+        val st = QuarterTones.stateOf(c)
+        val w = r.width - (if (black) 4f else 6f)
+        val big = (if (black) 13.sp else 17.sp).toPx().coerceAtMost(w * 0.62f)
+        val small = (if (black) 9.sp else 11.sp).toPx().coerceAtMost(w * 0.42f)
+        val h = big * 1.25f + small * 1.35f
+        val top = if (black) r.bottom - h - r.height * 0.1f else r.bottom - h - r.height * 0.16f
+        if (!black) drawRect(badge.copy(alpha = 0.13f), Offset(r.left + 1.5f, r.top + r.height * 0.62f), Size(r.width - 3f, r.height * 0.38f))
+        drawRoundRect(badge, Offset(r.left + (r.width - w) / 2, top), Size(w, h), CornerRadius(6f))
+        label(QuarterTones.mark(st), r.center.x, top + big * 0.62f, big, Color.White, bold = true, maxWidth = w - 2f)
+        val name = QuarterTones.noteLabel(n, c, hebrew).removeSuffix(QuarterTones.mark(st))
+        label(name, r.center.x, top + big * 1.25f + small * 0.6f, small, Color(0xFFFFE6D2), bold = true, maxWidth = w - 2f)
+    }
+    for (i in 0 until g.whites) mark(g.whiteRect(i), g.whiteNotes[i], false)
+    for ((n, b) in g.blacks) mark(b, n, true)
 }
 
 /**

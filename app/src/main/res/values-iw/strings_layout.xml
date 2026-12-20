@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- סבב 5: מסך הנגינה לרוחב (מסך מלא) -->
+<resources>
+    <string name="pf_screens">מסכים</string>
+    <string name="pf_screens_close">חזרה לנגינה</string>
+    <string name="pf_pad">אקורדים</string>
+    <string name="pf_pad_show">הצג את כפתורי האקורדים</string>
+    <string name="pf_pad_hide">הסתר את כפתורי האקורדים: כל הרוחב למקלדת</string>
+    <string name="pf_pad_title">כפתורי אקורדים</string>
+    <string name="pf_pad_hint">כפתורים גדולים שמחליפים את האקורד של הלהקה על הפעימה. הסתר אותם כדי לנגן על כל המקלדת.</string>
+</resources>

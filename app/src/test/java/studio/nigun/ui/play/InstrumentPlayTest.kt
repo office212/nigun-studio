@@ -190,7 +190,7 @@ class InstrumentPlayTest {
         val eHalfFlat = 329.63 * Math.pow(2.0, -50.0 / 1200)
         val atQuarter = StudioHarness.tone(x, eHalfFlat); val atE = StudioHarness.tone(x, 329.63); val atEb = StudioHarness.tone(x, 311.13)
         println("tuning=" + h.project.tuning().toList() + " scale=" + h.project.scale + " TUNED=" + NativeEngine.nativeGetTrackParam(slot(), TrackParam.TUNED.id) + " preset=" + h.vm.selectedTrack?.presetId)
-        println("Rast E key: E¼♭ %.5f  E %.5f  Eb %.5f".format(atQuarter, atE, atEb))
+        println("Rast E key: E½♭ %.5f  E %.5f  Eb %.5f".format(atQuarter, atE, atEb))
         assertTrue("E key sounds E half-flat", atQuarter > atE * 1.5 && atQuarter > atEb * 1.5)
     }
 
@@ -200,7 +200,7 @@ class InstrumentPlayTest {
         rule.onNodeWithTag("stage.keys").performTouchInput { down(e4) }
         rule.onNodeWithTag("orn.TRILL").performTouchInput { down(1, center) }
         rule.waitForIdle()
-        // E¼♭ -> F is about three quarter tones: 1.434 semitones in MaqamWorld's Rast (E 354.6 c, F 498.0 c over C)
+        // E½♭ -> F is about three quarter tones: 1.434 semitones in MaqamWorld's Rast (E 354.6 c, F 498.0 c over C)
         val t = h.project.tuning()
         assertEquals(1f + (t[5] - t[4]) / 100f, sink.trills.last(), 1e-4f)
         assertEquals(1.434f, sink.trills.last(), 0.01f)
@@ -214,7 +214,7 @@ class InstrumentPlayTest {
             if (a > b * 1.3) eWins++ else if (b > a * 1.3) fWins++
             i += 1440
         }
-        println("trill windows: E¼♭ $eWins, F $fWins")
+        println("trill windows: E½♭ $eWins, F $fWins")
         assertTrue("both notes of the trill are heard", eWins >= 3 && fWins >= 3)
         rule.onNodeWithTag("orn.TRILL").performTouchInput { up(1) }
         rule.onNodeWithTag("stage.keys").performTouchInput { up() }

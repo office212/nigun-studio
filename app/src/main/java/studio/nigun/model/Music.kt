@@ -97,7 +97,7 @@ enum class ScaleType(
 
     // ---- More maqamat (appended; names stay stable). Cents here are the 24-tone approximation used for
     // display; the sounding tuning comes from model/MaqamContent.kt per school (docs/MAQAMAT.md).
-    /** Husseini: D E¼♭ F G A B¼♭ C, descending with B-flat (Bayati on D, Bayati/Rast on A and G) */
+    /** Husseini: D E½♭ F G A B½♭ C, descending with B-flat (Bayati on D, Bayati/Rast on A and G) */
     MAQAM_HUSSEINI(intArrayOf(0, 2, 3, 5, 7, 9, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 2,
         descIntervals = intArrayOf(0, 2, 3, 5, 7, 8, 10), descCents = floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f)),
     /** Muhayyar: Bayati whose sayr starts on the octave; Rast on G going up, Nahawand on G coming down */
@@ -107,25 +107,25 @@ enum class ScaleType(
     MAQAM_SHADD_ARABAN(intArrayOf(0, 1, 4, 5, 7, 8, 11), null, ScaleFamily.MAQAM, 7),
     /** Farahfaza: Nahawand on G; descending with the Kurd upper jins */
     MAQAM_FARAHFAZA(intArrayOf(0, 2, 3, 5, 7, 8, 11), null, ScaleFamily.MAQAM, 7, descIntervals = intArrayOf(0, 2, 3, 5, 7, 8, 10)),
-    /** Bastanikar (Basta Nigar): B¼♭ C D E¼♭ F G♭ A B♭ — Sikah, then Saba on D; no octave of the tonic */
+    /** Bastanikar (Basta Nigar): B½♭ C D E½♭ F G♭ A B♭ — Sikah, then Saba on D; no octave of the tonic */
     MAQAM_BASTANIKAR(intArrayOf(0, 1, 3, 5, 6, 7, 10, 11), floatArrayOf(-50f, 0f, 0f, -50f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 11),
-    /** Iraq: B¼♭ C D E¼♭ F G A (Sikah, Bayati on D, Rast on G) */
+    /** Iraq: B½♭ C D E½♭ F G A (Sikah, Bayati on D, Rast on G) */
     MAQAM_IRAQ(intArrayOf(0, 1, 3, 5, 6, 8, 10), floatArrayOf(-50f, 0f, 0f, -50f, 0f, 0f, 0f), ScaleFamily.MAQAM, 11),
-    /** Awj Iraq: B¼♭ C D E♭ F♯ G A♯ (Sikah, Hijaz on D), sung from the octave down */
+    /** Awj Iraq: B½♭ C D E♭ F♯ G A♯ (Sikah, Hijaz on D), sung from the octave down */
     MAQAM_AWJ_IRAQ(intArrayOf(0, 1, 3, 4, 7, 8, 11), floatArrayOf(-50f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 11),
-    /** Mustaar: E¼♭ F♯ G A B♭ C D (jins Mustaar, Nahawand on G) */
+    /** Mustaar: E½♭ F♯ G A B♭ C D (jins Mustaar, Nahawand on G) */
     MAQAM_MUSTAAR(intArrayOf(0, 2, 3, 5, 6, 8, 10), floatArrayOf(-50f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 4),
-    /** Bayati Shuri: D E¼♭ F G A♭ B C (Bayati, Hijaz on G) */
+    /** Bayati Shuri: D E½♭ F G A♭ B C (Bayati, Hijaz on G) */
     MAQAM_BAYATI_SHURI(intArrayOf(0, 2, 3, 5, 6, 9, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
-    /** Nairuz: C D E¼♭ F G A¼♭ B♭ (Rast, Bayati on G) */
+    /** Nairuz: C D E½♭ F G A½♭ B♭ (Rast, Bayati on G) */
     MAQAM_NAIRUZ(intArrayOf(0, 2, 4, 5, 7, 9, 10), floatArrayOf(0f, 0f, -50f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 0),
-    /** Mahur: C D E¼♭ F G A B (Rast, Upper Ajam on G) */
+    /** Mahur: C D E½♭ F G A B (Rast, Upper Ajam on G) */
     MAQAM_MAHUR(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
     /** Zanjaran: C D♭ E F G A B♭ (Hijaz, Ajam on F) */
     MAQAM_ZANJARAN(intArrayOf(0, 1, 4, 5, 7, 9, 10), null, ScaleFamily.MAQAM, 0),
     /** Shawq Afza: C D E F G A♭ B (Ajam, Hijaz on G) */
     MAQAM_SHAWQ_AFZA(intArrayOf(0, 2, 4, 5, 7, 8, 11), null, ScaleFamily.MAQAM, 0),
-    /** Ushaq Masri: D E F G A B¼♭ C (Nahawand, Bayati on A) */
+    /** Ushaq Masri: D E F G A B½♭ C (Nahawand, Bayati on A) */
     MAQAM_USHAQ_MASRI(intArrayOf(0, 2, 3, 5, 7, 9, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 2),
     /** Saba Zamzam: D E♭ F G♭ A B♭ C */
     MAQAM_SABA_ZAMZAM(intArrayOf(0, 1, 3, 4, 7, 8, 10), null, ScaleFamily.MAQAM, 2),
@@ -218,15 +218,15 @@ fun noteName(pitch: Int): String = NOTE_NAMES_SHARP[Math.floorMod(pitch, 12)] + 
 /** Accidental mark for a tuning offset: half-flat / half-sharp shown with a quarter sign. */
 fun centsMark(cents: Float): String = when {
     cents <= -75f -> "♭"
-    cents <= -25f -> "¼♭"
+    cents <= -25f -> "½♭"
     cents >= 75f -> "♯"
-    cents >= 25f -> "¼♯"
+    cents >= 25f -> "½♯"
     // comma-sized deviations (a Pythagorean whole tone is 3.9 c above equal temperament) are not accidentals
     kotlin.math.abs(cents) >= 10f -> String.format("%+.0f¢", cents)
     else -> ""
 }
 
-/** Note name including the tuning offset of its pitch class, e.g. "E4¼♭". */
+/** Note name including the tuning offset of its pitch class, e.g. "E4½♭". */
 fun tunedNoteName(pitch: Int, cents: FloatArray?): String {
     val c = cents?.getOrNull(Math.floorMod(pitch, 12)) ?: 0f
     return noteName(pitch) + centsMark(c)

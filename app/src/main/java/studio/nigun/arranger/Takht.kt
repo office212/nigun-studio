@@ -99,7 +99,8 @@ internal object Takht {
      */
     fun bass(m: M): BarGen = { c, bar ->
         val lows = c.lows.filter { it < c.barQ }.ifEmpty { listOf(0.0) }
-        val chosen = if (c.energy == 0) lows.take(1) else lows
+        // every low stroke from Main A on (round 5: one note per bar at A was the same line under every iqa')
+        val chosen = lows
         val gs = m.s.intervals[m.gh]
         fun triad(pcs: Set<Int>) = pcs.any { r -> (r + 7) % 12 in pcs && ((r + 3) % 12 in pcs || (r + 4) % 12 in pcs) }
         val safe = m.anchors.filter { d -> d == 0 || d == m.gh || !triad(setOf(0, gs, m.s.intervals[d % m.n])) }
@@ -108,11 +109,19 @@ internal object Takht {
             val next = chosen.getOrNull(i + 1) ?: c.barQ
             val d = when {
                 i == 0 -> if ((bar % 4 == 3 && c.energy >= 2) || (c.alt == 3 && bar % 2 == 1)) m.gh else 0
+                // the doum on the bar's middle (maqsum, baladi, saidi: beat three) is a strong one: the tonic again
+                // (the bass rests on the centre; the ghammaz and the anchors take the weaker doums)
+                c.barQ >= 4.0 && abs(q - c.barQ / 2) < 1e-6 && c.energy <= 2 -> if (c.alt == 2) m.n else 0
                 c.alt == 2 && i % 2 == 1 -> m.n          // the tonic an octave up
                 (i + c.alt) % 2 == 1 -> m.gh
                 else -> safe[(i / 2 + bar + c.alt) % safe.size]
             }
             out += N(q, (next - q) * (if (c.energy >= 2) 0.75 else 0.92), m.p(d, 36), if (i == 0) 0.86f else 0.74f)
+        }
+        // an iqa' with a single doum in a long bar (wahda): the ghammaz answers softly on the middle beat
+        if (chosen.size == 1 && c.barQ >= 4.0 && c.energy <= 1) {
+            out[0] = out[0].copy(len = min(out[0].len, c.barQ / 2 - 0.05))
+            out += N(c.barQ / 2, c.barQ / 4, m.p(m.gh, 36), 0.6f)
         }
         if (c.energy >= 1 && bar % 2 == 1 && (chosen.size >= 2 || c.alt >= 2)) {
             // a scale step into the next bar's tonic: from above, or (alternates 1 and 3) from below
@@ -152,6 +161,9 @@ internal object Takht {
         val withRiq: Boolean = false, val qanunPreset: String = "world.qanun",
         /** a seventh part (a ney or a reed answering), only where the band has room */
         val lead2: Pair<String, Pair<String, String>>? = null,
+        /** the percussion: preset of the iqa' part (null = the rhythm's own kit) and the strokes moved to another frame drum */
+        val drumPreset: String? = null, val drumRemap: Map<Int, Int>? = null, val drumEn: String = "Darbuka", val drumHe: String = "דרבוקה",
+        val feel: Int = 100,
     )
 
     fun build(spec: Spec, info: MaqamInfo = TakhtMaqam.byId(spec.maqamId) ?: error("no maqam ${spec.maqamId}"), idSuffix: String = ""): BandStyle {
@@ -166,9 +178,10 @@ internal object Takht {
         parts += PartSpec(part(PartRole.PAD, "str.slow", "Drone", "דרון", 40, 72, -10f, 0.1f).copy(lagMs = 12), voicing = intArrayOf(m.p(0, 48), m.p(m.gh, 48)), main = drone(m))
         spec.lead2?.let { (p, n) -> if (parts.size < 7) parts += PartSpec(part(PartRole.PHRASE, p, n.first, n.second, 55, 91, -6f, 0.0f), scale = m.s, main = Gen.wind(m.s)) }
         val meta = StyleContent.meta(spec.id + idSuffix, spec.en, spec.he, StyleGroup.ORIENTAL, r, spec.tempo ?: r.tempo, m.s, chordFollow = false,
-            descEn = spec.descEn, descHe = spec.descHe, tags = listOf("takht", "maqam:" + info.id, "acc:" + m.kind) + spec.tags)
+            descEn = spec.descEn, descHe = spec.descHe, tags = listOf("takht", "maqam:" + info.id, "acc:" + m.kind) + spec.tags, feel = spec.feel)
         val long = 4.0 * r.num / r.den >= 6.0
-        return Assembler.build(meta, StyleContent.drums(spec.rhythmId, r.kit, null, "Darbuka", "דרבוקה"), parts, if (long) 1 else 2, if (long) 1 else 2)
+        return Assembler.build(meta, StyleContent.drums(spec.rhythmId, spec.drumPreset ?: r.kit, null, spec.drumEn, spec.drumHe, remap = spec.drumRemap),
+            parts, if (long) 1 else 2, if (long) 1 else 2)
     }
 
     /**

@@ -29,6 +29,10 @@ class Prefs(context: Context) {
     var recQuantize: Float get() = sp.getFloat("rec.quantize", 0f); set(v) = sp.edit().putFloat("rec.quantize", v).apply()
     /** record only inside the loop region (punch in at its start, out at its end) */
     var punch: Boolean get() = sp.getBoolean("rec.punch", false); set(v) = sp.edit().putBoolean("rec.punch", v).apply()
+    /** Play screen keyboard layout (ui/perform/KeyboardLayout name): PIANO, MAQAM or QUARTER24 */
+    var keyboardLayout: String get() = sp.getString("perform.kbLayout", "PIANO") ?: "PIANO"; set(v) = sp.edit().putString("perform.kbLayout", v).apply()
+    /** Play screen bend wheel range in semitones at full throw (0.5 = a quarter tone) */
+    var bendRange: Float get() = sp.getFloat("perform.bendRange", 2f); set(v) = sp.edit().putFloat("perform.bendRange", v).apply()
     var performScene: String? get() = sp.getString("perform.scene", null); set(v) = sp.edit().putString("perform.scene", v).apply()
     /** ornament-layer switches per rhythm (rhythm/RhythmLayers, JSON) */
     var rhythmLayers: String? get() = sp.getString("rhythm.layers", null); set(v) = sp.edit().putString("rhythm.layers", v).apply()
@@ -37,6 +41,10 @@ class Prefs(context: Context) {
     var maqamPresets: String? get() = sp.getString("maqam.presets", null); set(v) = sp.edit().putString("maqam.presets", v).apply()
     var lastScreen: String? get() = sp.getString("ui.lastScreen", null); set(v) = sp.edit().putString("ui.lastScreen", v).apply()
     var recentPresets: List<String> get() = (sp.getString("presets.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("presets.recent", v.distinct().take(8).joinToString(",")).apply()
+    /** the player's chord mode on the Play screen (arranger ChordMode name); null = never chosen */
+    var chordMode: String? get() = sp.getString("perform.chordMode", null); set(v) = sp.edit().putString("perform.chordMode", v).apply()
+    /** chord buttons: a long press plays the chord only while held (true), or latches like a tap (false) */
+    var padMomentary: Boolean get() = sp.getBoolean("pad.momentary", true); set(v) = sp.edit().putBoolean("pad.momentary", v).apply()
     var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
     var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()
     var recentStyles: List<String> get() = (sp.getString("styles.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("styles.recent", v.take(12).joinToString(",")).apply()
@@ -45,5 +53,7 @@ class Prefs(context: Context) {
     fun setInstrumentView(key: String, v: String) = sp.edit().putString("view.$key", v).apply()
     var midiFollowsSelection: Boolean get() = sp.getBoolean("midiFollow", true); set(v) = sp.edit().putBoolean("midiFollow", v).apply()
     /** Output profile choice (audio/OutputProfile): "AUTO", "SPEAKER" or "HEADPHONES". */
+    /** Touch curve for finger velocity (ui/instruments/TouchCurve): 0 soft, 1 normal, 2 hard. */
+    var touchCurve: Int get() = sp.getInt("touch.curve", 1); set(v) = sp.edit().putInt("touch.curve", v).apply()
     var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }

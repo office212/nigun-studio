@@ -64,7 +64,9 @@ class SkeletonSourcesTest {
     private fun roleSkeleton(r: Rhythm, p: RhythmPart, grid: Int, minVel: Float, d: (Int) -> Boolean, t: (Int) -> Boolean): String {
         require(p.steps % grid == 0)
         val f = p.steps / grid
-        fun hit(sel: (Int) -> Boolean, s: Int) = p.lines.any { (n, l) -> sel(n) && (Rhythm.velocity(l[s]) ?: 0f) >= minVel }
+        // the written skeleton (round 5: Main A plays soft ornament layers by default; they are not the skeleton)
+        val lines = p.base ?: p.lines
+        fun hit(sel: (Int) -> Boolean, s: Int) = lines.any { (n, l) -> sel(n) && (Rhythm.velocity(l[s]) ?: 0f) >= minVel }
         return (0 until grid).joinToString(" ") { i ->
             // the first bar's cycle only: skeletons are one cycle long
             val s = i * f
