@@ -190,4 +190,7 @@
     <string name="wiz_song_name">My song · %1$s</string>
     <string name="home_wizard">Make a song</string>
     <string name="home_wizard_sub">Style, chords, parts, melody, export: step by step</string>
+    <string name="pf_loading">Loading %1$s… %2$d%%</string>
+    <string name="pf_loading_first">First time after installing: a few seconds. Next time it is instant.</string>
+    <string name="pf_loading_standin">You can already play: a light sound fills in until it is ready.</string>
 </resources>

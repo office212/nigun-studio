@@ -155,7 +155,13 @@ private fun AudioCard(vm: StudioViewModel, p: studio.nigun.model.Project?) {
         }
         InfoRow(stringResource(R.string.st_xruns), info.xruns.toString(), warn = info.xruns > 0)
         InfoRow(stringResource(R.string.st_cpu), String.format("%.0f%%", info.cpuLoad * 100), warn = info.cpuLoad > 0.8f)
+        InfoRow(stringResource(R.string.st_cpu_peak), String.format("%.0f%%", info.cpuPeak * 100), warn = info.cpuPeak > 0.9f)
+        if (info.running && info.aaudio) InfoRow(stringResource(R.string.st_mmap), stringResource(if (info.mmap) R.string.st_yes else R.string.st_no))
         InfoRow(stringResource(R.string.st_voices), info.voices.toString())
+        InfoRow(stringResource(R.string.st_voices_stolen), info.voicesStolen.toString())
+        InfoRow(stringResource(R.string.st_sample_mem), stringResource(R.string.st_sample_mem_value, info.samplePcmMb,
+            if (info.sampleRamMb >= 0f) info.sampleRamMb else 0f, if (info.appRamMb >= 0f) info.appRamMb else 0f))
+        Text(stringResource(R.string.st_load_desc), color = C.text2, style = MaterialTheme.typography.bodySmall)
         InfoRow(stringResource(R.string.st_output), info.outputName.ifEmpty { "—" })
         if (vm.audio.isBluetoothOutput()) Text(stringResource(R.string.bt_latency_warning, 200), color = C.warn, style = MaterialTheme.typography.bodySmall)
 

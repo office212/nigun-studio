@@ -245,4 +245,12 @@
     <string name="ab_use_mediapipe">זיהוי ידיים על המכשיר</string>
     <string name="ab_use_handmodel">מודל נקודות היד שמצורף לאפליקציה</string>
     <string name="ab_apache_note">רישיון Apache 2.0 תואם הפצה ברישיון MIT. הנוסח המלא של הרישיונות נמצא במאגר קוד המקור של הפרויקט.</string>
+    <string name="st_cpu_peak">הרגע הכבד ביותר בשנייה האחרונה</string>
+    <string name="st_mmap">נתיב ישיר לרמקול (MMAP)</string>
+    <string name="st_yes">כן</string>
+    <string name="st_no">לא</string>
+    <string name="st_voices_stolen">צלילים שדעכו כדי לפנות מקום</string>
+    <string name="st_sample_mem">הקלטות הכלים</string>
+    <string name="st_sample_mem_value">%1$.0f MB טעונים, מהם %2$.0f MB בזיכרון · האפליקציה %3$.0f MB</string>
+    <string name="st_load_desc">מתחת ל-80% זה נוח. אם הרגע הכבד מגיע ל-100% ייתכן שתשמע פצפוץ: בחר מאגר גדול יותר למעלה.</string>
 </resources>

@@ -138,6 +138,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
                             targetWhiteWidth = if (landscape) 34.dp else 38.dp, setSplit = setSplit)
                         if (chordZone && landscape) ZoneTag(stringResource(R.string.pf_chord_zone), Modifier.align(Alignment.TopStart))
                         if (settingSplit) SplitPrompt(Modifier.align(Alignment.Center))
+                        LoadingPill(vm, Modifier.align(Alignment.TopEnd).padding(6.dp))
                     }
                     // portrait: a second keyboard for the left hand, ending at the split
                     if (!landscape && chordZone) {
@@ -517,5 +518,22 @@ private fun TapTempo(onTempo: (Int) -> Unit) {
             val avg = (taps.last() - taps.first()).toDouble() / (taps.size - 1)
             onTempo((60000.0 / avg).toInt())
         }
+    }
+}
+
+/**
+ * "Loading piano… 40%" while the recordings of the instrument on the keyboard are still loading. Notes
+ * played meanwhile are not silent: a light stand-in plays them and hands over when the pack is ready.
+ */
+@Composable
+private fun LoadingPill(vm: StudioViewModel, modifier: Modifier) {
+    val ld = vm.audio.sampleLoading.collectAsState().value
+    val preset = Presets.byId(vm.perform.melodyPresetId) ?: return
+    val pack = preset.params[studio.nigun.audio.TrackParam.SMP_SET]?.toInt() ?: 0
+    if (pack <= 0 || pack !in ld.loading) return
+    val name = preset.name(vm.ui.collectAsState().value.hebrew)
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(C.surface.copy(alpha = 0.92f)).padding(horizontal = 10.dp, vertical = 6.dp).testTag("pf.loading")) {
+        Text(stringResource(R.string.pf_loading, name, (ld.progress * 100).toInt()), color = C.text, style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(if (ld.firstDecode) R.string.pf_loading_first else R.string.pf_loading_standin), color = C.text2, style = MaterialTheme.typography.bodySmall)
     }
 }

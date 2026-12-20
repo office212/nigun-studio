@@ -245,4 +245,12 @@
     <string name="ab_use_mediapipe">On-device hand tracking</string>
     <string name="ab_use_handmodel">Hand landmark model bundled in the app</string>
     <string name="ab_apache_note">Apache License 2.0 is compatible with MIT distribution. The full license texts are in the project\'s source repository.</string>
+    <string name="st_cpu_peak">Worst moment in the last second</string>
+    <string name="st_mmap">Direct path to the speaker (MMAP)</string>
+    <string name="st_yes">Yes</string>
+    <string name="st_no">No</string>
+    <string name="st_voices_stolen">Notes faded to make room</string>
+    <string name="st_sample_mem">Instrument recordings</string>
+    <string name="st_sample_mem_value">%1$.0f MB loaded, %2$.0f MB of it in memory · app %3$.0f MB</string>
+    <string name="st_load_desc">Under 80% is comfortable. If the worst moment reaches 100% you may hear a crackle: pick a larger buffer above.</string>
 </resources>

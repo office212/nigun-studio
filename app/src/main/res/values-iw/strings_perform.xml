@@ -190,4 +190,7 @@
     <string name="wiz_song_name">השיר שלי · %1$s</string>
     <string name="home_wizard">צור שיר</string>
     <string name="home_wizard_sub">סגנון, אקורדים, חלקים, מלודיה, ייצוא: צעד אחר צעד</string>
+    <string name="pf_loading">טוען %1$s… %2$d%%</string>
+    <string name="pf_loading_first">פעם ראשונה אחרי התקנה: כמה שניות. בפעם הבאה זה מיידי.</string>
+    <string name="pf_loading_standin">אפשר כבר לנגן: צליל קל ממלא את המקום עד שזה מוכן.</string>
 </resources>

@@ -36,7 +36,9 @@ class PerformController(private val vm: StudioViewModel) {
     }
 
     fun setMelodyPreset(id: String) {
-        if (Presets.byId(id) == null) return
+        val pr = Presets.byId(id) ?: return
+        // its recordings first, before the first note (cheap when they are loaded)
+        pr.params[studio.nigun.audio.TrackParam.SMP_SET]?.toInt()?.takeIf { it > 0 }?.let { runCatching { vm.audio.preload(listOf(it)) } }
         melodyPresetId = id
         vm.prefs.performPreset = id
         vm.prefs.recentPresets = listOf(id) + vm.prefs.recentPresets
