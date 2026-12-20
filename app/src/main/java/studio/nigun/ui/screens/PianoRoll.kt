@@ -111,6 +111,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
                 Lane.PAN to stringResource(R.string.auto_pan), Lane.FILTER to stringResource(R.string.auto_filter)), lane, Modifier.width(320.dp)) { lane = it }
             if (lane != Lane.VELOCITY) StudioButton(label = stringResource(R.string.clear_automation)) { vm.setAutomation(track.id, laneParam(lane), emptyList()) }
         }
+        ContinuePhraseSheet(vm)
         if (penHint) Text(stringResource(R.string.pen_hint), Modifier.padding(horizontal = 10.dp), color = C.text2, style = MaterialTheme.typography.bodySmall)
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -443,6 +444,7 @@ private fun RollFunctions(open: Boolean, onDismiss: () -> Unit, vm: StudioViewMo
             NoteOps.ArpMode.RANDOM to R.string.arp_random, NoteOps.ArpMode.CHORD_REPEAT to R.string.arp_repeat).forEach { (m, l) ->
             item(stringResource(R.string.arpeggio) + " · " + stringResource(l)) { apply { NoteOps.arpeggiate(it, grid, m, 1) } }
         }
+        item(stringResource(R.string.cont_menu)) { ContinuePhrase.open(track.id, clip.id, selected); onDismiss() }   // round 6: ContinuePhrase.kt
         item(stringResource(R.string.select_all)) { onSelect(clip.notes.indices.toSet()); onDismiss() }
         item(stringResource(R.string.delete_selected)) { vm.setClipNotes(track.id, clip.id, clip.notes.filterIndexed { i, _ -> i !in selected }); onSelect(emptySet()); onDismiss() }
     }

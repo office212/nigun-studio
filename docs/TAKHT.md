@@ -202,33 +202,101 @@ default, `Prefs.bandFollows`, `CMD_FOLLOW`).
 Demos (`BandBreathesDemoTest.demos`, the whole app, scripted melody): `docs/audio/r6/hasidic-wedding.mp3`,
 `dabke.mp3`, `takht.mp3` (the takht modulates Bayati -> Saba and back, its qafla at the end).
 
-## Forms (composition assistant, guided song)
+## Forms (composition assistant, guided song, Compose screen)
 
-`composer/Forms.kt`, chosen in the guided song's first step ("Form") for the oriental group. All are
-starting points to edit; the certainty of each structure is stored with the form and shown.
+`composer/Forms.kt` (Arabic forms), `composer/Nigunim.kt` (freylekhs, slow nigun), `composer/Melody.kt`
+(the shared craft), `composer/Continuation.kt` ("continue my phrase"). Chosen in the guided song's
+first step ("Form") for the oriental group, and (round 6) on the Compose screen's "traditional form"
+panel (`ui/screens/ComposeTradition.kt`): form, maqam or shtayger, tonic, tempo, length, the
+taqsim's modulations (1 or 2), band on/off, and the seed with "another one". The panel shows the plan
+(sections, meters, bars or seconds, maqamat) computed from the same seed before it is written; "write
+it as a new song" makes a NEW project (the open one is saved and left alone) and opens it in the
+studio. All are starting points to edit; the certainty of each structure is stored with the form and
+shown on the panel in Hebrew and English.
 
-- **Taqsim**: opening on the tonic area (ends with a qafla), the ghammaz, the upper jins up to the
-  octave, a modulation to one of the maqam's usual modulations (one that the project's single tuning
-  can play: every pitch class it uses has the same cents), the return down to the tonic and a held
-  qafla. Free rhythm (long notes on anchors, quick runs). In the guided song a drone track follows
-  the sections. Path per MaqamWorld's sayr descriptions; the order is the common one, not a rule.
-- **Sama'i**: khana 1 - taslim - khana 2 - taslim - khana 3 (rises and modulates) - taslim - khana 4
-  in 3/4 - taslim, in sama'i thaqil 10/8; the taslim repeats note for note. The fourth khana's meter
-  varies between pieces (6/8 or 3/4; here 3/4 over a sama'i darij takht).
-- **Longa**: the same khana/taslim plan in fast 2/4, last khana in 3/4 [uncertain: common, not
-  universal].
+The craft every form shares (round 6, `Melody.kt`): degrees are written in the maqam's descending
+form when the line goes down into them (Rast's B-flat only on the way down, a repeated degree keeps
+its form); ornaments stay in the maqam (grace notes from the degree above, mordents, slides played
+legato: each note held into the next); phrases end on a goal and breathe (a rest); motifs are
+developed (repeated with a variation, moved a step as a sequence, once or twice) rather than replaced.
+
+- **Taqsim**: opening in the lower jins closing on the tonic, the ghammaz (reached, left for an
+  emphasis below, reached again and held), the upper jins up to the octave (the climax), one or two
+  modulations to the maqam's usual modulations that the project's single tuning can play (every
+  pitch class they use has the same cents), each entered on a pivot note both maqamat share at the
+  same pitch (ModulationBridge's rule: the new tonic, its ghammaz, the old tonic, in that order), and
+  the return through a pivot to the opening motif and the maqam's own cadence phrase slowing into
+  the tonic, held (the qafla). Free rhythm: every length pushed 0.88-1.12x off the beat, runs
+  accelerate, goals held; 60 BPM so a beat is a second. A drone track follows the sections. Path
+  per MaqamWorld's sayr descriptions; the order is the common one, not a rule.
+- **Sama'i**: four khanat, each followed by the taslim (written once, repeated note for note), in
+  sama'i thaqil 10/8 grouped 3+2+2+3; khana 1 in the lower jins, khana 2 modulates, khana 3 in the
+  upper register closing on the upper tonic, khana 4 in 3/4 (eight bars) over a sama'i darij takht.
+  Source: Wikipedia "Saz semai": "The teslim and the first three hane are usually in rhythm structure
+  10/8"; the fourth hane's meter is "commonly 6/4, 3/4, or 6/8". The plan of khanat 2 and 3 is the
+  common one [uncertain: not a rule].
+- **Longa**: the same plan in fast 2/4 with sixteenth-note runs (eight-bar khanat and taslim), the
+  last khana in 3/4. Source: Wikipedia "Longa (Middle Eastern music)": "It generally uses an iqa'
+  equivalent to 2/4", "The last khana is generally in 3/4" ("generally": not every longa).
 - **Bashraf**: four khanat and the taslim, written in 4/4 bars over the takht on maqsum [uncertain:
   real bashraf use long iqa'at such as muhajjar or fakhit].
 - **Muwashshah**: dawr twice, khana (higher, modulating when playable), qafla (the dawr returns), on
-  dawr hindi 7/8 (many muwashshahat use other iqa'at).
-- **Dulab**: one short phrase, played twice, ending on the tonic.
+  dawr hindi 7/8 (many muwashshahat use other iqa'at). Unchanged in round 6.
+- **Dulab**: one short phrase, played twice, ending on the tonic. Unchanged in round 6.
+- **Freylekhs** (round 6): 2/4, A A B B C C (short: A A B B; long: + A A), each section two four-bar
+  phrases (statement, sequence, variation, cadence: a half cadence then the tonic), repeated note for
+  note; klezmer bar rhythms (eighth + two sixteenths, the bulgar's 3+3+2, running sixteenths); B
+  higher than A, C on descending sequences; grace notes from above on some long notes. The band
+  (hasidic.freylekhs) gets one chord a bar from the mode's own major/minor triads (Ahava Rabbah on
+  D: D, G minor, E-flat; Mi Sheberach: D minor, E). Sources: Wikipedia "Freylekhs": the freylekhs in
+  2/4, freygish/Ahava Rabbah "a flat second but also a permanent raised third", Mi Sheberakh "a
+  minor mode which has a raised fourth". The A/B/C plan in 4- and 8-bar phrases is the common shape
+  of klezmer dance tunes [uncertain: not stated as a rule by a source here].
+- **Slow nigun** (round 6): 3/4, A (two four-bar phrases, a breath after each), A' (varied), B (higher,
+  rising to the climax, the highest note of the piece), A again note for note, the last note held;
+  "ya-ba-BAM" pick-ups (two short notes into a held one). Band hasidic.slow_nigun with the mode's
+  chords. Source for the vocables: Wikipedia "Nigun" ("bim-bim-bam", "lai-lai-lai"); the 3/4 meter
+  and the A A' B A plan are this app's reading of a common multi-part nigun [uncertain]; many
+  nigunim are in free rhythm.
 
-Measured (`FormsTest`): the taqsim's sections are opening -> ghammaz -> upper -> modulation -> return
-for Bayati, Rast, Hijaz, Saba and Sikah, every note in its section's maqam, the ghammaz section ends
-on and dwells on the ghammaz, the modulation is to a listed related maqam and ends on its tonic, the
-last note is the home tonic held three beats or more; sama'i / longa / bashraf have four khanat
-each followed by the identical taslim, every section ends on its tonic, the sama'i's third khana
-modulates and its fourth is in 3/4; the muwashshah's qafla repeats the dawr.
+**Continue my phrase** (round 6, piano roll: functions menu, `ui/screens/ContinuePhrase.kt`): the
+selected notes (or the whole clip) are continued for 1, 2 or 4 bars, ending on the tonic or the
+ghammaz (the fifth for a scale that is not a maqam), three options at a time with their seeds,
+"three more", listen, insert. The model: a second-order n-gram over scale-degree steps (back-off to
+first order and to the step counts) trained on the player's phrase (counted three times) plus the
+maqam's phrases and the shared neighbour-turn contours (and klezmer turns for the shtaygers); the
+rhythm is the phrase's own onsets cycled with merges/splits; cadence planning walks to the goal by
+step when the notes left are as few as the steps to it; the first new note is the same degree or a
+step or two from the phrase's last note. Inserted as a new track (same instrument and sound) in a
+clip on the bar where the continuation starts: one undoable edit.
+
+Measured (`FormsTest`, `TraditionComposerTest`; numbers printed by the tests):
+- Taqsim over 7 maqamat x 4 seeds, two modulations: path in order, every note in its section's
+  maqam, the regions climb (opening < ghammaz < upper by mean pitch), every modulation and the return
+  entered on a note of the previous maqam in tune in both, the qafla on the tonic held, breath
+  (rests / length) 0.09-0.10, 15 phrases of at least 4 different lengths, developed motifs (share of
+  4-note step patterns heard more than once) 0.65-0.84, novelty (distinct / all) 0.39-0.51; 314 grace
+  notes / mordents and 201 legato joins over the 28 pieces. Rast over 6 seeds: every B-flat reached
+  from above, every B half-flat from below, never the two back to back.
+- Sama'i (Bayati) and longa (Nahawand): sections, meters and bar counts exact (khana 10/8 x4 bars
+  three times, khana 3/4 x8, taslim 10/8 x4; longa 2/4 x8, last khana 3/4 x8, taslim 2/4 x8), every
+  bar has a downbeat note, every note on the sixteenth grid and in its section's maqam, every section
+  ends on its tonic, the taslim identical each time, four different khanat, khana 2 modulates, khana
+  3 the highest; phrases exactly four bars; the longa runs in sixteenths far more than the sama'i.
+- Freylekhs (Ahava Rabbah, Mi Sheberach; 3 seeds): A A B B C C, sections of 8 bars, 12 phrases of
+  exactly 4 bars, repeats note for note, sections end on the tonic, B higher than A, chords are
+  triads of the mode with D major among them.
+- Slow nigun (5 seeds): A A2 B A, phrases exactly 4 bars, the first part returns note for note, the
+  climax only in B, ends on the tonic held, breath 0.08, 6-12 "ya-ba-BAM" figures.
+- Continuation (Bayati phrase, 12 seeds x 3 endings): starts within two degrees of the phrase's last
+  note, lands on the asked tonic/ghammaz and holds it, every note in the maqam, at least 80% steps,
+  deterministic per seed, 24 different melodies of 36 requests; Rast's descending form only on the
+  way down; a freygish phrase stays in freygish.
+
+Demos (`ComposerDemoTest`, projects built by the app, rendered by its engine): `docs/audio/r6/`
+`composer-taqsim-bayati.mp3`, `composer-samai.mp3`, `composer-longa.mp3`, `composer-freylekhs.mp3`,
+`composer-slow-nigun.mp3`, `composer-continue.mp3` (a Bayati phrase twice, each followed by its
+continuation inserted by "continue my phrase"). Screenshots: `docs/screenshots/composer/`.
 
 ## A/B audio
 

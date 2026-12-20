@@ -61,7 +61,9 @@ class FormsTest {
         val samai = Forms.samai(bayati, 2)
         assertTrue("sama'i in 10/8", samai.section("khana").take(3).all { it.num == 10 && it.den == 8 })
         assertTrue("the fourth khana in a triple meter", samai.section("khana")[3].let { it.num == 3 && it.den == 4 })
-        assertTrue("the third khana modulates", samai.section("khana")[2].maqamId != bayati.id)
+        // round 6: khana 2 modulates, khana 3 goes up (the common plan; Forms.khanaTaslim)
+        assertTrue("the second khana modulates", samai.section("khana")[1].maqamId != bayati.id)
+        assertTrue("the third khana is higher than the first", samai.notesIn(samai.section("khana")[2]).map { it.pitch }.average() > samai.notesIn(samai.section("khana")[0]).map { it.pitch }.average())
         val longa = Forms.longa(TakhtMaqam.byId("nahawand")!!, 0)
         assertTrue("longa in 2/4", longa.section("taslim").all { it.num == 2 && it.den == 4 })
     }
