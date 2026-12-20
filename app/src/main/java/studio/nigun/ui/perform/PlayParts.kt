@@ -31,14 +31,30 @@ enum class KeyboardLayout {
  * or raises its degree by a quarter tone while playing. Height: about 48 dp; draws nothing when empty.
  */
 @Composable
-fun QuarterToneRow(vm: StudioViewModel, modifier: Modifier = Modifier) { Box(modifier) }
+fun QuarterToneRow(vm: StudioViewModel, modifier: Modifier = Modifier) = QuarterToneButtons(vm, modifier)
 
 /**
  * The melody keyboard in [KeyboardLayout.MAQAM] or [KeyboardLayout.QUARTER24] (the PIANO layout is
  * [ScrollKeyboard]). Plays through [pc] like the piano keyboard does.
  */
 @Composable
-fun MaqamKeyboard(vm: StudioViewModel, pc: Player, layout: KeyboardLayout, modifier: Modifier = Modifier) { Box(modifier) }
+fun MaqamKeyboard(vm: StudioViewModel, pc: Player, layout: KeyboardLayout, modifier: Modifier = Modifier) {
+    if (layout == KeyboardLayout.PIANO) Box(modifier) else LayoutKeyboard(vm, pc, layout, modifier)
+}
+
+/**
+ * The choice of melody keyboard (piano / the maqam's notes / 24 quarter tones), about 40 dp high; the
+ * Play screen shows [MaqamKeyboard] for the last two and [ScrollKeyboard] for the piano. Kept in Prefs.
+ */
+@Composable
+fun KeyboardLayoutSwitch(vm: StudioViewModel, modifier: Modifier = Modifier) = LayoutSwitch(vm, modifier)
+
+/**
+ * The bend wheel's range (a quarter tone, a semitone, a whole tone, an octave), for the More drawer or the
+ * settings; kept in Prefs. The wheel sends `vm.perform.bendSemis(throw)` (throw -1..1).
+ */
+@Composable
+fun BendRangeSetting(vm: StudioViewModel, modifier: Modifier = Modifier) = BendRange(vm, modifier)
 
 /**
  * The chord buttons: the default way to steer the band. [vertical] = a column (landscape, beside the
@@ -48,18 +64,3 @@ fun MaqamKeyboard(vm: StudioViewModel, pc: Player, layout: KeyboardLayout, modif
 @Composable
 fun ChordPad(vm: StudioViewModel, vertical: Boolean, modifier: Modifier = Modifier) = ChordPadContent(vm, vertical, modifier)
 
-/**
- * Switches [studio.nigun.ui.perform.PerformController.keyboardLayout] (piano / maqam / 24 quarter
- * tones). Placed in the keyboard row above the keys, at the start of the quarter-tone row (landscape)
- * or after the octave buttons (portrait); height about 40–48 dp, width its own. Draws nothing until filled in.
- */
-@Composable
-fun KeyboardLayoutSwitch(vm: StudioViewModel, modifier: Modifier = Modifier) { Box(modifier) }
-
-/**
- * How far the bend wheel and slides reach (so a quarter tone is reachable by finger). Placed in the
- * Play screen's More drawer as one full-width card: draw your own title and one-line hint (use
- * [DrawerItem] for the drawer's look). Draws nothing until filled in.
- */
-@Composable
-fun BendRangeSetting(vm: StudioViewModel, modifier: Modifier = Modifier) { Box(modifier) }

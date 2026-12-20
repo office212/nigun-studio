@@ -17,6 +17,8 @@ object NativeEngine {
     const val LIVE_TRILL = 7
     const val LIVE_VIBRATO = 8
     const val LIVE_SLIDE = 9
+    /** track = pitch class 0..11 (255 = forget all), value = cents: a live retuning ahead of the song commit */
+    const val LIVE_TUNE = 10
 
     const val MAX_TRACKS = 64
     const val METER_STRIDE = 3

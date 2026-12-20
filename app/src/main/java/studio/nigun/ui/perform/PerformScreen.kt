@@ -178,7 +178,7 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     KeyboardArea(ctx, arr, landscape = false, Modifier.fillMaxWidth().weight(1f))
                     // a second keyboard for the left hand, ending at the split (when the chord buttons are put away)
-                    if (chordZone && !padShown) {
+                    if (chordZone && !padShown && vm.perform.keyboardLayout == KeyboardLayout.PIANO) {
                         val left = remember { KeyWindow() }
                         LaunchedEffect(arr.split, left.visible) { left.first = (Piano88.whiteIndex(arr.split - 1) + 1 - left.visible).coerceIn(0f, left.maxFirst) }
                         Box(Modifier.fillMaxWidth().weight(0.8f).clip(RoundedCornerShape(10.dp))) {
@@ -268,7 +268,7 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
 private fun BendColumn(ctx: PlayCtx, modifier: Modifier, padToggle: Boolean) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (padToggle) ChordPadToggle(ctx.vm, Modifier.fillMaxWidth().height(48.dp))
-        BendWheel(Modifier.fillMaxWidth().weight(1f), stringResource(R.string.pf_bend)) { ctx.pc.sink.bend(it) }
+        BendWheel(Modifier.fillMaxWidth().weight(1f), stringResource(R.string.pf_bend), { ctx.vm.perform.bendSemis(it) }) { ctx.pc.sink.bend(it) }
         SustainButton(Modifier.fillMaxWidth().height(52.dp), stringResource(R.string.pf_sustain)) { ctx.pc.sink.sustain(it) }
     }
 }
@@ -502,15 +502,15 @@ private fun SplitPrompt(modifier: Modifier) {
         color = C.text, style = MaterialTheme.typography.titleSmall)
 }
 
-/** Pitch-bend wheel: drag up or down (up to two semitones), it springs back when you let go. */
+/** Pitch-bend wheel: drag up or down (as far as the bend range in More: a quarter tone to an octave), it springs back when you let go. */
 @Composable
-private fun BendWheel(modifier: Modifier, label: String, onBend: (Float) -> Unit) {
+private fun BendWheel(modifier: Modifier, label: String, toSemis: (Float) -> Float, onBend: (Float) -> Unit) {
     var h by remember { mutableFloatStateOf(1f) }
     var v by remember { mutableFloatStateOf(0f) }
     Box(
         modifier.clip(RoundedCornerShape(10.dp)).background(C.wellColor)
             .onSizeChangedCompatPf { h = it }
-            .semantics { contentDescription = label; stateDescription = String.format("%+.1f", v * 2f) }
+            .semantics { contentDescription = label; stateDescription = String.format("%+.2f", toSemis(v)) }
             .testTag("pf.bend")
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -518,7 +518,7 @@ private fun BendWheel(modifier: Modifier, label: String, onBend: (Float) -> Unit
                     do {
                         val ev = awaitPointerEvent()
                         val c = ev.changes.firstOrNull() ?: break
-                        v = ((y0 - c.position.y) / (h * 0.45f)).coerceIn(-1f, 1f); onBend(v * 2f); c.consume()
+                        v = ((y0 - c.position.y) / (h * 0.45f)).coerceIn(-1f, 1f); onBend(toSemis(v)); c.consume()
                     } while (c.pressed)
                     v = 0f; onBend(0f)
                 }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qt_row">רבעי טונים</string>
+    <string name="qt_button">%1$s: %2$s. הקשה: חצי במול, חצי דיאז, טבעי</string>
+    <string name="qt_half_flat">חצי במול</string>
+    <string name="qt_half_sharp">חצי דיאז</string>
+    <string name="qt_natural">טבעי</string>
+    <string name="qt_reset">חזרה לכיוון של הסולם</string>
+    <string name="kb_layout">מקלדת</string>
+    <string name="kb_piano">פסנתר</string>
+    <string name="kb_maqam">תווי המקאם</string>
+    <string name="kb_q24">24 רבעי טונים</string>
+    <string name="kb_tonic">טוניקה</string>
+    <string name="kb_ghammaz">ע\'מז</string>
+    <string name="kb_maqam_desc">מקלדת מקאם: רק התווים של %1$s</string>
+    <string name="kb_q24_desc">מקלדת של כל 24 רבעי הטונים</string>
+    <string name="bend_range">טווח גלגל הבנד</string>
+    <string name="bend_quarter">רבע טון</string>
+    <string name="bend_half">חצי טון</string>
+    <string name="bend_whole">טון</string>
+    <string name="bend_octave">אוקטבה</string>
+</resources>

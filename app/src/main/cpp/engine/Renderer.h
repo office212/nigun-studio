@@ -27,7 +27,11 @@ struct SamplePool {
 struct LiveEvent {
     // Trill: value = interval in semitones (fractional for quarter tones), 0 = off.
     // Vibrato: value = depth in semitones, 0 = off. Slide: value = glide seconds, 0 = off.
-    enum Type : uint8_t { NoteOn, NoteOff, Bend, Expression, Mod, Sustain, AllOff, Trill, Vibrato, Slide };
+    // Tune: track = pitch class (0..11), value = cents from equal temperament: the player retuned that pitch
+    // class while playing (quarter-tone buttons, the 24-tone keyboard). It applies at once, ahead of the song
+    // commit that carries the same tuning, and gives way to the song when the song has caught up.
+    // track = 255: forget every such retuning.
+    enum Type : uint8_t { NoteOn, NoteOff, Bend, Expression, Mod, Sustain, AllOff, Trill, Vibrato, Slide, Tune };
     uint8_t type;
     uint8_t track;
     uint8_t note;
@@ -133,10 +137,20 @@ public:
     void voiceStats(uint32_t out[4]) const;
     Arranger& arranger() { return arranger_; }
     // the tuning the instruments play with: a modulation's (until the project catches up), else the song's
-    const float* currentTuning() const { const float* o = arranger_.tuningOverride(); return o ? o : (song_ ? song_->tuningCents : nullptr); }
+    const float* currentTuning() const {
+        const float* o = arranger_.tuningOverride();
+        const float* base = o ? o : (song_ ? song_->tuningCents : nullptr);
+        if (!liveTuneMask_) return base;
+        for (int i = 0; i < 12; ++i) tuneBuf_[i] = (liveTuneMask_ >> i) & 1 ? liveTune_[i] : (base ? base[i] : 0.f);
+        return tuneBuf_;
+    }
     double samplesPerTick() const;
 
 private:
+    // pitch classes the player retuned live (LiveEvent::Tune) until the song's tuning catches up
+    float liveTune_[12] = {0};
+    uint16_t liveTuneMask_ = 0;
+    mutable float tuneBuf_[12] = {0};
     struct Segment { int frame0, frames; double tick0, tick1; bool wrapAfter; double incl0; };  // incl0: lowest event tick that belongs here
     void renderSlice(float* outL, float* outR, int n, const float* input);
     void renderTrack(TrackState& ts, const TrackData* td, const Segment* segs, int nseg, float* L, float* R, int n,

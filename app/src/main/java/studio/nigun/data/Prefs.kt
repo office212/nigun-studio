@@ -29,6 +29,10 @@ class Prefs(context: Context) {
     var recQuantize: Float get() = sp.getFloat("rec.quantize", 0f); set(v) = sp.edit().putFloat("rec.quantize", v).apply()
     /** record only inside the loop region (punch in at its start, out at its end) */
     var punch: Boolean get() = sp.getBoolean("rec.punch", false); set(v) = sp.edit().putBoolean("rec.punch", v).apply()
+    /** Play screen keyboard layout (ui/perform/KeyboardLayout name): PIANO, MAQAM or QUARTER24 */
+    var keyboardLayout: String get() = sp.getString("perform.kbLayout", "PIANO") ?: "PIANO"; set(v) = sp.edit().putString("perform.kbLayout", v).apply()
+    /** Play screen bend wheel range in semitones at full throw (0.5 = a quarter tone) */
+    var bendRange: Float get() = sp.getFloat("perform.bendRange", 2f); set(v) = sp.edit().putFloat("perform.bendRange", v).apply()
     var performScene: String? get() = sp.getString("perform.scene", null); set(v) = sp.edit().putString("perform.scene", v).apply()
     /** ornament-layer switches per rhythm (rhythm/RhythmLayers, JSON) */
     var rhythmLayers: String? get() = sp.getString("rhythm.layers", null); set(v) = sp.edit().putString("rhythm.layers", v).apply()
