@@ -73,6 +73,8 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
     val id = instrumentOverride ?: track?.let { Stage.instrumentFor(it) } ?: "piano"
     var padsView by remember(id) { mutableStateOf(vm.prefs.instrumentView(id) == "pads") }
     val melodic = !Stage.isPercussion(id)
+    // every instrument starts in its home octave and the octave buttons stay inside its real range
+    LaunchedEffect(id) { pc.octave = studio.nigun.ui.instruments.InstrumentRanges.home(id) }
     val ctx = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
@@ -105,9 +107,9 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
                 }
             }
             if (melodic && mode != Mode.SAMPLER) {
-                StudioButton(label = "−", description = stringResource(R.string.octave)) { vm.audio.allNotesOff(); pc.octave = (pc.octave - 1).coerceAtLeast(1) }
+                StudioButton(label = "−", description = stringResource(R.string.octave)) { vm.audio.allNotesOff(); pc.octave = (pc.octave - 1).coerceIn(studio.nigun.ui.instruments.InstrumentRanges.octaves(id)) }
                 Text("C${pc.octave}", color = C.text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("octave"))
-                StudioButton(label = "+", description = stringResource(R.string.octave)) { vm.audio.allNotesOff(); pc.octave = (pc.octave + 1).coerceAtMost(7) }
+                StudioButton(label = "+", description = stringResource(R.string.octave)) { vm.audio.allNotesOff(); pc.octave = (pc.octave + 1).coerceIn(studio.nigun.ui.instruments.InstrumentRanges.octaves(id)) }
             }
             StudioButton(label = stringResource(R.string.chords), active = mode == Mode.CHORDS) { vm.audio.allNotesOff(); mode = Mode.CHORDS }
             StudioButton(label = stringResource(R.string.theremin), active = mode == Mode.THEREMIN) { vm.audio.allNotesOff(); mode = Mode.THEREMIN }

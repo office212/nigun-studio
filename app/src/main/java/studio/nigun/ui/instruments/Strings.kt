@@ -600,7 +600,8 @@ class BoardGeo(val box: Size, val style: BoardStyle, val count: Int) {
         fun courses(box: Size, style: BoardStyle, density: Float): Int {
             val horiz = style != BoardStyle.HARP && box.height > box.width * 1.15f
             val a = if (horiz) box.height else box.width
-            return (a / (36f * density)).toInt().coerceIn(8, 24)
+            // a real qanun has 26 courses: about 26 dp per course keeps them playable and shows 3+ octaves
+            return (a / (24f * density)).toInt().coerceIn(8, 30)
         }
     }
 }

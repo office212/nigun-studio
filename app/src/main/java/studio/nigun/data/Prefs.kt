@@ -21,6 +21,11 @@ class Prefs(context: Context) {
     var monitoring: Boolean get() = sp.getBoolean("monitoring", false); set(v) = sp.edit().putBoolean("monitoring", v).apply()
     /** "dark", "light" or "system" */
     var theme: String get() = sp.getString("theme", "dark") ?: "dark"; set(v) = sp.edit().putString("theme", v).apply()
+    var performPreset: String? get() = sp.getString("perform.preset", null); set(v) = sp.edit().putString("perform.preset", v).apply()
+    var performStyle: String? get() = sp.getString("perform.style", null); set(v) = sp.edit().putString("perform.style", v).apply()
+    var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
+    var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()
+    var recentStyles: List<String> get() = (sp.getString("styles.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("styles.recent", v.take(12).joinToString(",")).apply()
     /** per-instrument view choice: key = preset family or instrument id, value = "instrument" or "pads" */
     fun instrumentView(key: String): String? = sp.getString("view.$key", null)
     fun setInstrumentView(key: String, v: String) = sp.edit().putString("view.$key", v).apply()

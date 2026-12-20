@@ -31,12 +31,12 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
+enum class Screen { PERFORM, RECORD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
 data class UiState(
-    val screen: Screen = Screen.HOME,
+    val screen: Screen = Screen.PERFORM,
     val back: List<Screen> = emptyList(),
     val selectedTrackId: String? = null,
     val selectedClipId: String? = null,
@@ -72,6 +72,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val midi = studio.nigun.midi.MidiInput(app, this)
     /** The band of the Play screen (arranger keyboard). */
     val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.NoArranger()
+    /** The Play screen (band + keyboard) state and actions. */
+    val perform by lazy { studio.nigun.ui.perform.PerformController(this) }
 
     private var saveJob: Job? = null
     private var dirty = false
@@ -173,7 +175,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         _project.value = null
         setProject(p, save = false)
         audio.seek(p.playhead)
-        _ui.update { it.copy(selectedTrackId = p.tracks.firstOrNull()?.id, selectedClipId = null, screen = if (it.screen == Screen.PROJECTS) Screen.HOME else it.screen, back = emptyList()) }
+        _ui.update { it.copy(selectedTrackId = p.tracks.firstOrNull()?.id, selectedClipId = null, screen = if (it.screen == Screen.PROJECTS) Screen.ARRANGE else it.screen, back = emptyList()) }
     }
 
     fun newProject() {
