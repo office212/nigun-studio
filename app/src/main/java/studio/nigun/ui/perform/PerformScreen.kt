@@ -81,6 +81,10 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     pc.project = p
     pc.track = null
     val window = vm.perform.window
+    // portrait: the upper keyboard is the right hand's, so it starts at the split (the chord zone has its own keyboard)
+    LaunchedEffect(landscape, arr.split, arr.chordMode) {
+        if (!landscape && arr.chordMode != ChordMode.OFF && window.first < Piano88.whiteIndex(arr.split)) window.first = Piano88.whiteIndex(arr.split).toFloat().coerceAtMost(window.maxFirst)
+    }
     var picker by remember { mutableStateOf<Picker?>(null) }
     var settingSplit by remember { mutableStateOf(false) }
     val style = StyleLibrary.byId(arr.styleId)
