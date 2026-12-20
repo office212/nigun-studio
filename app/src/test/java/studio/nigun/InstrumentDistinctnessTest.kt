@@ -108,6 +108,9 @@ class InstrumentDistinctnessTest {
             clips = listOf(Clip("c", ClipKind.MIDI, 0L, 8000L, notes = notes)))
         val project = Project(id = "distinct", name = "distinct", tempo = 120f, tracks = listOf(track))
         NativeEngine.nativeStopTransport()
+        // sampled presets: the app starts loading a pack when a track selects it; here we wait for it
+        val pack = (p.params[TrackParam.SMP_SET] ?: 0f).toInt()
+        if (pack > 0) check(NativeEngine.nativeLoadSampleSet(pack)) { "sample pack $pack did not load" }
         val err = NativeEngine.nativeCommitSong(SnapshotEncoder.encode(project))
         check(err == null) { "commit failed: $err" }
         NativeEngine.nativeSetTrackParams(0, track.paramArray())
@@ -124,6 +127,7 @@ class InstrumentDistinctnessTest {
             i += block
         }
         NativeEngine.nativeStopTransport()
+        check(out.none { it.isNaN() || it.isInfinite() }) { "${p.id} rendered NaN/Inf" }
         return out to note
     }
 

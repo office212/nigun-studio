@@ -79,6 +79,9 @@ struct ScopedNoDenormals {
 #endif
 };
 
+// NaN/Inf test that survives -ffast-math (which lets the compiler assume std::isfinite is always true).
+inline bool notFinite(float x) { uint32_t b; std::memcpy(&b, &x, 4); return (b & 0x7f800000u) == 0x7f800000u; }
+
 inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 inline float dbToGain(float db) { return db <= -96.f ? 0.f : std::pow(10.f, db * 0.05f); }
 inline float gainToDb(float g) { return g <= 1e-6f ? -120.f : 20.f * std::log10(g); }

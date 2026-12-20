@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include <cstdio>
 
 namespace nigun {
 
@@ -253,6 +254,19 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             ts->delay.process(tL_, tR_, n, (float)(p[TP_DLY_BEATS] * 60.0 / mp_[MP_TEMPO]), p[TP_DLY_FEEDBACK], p[TP_DLY_MIX], p[TP_DLY_PINGPONG] > 0.5f);
         if (p[TP_REV_ON] > 0.5f) ts->reverb.process(tL_, tR_, n, p[TP_REV_SIZE], p[TP_REV_DAMP], p[TP_REV_MIX]);
 
+        // A track whose instrument or inserts produced NaN/Inf (a bug, or a model driven out of range) is
+        // silenced and reset instead of poisoning the mix, the buses and the meters.
+        {
+            bool bad = false;
+            for (int i = 0; i < n; ++i) if (notFinite(tL_[i]) || notFinite(tR_[i])) { bad = true; break; }
+            if (bad) {
+#ifdef NIGUN_HOST
+                std::fprintf(stderr, "nigun: track %d (kind %d) produced NaN/Inf; instrument reset\n", s, (int)ts->p[TP_KIND]);
+#endif
+                ts->inst.killAll(); ts->eq.reset(); ts->comp.reset(); ts->filter.reset(); ts->delay.clear(); ts->reverb.clear(); ts->rotary.reset();
+                std::memset(tL_, 0, sizeof(float) * n); std::memset(tR_, 0, sizeof(float) * n);
+            }
+        }
         // ---- fader, pan, mute/solo
         const bool inSong = !song_ || td != nullptr;
         bool audible = p[TP_MUTE] < 0.5f && (!anySolo || (inSong && p[TP_SOLO] > 0.5f));

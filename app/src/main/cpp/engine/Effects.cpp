@@ -112,7 +112,7 @@ void Chorus::process(float* L, float* R, int n, float rate, float depth, float m
             float dR = (0.012f + 0.008f * depth * sin01(phR)) * kSampleRate;
             auto rd = [&](const std::vector<float>& b, float d) {
                 float pos = (float)w_ - d; if (pos < 0) pos += N;
-                int a = (int)pos; float f = pos - a; int b2 = (a + 1) & (N - 1);
+                int a = (int)pos; float f = pos - a; a &= N - 1; int b2 = (a + 1) & (N - 1);
                 return b[a] * (1 - f) + b[b2] * f;
             };
             outL += rd(bl_, dL); outR += rd(br_, dR);
@@ -139,7 +139,7 @@ void Delay::process(float* L, float* R, int n, float seconds, float feedback, fl
     for (int i = 0; i < n; ++i) {
         float d = time_.next(target);
         float pos = (float)w_ - d; if (pos < 0) pos += N;
-        int i0 = (int)pos; float f = pos - i0; int i1 = i0 + 1; if (i1 >= N) i1 = 0;
+        int i0 = (int)pos; float f = pos - i0; if (i0 >= N) i0 -= N; int i1 = i0 + 1; if (i1 >= N) i1 = 0;
         float yl = bl_[i0] * (1 - f) + bl_[i1] * f;
         float yr = br_[i0] * (1 - f) + br_[i1] * f;
         lpL_ = (1 - a) * yl + a * lpL_; lpR_ = (1 - a) * yr + a * lpR_;
@@ -209,7 +209,8 @@ void Reverb::process(float* L, float* R, int n, float size, float damp, float mi
             const int N = (int)line_[k].size();
             float mod = (k == 1 || k == 6) ? 6.f * sin01(modPh_ + 0.37f * k) : 0.f;
             float pos = (float)w_[k] - (float)len_[k] + mod; while (pos < 0) pos += N;
-            int i0 = (int)pos; float f = pos - i0; int i1 = i0 + 1; if (i1 >= N) i1 = 0;
+            // (float rounding can land a position a hair under N exactly on N: wrap the index too)
+            int i0 = (int)pos; float f = pos - i0; if (i0 >= N) i0 -= N; int i1 = i0 + 1; if (i1 >= N) i1 = 0;
             float v = line_[k][i0] * (1 - f) + line_[k][i1] * f;
             lp_[k] = (1 - dampCoef) * v + dampCoef * lp_[k];
             o[k] = lp_[k] * g_[k];
@@ -306,8 +307,8 @@ void LoudnessMeter::process(const float* L, const float* R, int n) {
             m /= 4; s /= std::max(1, blocksFilled_);
             momentary_ = m > 1e-12 ? (float)(-0.691 + 10 * std::log10(m)) : -120.f;
             shortTerm_ = s > 1e-12 ? (float)(-0.691 + 10 * std::log10(s)) : -120.f;
-            if (blocksFilled_ >= 4 && momentary_ > -70.f) {
-                int bin = std::min(kBins - 1, (int)((momentary_ + 70.f) * 10.f));
+            if (blocksFilled_ >= 4 && momentary_ > -70.f && momentary_ < 10.f) {
+                int bin = std::max(0, std::min(kBins - 1, (int)((momentary_ + 70.f) * 10.f)));
                 histE_[bin] += m; histN_[bin]++;
             }
         }
