@@ -51,6 +51,7 @@ const char* samplePackAsset(int id) {
         case 15: return "samples/accordion.nsp";
         case 16: return "samples/qanun_rec.nsp";
         case 17: return "samples/ney_rec.nsp";
+        case 18: return "samples/darbuka_metal.nsp";
         default: return "";
     }
 }

@@ -105,11 +105,15 @@ class SamplePackTest {
         // percussion: the kit pieces have real velocity layers and several different hits per layer
         val perc = read(SampleSetIds.asset(SampleSetIds.PERCUSSION))
         for ((key, layers, rr) in listOf(listOf(36, 6, 4), listOf(38, 7, 4), listOf(42, 5, 4), listOf(46, 5, 3), listOf(49, 3, 3),
-                listOf(51, 3, 3), listOf(45, 4, 3), listOf(84, 2, 6), listOf(85, 2, 3), listOf(87, 2, 3), listOf(88, 2, 5))) {
+                listOf(51, 3, 3), listOf(45, 4, 3), listOf(84, 2, 6), listOf(85, 2, 3), listOf(87, 2, 3), listOf(88, 2, 5),
+                listOf(96, 2, 3), listOf(97, 2, 3), listOf(103, 2, 3), listOf(104, 2, 3))) {
             report.append("percussion key $key: ${layersAt(perc, key)} layers, ${rrAt(perc, key)} rr\n")
             assertTrue("percussion key $key layers", layersAt(perc, key) >= layers)
             assertTrue("percussion key $key round robins", rrAt(perc, key) >= rr)
         }
+        val metal = read(SampleSetIds.asset(SampleSetIds.DARBUKA_METAL))
+        report.append("darbuka_metal key 84: ${rrAt(metal, 84)} rr, key 85: ${rrAt(metal, 85)} rr\n")
+        assertTrue("metal darbuka doum round robins", rrAt(metal, 84) >= 3 && rrAt(metal, 85) >= 2)
         println(report)
     }
 

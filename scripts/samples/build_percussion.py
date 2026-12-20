@@ -2,7 +2,8 @@
 Eastern percussion presets (round 4).
 
 usage: python3 build_percussion.py <VCSL dir> <out.nsp> --muldjord <MuldjordKit SFZ+FLAC dir>
-           --worldperc <FreePats WorldPercussion dir> --freesound <dir with the Freesound previews>
+           --worldperc <FreePats WorldPercussion dir> --freesound <dir with the CC0 Freesound previews>
+           --freesound-by <dir with the CC BY Freesound previews>
 
 Sources (licences and files in app/src/main/assets/THIRD_PARTY_ASSETS.md):
 - MuldjordKit (Lars Muldjord, CC BY 4.0; FreePats stereo edition, roberto@zenvoid.org): kick, snare, closed
@@ -14,9 +15,11 @@ Sources (licences and files in app/src/main/assets/THIRD_PARTY_ASSETS.md):
 - FreePats World Percussion (Xavimart, Gonzalo and Roberto, CC0): darbuka doum (12 hits), tek (7), slap
   "pa" (6), and 10 tambourine hits for the riq jingles.
 - Freesound 140291 (barisbozkurt, CC0, CompMusic project, musician Eren Ergen): bendir doum and tek.
+- Freesound 394882 "riq_rhythm-1" (musicbrain, CC BY 4.0) and 244152 "Drum playing" (Metzik, a mazhar,
+  CC BY 4.0): riq doum and tak, mazhar doum and jingle strokes, cut out of the played rhythms.
 
 Keys follow the app's drum map (General MIDI 35-81, oriental strokes 84-113, instruments/DrumKits.kt).
-Strokes no source has (riq doum/tek, daf, mazhar, tabl, poyk, darbuka roll) stay synthesised by the engine.
+Strokes no source has (daf, tabl, poyk, darbuka roll) stay synthesised by the engine.
 
 Processing: onset trim, tail cut at -60 dB or the stroke's length with a cosine fade, velocity layers
 (the library's dynamics, or loudness-sorted hits), round robins levelled to their layer's mean (they differ
@@ -45,6 +48,7 @@ def opt(name):
 MUL = opt("--muldjord")
 WORLD = opt("--worldperc")
 FS = opt("--freesound")
+FSBY = opt("--freesound-by")
 src, out = argv[0], argv[1]
 M = "Membranophones/Struck Membranophones/"
 I = "Idiophones/Struck Idiophones/"
@@ -169,9 +173,53 @@ def load(f, stereo):
     if f.startswith("bendir:"):
         h = bendir_hits()[int(f.split(":")[1])]
         return h
+    if f.startswith("seg:"):
+        path, a, b = f[4:].split("|")
+        x = nsp.load(path, channels=2 if stereo else 1)
+        return x[int(float(a) * nsp.SR): int(float(b) * nsp.SR)]
     return nsp.load(f, channels=2 if stereo else 1)
 
 
+def strokes_of(path, keep, n, jump_db=9.0, floor_db=-35.0, gap=0.07):
+    """Single strokes cut out of a played rhythm: onsets where the 5 ms level jumps by jump_db; each stroke
+    runs to the next onset. `keep(dur, centroid, low)` selects a stroke type by its first 80 ms (spectral
+    centroid, share of energy under 300 Hz); the n loudest kept strokes are returned as 'seg:' specs."""
+    x = nsp.load(path)
+    env = nsp.envelope_db(x, 0.005)
+    on = [i for i in range(2, len(env)) if env[i] - env[i - 2] > jump_db and env[i] > floor_db]
+    st = []
+    for i in on:
+        if not st or i - st[-1] > gap / 0.005:
+            st.append(i)
+    st = [int(i * 0.005 * nsp.SR) for i in st]
+    found = []
+    for a, b in zip(st, st[1:] + [len(x)]):
+        a0 = max(0, a - int(0.005 * nsp.SR))
+        seg = x[a0:b]
+        w = seg[: min(len(seg), int(0.08 * nsp.SR))]
+        if len(w) < 512:
+            continue
+        sp = np.abs(np.fft.rfft(w * np.hanning(len(w))))
+        fr = np.fft.rfftfreq(len(w), 1 / nsp.SR)
+        cen = float((sp * fr).sum() / sp.sum())
+        low = float((sp[fr < 300] ** 2).sum() / (sp ** 2).sum())
+        dur = (b - a0) / nsp.SR
+        if keep(dur, cen, low):
+            found.append((float(np.abs(seg).max()), f"seg:{path}|{a0 / nsp.SR:.4f}|{b / nsp.SR:.4f}"))
+    found.sort(reverse=True)
+    assert len(found) >= 2, (path, len(found))
+    return [(spec, 0) for _, spec in found[:n]]
+
+
+# riq and mazhar: strokes cut out of played rhythms (Freesound, CC BY 4.0): the riq's doum (centre of the
+# skin, low) and tak (rim, jingles bright); the mazhar's doum and jingle strokes. Each stroke ends where the
+# next one was played (0.25-0.6 s), faded; the jingles of the stroke before may still ring under its start.
+RIQ = os.path.join(FSBY, "394882_3597414-hq.ogg")
+MAZHAR = os.path.join(FSBY, "244152_2758720-hq.ogg")
+stroke((96,), 96, strokes_of(RIQ, lambda d, c, lo: d >= 0.25 and lo >= 0.65, 6), 0.6, -3.0, sort_layers=2)
+stroke((97,), 97, strokes_of(RIQ, lambda d, c, lo: d >= 0.23 and lo <= 0.3 and c >= 4000, 6), 0.6, -5.0, sort_layers=2)
+stroke((103,), 103, strokes_of(MAZHAR, lambda d, c, lo: d >= 0.3 and lo >= 0.85 and c < 600, 6), 1.0, -4.0, sort_layers=2)
+stroke((104,), 104, strokes_of(MAZHAR, lambda d, c, lo: d >= 0.3 and lo <= 0.2, 6), 0.8, -6.0, sort_layers=2)
 stroke((101,), 101, [("bendir:0", 0)], 1.8, -9.0)
 stroke((102,), 102, [("bendir:1", 0)], 1.2, -10.0)
 

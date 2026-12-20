@@ -49,7 +49,7 @@ object SampleSetIds {
     const val PIANO = 1
     /** VSCO-2-CE violin and cello sections, CC0 */
     const val STRINGS = 2
-    /** MuldjordKit (CC BY 4.0) kit pieces; VCSL (CC0) hand percussion; FreePats World Percussion darbuka (CC0) ... */
+    /** MuldjordKit (CC BY 4.0) kit pieces; VCSL (CC0) hand percussion; FreePats darbuka (CC0); riq and mazhar strokes (CC BY 4.0) */
     const val PERCUSSION = 3
     /** Meta Nylon Guitar (Meta Open Sound), CC0: finger, light pick, firm pick */
     const val GUITAR_NYLON = 4
@@ -79,15 +79,18 @@ object SampleSetIds {
     const val QANUN_REC = 16
     /** Ney notes cut from avnonsen's recordings (Freesound 440815-7), CC0: 13 pitches, partial */
     const val NEY_REC = 17
+    /** Aluminium doumbek by pjcohen (Freesound pack 23315), CC BY 4.0: doum, rim (tek/ka), slap */
+    const val DARBUKA_METAL = 18
     val all = listOf(PIANO, STRINGS, PERCUSSION, GUITAR_NYLON, CLARINET, GUITAR_STEEL, VIOLIN_SOLO, CELLO_SOLO, STRINGS_PIZZ,
-        BASS_UPRIGHT, BASS_ELECTRIC, TRUMPET, SAX_TENOR, SAX_ALTO, ACCORDION, QANUN_REC, NEY_REC)
+        BASS_UPRIGHT, BASS_ELECTRIC, TRUMPET, SAX_TENOR, SAX_ALTO, ACCORDION, QANUN_REC, NEY_REC, DARBUKA_METAL)
     fun asset(id: Int) = when (id) {
         PIANO -> "samples/piano_grand.nsp"; STRINGS -> "samples/strings_ensemble.nsp"; PERCUSSION -> "samples/percussion.nsp"
         GUITAR_NYLON -> "samples/guitar_nylon.nsp"; CLARINET -> "samples/clarinet.nsp"; GUITAR_STEEL -> "samples/guitar_steel.nsp"
         VIOLIN_SOLO -> "samples/violin_solo.nsp"; CELLO_SOLO -> "samples/cello_solo.nsp"; STRINGS_PIZZ -> "samples/strings_pizz.nsp"
         BASS_UPRIGHT -> "samples/bass_upright.nsp"; BASS_ELECTRIC -> "samples/bass_electric.nsp"; TRUMPET -> "samples/trumpet.nsp"
         SAX_TENOR -> "samples/sax_tenor.nsp"; SAX_ALTO -> "samples/sax_alto.nsp"; ACCORDION -> "samples/accordion.nsp"
-        QANUN_REC -> "samples/qanun_rec.nsp"; NEY_REC -> "samples/ney_rec.nsp"; else -> ""
+        QANUN_REC -> "samples/qanun_rec.nsp"; NEY_REC -> "samples/ney_rec.nsp"; DARBUKA_METAL -> "samples/darbuka_metal.nsp"
+        else -> ""
     }
 }
 
@@ -210,9 +213,9 @@ object Presets {
             K3 to 0.5f, LFO_RATE to 4.8f, LFO_DELAY to 0.5f, LFO_PITCH to 10f, VEL_SENS to 0.4f) + reverbHall + mapOf(*x), InstrumentIds.VOICE)
     /** Drum kit knob positions: 0 acoustic, 1 wedding, 2 808, 3 jazz, 4 909, 5 rock, 6 lo-fi, 7 oriental, 8 world (clay). */
     private fun drums(id: String, en: String, he: String, kit: Int, vararg x: Pair<TrackParam, Float>, fam: Family = Family.DRUMS,
-                      inst: String = InstrumentIds.DRUMKIT, sampled: Boolean = false) =
+                      inst: String = InstrumentIds.DRUMKIT, sampled: Boolean = false, set: Int = SampleSetIds.PERCUSSION) =
         Preset(id, fam, en, he, p(KIND to Kind.DRUMS.toFloat(), K1 to kit / 8f, K2 to 0.5f, K3 to 0.5f, K4 to 0.5f,
-            VEL_SENS to 1f) + (if (sampled) p(SMP_SET to SampleSetIds.PERCUSSION.toFloat()) else emptyMap()) + mapOf(*x), inst)
+            VEL_SENS to 1f) + (if (sampled) p(SMP_SET to set.toFloat()) else emptyMap()) + mapOf(*x), inst)
     private const val KIT_ACOUSTIC = 0; private const val KIT_WEDDING = 1; private const val KIT_808 = 2; private const val KIT_JAZZ = 3
     private const val KIT_909 = 4; private const val KIT_ROCK = 5; private const val KIT_LOFI = 6; private const val KIT_ORIENTAL = 7
     private const val KIT_WORLD = 8
@@ -622,7 +625,8 @@ object Presets {
         drums("perc.darbuka", "Darbuka (clay, dry)", "דרבוקה", KIT_WORLD, REV_ON to 1f, REV_SIZE to 0.3f, REV_MIX to 0.1f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA, sampled = true),
         drums("perc.darbuka.egyptian", "Egyptian Darbuka (aluminium, ringing)", "דרבוקה מצרית", KIT_ORIENTAL, K3 to 0.7f, K4 to 0.75f,
-            REV_ON to 1f, REV_SIZE to 0.55f, REV_MIX to 0.2f, fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA),
+            REV_ON to 1f, REV_SIZE to 0.55f, REV_MIX to 0.2f, fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA,
+            sampled = true, set = SampleSetIds.DARBUKA_METAL),
         drums("perc.doholla", "Doholla (bass darbuka)", "דוחולה", KIT_ORIENTAL, K2 to 0.38f, K3 to 0.8f, REV_ON to 1f, REV_SIZE to 0.5f,
             REV_MIX to 0.15f, fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.DARBUKA, sampled = true),
         drums("perc.riq", "Riq", "ריק", KIT_ORIENTAL, K4 to 0.6f, REV_ON to 1f, REV_SIZE to 0.35f, REV_MIX to 0.12f,
@@ -632,7 +636,7 @@ object Presets {
         drums("perc.bendir", "Bendir (snare buzz)", "בנדיר", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.15f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.BENDIR, sampled = true),
         drums("perc.mazhar", "Mazhar (heavy jingles)", "מזהר", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.15f,
-            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.MAZHAR),
+            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.MAZHAR, sampled = true),
         drums("perc.sagat", "Sagat (finger cymbals)", "צאגאת", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.5f, REV_MIX to 0.2f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.SAGAT, sampled = true),
         drums("perc.tabl", "Tabl Baladi (big drum)", "תבל בלדי", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.6f, REV_MIX to 0.18f,
