@@ -41,10 +41,10 @@ fun tabOf(s: Screen): Screen = when (s) {
     Screen.PLAY, Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
     Screen.RECORD, Screen.CALIBRATION -> Screen.RECORD
     Screen.ARRANGE, Screen.EDIT, Screen.MIX, Screen.FX, Screen.EXPORT, Screen.PROJECTS -> Screen.ARRANGE
-    Screen.HOME, Screen.COMPOSE, Screen.TUNING, Screen.MAQAM, Screen.SETTINGS, Screen.ABOUT, Screen.MORE, Screen.SONGWIZARD -> Screen.HOME
+    Screen.HOME, Screen.COMPOSE, Screen.TUNING, Screen.MAQAM, Screen.SETTINGS, Screen.ABOUT, Screen.MORE, Screen.SONGWIZARD, Screen.MY_INSTRUMENTS -> Screen.HOME
 }
 /** Screens that show the song transport (play/stop/record of the timeline). */
-private fun showsTransport(s: Screen) = s !in setOf(Screen.PERFORM, Screen.HOME, Screen.SETTINGS, Screen.ABOUT, Screen.CAMERA_DIAG)
+private fun showsTransport(s: Screen) = s !in setOf(Screen.PERFORM, Screen.HOME, Screen.SETTINGS, Screen.ABOUT, Screen.CAMERA_DIAG, Screen.MY_INSTRUMENTS)
 
 @Composable
 fun StudioApp(vm: StudioViewModel) {
@@ -133,6 +133,7 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
         Screen.HOME -> HomeScreen(vm)
         Screen.TUNING -> TuningScreen(vm)
         Screen.MAQAM -> studio.nigun.ui.screens.MaqamScreen(vm)
+        Screen.MY_INSTRUMENTS -> studio.nigun.ui.sampler.MyInstrumentsScreen(vm)
         Screen.ARRANGE -> ArrangeScreen(vm)
         Screen.EDIT -> EditScreen(vm)
         Screen.PLAY -> PlayScreen(vm)

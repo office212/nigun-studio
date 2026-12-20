@@ -72,6 +72,7 @@ const char* samplePackAsset(int id) {
     return kPacks[id].asset;
 }
 PackFallback samplePackFallback(int id) {
+    if (id >= kUserPackFirst && id <= kUserPackLast) return SampleSetBank::instance().userPackFallback(id);
     if (id <= 0 || id >= kMaxSampleSets || !kPacks[id].asset || !*kPacks[id].asset) return FALLBACK_STRUCK;
     return kPacks[id].fallback;
 }
@@ -591,7 +592,8 @@ struct SampleSetBank::Impl {
     std::condition_variable cv, loadCv;
     std::thread urgentLoader, bgLoader, prefetch;
     bool quit = false, started = false;
-    uint32_t queuedUrgent = 0, queuedBg = 0;
+    std::bitset<kMaxSampleSets> queuedUrgent, queuedBg;
+    std::string userPath[kMaxSampleSets];   // registered user packs (kUserPackFirst..kUserPackLast)
     Reader reader = nullptr;
     void* readerCtx = nullptr;
     std::string dir, cacheDir, buildTag;
@@ -610,6 +612,8 @@ SampleSetBank::SampleSetBank() : impl_(new Impl()) {
     for (auto& s : sets_) s.store(nullptr);
     for (auto& s : state_) s.store(0);
     for (auto& p : progress_) p.store(0.f);
+    for (auto& p : pending_) p.store(0);
+    for (auto& f : userFallback_) f.store(FALLBACK_STRUCK);
     const char* env = std::getenv("NIGUN_ASSET_DIR");
     if (env && *env) impl_->dir = env;
 }
@@ -699,7 +703,58 @@ size_t SampleSetBank::residentBytes() const {
     return b;
 }
 
-bool SampleSetBank::readPack(int id, size_t maxBytes, std::vector<uint8_t>& out) { return readAsset(samplePackAsset(id), out, maxBytes); }
+std::string SampleSetBank::packName(int id) const {
+    if (id >= kUserPackFirst && id <= kUserPackLast) {
+        std::lock_guard<std::mutex> g(impl_->m);
+        return impl_->userPath[id];
+    }
+    return samplePackAsset(id);
+}
+
+bool SampleSetBank::readPack(int id, size_t maxBytes, std::vector<uint8_t>& out) {
+    if (id < kUserPackFirst) return readAsset(samplePackAsset(id), out, maxBytes);
+    // a user pack: a file at an absolute path
+    const std::string path = packName(id);
+    if (path.empty()) return false;
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    std::fseek(f, 0, SEEK_END);
+    const long n = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    if (n <= 0) { std::fclose(f); return false; }
+    const size_t want = maxBytes ? std::min((size_t)n, maxBytes) : (size_t)n;
+    out.resize(want);
+    const size_t got = std::fread(out.data(), 1, want, f);
+    std::fclose(f);
+    return got == want;
+}
+
+bool SampleSetBank::registerUserPack(int id, const std::string& path, PackFallback fallback) {
+    if (id < kUserPackFirst || id > kUserPackLast || path.empty()) return false;
+    bool changed;
+    {
+        std::lock_guard<std::mutex> g(impl_->m);
+        changed = impl_->userPath[id] != path;
+        impl_->userPath[id] = path;
+    }
+    userFallback_[id].store((uint8_t)fallback);
+    // another file under this id (an instrument rebuilt or replaced): the old one goes once its voices end
+    if (changed) unload(id);
+    if (state_[id].load() == -1 || changed) { state_[id].store(0); progress_[id].store(0.f); }
+    return true;
+}
+
+void SampleSetBank::unregisterUserPack(int id) {
+    if (id < kUserPackFirst || id > kUserPackLast) return;
+    unload(id);
+    std::lock_guard<std::mutex> g(impl_->m);
+    impl_->userPath[id].clear();
+    state_[id].store(0);
+}
+
+std::string SampleSetBank::userPackPath(int id) const {
+    return (id >= kUserPackFirst && id <= kUserPackLast) ? packName(id) : std::string();
+}
 
 bool SampleSetBank::readAsset(const char* name, std::vector<uint8_t>& out, size_t maxBytes) {
     if (!name || !*name) return false;
@@ -732,10 +787,11 @@ bool SampleSetBank::readAsset(const char* name, std::vector<uint8_t>& out, size_
 bool SampleSetBank::cachedOnDisk(int id) const {
     std::string cache;
     { std::lock_guard<std::mutex> g(impl_->m); cache = impl_->cacheDir; }
-    if (cache.empty() || !*samplePackAsset(id)) return false;
+    const std::string name = packName(id);
+    if (cache.empty() || name.empty()) return false;
     DIR* d = opendir(cache.c_str());
     if (!d) return false;
-    const std::string base = baseName(samplePackAsset(id)) + ".";
+    const std::string base = baseName(name) + ".";
     bool found = false;
     while (dirent* e = readdir(d)) {
         std::string n = e->d_name;
@@ -897,7 +953,8 @@ bool SampleSetBank::loadNow(int id) {
     progress_[id].store(0.f);
     const auto t0 = std::chrono::steady_clock::now();
     std::string err;
-    SampleSet* s = loadMapped(id, samplePackAsset(id), &err);
+    const std::string name = packName(id);
+    SampleSet* s = name.empty() ? nullptr : loadMapped(id, name, &err);
     bool mapped = s != nullptr;
     if (!s) {
         std::vector<uint8_t> bytes;
@@ -932,19 +989,22 @@ void SampleSetBank::loaderLoop(bool urgent) {
     if (!urgent) lowerPriority();
     std::unique_lock<std::mutex> lk(impl_->m);
     while (!impl_->quit) {
-        uint32_t want;
+        std::bitset<kMaxSampleSets> want;
         if (urgent) {
-            want = impl_->queuedUrgent | pending_.exchange(0, std::memory_order_relaxed);
-            impl_->queuedUrgent = 0;
+            want = impl_->queuedUrgent;
+            for (int w = 0; w < kMaxSampleSets / 32; ++w) {
+                const uint32_t bits = pending_[w].exchange(0, std::memory_order_relaxed);
+                for (int b = 0; b < 32; ++b) if (bits & (1u << b)) want.set((size_t)(w * 32 + b));
+            }
+            impl_->queuedUrgent.reset();
         } else {
             // one pack at a time, so a new urgent request is never queued behind a long preload list
-            want = 0;
             for (int id = 1; id < kMaxSampleSets; ++id)
-                if (impl_->queuedBg & (1u << id)) { want = 1u << id; impl_->queuedBg &= ~want; break; }
+                if (impl_->queuedBg.test((size_t)id)) { want.set((size_t)id); impl_->queuedBg.reset((size_t)id); break; }
         }
-        if (want) {
+        if (want.any()) {
             lk.unlock();
-            for (int id = 1; id < kMaxSampleSets; ++id) if (want & (1u << id)) loadNow(id);
+            for (int id = 1; id < kMaxSampleSets; ++id) if (want.test((size_t)id)) loadNow(id);
             lk.lock();
             continue;
         }
@@ -1039,17 +1099,23 @@ void SampleSetBank::requestAsync(int id, bool urgent) {
     if (id <= 0 || id >= kMaxSampleSets || sets_[id].load() || state_[id].load() == -1) return;
     {
         std::lock_guard<std::mutex> g(impl_->m);
-        if (urgent) impl_->queuedUrgent |= 1u << id; else impl_->queuedBg |= 1u << id;
+        if (urgent) impl_->queuedUrgent.set((size_t)id); else impl_->queuedBg.set((size_t)id);
     }
     start();
     impl_->cv.notify_all();
 }
 
 void SampleSetBank::preload(uint32_t mask) {
-    for (int id = 1; id < kMaxSampleSets; ++id) if ((mask & (1u << id)) && *samplePackAsset(id)) requestAsync(id, false);
+    for (int id = 1; id < 32; ++id) if ((mask & (1u << id)) && *samplePackAsset(id)) requestAsync(id, false);
 }
 
 size_t SampleSetBank::trim(int level, uint32_t keepMask) {
+    std::bitset<kMaxSampleSets> keep;
+    for (int id = 1; id < 32; ++id) if ((keepMask >> id) & 1u) keep.set((size_t)id);
+    return trim(level, keep);
+}
+
+size_t SampleSetBank::trim(int level, const std::bitset<kMaxSampleSets>& keepMask) {
     // Android ComponentCallbacks2 levels: 5 RUNNING_MODERATE, 10 RUNNING_LOW, 15 RUNNING_CRITICAL,
     // 20 UI_HIDDEN, 40 BACKGROUND, 60 MODERATE, 80 COMPLETE
     size_t freed = 0;
@@ -1057,7 +1123,7 @@ size_t SampleSetBank::trim(int level, uint32_t keepMask) {
     for (int id = 1; id < kMaxSampleSets; ++id) {
         const SampleSet* s = sets_[id].load();
         if (!s) continue;
-        const bool keep = (keepMask >> id) & 1u;
+        const bool keep = keepMask.test((size_t)id);
         const bool busy = s->voices.load() > 0;
         const uint32_t idle = now - s->lastUse.load();
         bool drop = false;

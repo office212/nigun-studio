@@ -166,6 +166,8 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         var mask = 0
         for (id in packs) if (id in 1..31) {
             if (urgent) NativeEngine.nativeRequestSampleSet(id) else mask = mask or (1 shl id)
+        } else if (id in studio.nigun.audio.sampler.UserInstruments.FIRST_ID..studio.nigun.audio.sampler.UserInstruments.LAST_ID) {
+            NativeEngine.nativeRequestSampleSet(id)   // an instrument the player built: loads in milliseconds once decoded
         }
         if (mask != 0) NativeEngine.nativePreloadSampleSets(mask)
         pollLoadingSoon()

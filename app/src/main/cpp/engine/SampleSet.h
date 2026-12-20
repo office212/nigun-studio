@@ -62,6 +62,7 @@
 // engine picks one at random per note, never the same as the previous note on that key.
 #pragma once
 #include <atomic>
+#include <bitset>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -70,7 +71,13 @@
 
 namespace nigun {
 
-constexpr int kMaxSampleSets = 32;
+// Ids 1..31: packs bundled in the APK (kPacks, ids stored in projects: append only; the engine tests use
+// 20..31 for packs built in memory). 32..63: reserved for more bundled packs. 64..127: instruments the
+// player built (ui/sampler, "My instruments"): pack files in app storage, registered at run time
+// (registerUserPack); the id of each one is kept by the app (sampler/UserInstruments.kt).
+constexpr int kMaxSampleSets = 128;
+constexpr int kUserPackFirst = 64;
+constexpr int kUserPackLast = 127;
 constexpr float kHeadSeconds = 0.35f;    // kept resident by the prefetch thread for every sample in use
 constexpr float kAheadSeconds = 0.6f;    // read ahead of every playing voice
 constexpr int kStreamSlots = 256;        // voices the prefetch thread follows (all tracks together)
@@ -161,9 +168,10 @@ SampleSet* decodeSamplePack(const uint8_t* data, size_t size, std::string* err, 
 SampleSet* parsePackHeader(const uint8_t* data, size_t size, std::string* err, size_t* tableBytes,
                            std::vector<uint32_t>* streamOffsets = nullptr, std::vector<uint32_t>* streamSizes = nullptr);
 
-// File name (relative to the app's assets) of each pack id; "" = unused id.
+// File name (relative to the app's assets) of each pack id; "" = unused id (and for user packs, which are
+// files registered with SampleSetBank::registerUserPack).
 const char* samplePackAsset(int id);
-// What a track plays while the pack is still loading.
+// What a track plays while the pack is still loading (real-time safe, also for user packs).
 PackFallback samplePackFallback(int id);
 
 class SampleSetBank {
@@ -175,7 +183,7 @@ public:
     }
     void request(int id) {
         if (id > 0 && id < kMaxSampleSets && !sets_[id].load(std::memory_order_relaxed))
-            pending_.fetch_or(1u << id, std::memory_order_relaxed);
+            pending_[id >> 5].fetch_or(1u << (id & 31), std::memory_order_relaxed);
     }
     uint32_t clock() const { return clock_.load(std::memory_order_relaxed); }
     void audioTick() { epoch_.fetch_add(1, std::memory_order_relaxed); }
@@ -217,6 +225,16 @@ public:
     // onTrimMemory: level is Android's ComponentCallbacks2 level; keepMask = packs the tracks use.
     // Returns the PCM bytes released or dropped from memory.
     size_t trim(int level, uint32_t keepMask);
+    size_t trim(int level, const std::bitset<kMaxSampleSets>& keep);   // every id (user packs too)
+    // ---- user packs (ids kUserPackFirst..kUserPackLast): a pack file anywhere on the device, e.g. an
+    // instrument the player built from recordings. Registering an id again with another file unloads the
+    // old pack (voices that play it finish first). Returns false for an id outside the range.
+    bool registerUserPack(int id, const std::string& path, PackFallback fallback);
+    void unregisterUserPack(int id);
+    std::string userPackPath(int id) const;
+    PackFallback userPackFallback(int id) const {
+        return (id >= kUserPackFirst && id <= kUserPackLast) ? (PackFallback)userFallback_[id].load(std::memory_order_relaxed) : FALLBACK_STRUCK;
+    }
     // Reads any asset through the same reader / directories as the packs (impulse responses ...);
     // maxBytes = 0: the whole file.
     bool readAsset(const char* name, std::vector<uint8_t>& out, size_t maxBytes = 0);
@@ -232,6 +250,7 @@ private:
     SampleSetBank();
     ~SampleSetBank();
     bool readPack(int id, size_t maxBytes, std::vector<uint8_t>& out);
+    std::string packName(int id) const;   // the asset name, or the user pack's path
     SampleSet* loadMapped(int id, const std::string& name, std::string* err);
     void loaderLoop(bool urgent);
     void prefetchLoop();
@@ -241,7 +260,8 @@ private:
     std::atomic<const SampleSet*> sets_[kMaxSampleSets];
     std::atomic<int> state_[kMaxSampleSets];
     std::atomic<float> progress_[kMaxSampleSets];
-    std::atomic<uint32_t> pending_{0};
+    std::atomic<uint32_t> pending_[kMaxSampleSets / 32];
+    std::atomic<uint8_t> userFallback_[kMaxSampleSets];
     std::atomic<uint32_t> clock_{0};
     std::atomic<uint64_t> epoch_{0};
     std::atomic<size_t> budget_{(size_t)768 << 20};

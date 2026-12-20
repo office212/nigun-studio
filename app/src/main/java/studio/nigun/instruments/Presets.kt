@@ -98,7 +98,9 @@ enum class Family { PIANO, KEYS, ORGAN, STRINGS, CHOIR, GUITAR, BASS, WIND, WORL
     /** Middle Eastern / Arabic instruments */
     ORIENTAL_STRINGS, ORIENTAL_WIND, ORIENTAL_PERCUSSION,
     /** Hasidic and klezmer band */
-    KLEZMER }
+    KLEZMER,
+    /** Instruments the player built from recordings (audio/sampler/UserInstruments): not in [Presets.all] */
+    MINE }
 
 data class Preset(
     val id: String,
@@ -710,8 +712,9 @@ object Presets {
     }
 
     private val byId = all.associateBy { it.id }
-    fun byId(id: String?): Preset? = id?.let { byId[it] }
-    fun family(f: Family) = all.filter { it.family == f }
+    /** A bundled preset, or one of the player's own instruments ("user.<uid>", hidden ones too). */
+    fun byId(id: String?): Preset? = id?.let { byId[it] ?: studio.nigun.audio.sampler.UserInstruments.preset(it) }
+    fun family(f: Family) = if (f == Family.MINE) studio.nigun.audio.sampler.UserInstruments.presets() else all.filter { it.family == f }
     val defaultInstrument get() = byId("piano.grand")!!
     val defaultDrums get() = byId("drums.acoustic")!!
 }

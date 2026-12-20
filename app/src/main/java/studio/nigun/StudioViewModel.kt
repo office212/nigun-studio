@@ -31,7 +31,9 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM }
+enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM,
+    /** My instruments: build a playable instrument from recordings (ui/sampler) */
+    MY_INSTRUMENTS }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -71,6 +73,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
     val midi = studio.nigun.midi.MidiInput(app, this)
     init { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) }
+    /** the player's own instruments (filesDir/instruments): registered with the engine before any project plays */
+    init { runCatching { studio.nigun.audio.sampler.UserInstruments.init(app.filesDir) } }
     /** The band of the Play screen (arranger keyboard). */
     val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.ArrangerControllerImpl(this)
     /** The Play screen (band + keyboard) state and actions. */
@@ -243,6 +247,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             opened.version?.let { v -> android.text.format.DateUtils.formatDateTime(app(), studio.nigun.data.ProjectHistory.timeOf(v),
                 android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME) } ?: app().getString(R.string.recovered_from_backup))
         p = recoverRecording(p)
+        p = studio.nigun.audio.sampler.UserInstruments.remap(p)
         snapshotAsync(p, studio.nigun.data.ProjectHistory.Reason.OPENED)
         undo.clear()
         prefs.lastProjectId = p.id

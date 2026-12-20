@@ -236,6 +236,7 @@ private fun QuickTiles(vm: StudioViewModel, columns: Int) {
         Tile(Glyph.DRUMS, R.string.home_rhythms, R.string.home_rhythms_desc, { vm.openRhythms() }, C.copper),
         Tile(Glyph.WAVE, R.string.home_tuning, R.string.home_tuning_desc, { vm.navigate(Screen.TUNING) }, C.sage),
         Tile(Glyph.SPARK, R.string.home_compose, R.string.home_compose_desc, { vm.navigate(Screen.COMPOSE) }, C.brass),
+        Tile(Glyph.WAVE, R.string.home_mine, R.string.home_mine_desc, { vm.navigate(Screen.MY_INSTRUMENTS) }, C.copper),
         Tile(Glyph.MIC, R.string.home_record, R.string.home_record_desc, {
             if (vm.recordTarget()?.type == studio.nigun.model.TrackType.AUDIO) micGate { vm.toggleRecord() } else vm.addAudioTrack()
             vm.tab(Screen.ARRANGE)

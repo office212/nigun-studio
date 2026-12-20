@@ -104,6 +104,12 @@ object NativeEngine {
     /** 0 not loaded, 1 loading, 2 loaded, -1 failed. */
     external fun nativeSampleSetState(id: Int): Int
     external fun nativeSampleSetBytes(): Long
+    /**
+     * Instruments the player built (sampler/UserInstruments): pack ids 64..127 read from a file in app
+     * storage. [sustained] picks the stand-in that plays while the pack loads. False for an id out of range.
+     */
+    external fun nativeRegisterUserPack(id: Int, path: String, sustained: Boolean): Boolean
+    external fun nativeUnregisterUserPack(id: Int)
 
     // ---- sample pack memory (engine/SampleSet.h): decoded-PCM cache, preloading, trimming
     /** Decoded PCM cache on internal storage (mmap'ed); buildTag: a new build decodes again. Empty dir = heap only. */

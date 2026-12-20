@@ -68,7 +68,7 @@ object Search {
         vm.perform.scenes.filter { matches(q, it.nameEn, it.nameHe) }.forEach { sc ->
             out += Hit(Hit.Kind.SCENE, sc.id, if (he) sc.nameHe else sc.nameEn, ctx.getString(R.string.sr_scene), Glyph.SPARK) { vm.perform.applyScene(sc); goPlay() }
         }
-        Presets.all.filter { matches(q, it.en, it.he, it.id, it.instrumentId) }.take(30).forEach { pr ->
+        (studio.nigun.audio.sampler.UserInstruments.presets() + Presets.all).filter { matches(q, it.en, it.he, it.id, it.instrumentId) }.take(30).forEach { pr ->
             out += Hit(Hit.Kind.INSTRUMENT, pr.id, pr.name(he), ctx.getString(R.string.sr_instrument), Glyph.KEYS) { vm.perform.setMelodyPreset(pr.id); goPlay() }
         }
         StyleLibrary.all.filter { matches(q, it.nameEn, it.nameHe, it.group.en, it.group.he, "${it.beatsPerBar}/${it.beatUnit}", *it.tags.toTypedArray()) }.forEach { st ->
@@ -103,6 +103,7 @@ object Search {
         Screen.COMPOSE to R.string.compose, Screen.TUNING to R.string.tuning_title, Screen.EXPORT to R.string.more_export,
         Screen.SETTINGS to R.string.more_settings, Screen.ABOUT to R.string.more_about, Screen.AIR to R.string.more_air,
         Screen.CALIBRATION to R.string.more_calibration, Screen.SONGWIZARD to R.string.wiz_title, Screen.MAQAM to R.string.mq_title,
+        Screen.MY_INSTRUMENTS to R.string.mi_title,
     )
 }
 
