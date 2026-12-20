@@ -229,6 +229,6 @@ from multiprocessing import Pool  # noqa: E402
 with Pool(3) as pool:
     oggs = pool.starmap(nsp.encode_ogg, [(a, 4) for a in audio])
 samples = [(o, 0, 0) for o in oggs]
-size = nsp.write_pack(out, samples, zones, flags=1)
+size = nsp.write_pack(out, samples, zones, flags=1, gain=1.41)  # +3 dB: the recorded kit sat 3 dB low at full preset gain
 secs = sum(len(a) * (a.shape[1] if a.ndim > 1 else 1) for a in audio) / nsp.SR
 print(f"{len(samples)} samples, {len(zones)} zones, {secs:.0f} s mono-equivalent ({secs * nsp.SR * 2 / 1e6:.1f} MB decoded), pack {size / 1e6:.2f} MB")

@@ -56,7 +56,8 @@ opt = dict(mode="ring", quality=4, pitch_tol=0.8, max_s=5.0, floor_db=-58, fade_
 if __name__ == "__main__":
     which = sys.argv[3:] or ["steel", "nylon"]
     if "steel" in which:
-        melodic.build(os.path.join(outdir, "guitar_steel.nsp"), entries("steel", 40, 84, ["Vel01", "Vel02", "Vel03"]), opt)
+        melodic.build(os.path.join(outdir, "guitar_steel.nsp"), entries("steel", 40, 84, ["Vel01", "Vel02", "Vel03"]),
+                      dict(opt, pack_gain=1.6))  # +4 dB: the steel guitar sits 9 dB under the nylon one at the same peak
     if "nylon" in which:
         melodic.build(os.path.join(outdir, "guitar_nylon.nsp"),
                       entries("nylon", 40, 82, ["Vel01Finger", "Vel02Pick", "Vel03Pick"]),

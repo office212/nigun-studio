@@ -87,7 +87,7 @@ def strings_pizz():
         for li in (0, 1):
             for ri in (0, 1):
                 e.append(dict(file=f(os.path.join(d, f"VlnEns_Pizz_{n}_v{li + 1}_rr{ri + 1}.wav")), root=midi(n, 12), layer=li, rr=ri))
-    return e, dict(RING, max_s=2.2, floor_db=-55, fit_min=0.25, tune_window=(0.08, 0.3), vel_ranges=[(0, 74), (75, 127)])
+    return e, dict(RING, max_s=2.2, floor_db=-55, fit_min=0.25, tune_window=(0.08, 0.3), pack_gain=2.0, vel_ranges=[(0, 74), (75, 127)])
 
 
 def bass_upright():
@@ -99,7 +99,8 @@ def bass_upright():
             for ri in range(3):
                 # Meatbass names follow MIDI octaves (c1 = MIDI 24, the low C of its fifths tuning): measured
                 e.append(dict(file=f(os.path.join(d, f"{n}_vl{li + 1}_rr{ri + 1}.wav")), root=midi(n), layer=li, rr=ri))
-    return e, dict(RING, max_s=3.0, fit_min=0.3, vel_ranges=[(0, 40), (41, 72), (73, 100), (101, 127)])
+    # pack gains: plucked basses and pizzicato are quiet next to the piano for the same peak (+4 to +8 dB)
+    return e, dict(RING, max_s=3.0, fit_min=0.3, pack_gain=2.5, vel_ranges=[(0, 40), (41, 72), (73, 100), (101, 127)])
 
 
 def bass_electric():
@@ -110,7 +111,7 @@ def bass_electric():
             for ri in range(3):
                 e.append(dict(file=f(os.path.join(d, f"{n}_{dyn}_rr{ri + 1}.wav")), root=midi(n, -12), layer=li, rr=ri))
     # the low E (41 Hz) has stretched partials that blur the octave test: a looser margin for this bass
-    return e, dict(RING, max_s=3.0, fit_min=0.3, fit_delta=0.05, vel_ranges=[(0, 40), (41, 72), (73, 100), (101, 127)])
+    return e, dict(RING, max_s=3.0, fit_min=0.3, fit_delta=0.05, pack_gain=2.0, vel_ranges=[(0, 40), (41, 72), (73, 100), (101, 127)])
 
 
 def trumpet():
