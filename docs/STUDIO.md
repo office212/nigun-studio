@@ -15,7 +15,7 @@ Audited 2026-12-20 on the round-5 main plus project safety and hum-to-song.
 | Harmonies | none | everything |
 | Audio clip editing | Arrange: drag to move (snap bar/beat/off), resize both edges (audio keeps sample offset), split at playhead, duplicate, pinch zoom. Clip editor: trim and fade handles on the whole-take waveform, gain slider, normalise, noise reduction, revert | No nudge, no split at a chosen point in the editor, the editor waveform cannot zoom (a 3-minute take is 600 px), no gesture tests |
 | MIDI editing | Piano roll: draw / move / resize / erase / rubber-band select / velocity lane / quantize / scale lock, undo with gesture coalescing | Tests cover NoteOps, not the gestures |
-| Mixer | Volume, pan, mute, solo, sends A (reverb spaces) and B (tempo delay) per strip, inserts on the FX screen, meters, GR | Sends were real but not smoothed (a knob move clicked), not automatable |
+| Mixer | Volume, pan, mute, solo, sends A (reverb spaces) and B (tempo delay) per strip, inserts on the FX screen, meters, GR | Sends were real but stepped once per ~5 ms block (not glided like the fader), not automatable |
 | Automation | Model (`AutomationLane`), wire format, engine reads lanes once per ~5 ms slice; volume smoothed. Lanes drawn only inside the piano roll of a MIDI clip: volume, pan, filter | Audio tracks (the voice!) could not get automation at all; no send lanes; no way to record knob moves; not shown on the arrange screen; nothing measured that the rendered level follows the curve |
 | Mastering | Master EQ / glue comp / saturation / width / limiter with 5 presets (Clean, Gentle, Warm, Loud, Wide), LUFS M/S/I and true-peak meters | No loudness target: a preset gives whatever loudness the song happens to reach; no one-tap "master to −14 LUFS" with a measured result |
 | Export | WAV 16/24, AAC, stems (one WAV per audible track, master chain off, same range and tail), MIDI with per-channel pitch bend for quarter tones, project package, backup | Stems were never checked against the mix; stems cannot be made with the master on |
@@ -85,7 +85,7 @@ correction and the 3rd-above harmony buttons; undo removes the harmony track.
 
 ### 3. Mixer: sends and automation
 
-- Send levels now glide sample by sample like the fader (a knob move or an automation step never clicks).
+- Send levels now glide sample by sample like the fader instead of stepping once per block.
 - Automatable: volume, pan, reverb send, delay send, filter (FX screen card, piano roll lanes, and new):
   **an automation lane on the Arrange screen** (button "Automation"): pick the parameter, draw with a finger
   (a stroke replaces its time range), tap to add a point, long-press to remove one, clear; the curves are drawn
