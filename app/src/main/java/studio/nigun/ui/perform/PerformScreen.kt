@@ -410,6 +410,7 @@ private fun DrawerItem(title: String, hint: String, content: @Composable ColumnS
 private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi, landscape: Boolean, onClose: () -> Unit, onSplit: () -> Unit) {
     val p = vm.project.collectAsState().value ?: return
     var naming by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(onBack = onClose)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onClose).testTag("pf.drawer.scrim")) {
         Column(
             (if (landscape) Modifier.fillMaxHeight().width(420.dp).align(Alignment.CenterEnd) else Modifier.fillMaxWidth().fillMaxHeight(0.82f).align(Alignment.BottomCenter))
