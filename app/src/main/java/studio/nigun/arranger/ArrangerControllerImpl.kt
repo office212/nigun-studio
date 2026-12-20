@@ -66,6 +66,12 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         engineReady = true
         // a new controller never inherits the tuning of a modulation it did not ask for
         NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
+        // nor the main variation the band was left in (the engine keeps it between starts, and outlives a
+        // controller): a stopped band starts in the variation this controller shows (round 6: a new
+        // controller showed Main A while the engine still played Main D, whose bass walks)
+        val now = IntArray(16).also { NativeEngine.nativeArrState(it) }
+        if (now[ArrangerApi.ST_RUNNING] == 0 && now[ArrangerApi.ST_VARIATION] != s.value.variation)
+            NativeEngine.nativeArrCommand(ArrangerApi.CMD_VARIATION, s.value.variation, 0)
         if (s.value.melodyPresetId.isEmpty()) setMelodyPreset(Presets.defaultInstrument.id)
         sendScale()
         NativeEngine.nativeArrCommand(ArrangerApi.CMD_FOLLOW, if (s.value.followEnergy) 3 else 0, 0)
