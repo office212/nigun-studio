@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithTag
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -124,7 +126,12 @@ class PerformFlowTest {
         val parts = ArrayList<FloatArray>()
         parts += h.render(2.0).first
         for (tag in listOf("pf.varB", "pf.fill", "pf.varC", "pf.break", "pf.varD", "pf.fill")) {
-            rule.onNodeWithTag(tag).performClick(); rule.waitForIdle()
+            if (tag == "pf.break") {
+                // Break lives in the More drawer: open it, press Break, close it (as a player would)
+                rule.onNodeWithTag("pf.more").performClick(); rule.waitForIdle()
+                rule.onNodeWithTag(tag).performClick(); rule.waitForIdle()
+                if (rule.onAllNodesWithTag("pf.drawer.scrim").fetchSemanticsNodes().isNotEmpty()) { rule.onNodeWithTag("pf.drawer.scrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, 4f)) }; rule.waitForIdle() }
+            } else { rule.onNodeWithTag(tag).performClick(); rule.waitForIdle() }
             parts += h.render(2.3).first
             arr.refreshState(); report("$tag -> ${arr.ui.value.section} ${arr.ui.value.sectionIndex} (variation ${"ABCD"[arr.ui.value.variation]})")
         }
