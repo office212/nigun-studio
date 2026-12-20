@@ -14,6 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import studio.nigun.ui.StudioApp
 import studio.nigun.ui.theme.NigunTheme
 
@@ -31,6 +35,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         requestHighestRefreshRate()
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycle)
+        // the live (wedding) mode: the screen never turns off while it is open
+        lifecycleScope.launch {
+            vm.ui.map { it.screen == Screen.LIVE }.distinctUntilChanged().collect { live -> keepScreenOn(live) }
+        }
         setContent {
             val ui by vm.ui.collectAsState()
             val dark = when (ui.theme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
@@ -45,6 +53,17 @@ class MainActivity : ComponentActivity() {
     private val appLifecycle = object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) = vm.onAppForeground()
         override fun onStop(owner: LifecycleOwner) = vm.onAppBackground()
+    }
+
+    /** FLAG_KEEP_SCREEN_ON while the live mode is open (cleared when it is left). */
+    fun keepScreenOn(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    /** The live mode: a Bluetooth page turner (Page Down / arrows) or, if chosen there, the volume keys turn songs. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (vm.ui.value.screen == Screen.LIVE && vm.live.handleKey(event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     /** The process outlives the activity: do not leave it holding this one (and its view model). */

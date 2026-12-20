@@ -33,7 +33,9 @@ import studio.nigun.model.*
 
 enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM, HUM,
     /** My instruments: build a playable instrument from recordings (ui/sampler) */
-    MY_INSTRUMENTS }
+    MY_INSTRUMENTS,
+    /** Live (wedding) mode: setlist, registration memories, songs one into the next (ui/live) */
+    LIVE }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -81,6 +83,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.ArrangerControllerImpl(this)
     /** The Play screen (band + keyboard) state and actions. */
     val perform by lazy { studio.nigun.ui.perform.PerformController(this) }
+    /** The live (wedding) mode: setlists, registration memories, transitions between songs. */
+    val live by lazy { studio.nigun.ui.live.LiveController(this) }
 
     private var saveJob: Job? = null
     private var dirty = false
@@ -106,6 +110,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 // back where you were: the same tab (the Play screen keeps its instrument and style itself)
                 val was = prefs.lastScreen?.let { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
                 if (last != null && was != null && was != Screen.PROJECTS) tab(studio.nigun.ui.tabOf(was))
+                // the live mode comes back as it was (after a crash in the middle of an evening): its setlist and song are saved
+                if (last != null && was == Screen.LIVE) navigate(Screen.LIVE)
                 viewModelScope.launch { _ui.collect { u -> if (u.screen != Screen.PROJECTS) prefs.lastScreen = u.screen.name } }
             }
         }

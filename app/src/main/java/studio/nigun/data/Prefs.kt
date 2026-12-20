@@ -33,6 +33,8 @@ class Prefs(context: Context) {
     var keyboardLayout: String get() = sp.getString("perform.kbLayout", "PIANO") ?: "PIANO"; set(v) = sp.edit().putString("perform.kbLayout", v).apply()
     /** Play screen bend wheel range in semitones at full throw (0.5 = a quarter tone) */
     var bendRange: Float get() = sp.getFloat("perform.bendRange", 2f); set(v) = sp.edit().putFloat("perform.bendRange", v).apply()
+    /** Live mode: the volume keys turn songs (next / previous) instead of the volume */
+    var liveVolumeKeys: Boolean get() = sp.getBoolean("live.volumeKeys", false); set(v) = sp.edit().putBoolean("live.volumeKeys", v).apply()
     var performScene: String? get() = sp.getString("perform.scene", null); set(v) = sp.edit().putString("perform.scene", v).apply()
     /** ornament-layer switches per rhythm (rhythm/RhythmLayers, JSON) */
     var rhythmLayers: String? get() = sp.getString("rhythm.layers", null); set(v) = sp.edit().putString("rhythm.layers", v).apply()

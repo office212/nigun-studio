@@ -58,6 +58,10 @@ object ProjectBackup {
                 val n = addProject(zip, repo, id, "projects/$id/", withVersions)
                 entries += Entry(p.id, p.name, n)
             }
+            // the live mode's setlists travel with a full backup (an import adds the ones it does not have)
+            repo.rootDir().parentFile?.let { Setlists.file(it) }?.takeIf { it.isFile }?.let { f ->
+                zip.putNextEntry(ZipEntry(Setlists.FILE)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+            }
             writeManifest(zip, Manifest(1, now, entries))
         }
         return entries.size
@@ -148,6 +152,10 @@ object ProjectBackup {
                 Files.move(src.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
                 runCatching { repo.history.snapshot(q, ProjectHistory.Reason.IMPORTED) }
                 out += q
+            }
+            // setlists of a full backup: added beside the ones here, never over them
+            File(stage, Setlists.FILE).takeIf { it.isFile }?.let { f ->
+                repo.rootDir().parentFile?.let { dir -> runCatching { Setlists.merge(dir, Setlists.decode(f.readText())) } }
             }
             return Imported(out, renamed)
         } finally {

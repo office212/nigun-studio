@@ -661,6 +661,9 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
                 Text(stringResource(R.string.pf_more_title), Modifier.weight(1f), color = C.text, style = MaterialTheme.typography.titleLarge)
                 StudioButton(glyph = Glyph.CLOSE, description = stringResource(R.string.close)) { onClose() }
             }
+            DrawerItem(stringResource(R.string.pf_live), stringResource(R.string.pf_live_hint)) {
+                StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.drawer.live"), glyph = Glyph.SONG, label = stringResource(R.string.pf_live)) { onClose(); vm.navigate(Screen.LIVE) }
+            }
             DrawerItem(stringResource(R.string.pf_tempo), stringResource(R.string.pf_tempo_hint)) {
                 TempoControl(arr.tempo.takeIf { it > 0 } ?: p.tempo.toInt(), Modifier.fillMaxWidth().height(56.dp)) { vm.perform.setTempo(it) }
                 TapTempo { vm.perform.setTempo(it) }

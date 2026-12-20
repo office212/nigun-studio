@@ -36,7 +36,7 @@ private val tabs = listOf(
 )
 /** Which tab a screen belongs to. Every screen of the app has a home in one of the six. */
 fun tabOf(s: Screen): Screen = when (s) {
-    Screen.PERFORM -> Screen.PERFORM
+    Screen.PERFORM, Screen.LIVE -> Screen.PERFORM
     Screen.RHYTHMS -> Screen.RHYTHMS
     Screen.PLAY, Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
     Screen.RECORD, Screen.CALIBRATION -> Screen.RECORD
@@ -44,7 +44,7 @@ fun tabOf(s: Screen): Screen = when (s) {
     Screen.HOME, Screen.COMPOSE, Screen.TUNING, Screen.MAQAM, Screen.SETTINGS, Screen.ABOUT, Screen.MORE, Screen.SONGWIZARD, Screen.HUM, Screen.MY_INSTRUMENTS -> Screen.HOME
 }
 /** Screens that show the song transport (play/stop/record of the timeline). */
-private fun showsTransport(s: Screen) = s !in setOf(Screen.PERFORM, Screen.HOME, Screen.SETTINGS, Screen.ABOUT, Screen.CAMERA_DIAG, Screen.MY_INSTRUMENTS)
+private fun showsTransport(s: Screen) = s !in setOf(Screen.PERFORM, Screen.LIVE, Screen.HOME, Screen.SETTINGS, Screen.ABOUT, Screen.CAMERA_DIAG, Screen.MY_INSTRUMENTS)
 
 @Composable
 fun StudioApp(vm: StudioViewModel) {
@@ -57,9 +57,11 @@ fun StudioApp(vm: StudioViewModel) {
 
     // landscape Play is the main playing mode: the whole display, no system bars, no tab rail (a button opens it)
     val playFull = landscape && project != null && ui.screen == Screen.PERFORM
+    // the live mode is a stage: full screen in both orientations, no tabs to touch by accident (its own Exit leaves it)
+    val liveFull = project != null && ui.screen == Screen.LIVE
     var tabsOpen by remember { mutableStateOf(false) }
     if (!playFull) tabsOpen = false
-    ImmersiveMode(playFull)
+    ImmersiveMode(playFull || liveFull)
 
     Box(Modifier.fillMaxSize().background(C.bg)) {
         if (project == null) {
@@ -69,17 +71,17 @@ fun StudioApp(vm: StudioViewModel) {
             // screen itself, so the Play screen, its player and the band are not torn down (music
             // does not stop). MainActivity handles the rotation itself (configChanges), nothing is recreated.
             Row(Modifier.fillMaxSize().systemBarsPadding().then(if (landscape) Modifier.displayCutoutPadding() else Modifier)) {
-                if (landscape && !playFull) NavRail(ui.screen) { vm.tab(it) }
+                if (landscape && !playFull && !liveFull) NavRail(ui.screen) { vm.tab(it) }
                 Column(Modifier.weight(1f)) {
                     if (showsTransport(ui.screen)) TransportBar(vm, compact = landscape)
                     if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
-                    ScreenHint(vm, ui.screen)
+                    if (!liveFull) ScreenHint(vm, ui.screen)
                     Box(Modifier.weight(1f)) {
                         CompositionLocalProvider(studio.nigun.ui.perform.LocalOpenTabs provides (if (playFull) ({ tabsOpen = true }) else null)) {
                             ScreenContent(vm, ui.screen)
                         }
                     }
-                    if (!landscape) BottomNav(ui.screen) { vm.tab(it) }
+                    if (!landscape && !liveFull) BottomNav(ui.screen) { vm.tab(it) }
                 }
             }
             if (playFull && tabsOpen) {
@@ -151,6 +153,7 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
         Screen.ABOUT -> AboutScreen(vm)
         Screen.RHYTHMS -> RhythmScreen(vm)
         Screen.HUM -> studio.nigun.ui.hum.HumScreen(vm)
+        Screen.LIVE -> studio.nigun.ui.live.LiveScreen(vm)
     }
 }
 

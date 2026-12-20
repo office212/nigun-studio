@@ -234,6 +234,7 @@ private fun QuickTiles(vm: StudioViewModel, columns: Int) {
     val tiles = listOf(
         Tile(Glyph.SONG, R.string.home_wizard, R.string.home_wizard_sub, { vm.navigate(Screen.SONGWIZARD) }, C.brass),
         Tile(Glyph.MIC, R.string.home_hum, R.string.home_hum_desc, { vm.navigate(Screen.HUM) }, C.copper),
+        Tile(Glyph.KEYS, R.string.home_live, R.string.home_live_desc, { vm.navigate(Screen.LIVE) }, C.sage),
         Tile(Glyph.DRUMS, R.string.home_rhythms, R.string.home_rhythms_desc, { vm.openRhythms() }, C.copper),
         Tile(Glyph.WAVE, R.string.home_tuning, R.string.home_tuning_desc, { vm.navigate(Screen.TUNING) }, C.sage),
         Tile(Glyph.SPARK, R.string.home_compose, R.string.home_compose_desc, { vm.navigate(Screen.COMPOSE) }, C.brass),
