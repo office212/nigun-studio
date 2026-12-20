@@ -87,13 +87,17 @@ struct Rig {
         song = makeSong({});
         ren.ensureTrack(0); ren.setSong(&song); ren.setMasterEnabled(false);
     }
-    void on(int note, float vel) { ren.handleLive({LiveEvent::NoteOn, 0, (uint8_t)note, vel}); }
-    void off(int note) { ren.handleLive({LiveEvent::NoteOff, 0, (uint8_t)note, 0.f}); }
-    void pedal(bool down) { ren.handleLive({LiveEvent::Sustain, 0, 0, down ? 1.f : 0.f}); }
+    void live(const LiveEvent& e) { const long a0 = gAllocs.load(); gCount = true; ren.handleLive(e); gCount = false; allocs += gAllocs.load() - a0; }
+    void on(int note, float vel) { live({LiveEvent::NoteOn, 0, (uint8_t)note, vel}); }
+    void off(int note) { live({LiveEvent::NoteOff, 0, (uint8_t)note, 0.f}); }
+    void pedal(bool down) { live({LiveEvent::Sustain, 0, 0, down ? 1.f : 0.f}); }
+    long allocs = 0;   // allocations during process() and live events (must stay 0)
     void run(double seconds) {
         const size_t n = (size_t)(seconds * kSampleRate), at = L.size();
         L.resize(at + n); R.resize(at + n);
+        const long a0 = gAllocs.load(); gCount = true;
         ren.process(L.data() + at, R.data() + at, (int)n);
+        gCount = false; allocs += gAllocs.load() - a0;
     }
     size_t frame(double t) const { return (size_t)(t * kSampleRate); }
     const Instrument::Stats& stats() const { return ren.instrument(0)->stats(); }
@@ -341,6 +345,7 @@ TEST(sampler_release_is_natural_and_plays_release_samples) {
                         hold, lvl[idx], before, rig.stats().releaseSamples);
             CHECK(lvl[idx] > before + 20, "the release sample plays at note-off");
             CHECK(rig.stats().releaseSamples == 1, "one release sample per note-off");
+            CHECK(rig.allocs == 0, "release samples allocate nothing (%ld)", rig.allocs);
             ++idx;
         }
         std::printf("    rtDecay 6 dB/s over 1.5 s more: %.1f dB quieter (want 9.0)\n", lvl[0] - lvl[1]);
@@ -377,6 +382,7 @@ TEST(sampler_legato_glide_and_vibrato) {
             CHECK(peak / sus < 1.15, "no new attack on a legato note (%.2f x sustain)", peak / sus);
             CHECK(rig.stats().legatoTransitions == 1, "one legato transition (%u)", rig.stats().legatoTransitions);
             CHECK(c < 0.01, "legato hand-over is click free (%.4f)", c);
+            CHECK(rig.allocs == 0, "legato allocates nothing on the audio thread (%ld)", rig.allocs);
             // glide: pitch moves from C4 to E4; after 2x GLIDE it is within 3 cents of E4
             const double want = 329.6276;
             const double early = zeroCrossHz(rig.L, rig.frame(t1 + 0.005), rig.frame(t1 + 0.025));
@@ -466,6 +472,7 @@ TEST(sampler_sustain_pedal_and_sympathetic_strings) {
         o.cpuMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         if (pedal) rig.pedal(false);
         rig.run(0.6);
+        CHECK(rig.allocs == 0, "pedal and sympathetic strings allocate nothing (%ld)", rig.allocs);
         o.L = rig.L;
         return o;
     };
@@ -584,6 +591,7 @@ TEST(sampler_voice_stealing_is_click_free) {
         CHECK(st.hardSteals == 0, "every stolen voice fades out (%u cut)", st.hardSteals);
         CHECK(st.attackSteals == 0, "no voice is taken during its attack while others could go (%u)", st.attackSteals);
         CHECK(c < 0.005, "no click (%.4f)", c);
+        CHECK(rig.allocs == 0, "stealing allocates nothing (%ld)", rig.allocs);
     }
     // (2) 40 notes struck at once on top of 50 sounding ones: 26 voices must go in the same instant
     //     (the song holds 50 notes, the 40 live notes do not restrike them)
@@ -637,6 +645,7 @@ TEST(sampler_first_note_is_never_silent) {
         CHECK(std::fabs(h2 - 0.2) < 0.05, "the recording plays after the hand-over (%.2f)", h2);
         CHECK(st.fallbackNotes == 1, "notes after the load play the recording (%u stand-ins)", st.fallbackNotes);
         CHECK(c < 0.01, "the hand-over is click free (%.4f)", c);
+        CHECK(rig.allocs == 0, "stand-in and hand-over allocate nothing on the audio thread (%ld)", rig.allocs);
     }
     // (2) through the engine and the real background loader: a bundled pack requested and played at once
     {
@@ -693,7 +702,8 @@ TEST(sample_cache_maps_matches_and_trims) {
     ok = bank.loadNow(id);
     const double warm = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     const SampleSet* mapped = bank.get(id);
-    std::printf("    guitar pack: first load (decode + write cache) %.0f ms, next load (map) %.1f ms; %.1f MB of PCM\n", cold, warm, mapped->bytes / 1e6);
+    std::printf("    guitar pack: first load (decode + write cache) %.0f ms, next load (map) %.1f ms; %.1f MB of PCM, %.2f MB in RAM after the map (heads)\n",
+                cold, warm, mapped->bytes / 1e6, bank.residentBytes() / 1e6);
     CHECK(warm < cold / 5 && warm < 50, "a cached pack loads by mapping (%.1f ms)", warm);
     // identical to the heap decode, sample for sample
     auto bytes = readFile(std::string(kAssets) + "/" + samplePackAsset(id));

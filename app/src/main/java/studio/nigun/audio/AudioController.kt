@@ -1,9 +1,12 @@
 package studio.nigun.audio
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -15,7 +18,9 @@ import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import studio.nigun.BuildConfig
 import studio.nigun.data.Prefs
+import studio.nigun.instruments.SampleSetIds
 import studio.nigun.model.Project
 import studio.nigun.model.SnapshotEncoder
 import studio.nigun.model.Track
@@ -34,12 +39,58 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "nigun-sync").apply { priority = Thread.NORM_PRIORITY } }
 
+    /**
+     * The running stream and the engine's load. cpuLoad is the smoothed share of each audio callback's
+     * period spent rendering (1 = the whole period: glitches), cpuPeak the worst callback of the last
+     * second. The sample-memory fields are refreshed off the UI thread every 2 s.
+     */
     data class StreamInfo(
         val running: Boolean = false, val sampleRate: Int = 0, val burst: Int = 0, val bufferFrames: Int = 0,
         val latencyMs: Float = -1f, val xruns: Int = 0, val inputOpen: Boolean = false, val exclusive: Boolean = false,
         val aaudio: Boolean = false, val cpuLoad: Float = 0f, val inputLatencyMs: Float = -1f, val voices: Int = 0,
         val outputName: String = "",
+        /** AAudio's MMAP path (no system mixer in between): the lowest latency the phone offers. */
+        val mmap: Boolean = false,
+        val cpuPeak: Float = 0f,
+        /** The CPU performance hint (ADPF) was requested for the audio thread. */
+        val perfHint: Boolean = false,
+        /** Voices faded out because a track wanted more than 64 at once (since the app started). */
+        val voicesStolen: Int = 0,
+        /** Notes played by the light stand-in sound because their sample pack was still loading. */
+        val standInNotes: Int = 0,
+        val packsLoading: Int = 0,
+        /** PCM of the loaded sample packs (mapped from the cache file; most of it is not in RAM). */
+        val samplePcmMb: Float = 0f,
+        /** Of it, in RAM for the app now. */
+        val sampleRamMb: Float = -1f,
+        /** The whole app's resident memory (RSS). */
+        val appRamMb: Float = -1f,
     )
+
+    /** One sample pack: 0 not loaded, 1 loading, 2 ready, -1 failed; progress 0..1 while loading. */
+    data class PackStatus(val state: Int, val progress: Float)
+
+    /**
+     * Loading state of the sample packs, for the UI. Show a small "loading <instrument>" indicator with
+     * [progress] while [loading] contains the pack of an instrument on screen; [firstDecode] is true when
+     * a pack is decoded for the first time after install or update (a few seconds; afterwards packs map
+     * in milliseconds). A note played meanwhile is NOT silent: a light stand-in plays it and hands over to
+     * the recording as soon as it is there.
+     */
+    data class SampleLoadState(
+        val packs: Map<Int, PackStatus> = emptyMap(),
+        val loading: Set<Int> = emptySet(),
+        val progress: Float = 1f,
+        val firstDecode: Boolean = false,
+    ) {
+        val busy: Boolean get() = loading.isNotEmpty()
+        fun ready(pack: Int) = pack <= 0 || packs[pack]?.state == 2
+    }
+
+    private val _sampleLoading = MutableStateFlow(SampleLoadState())
+    val sampleLoading: StateFlow<SampleLoadState> = _sampleLoading
+    @Volatile private var sampleMem = Triple(0f, -1f, -1f)   // pcm, in RAM, app RSS (MB)
+    @Volatile private var memAt = -1L   // uptime of the last memory read; -1 = read at the next refresh
 
     private val _info = MutableStateFlow(StreamInfo())
     val info: StateFlow<StreamInfo> = _info
@@ -54,10 +105,78 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     private fun ensureCreated() {
         if (created) return
         NativeEngine.nativeCreate()
-        // sample packs (piano, strings, percussion) load from the APK's assets in the background
+        // Sample packs: decoded once into a PCM cache on internal storage and mapped from there (a new
+        // app build decodes again). After the first start every pack maps in about a millisecond, so all
+        // of them are preloaded in the background, at low priority: a pack a track asks for goes first.
+        val cache = File(context.cacheDir, "samples").apply { mkdirs() }
+        NativeEngine.nativeSetSampleCache(cache.absolutePath, buildTag())
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.let { am ->
+            val mi = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            // only used when the cache cannot be written (packs then live in the heap)
+            if (mi.totalMem > 0) NativeEngine.nativeSetSampleBudget(maxOf(256L shl 20, mi.totalMem / 8))
+        }
         NativeEngine.nativeInitAssets(context.assets, null)
         created = true
         registerCallbacks()
+        preload(SampleSetIds.all, urgent = false)
+    }
+
+    private fun buildTag(): String {
+        val updated = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrDefault(0L)
+        return "${BuildConfig.VERSION_CODE}-$updated"
+    }
+
+    // ------------------------------------------------------------------ sample packs
+    /**
+     * Loads sample packs ahead of use: the current instrument and the band (urgent), likely next ones
+     * (urgent = false: background, low priority). Cheap when they are loaded already. The UI can call
+     * this when an instrument or style is highlighted, before it is chosen.
+     */
+    fun preload(packs: Collection<Int>, urgent: Boolean = true) {
+        ensureCreated()
+        var mask = 0
+        for (id in packs) if (id in 1..31) {
+            if (urgent) NativeEngine.nativeRequestSampleSet(id) else mask = mask or (1 shl id)
+        }
+        if (mask != 0) NativeEngine.nativePreloadSampleSets(mask)
+        pollLoadingSoon()
+    }
+
+    private val loadingPoll = Runnable { refreshLoading() }
+    private fun pollLoadingSoon(delayMs: Long = 50) { main.removeCallbacks(loadingPoll); main.postDelayed(loadingPoll, delayMs) }
+
+    /** Reads every pack's state now (cheap) and keeps polling every 100 ms while any is loading. */
+    fun refreshLoading(): SampleLoadState {
+        if (!created) return _sampleLoading.value
+        val st = IntArray(32); val pr = FloatArray(32)
+        NativeEngine.nativeSampleSetStates(st, pr)
+        val packs = HashMap<Int, PackStatus>()
+        val loading = HashSet<Int>()
+        var sum = 0f
+        for (id in 1 until 32) {
+            if (SampleSetIds.asset(id).isEmpty() && st[id] == 0) continue
+            packs[id] = PackStatus(st[id], pr[id])
+            if (st[id] == 1) { loading += id; sum += pr[id] }
+        }
+        val prev = _sampleLoading.value
+        val first = loading.isNotEmpty() && (prev.firstDecode && prev.loading.any { it in loading } ||
+            loading.any { !NativeEngine.nativeSampleSetCached(it) })
+        val state = SampleLoadState(packs, loading, if (loading.isEmpty()) 1f else sum / loading.size, first)
+        _sampleLoading.value = state
+        if (state.busy) pollLoadingSoon(100)
+        return state
+    }
+
+    /** Android's onTrimMemory: packs no track uses are unloaded, the cold parts of the others dropped. */
+    fun trimMemory(level: Int) {
+        if (!created) return
+        worker.execute {
+            val freed = NativeEngine.nativeTrimMemory(level)
+            if (freed > 0) android.util.Log.i("Nigun", "trim($level): released ${freed shr 20} MB of samples")
+            memAt = -1L
+            main.post { refreshLoading() }
+        }
     }
 
     // ------------------------------------------------------------------ stream
@@ -84,12 +203,43 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         val v = NativeEngine.nativeStreamInfo()
         val out = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.isSink && it.type in headphoneTypes }
             ?: am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        // memory: /proc reads, on the worker, at most every 2 s
+        val now = android.os.SystemClock.uptimeMillis()
+        if (memAt < 0 || now - memAt > 2000) {
+            memAt = now
+            worker.execute { readMemory() }
+        }
+        val mem = sampleMem
         _info.value = StreamInfo(
             running = NativeEngine.nativeIsRunning(), sampleRate = v[0].toInt(), burst = v[1].toInt(), bufferFrames = v[2].toInt(),
             latencyMs = v[3], xruns = v[4].toInt(), inputOpen = v[5] > 0.5f, exclusive = v[6] > 0.5f, aaudio = v[7] > 0.5f,
             cpuLoad = v[8], inputLatencyMs = v[9], voices = v[10].toInt(), outputName = out?.let { deviceName(it) } ?: "",
+            mmap = v.getOrElse(11) { 0f } > 0.5f, cpuPeak = v.getOrElse(12) { 0f }, perfHint = v.getOrElse(13) { 0f } > 0.5f,
+            voicesStolen = v.getOrElse(14) { 0f }.toInt(), standInNotes = v.getOrElse(17) { 0f }.toInt(),
+            packsLoading = v.getOrElse(18) { 0f }.toInt(), samplePcmMb = v.getOrElse(19) { mem.first },
+            sampleRamMb = mem.second, appRamMb = mem.third,
         )
+        if (v.getOrElse(18) { 0f } > 0f && !_sampleLoading.value.busy) refreshLoading()
     }
+
+    private fun readMemory() {
+        val m = NativeEngine.nativeSampleMemory()
+        sampleMem = Triple(m[0] / 1e6f, m[2] / 1e6f, appRssMb())
+    }
+
+    /** Reads the sample memory now (blocks for a few ms on the worker) and refreshes [info]. */
+    fun refreshMemory() {
+        if (!created) return
+        worker.submit { readMemory() }.get()
+        memAt = android.os.SystemClock.uptimeMillis()
+        refreshInfo()
+    }
+
+    private fun appRssMb(): Float = runCatching {
+        // /proc/self/statm: size resident ... in pages
+        val f = File("/proc/self/statm").readText().trim().split(" ")
+        f[1].toLong() * 4096f / 1e6f
+    }.getOrDefault(-1f)
 
     private val headphoneTypes = setOf(
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET,
@@ -109,6 +259,12 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     fun headphonesConnected(): Boolean = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in headphoneTypes }
 
     private fun registerCallbacks() {
+        context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) = trimMemory(level)
+            override fun onConfigurationChanged(newConfig: Configuration) {}
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = trimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+        })
         am.registerAudioDeviceCallback(object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
                 if (added.any { it.isSink && it.type in headphoneTypes }) restartSoon()
@@ -181,13 +337,17 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
             NativeEngine.nativeResetDsp()
         }
         // parameters: immediate, on the caller's thread (each is one atomic store)
+        var packChanged = false
         for (t in p.tracks) {
             val arr = t.paramArray()
             val prev = lastParams[t.slot]
             if (prev == null) NativeEngine.nativeSetTrackParams(t.slot, arr)
             else for (i in arr.indices) if (arr[i] != prev[i]) NativeEngine.nativeSetTrackParam(t.slot, i, arr[i])
+            // a new sample pack on a track: the engine has queued its load (urgent); follow it for the UI
+            if (prev == null || prev[TrackParam.SMP_SET.id] != arr[TrackParam.SMP_SET.id]) packChanged = true
             lastParams[t.slot] = arr
         }
+        if (packChanged) pollLoadingSoon()
         val master = FloatArray(MasterParam.entries.size) { p.master(MasterParam.entries[it]) }
         master[MasterParam.MONITOR_ON.id] = if (prefs.monitoring) 1f else 0f
         val pm = lastMaster

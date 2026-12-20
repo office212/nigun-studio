@@ -54,7 +54,7 @@ Instrument::~Instrument() {
     delete[] ksPool_; delete[] wgPool_; delete[] resoBuf_;
 }
 
-int Instrument::activeVoices() const {
+int Instrument::countVoices() const {
     int c = 0;
     for (auto& v : voices_) c += v.active ? 1 : 0;
     return c;
@@ -434,6 +434,7 @@ void Instrument::releaseAll(bool sequencedOnly) {
 
 void Instrument::killAll() {
     for (auto& v : voices_) { endVoice(v); v.flt.kill(); }
+    activeCount_ = 0;
     monoCount_ = 0;
     monoVoice_ = 0;
     rng_ = Rng(12345);   // a DSP reset makes the next render reproducible (noise, plucks, breath)
@@ -466,8 +467,10 @@ void Instrument::render(float* L, float* R, int n, const float* p, const SampleB
         fallbackActive_ = any;
     }
     const float dtBlock = (float)n / kSampleRate;
+    int alive = 0;
     for (auto& v : voices_) {
         if (!v.active) continue;
+        ++alive;
         float* oL = tmpL_;
         float* oR = tmpR_;
         if (v.fadeTotal > 0) {   // fading out (stolen, legato hand-over): render aside, then apply the fade
@@ -494,7 +497,9 @@ void Instrument::render(float* L, float* R, int n, const float* p, const SampleB
         } else if (!v.active && v.msSet) {
             dropSampled(v);
         }
+        if (!v.active) --alive;
     }
+    activeCount_ = alive;
     // sympathetic strings of a sampled piano (pedal down)
     if (kindNow == KIND_SAMPLED && p[TP_SYMPATHY] > 0.001f) {
         const SampleSet* set = SampleSetBank::instance().get((int)(p[TP_SMP_SET] + 0.5f));

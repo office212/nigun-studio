@@ -441,6 +441,7 @@ uint64_t fnv1a(const void* p, size_t n, uint64_t h = 1469598103934665603ull) {
     for (size_t i = 0; i < n; ++i) { h ^= b[i]; h *= 1099511628211ull; }
     return h;
 }
+volatile uint8_t gTouchSink = 0;
 // Touches one byte per page so the kernel brings the range into memory. Returns pages touched.
 uint64_t touchPages(const void* p, size_t bytes) {
     if (!p || !bytes) return 0;
@@ -453,7 +454,7 @@ uint64_t touchPages(const void* p, size_t bytes) {
         const uintptr_t at = std::max(a, (uintptr_t)p);
         acc ^= b[at - (uintptr_t)p];
     }
-    static volatile uint8_t sink; sink = acc;
+    gTouchSink = acc;
     return pages;
 }
 

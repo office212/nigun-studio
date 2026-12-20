@@ -108,7 +108,9 @@ public:
     void releaseAll(bool sequencedOnly);
     void killAll();
     void render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod);
-    int activeVoices() const;
+    // Voices sounding after the last render() (or note-on since): cheap, for meters and the quiet check.
+    int activeVoices() const { return activeCount_; }
+    int countVoices() const;   // exact, walks every voice
     /** Cents per pitch class, copied from the song on the audio thread (no allocation). */
     void setTuning(const float* cents12) { for (int i = 0; i < 12; ++i) tuning_[i] = cents12 ? cents12[i] : 0.f; }
     /** Fractional MIDI pitch of a note after tuning (when the track's TUNED switch is on). */
@@ -169,6 +171,7 @@ private:
     uint8_t lastRr_[128];                // last round robin per key (no immediate repeats)
     Stats stats_;
     bool fallbackActive_ = false;
+    int activeCount_ = 0;
     // a small room around multisampled instruments: a few early reflections (decorrelates mono samples)
     static constexpr int kErSize = 2048;
     float erBuf_[kErSize] = {0};
