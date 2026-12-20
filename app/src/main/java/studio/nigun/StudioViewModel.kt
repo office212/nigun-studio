@@ -31,7 +31,7 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM }
+enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM, HUM }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -56,6 +56,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs(app)
     val repo = ProjectRepository(File(app.filesDir, "projects"))
     val audio = AudioController(app, prefs)
+    /** "Hum a song": record or import a hummed melody, detect it, dress it in a band (audio/hum). */
+    val hum by lazy { studio.nigun.audio.hum.HumController(this) }
     private val undo = UndoStack<Project>()
     private val saveDispatcher = Executors.newSingleThreadExecutor { Thread(it, "nigun-save") }.asCoroutineDispatcher()
 

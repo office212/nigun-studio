@@ -78,6 +78,10 @@ object NativeEngine {
     external fun nativeSamplePeak(id: Int): Float
     external fun nativeProcessFile(op: Int, inPath: String, outPath: String, a: Float, b: Float, c: Float, d: Float): Boolean
     external fun nativeRepairWav(path: String): Long
+    /** Pitch track of a sung / hummed WAV (engine/PitchTracker): [hop s, frames, then f0 Hz, voicing, dBFS, clarity per frame]; null if unreadable. */
+    external fun nativeTrackPitchFile(path: String, hopSeconds: Float): FloatArray?
+    /** The same for samples in memory (mono, any rate). */
+    external fun nativeTrackPitch(samples: FloatArray, rate: Int, hopSeconds: Float): FloatArray
     external fun nativePitchCorrectTuned(inPath: String, outPath: String, root: Int, mask: Int, strength: Float, speedMs: Float, cents: FloatArray): Boolean
     external fun nativeTrackParamCount(): Int
     /** Runs one audio callback now (tests on a machine without audio; refused while a real stream runs). */
