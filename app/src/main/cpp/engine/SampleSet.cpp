@@ -190,6 +190,67 @@ void SampleSet::finalize(bool autoCrossfade, bool measure) {
         hasPedal |= z.trigger == TRIG_PEDAL_DOWN || z.trigger == TRIG_PEDAL_UP;
         hasUndamped |= (z.flags & ZONE_UNDAMPED) != 0;
     }
+    // layerToTop (recorded drums, Instrument::startSampled): the level of the top velocity layer of a
+    // zone's keys over this zone's own level. Level: the loudest 10 ms in the first 300 ms of the
+    // recording (a stroke's attack, what a listener hears as how hard it was played), measured here on
+    // one-shot zones whose audio is in memory; the top layer's level is the geometric mean of its round
+    // robins, so a full-velocity hit plays as loud as before on average. Without audio (headers only),
+    // the layers' velGainLo chain stands in for the measured levels.
+    {
+        const size_t nz = zones.size();
+        std::vector<float> lvl(nz, 0.f);
+        std::vector<float> bySample(samples.size(), -1.f);
+        for (size_t i = 0; i < nz; ++i) {
+            const SampleZone& z = zones[i];
+            if (!(z.flags & ZONE_ONESHOT) || z.sample >= samples.size()) continue;
+            if (bySample[z.sample] < 0.f) {
+                const SampleData& sd = samples[z.sample];
+                float best = 0.f;
+                if (sd.data() && sd.frames > 0 && sd.channels > 0) {
+                    const int64_t w = std::max<int64_t>(16, (int64_t)(0.01f * kSampleRate * sd.rateRatio));
+                    const int64_t end = std::min<int64_t>(sd.frames, (int64_t)(0.3f * kSampleRate * sd.rateRatio));
+                    for (int64_t a = 0; a + w <= end; a += w) {
+                        double e = 0.0;
+                        for (int64_t k = a; k < a + w; ++k) {
+                            float x = 0.f;
+                            for (int c = 0; c < sd.channels; ++c) x += sd.data()[k * sd.channels + c];
+                            e += (double)x * x;
+                        }
+                        best = std::max(best, (float)std::sqrt(e / (double)w));
+                    }
+                }
+                bySample[z.sample] = best;
+            }
+            lvl[i] = bySample[z.sample] * std::max(1e-6f, z.gain);
+        }
+        for (size_t i = 0; i < nz; ++i) {
+            SampleZone& z = zones[i];
+            // the top layer of these keys
+            int top = -1;
+            for (const auto& o : zones)
+                if (o.trigger == z.trigger && o.loKey == z.loKey && o.hiKey == z.hiKey) top = std::max(top, (int)o.curveHi);
+            float g = 1.f;
+            if (lvl[i] > 0.f) {
+                double sl = 0.0; int n = 0;
+                for (size_t j = 0; j < nz; ++j) {
+                    const SampleZone& o = zones[j];
+                    if (o.trigger == z.trigger && o.loKey == z.loKey && o.hiKey == z.hiKey && o.curveHi == top && lvl[j] > 0.f) { sl += std::log(lvl[j]); ++n; }
+                }
+                if (n > 0) g = (float)std::exp(sl / n) / lvl[i];
+            } else {
+                int last = z.curveHi;
+                while (last < top) {   // walk up the chain of layers: the next one starts right above the last one's range
+                    const SampleZone* up = nullptr;
+                    for (const auto& o : zones)
+                        if (o.trigger == z.trigger && o.loKey == z.loKey && o.hiKey == z.hiKey && o.curveLo == last + 1) { up = &o; break; }
+                    if (!up) break;
+                    g /= clampf(up->velGainLo, 0.05f, 1.f);
+                    last = up->curveHi;
+                }
+            }
+            z.layerToTop = clampf(g, 0.1f, 10.f);
+        }
+    }
     if (!autoCrossfade || autoXfade < 0.f) { if (measure) measureCrossfades(); return; }
     // Automatic velocity crossfade: adjacent layers of the same key range, without explicit fades,
     // overlap by +-W velocity units around their boundary and fade equal-power across it.

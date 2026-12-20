@@ -466,7 +466,8 @@ class DrawnInstrumentVelocityTest {
             .first { it.kind == studio.nigun.ui.instruments.PieceKind.SNARE }
         val c = Offset(kb.left + snare.c.x, kb.top + snare.c.y)
         level(c, 60f)   // the first hit of a fresh process may sound on the stand-in while the kit's recordings load
-        report("drum kit (snare)", level(c, 34f), level(c, 96f), minDb = 6.0)
+        // recorded strokes follow the engine's velocity law (round 6): 13 dB from velocity 0.31 to 1.0
+        report("drum kit (snare)", level(c, 34f), level(c, 96f), minDb = 11.0)
     }
 
     @Test fun drawnDarbuka() {
@@ -475,9 +476,9 @@ class DrawnInstrumentVelocityTest {
         val (dc, _) = studio.nigun.ui.instruments.DarbukaLayout.center(androidx.compose.ui.geometry.Size(db0.width, db0.height))
         val d = Offset(db0.left + dc.x, db0.top + dc.y)
         level(d, 60f)
-        // the recorded darbuka (FreePats, its strokes have little velocity response) turns velocity 0.31 -> 1.0 into
-        // only about 3 dB: a sample-pack matter, reported in docs/PERFORMANCE.md section 7, not hidden here
-        report("darbuka (doum)", level(d, 34f), level(d, 96f), minDb = 2.5)
+        // round 6: the recorded strokes take their level from the engine's velocity law (0.6 x VEL_SENS) and
+        // their timbre from the layer; before, the FreePats doum's two layers (1.5 dB apart) left 3.0 dB here
+        report("darbuka (doum)", level(d, 34f), level(d, 96f), minDb = 11.0)
     }
 }
 
