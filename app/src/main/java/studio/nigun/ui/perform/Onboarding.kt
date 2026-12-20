@@ -39,10 +39,12 @@ fun FirstRunGuide(vm: StudioViewModel, modifier: Modifier = Modifier) {
     val melodyAtStart = remember { mutableIntStateOf(perf.melodyNotes) }
     val takesAtStart = remember { perf.takesDone }
     // advance when the player has done the step
-    LaunchedEffect(arr.running, arr.chord, perf.melodyNotes, ui.rec, perf.takesDone) {
+    LaunchedEffect(arr.running, arr.chord, arr.chordMode, perf.melodyNotes, ui.rec, perf.takesDone) {
+        // no chord zone (maqam scenes: the band holds the tonic by itself): no chord step
+        val noChords = arr.chordMode == studio.nigun.arranger.ChordMode.OFF
         step = when (step) {
-            GuideStep.START -> if (arr.running != 0) GuideStep.CHORD else step
-            GuideStep.CHORD -> if (arr.chord != null) { melodyAtStart.intValue = perf.melodyNotes; GuideStep.MELODY } else step
+            GuideStep.START -> if (arr.running != 0) { if (noChords) { melodyAtStart.intValue = perf.melodyNotes; GuideStep.MELODY } else GuideStep.CHORD } else step
+            GuideStep.CHORD -> if (arr.chord != null || noChords) { melodyAtStart.intValue = perf.melodyNotes; GuideStep.MELODY } else step
             GuideStep.MELODY -> if (perf.melodyNotes - melodyAtStart.intValue >= 4) GuideStep.RECORD else step
             GuideStep.RECORD -> if (ui.rec != RecState.IDLE) GuideStep.STOP else step
             GuideStep.STOP -> if (perf.takesDone > takesAtStart) GuideStep.DONE else step
@@ -52,7 +54,7 @@ fun FirstRunGuide(vm: StudioViewModel, modifier: Modifier = Modifier) {
     fun finish() { vm.prefs.onboardingDone = true; visible = false }
     val n = step.ordinal + 1
     val text = stringResource(when (step) {
-        GuideStep.START -> R.string.guide_start; GuideStep.CHORD -> R.string.guide_chord; GuideStep.MELODY -> R.string.guide_melody
+        GuideStep.START -> R.string.guide_start; GuideStep.CHORD -> R.string.guide_chord; GuideStep.MELODY -> if (arr.chordMode == studio.nigun.arranger.ChordMode.OFF) R.string.guide_melody_all else R.string.guide_melody
         GuideStep.RECORD -> R.string.guide_record; GuideStep.STOP -> R.string.guide_stop; GuideStep.DONE -> R.string.guide_done
     })
     Row(

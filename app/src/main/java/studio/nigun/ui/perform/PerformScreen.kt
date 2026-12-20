@@ -90,6 +90,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     var settingSplit by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
+    var modulating by remember { mutableStateOf(false) }
     val style = StyleLibrary.byId(arr.styleId)
     val songMode = vm.perform.songMode
     var songPlaying by remember { mutableStateOf(false) }
@@ -111,7 +112,12 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
                     Modifier.weight(1.3f).testTag("pf.instrument")) { picker = Picker.INSTRUMENT }
                 ChipButton(stringResource(R.string.pf_style), if (songMode) stringResource(R.string.pf_song, p.name) else style?.let { if (ui.hebrew) it.nameHe else it.nameEn } ?: "—", Glyph.DRUMS,
                     Modifier.weight(1.3f).testTag("pf.style")) { picker = Picker.STYLE }
-                ChordDisplay(arr.chord?.name(), arr.running, arr.beat, style?.beatsPerBar ?: 4, Modifier.weight(if (landscape) 0.8f else 0.9f))
+                // in a maqam: the maqam and a one-tap modulation (the band keeps playing); else the chord
+                val maqam = vm.perform.currentMaqam()
+                if (maqam != null && arr.chordMode == ChordMode.OFF)
+                    ChipButton(stringResource(R.string.mod_title), maqamLabel(maqam, ui.hebrew).substringBefore("  "), Glyph.KEYS,
+                        Modifier.weight(if (landscape) 0.9f else 1f).testTag("pf.modulate")) { modulating = true }
+                else ChordDisplay(arr.chord?.name(), arr.running, arr.beat, style?.beatsPerBar ?: 4, Modifier.weight(if (landscape) 0.8f else 0.9f))
                 if (landscape) RecordButton(ui.rec != RecState.IDLE, Modifier.weight(0.7f)) { vm.perform.toggleRecord() }
                 MoreButton(Modifier.width(56.dp)) { drawer = true }
             }
@@ -155,7 +161,8 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
         }
     }
     if (searching) studio.nigun.ui.search.SearchSheet(vm) { searching = false }
-    if (drawer) MoreDrawer(vm, arr, landscape, onClose = { drawer = false }, onSplit = { drawer = false; settingSplit = true })
+    if (modulating) ModulationSheet(vm.perform, ui.hebrew) { modulating = false }
+    if (drawer) MoreDrawer(vm, arr, landscape, onClose = { drawer = false }, onSplit = { drawer = false; settingSplit = true }, onModulate = { drawer = false; modulating = true })
     when (picker) {
         Picker.INSTRUMENT -> InstrumentPicker(vm, ui.hebrew, onDismiss = { picker = null })
         Picker.STYLE -> StylePicker(vm, ui.hebrew, onDismiss = { picker = null })
@@ -407,7 +414,7 @@ private fun DrawerItem(title: String, hint: String, content: @Composable ColumnS
  * drums and melody, intro/break/sync start, the hall, saving your setup as a scene.
  */
 @Composable
-private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi, landscape: Boolean, onClose: () -> Unit, onSplit: () -> Unit) {
+private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi, landscape: Boolean, onClose: () -> Unit, onSplit: () -> Unit, onModulate: () -> Unit = {}) {
     val p = vm.project.collectAsState().value ?: return
     var naming by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(onBack = onClose)
@@ -453,6 +460,9 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
                         StudioButton(Modifier.heightIn(min = 48.dp), label = stringResource(label), active = vm.perform.space == key) { vm.perform.chooseSpace(key) }
                     }
                 }
+            }
+            if (vm.perform.currentMaqam() != null && arr.chordMode != ChordMode.OFF) DrawerItem(stringResource(R.string.mod_title), stringResource(R.string.mod_hint)) {
+                StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.drawer.modulate"), label = stringResource(R.string.mod_title)) { onModulate() }
             }
             DrawerItem(stringResource(R.string.pf_save_scene), stringResource(R.string.pf_save_scene_hint)) {
                 StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.saveScene"), glyph = Glyph.PLUS, label = stringResource(R.string.pf_save_scene)) { naming = true }

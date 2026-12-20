@@ -35,7 +35,7 @@ import studio.nigun.model.ScaleType
  */
 object R4DemoSpec {
     /** After-side style of the takht passage: switch this to the takht style once it lands (e.g. "takht.classic"). */
-    const val TAKHT_STYLE = "oriental.hijaz"
+    const val TAKHT_STYLE = "takht.classic"
     /**
      * What v0.1.12 had closest to a classical takht: riq, qanun, ney, strings and bass over malfuf (2/4).
      * It has no oud and no solo violin; the band is snapped into Bayati by the scale command, as the

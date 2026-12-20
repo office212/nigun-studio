@@ -137,6 +137,31 @@ class PerformFlowTest {
         }
     }
 
+    @Test fun modulateFromThePlayScreenWithoutStopping() {
+        open()
+        rule.onNodeWithTag("scene.scene.takht").performClick(); rule.waitForIdle()
+        h.render(1.0)
+        arr.refreshState(); rule.waitForIdle()
+        assertTrue("the takht plays", arr.ui.value.running != 0)
+        val from = h.vm.perform.currentMaqam()?.id
+        val to = h.vm.perform.modulationSuggestions().first().id
+        report("takht in $from, suggestions " + h.vm.perform.modulationSuggestions().joinToString { it.id })
+        rule.onNodeWithTag("pf.modulate").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("mod.to.$to").performClick(); rule.waitForIdle()
+        report("modulating to " + h.vm.perform.modulatingTo)
+        // two bars at the scene tempo: the band lands on the next bar line and never goes silent
+        val a = h.render(2 * 4 * 60.0 / h.project.tempo + 0.2).first
+        rule.waitForIdle()
+        arr.refreshState()
+        val silent = longestSilenceMs(a)
+        report(String.format("longest silence across the modulation %d ms; scale now %s on %d", silent, h.vm.project.value?.scale, h.vm.project.value?.keyRoot))
+        assertTrue("the band keeps playing", arr.ui.value.running != 0)
+        assertTrue("no gap at the bar line", silent <= 20)
+        assertEquals("the project follows the band into the new maqam", to, h.vm.perform.currentMaqam()?.id)
+        snap("modulated")
+        rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
+    }
+
     @Test fun sectionsChangeOnTheBeatWithoutAGap() {
         open()
         h.vm.prefs.onboardingDone = true
