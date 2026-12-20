@@ -430,6 +430,9 @@ void Arranger::stopNow(int frame) {
     releaseAll(frame);
     run_ = ARS_STOPPED; T_ = 0.0; sec_ = nullptr; qOn_ = false;
     if (modOn_) applyModulation();   // a modulation asked for just before the stop still happens
+    // the band's own lift ends with the song: the next start is the player's variation again
+    if (lift_ != 0) { variation_ = userVar_; fillTarget_ = userVar_; lift_ = 0; }
+    rate_ = 1.0; trOn_ = false;
     secKind_ = SEC_MAIN; secIndex_ = variation_;
 }
 
@@ -808,10 +811,10 @@ void Arranger::playerNote(int note, float vel, bool on) {
     motif_[motifN_] = (uint8_t)note; motifVel_[motifN_] = vel; ++motifN_;
     lastOn_ = P_;
     heldSince_[note] = P_; ornamented_[note] = false;
-    // heterophony: the FOLLOW part (the takht's qanun) plays the player's note on the next 16th
+    // heterophony: the FOLLOW part (the takht's qanun) plays the player's note a 48th behind
     if (followAnswers_ && style_ && run_ == ARS_RUNNING && fp >= 0 && !(trOn_ && (double)trTo_ > T_)) {
-        const int64_t g = kPPQ / 4;
-        const int64_t due = (int64_t)std::ceil((T_ + g * 0.25) / (double)g) * g;
+        // a constant step behind the player (a 48th: 52 ms at 96 BPM), as a qanun follows a singer
+        const int64_t due = nowTick() + kPPQ / 12;
         // a newer note replaces one still waiting: in a fast run the qanun takes the latest note on the grid
         for (int i = 0; i < nPend_; ++i) if (pend_[i].direct && pend_[i].tag == 1) { pend_[i] = pend_[--nPend_]; --i; }
         for (int i = 0; i < nAct_; ++i) if (act_[i].part == fp && act_[i].written == 255 && act_[i].end > due) act_[i].end = due;

@@ -145,6 +145,63 @@ half-flat 320.244 Hz after, both within 0.01 cent), `arranger_modulation_lands_o
 with the takht playing, the band never stops, no 20 ms window around the bar line is silent (min
 rms 0.039), the player's E measures 329.4 Hz before the bar and 320.2 Hz after it (-50.5 cents).
 
+### Round 6: a transition, not a switch
+
+A modulation from the Play screen (the sheet, the chord pad's modulation buttons) now plays a bridge
+(`ModulationBridge`, engine `startTransition`): the pivot is a note both maqamat share at the same
+pitch (the new tonic first, then its ghammaz, then the old tonic); before the bar line the band's
+first phrase part (qanun, oud, keyboard) plays only the pivot and a shared neighbour, so every note is
+in tune in both maqamat; the drums play the fill's last two beats into the bar line; on the bar line
+the new tuning starts and the bridge walks to the new tonic and outlines the new jins (tonic, 2nd,
+3rd, 2nd, tonic held), so the new quarter tone is heard at once; the cello takes the pivot, then the
+new tonic. A modulation asked for in the last beat of a bar lands on the bar after (the bridge needs
+room). The drone is struck again on the new tonic on the bar line (a step, not a continuous glide:
+the band's slots have no per-part pitch bend).
+
+Measured (`BandBreathesDemoTest.bridgeNotesInTheNewTuning`, Hijaz -> Bayati on D in the muwashshah,
+everything muted but the qanun): pivot D +0.0 c before the bar line; after it E half-flat +0.5 c /
++0.5 c and F +0.0 c from the project's Bayati tuning (E -49.3 c, F -5.9 c); the bridge spans 2 beats
+before the bar line and 4 after (3.5 s at 104 BPM); the qanun alone is never silent through it (min
+20 ms rms 0.0013). Engine `arranger_modulation_bridge_pivot_then_new_jins`: C G C before, C D E D C
+after on the 16th grid from the bar line, no silent 16th from the press to two beats after.
+
+## The band listens (round 6)
+
+The Play screen's own instrument (slot 55) reaches the band inside the engine (`Renderer::handleLive`
+-> `Arranger::playerNote`; offline `CMD_PLAYER`). Setting: *The band follows me* (More drawer, on by
+default, `Prefs.bandFollows`, `CMD_FOLLOW`).
+
+- **Energy.** Velocity and density of the last 8 beats, smoothed over a bar and limited to 0.15 a bar,
+  0.5 = neutral (a player who plays nothing leaves the band exactly as written: `BandListensTest`
+  checks bars 0-3 are identical). The band's velocities x0.75..x1.25, ghost strokes and the band's
+  own phrases thinned below 0.4, the main stepped up through a fill above 0.68 / 0.84 and down below
+  0.26 (hysteresis, at most once in two bars, in the second half of a bar). Measured (Hasidic wedding,
+  offline): quiet half notes -> band gain x0.77, notes x0.68; eighths -> x1.12, band weight x1.47;
+  sixteenths -> x1.25, notes x1.31 (a busier main); silent again -> x1.00 in 5 bars; the largest
+  bar-to-bar change of the gain 0.078.
+- **Answers.** A phrase (3+ notes over a beat or more) followed by half a beat of rest: the drums play
+  their fill's last beats from the next eighth (to the bar line when it is within two beats; a 32nd
+  roll on the fill's highest sound where the fill is sparser than the groove). Measured from the last
+  note-off: 217 ms (Hasidic wedding), 246 ms (Levantine wedding), 313 ms (Mizrahi Rast, pop), 417 ms
+  (classical takht at 96 BPM). At most one answer a bar.
+- **Runs.** 4+ notes within a beat: the band's own phrase parts rest, chords x0.75, pad x0.85, for a
+  beat after the run (16 phrase notes -> 0 during a two-bar run, Mizrahi Rast).
+- **The takht listens**: the qanun (`Listen.FOLLOW`) plays the player's notes a 48th behind
+  (heterophony; its own phrases rest while the player plays), the oud (`ORNAMENT`) turns around a note
+  held a beat (upper step, the note, lower step, the note), the violins (`ANSWER`) echo the phrase's
+  last four notes in the rest after it.
+- **Bars**: every part picks its alternate per bar (not per cycle); the fourth alternate of a darbuka
+  groove with a riq plays call and response (the darbuka's tek-ka run with the riq silent, then the
+  riq's jingles with the darbuka on its doums).
+- **Endings** by family (`EndingKind`): STOP (dance bands: in tempo, a 32nd roll into one short unison
+  stroke), HELD (8 % ritardando), BROAD (slow songs, 18 %), CLASSICAL (the takht: 30 %, the lead's
+  cadence); maqam bands land on the maqam's tonic whatever drone is held (qafla). `BandListensTest`
+  presses Ending on three beats of a bar for every clocked style: it starts on the next bar line, the
+  final bass on the tonic, a ritardando stretches it where the family has one.
+
+Demos (`BandBreathesDemoTest.demos`, the whole app, scripted melody): `docs/audio/r6/hasidic-wedding.mp3`,
+`dabke.mp3`, `takht.mp3` (the takht modulates Bayati -> Saba and back, its qafla at the end).
+
 ## Forms (composition assistant, guided song)
 
 `composer/Forms.kt`, chosen in the guided song's first step ("Form") for the oriental group. All are

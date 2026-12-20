@@ -26,7 +26,7 @@ enum class SectionKind { INTRO, MAIN, FILL, BREAK, ENDING }
 /** How a band part listens to the player (engine/Arranger.h ArrListen). */
 enum class Listen {
     NONE,
-    /** plays the player's melody in heterophony, on the next 16th (the takht's qanun) */
+    /** plays the player's melody in heterophony, a 48th behind (the takht's qanun) */
     FOLLOW,
     /** echoes the end of the player's phrase in the rest after it (the strings) */
     ANSWER,

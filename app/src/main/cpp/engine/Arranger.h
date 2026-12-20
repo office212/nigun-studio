@@ -32,7 +32,7 @@
 //   fill in the gap (the variation's own fill, its last beats, from the next eighth); parts that
 //   ANSWER echo the phrase's last notes there;
 // - drops back for a RUN (4+ notes within a beat): the band's own melodic phrases rest, chords soften;
-// - listening parts (ArrListen): FOLLOW plays the player's melody in heterophony on the next 16th
+// - listening parts (ArrListen): FOLLOW plays the player's melody in heterophony a 48th behind (about 50 ms)
 //   (the takht's qanun), ANSWER echoes phrases (the strings), ORNAMENT turns around a held note (the oud).
 // A modulation with a staged bridge (ARR_STAGE 13) is a TRANSITION, not a switch: pivot notes shared
 // by both maqamat before the bar line, a drum fill into it, the new jins after it, the bass walking.

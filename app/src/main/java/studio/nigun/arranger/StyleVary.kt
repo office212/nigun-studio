@@ -55,12 +55,46 @@ internal object Vary {
                 String(CharArray(l.length) { i -> if (was != null && was[i] == l[i]) l[i] else studio.nigun.rhythm.OrnamentLayer.soften(l[i]) })
             })
         }
+        // call and response (round 6): in the fourth alternate of a darbuka groove with a riq, the
+        // darbuka calls in the second half of one bar (a tek-ka run where it rested, the riq silent)
+        // and the riq answers in the next (its jingles in sixteenths, the darbuka only on the doums)
+        if (alt == 3 && bars >= 2 && fam == Autogen.Family.DARBUKA) callAndResponse(r, lines, bars)
         // the last bar leads in: a pickup on its last eighth (a different one per alternate)
         val last = bars - 1
         val cur = bar(last)
         val lead = pickup(r, cur, alt, fam)
         put(last, lead)
         return RhythmPart(PartKind.MAIN, m.label, lines.mapValues { String(it.value) }.filterValues { l -> l.any { it != '-' } }, generated = true)
+    }
+
+    private val RIQ_NOTES = setOf(Dn.RIQ, Dn.RIQ_TIK, Dn.RIQ_TAK, Dn.RIQ_SHAKE)
+
+    private fun callAndResponse(r: Rhythm, lines: LinkedHashMap<Int, CharArray>, bars: Int) {
+        val riq = lines.keys.filter { it in RIQ_NOTES && lines[it]!!.any { c -> c != '-' } }
+        if (riq.isEmpty()) return
+        val spb = r.stepsPerBar
+        val e = Ornaments.stepsPerEighth(spb, r.num, r.den)
+        val s16 = maxOf(1, e / 2)
+        val half = spb / 2
+        fun line(n: Int) = lines.getOrPut(n) { CharArray(bars * spb) { '-' } }
+        var b = 0
+        while (b + 1 < bars) {
+            // the call: bar b, second half
+            for (i in half until spb) {
+                val at = b * spb + i
+                riq.forEach { line(it)[at] = '-' }
+                val struck = lines.any { (n, l) -> n !in RIQ_NOTES && l[at] != '-' }
+                if (!struck && (i - half) % s16 == 0) line(if (((i - half) / s16) % 2 == 0) Dn.TEK else Dn.KA)[at] = '.'
+            }
+            // the response: bar b + 1, second half (the last bar keeps its last eighth for the pickup)
+            val end = if (b + 1 == bars - 1) spb - e else spb
+            for (i in half until end) {
+                val at = (b + 1) * spb + i
+                for ((n, l) in lines) if (n !in RIQ_NOTES && DrumRole.of(n) != DrumRole.LOW) l[at] = '-'
+                if ((i - half) % s16 == 0) line(riq.first())[at] = if (((i - half) / s16) % 2 == 0) 'o' else '.'
+            }
+            b += 2
+        }
     }
 
     /**
