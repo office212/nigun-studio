@@ -125,4 +125,8 @@
     <string name="pf_bend">Pitch bend</string>
     <string name="pf_sustain">Sustain</string>
     <string name="rhythm_play_with_band">Play %1$s with a band</string>
+    <string name="my_rhythm_save">Save as my rhythm</string>
+    <string name="my_rhythm_name">Name</string>
+    <string name="my_rhythm_saved">Saved to your rhythms: %1$s</string>
+    <string name="my_rhythms">My rhythms</string>
 </resources>

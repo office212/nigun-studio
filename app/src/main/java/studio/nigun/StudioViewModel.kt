@@ -70,6 +70,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
     val midi = studio.nigun.midi.MidiInput(app, this)
+    init { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) }
     /** The band of the Play screen (arranger keyboard). */
     val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.ArrangerControllerImpl(this)
     /** The Play screen (band + keyboard) state and actions. */
@@ -382,6 +383,16 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The rhythm library browser. */
     fun openRhythms() = navigate(Screen.RHYTHMS)
+
+    /** Saves a drum clip as one of the player's own rhythms (library, Play screen band). */
+    fun saveMyRhythm(trackId: String, clipId: String, name: String) {
+        val p = _project.value ?: return
+        val t = p.track(trackId) ?: return
+        val c = t.clips.firstOrNull { it.id == clipId } ?: return
+        val stored = studio.nigun.rhythm.MyRhythms.fromClip(p, t, c, name)
+        studio.nigun.rhythm.MyRhythms.save(app().filesDir, stored)
+        toast(R.string.my_rhythm_saved, stored.name)
+    }
 
     /** Opens an instrument to play: reuses a track that already has this instrument, otherwise adds one. */
     fun playInstrument(preset: Preset) {

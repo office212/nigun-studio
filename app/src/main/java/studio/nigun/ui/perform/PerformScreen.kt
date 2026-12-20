@@ -319,7 +319,7 @@ private fun BalanceRow(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
 
 @Composable
 private fun MiniLevel(label: String, db: Float, modifier: Modifier, onChange: (Float) -> Unit) {
-    Row(modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = C.text2, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Spacer(Modifier.width(6.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { HSlider(db, -30f, 6f, 0f, Modifier.weight(1f), description = label, format = { String.format("%+.0f dB", it) }) { onChange(it) } }

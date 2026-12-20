@@ -134,7 +134,9 @@ private fun RhythmFilters(ctl: RhythmPreview, filter: RhythmLibrary.Filter, hebr
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { content() }
     }
     chips {
-        Chip(stringResource(R.string.rhythm_all), filter.styles.isEmpty()) { ctl.filter.value = filter.copy(styles = emptySet()) }
+        Chip(stringResource(R.string.rhythm_all), filter.styles.isEmpty() && !filter.mineOnly) { ctl.filter.value = filter.copy(styles = emptySet(), mineOnly = false) }
+        if (RhythmLibrary.mine.isNotEmpty())
+            Chip(stringResource(R.string.my_rhythms) + " · " + RhythmLibrary.mine.size, filter.mineOnly, Modifier.testTag("rhythm_mine")) { ctl.filter.value = filter.copy(mineOnly = !filter.mineOnly) }
         RhythmLibrary.styles.forEach { s ->
             val n = RhythmLibrary.all.count { it.style == s }
             Chip("${s.label(hebrew)} · $n", s in filter.styles, Modifier.testTag("rhythm_style_${s.name}")) {

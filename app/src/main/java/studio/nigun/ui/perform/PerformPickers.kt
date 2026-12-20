@@ -135,6 +135,9 @@ fun PresetTile(pr: Preset, hebrew: Boolean, selected: Boolean, onClick: () -> Un
 fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<StyleGroup?>(null) }
+    var scale by remember { mutableStateOf<studio.nigun.model.ScaleType?>(null) }
+    var meter by remember { mutableStateOf<String?>(null) }
+    val ctx = LocalContext.current
     var favs by remember { mutableStateOf(vm.prefs.favoriteStyles) }
     val recent = vm.prefs.recentStyles
     val current = vm.arranger.ui.collectAsState().value.styleId
@@ -161,8 +164,19 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
                 }
             }
         }
+        // maqam and meter
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StyleLibrary.all.mapNotNull { it.scale }.distinct().forEach { sc ->
+                val res = ctx.resources.getIdentifier("scale_${sc.name}", "string", ctx.packageName)
+                StudioButton(label = if (res != 0) ctx.getString(res) else sc.name, active = scale == sc, activeColor = C.sage) { scale = if (scale == sc) null else sc }
+            }
+            StyleLibrary.all.map { "${it.beatsPerBar}/${it.beatUnit}" }.distinct().sorted().forEach { m ->
+                StudioButton(label = m, active = meter == m, activeColor = C.sage) { meter = if (meter == m) null else m }
+            }
+        }
         val q = query.trim().lowercase()
         val list = StyleLibrary.all.filter { s ->
+            (scale == null || s.scale == scale) && (meter == null || "${s.beatsPerBar}/${s.beatUnit}" == meter) &&
             (group == null || s.group == group) && (q.isEmpty() || s.nameEn.lowercase().contains(q) || s.nameHe.contains(q) ||
                 s.tags.any { it.lowercase().contains(q) } || "${s.beatsPerBar}/${s.beatUnit}" == q)
         }.sortedWith(compareBy({ it.id !in favs }, { recent.indexOf(it.id).let { i -> if (i < 0) 99 else i } }))

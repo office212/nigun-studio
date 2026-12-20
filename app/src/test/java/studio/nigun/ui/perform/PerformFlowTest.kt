@@ -53,6 +53,7 @@ class PerformFlowTest {
     private val out = File("../docs/screenshots/flow").apply { mkdirs() }
     private var shot = 0
     private fun snap(name: String) {
+        arr.refreshState()          // the UI's state polling is off in tests (LiveUi.enabled = false)
         rule.waitForIdle()
         rule.onRoot().captureRoboImage(File(out, String.format("%02d-%s.png", ++shot, name)).path, roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
     }

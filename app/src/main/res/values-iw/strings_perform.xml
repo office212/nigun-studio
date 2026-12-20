@@ -125,4 +125,8 @@
     <string name="pf_bend">כיפוף צליל</string>
     <string name="pf_sustain">הדהוד</string>
     <string name="rhythm_play_with_band">נגן %1$s עם להקה</string>
+    <string name="my_rhythm_save">שמור כמקצב שלי</string>
+    <string name="my_rhythm_name">שם</string>
+    <string name="my_rhythm_saved">נשמר במקצבים שלך: %1$s</string>
+    <string name="my_rhythms">המקצבים שלי</string>
 </resources>
