@@ -234,7 +234,7 @@ class WeddingEveningTest {
 
         // off the live screen before LiveUi comes back on (its frame loop would keep later Compose tests busy)
         vm.tab(Screen.PERFORM); rule.waitForIdle()
-        h.idle()
+        settlePacks(h, vm)
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
     }
 

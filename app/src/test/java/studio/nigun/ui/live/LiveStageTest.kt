@@ -116,9 +116,7 @@ class LiveStageTest {
         vm.tab(Screen.PERFORM); idle()
         assertFalse("FLAG_KEEP_SCREEN_ON cleared after leaving", keepOn())
         vm.perform.stop(ending = false); idle()
-        val until = System.currentTimeMillis() + 30_000
-        var st = vm.audio.refreshLoading()
-        while (st.busy && System.currentTimeMillis() < until) { h.render(0.05); idle(); Thread.sleep(20); st = vm.audio.refreshLoading() }
+        settlePacks(h, vm, h.vm)
         activity.findViewById<android.view.ViewGroup>(android.R.id.content).removeAllViews(); idle()
         controller.pause().stop().destroy(); idle()
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)

@@ -26,7 +26,11 @@ import studio.nigun.ui.perform.Scenes
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SetlistsTest {
+    @org.junit.After fun restore() { studio.nigun.ui.theme.LiveUi.enabled = true }
+
     @Test fun setlistsSurviveARestartAndTravelWithTheBackup() {
+        // no polling loops on the main looper (a band left running would keep later Compose tests from going idle)
+        studio.nigun.ui.theme.LiveUi.enabled = false
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         listOf("setlists.json", "setlists.json.bak").forEach { File(app.filesDir, it).delete() }
         val h = StudioHarness()
@@ -36,6 +40,7 @@ class SetlistsTest {
         assertEquals("חתונה חסידית", live.songs[0].name)
         // a song from what is set now, a memory stored, a transition chosen, a reorder
         h.vm.perform.applyScene(Scenes.builtIn.first { it.id == "scene.takht" }); h.idle()
+        h.vm.perform.stop(ending = false); h.render(0.05)
         live.addSongFromCurrent("Takht")
         live.goTo(1)
         live.store(3, "Ney solo")
@@ -75,5 +80,7 @@ class SetlistsTest {
         assertNotNull(got.setlists.first().songs.first().opening)
         assertTrue(Setlists.file(other).isFile)
         other.deleteRecursively()
+        studio.nigun.audio.NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_STOP, 0, 0); h.render(0.05)
+        settlePacks(h, h.vm, again)
     }
 }

@@ -67,6 +67,7 @@ class LiveScreenshotsTest {
         androidx.test.espresso.Espresso.pressBackUnconditionally(); rule.waitForIdle()
         // take the live screen off before the frame loops may run again (@After turns LiveUi back on)
         h.vm.tab(Screen.PERFORM); rule.waitForIdle()
+        settlePacks(h, h.vm)
     }
 
     private fun measure(rule: ComposeContentTestRule, tag: String) {
