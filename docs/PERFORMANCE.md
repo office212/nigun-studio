@@ -1,0 +1,131 @@
+# Performance: latency, CPU and memory (round 4)
+
+**Nothing here was measured on the S25 Ultra.** Every number comes from the engine tests
+(`engine-tests/`, `sampler_tests.inc`) and the Robolectric tests on the development host: a shared
+4-core Intel Xeon at 2.1 GHz that other jobs were loading during these runs (load average 8 to 16), so
+CPU figures drift by up to 2x between runs. Treat them as upper bounds and as ratios, not as phone
+numbers. The phone's own counters are in the app (see "What the app shows" below).
+
+## 1. Touch-to-sound latency
+
+What the audio host (`app/src/main/cpp/android/OboeHost.cpp`) asks for:
+
+| Setting | Value | Why |
+|---|---|---|
+| API | AAudio (Oboe 1.9.3), OpenSL ES only if AAudio fails | lowest latency path on Android 8.1+ |
+| Performance mode | `LowLatency` | enables the fast mixer / MMAP path |
+| Sharing mode | `Exclusive` | with LowLatency this asks for the **MMAP** path (no system mixer) where the device supports it |
+| Format, rate | float, 48 kHz stereo | the engine's own format: no conversion in the callback |
+| Callback size | one burst (Oboe's default when `setFramesPerDataCallback` is not set) | |
+| Buffer | 2 bursts, grown by `oboe::LatencyTuner` only after an underrun; or a fixed number of bursts from Settings | double buffering is the lowest safe start |
+| CPU performance hint | `setPerformanceHintEnabled(true)` + `reportWorkload(voices)` each callback (new) | ADPF (Android 12+) boosts the audio core before a heavy callback (a big chord) instead of after an underrun |
+| Input (recording) | same flags, `VoicePerformance` preset, read non-blocking inside the output callback | full duplex without a second thread |
+
+The app reports, live, whether the MMAP path is actually in use (`StreamInfo.mmap`, from
+`OboeExtensions::isMMapUsed`), the burst, the buffer, AAudio's own output latency
+(`calculateLatencyMillis`), xruns, and the touch-to-engine part measured per key press
+(`TouchLatency.kt`). **Not verifiable here:** whether the S25 Ultra grants MMAP exclusive mode to this
+app, its burst size and the resulting milliseconds. Settings shows all of it.
+
+Things that add latency, to know about:
+- The master **limiter has a 3 ms lookahead** (Effects.cpp, master chain, owned by another worker):
+  every note comes out 3 ms later than it would without it. On a 4 ms burst that is most of a burst.
+  Worth a "live" mode with a zero-lookahead limiter (or a shorter lookahead) for live playing.
+- A note handed to the engine waits for the next callback: on average half a burst.
+- Bluetooth outputs add 100-250 ms (the app warns).
+
+## 2. Memory model of the sample packs
+
+Round 3 decoded every pack fully into 16-bit heap memory: 103 MB of PCM for the 9 MB of bundled Ogg,
+decoded again on every start. With packs several times larger (more velocity layers, round robins,
+release samples) that would cost hundreds of MB of heap, which is exactly what makes Android's
+low-memory killer end an app in the background.
+
+**Round 4: decode once into a PCM cache file, then mmap it** (`engine/SampleSet.h` explains it in detail).
+
+- The first time a pack is used after install or an update, it is decoded (stb_vorbis, 3 threads) into
+  `cacheDir/samples/<pack>.<hash>.pcm`: raw 16-bit PCM, every sample at a 4 KB page boundary. The hash
+  covers the pack's tables and the app build, so an update re-decodes and the stale file is deleted.
+  A small `.zones` file next to it keeps derived data (the phase alignment of velocity layers).
+- Every later load opens and maps that file: **about 1 ms for all five bundled packs** (decode was
+  1.2-2.2 s on this host). So the app preloads every bundled pack at start, at low priority, and a
+  pack a track asks for jumps the queue (separate urgent loader thread).
+- The pages are file-backed and clean. They count as the app's memory only while they are mapped in,
+  and under pressure the kernel drops them instead of killing the app. A **prefetch thread** keeps the
+  first 0.35 s of every sample of the packs in use resident (re-touched every second) and reads 0.6 s
+  (x2 for notes pitched up) ahead of every playing voice, so the audio thread does not page-fault in
+  practice. Under extreme memory pressure a fault can still happen: it costs a flash read (0.1-1 ms on
+  UFS 4), not a crash. (`mlock` would rule it out, but apps get a very small locked-memory limit, so it
+  is not relied on.)
+- **onTrimMemory** (`AudioController` registers `ComponentCallbacks2`) calls `nativeTrimMemory(level)`:
+  packs no track uses are unloaded (in the background: all of them; when memory runs low: those not
+  played in the last 20 s), and the cold part of every sample of the packs in use is dropped
+  (`madvise(MADV_DONTNEED)`; it comes back from the file through the prefetch).
+- Unloading is safe while voices play: a voice holds a reference on its pack, and a pack is freed only
+  when no voice uses it and two seconds have passed.
+- Without a cache (the directory cannot be written, or the engine tests) packs are decoded into the
+  heap as before, within a budget (`nativeSetSampleBudget`, default 1/8 of the phone's RAM); least
+  recently used packs are unloaded to make room.
+
+Measured (engine tests, all five bundled packs, 102.9 MB of PCM):
+
+| | Round 3 (heap) | Round 4 (mapped cache) |
+|---|---|---|
+| Start: load all packs | decode every start (1.2-2.2 s of CPU on 3 threads) | first start after install/update: same decode, once; every later start: **1.2 ms** |
+| One pack (guitar) | decode 50-200 ms | map **0.1-0.3 ms** |
+| Sample memory in RAM right after loading | 102.9 MB (heap, not reclaimable) | heads: 4.5 MB for the guitar pack; 37 MB for all five in the JVM test (the kernel maps 64 KB around each touched page) |
+| After 16 s of an 8-part band | 102.9 MB heap, process RSS 131 MB | 51.8 MB of the mapping in RAM, process RSS 85 MB |
+| After `trim(RUNNING_LOW)` with every pack in use | no change possible | 85.8 MB dropped, 16.6 MB left, process RSS 52 MB |
+| Disk | none | the decoded PCM: 103 MB for today's packs, in `cacheDir` (Android may clear it; it is then rebuilt on the next start) |
+
+## 3. CPU
+
+Host numbers (see the caveat at the top); per voice-second = microseconds of one core per second of
+one voice.
+
+| What | Measured |
+|---|---|
+| Sampled piano voice, one velocity layer | 845-1320 us per voice-second |
+| Sampled piano voice inside a velocity crossfade (two layers read) | 1150-1480 us per voice-second; the same benchmark on main (round 3, one layer, no variation) 1.3x cheaper, run back to back |
+| Physical models for comparison (per_kind_cpu_cost, same run) | 3500-8000 us per voice-second |
+| Sympathetic strings (48 comb strings, pedal down) | 0.6-0.9 % of one host core per piano track, only while the pedal is down or the strings still ring; nothing when quiet |
+| Voice stealing | a stolen voice keeps rendering for its 6 ms fade |
+| **8-part band**: sampled piano, strings, nylon guitar, clarinet (mono, vibrato), sampled kit, darbuka, analog bass, oud model; insert EQ and reverb on every part, compressor on the kit, bus reverb; recording to WAV at the same time; 16 s in 192-frame (4 ms) callbacks | mean 376-622 us per callback = **9-16 % of one host core**; p99 430-760 us on a quiet moment of the host (4.5 ms when other jobs ran); up to 34 voices |
+
+Not included: the convolution reverb another worker is building (its cost adds to the band figure).
+
+Polyphony: 64 sounding voices per track (96 slots: the spare ones let up to 32 stolen voices fade out
+at the same moment); physical models 26 per track (their delay lines exist for 32 slots).
+
+## 4. What the app shows (for the UI)
+
+`AudioController.info: StateFlow<StreamInfo>` (call `refreshInfo()` every 0.5-1 s while a screen shows it):
+
+- `cpuLoad` (smoothed share of the callback period, 1 = glitches) and `cpuPeak` (worst callback of the
+  last second): show as a small "engine load" bar; warn above 0.7.
+- `voices`, `voicesStolen` (since start; if it climbs while playing, the polyphony is the limit).
+- `mmap`, `exclusive`, `aaudio`, `burst`, `bufferFrames`, `latencyMs`, `perfHint`: the latency path.
+- `samplePcmMb` (PCM of the loaded packs), `sampleRamMb` (of it in RAM now), `appRamMb` (whole app RSS),
+  refreshed every 2 s off the UI thread (`refreshMemory()` forces it).
+- `standInNotes`, `packsLoading`.
+
+`AudioController.sampleLoading: StateFlow<SampleLoadState>`: `loading` (pack ids loading now),
+`progress` (0..1), `firstDecode` (true on the first start after install/update, when decoding takes
+seconds), `ready(pack)`, and every pack's state. Suggested UI: a small spinner with
+"טוען פסנתר..." / "Loading piano..." next to the instrument name while its pack is in `loading`, and on
+`firstDecode` a one-line note "preparing instruments for the first time". A note played while loading
+is **not** silent: a light synthesised stand-in plays it and crossfades into the recording when it
+arrives (80 ms), so the UI should never block playing.
+
+`AudioController.preload(packs, urgent)`: call with `urgent = false` when an instrument or a style is
+highlighted (before it is chosen) and `urgent = true` when it is chosen. All bundled packs are already
+preloaded at start; this matters for packs added later and after a trim.
+
+## 5. How to reproduce
+
+```bash
+cmake -S engine-tests -B engine-tests/build && cmake --build engine-tests/build -j2
+./engine-tests/build/engine_tests sampler          # crossfades, round robins, release, legato, pedal, quarter tones, stealing, first note, band CPU
+./engine-tests/build/engine_tests sample_          # PCM cache, trim, pack format v2
+./gradlew :app:testDebugUnitTest --tests studio.nigun.sound.SampleLoadingTest
+```
