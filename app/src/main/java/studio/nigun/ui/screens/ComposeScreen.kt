@@ -55,7 +55,7 @@ fun ComposeScreen(vm: StudioViewModel) {
                 NOTE_NAMES_SHARP.forEachIndexed { i, n -> StudioButton(label = n, active = key == i) { key = i } }
             }
             Spacer(Modifier.height(16.dp))
-            val settings = ComposeSettings(genre, mood, tempo.toInt(), structure, key, scale)
+            val settings = ComposeSettings(genre, mood, tempo.toInt(), structure, key, scale).copy(descent = project?.descent ?: studio.nigun.model.Descent.AUTO)
             StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.SPARK, label = stringResource(R.string.generate_new), active = true) { vm.compose(settings, true) }
             Spacer(Modifier.height(8.dp))
             if (project != null) StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.PLUS, label = stringResource(R.string.generate_add)) { vm.compose(settings, false) }

@@ -138,6 +138,37 @@ TEST(arranger_sections_switch_on_exact_ticks) {
     std::printf("    %zu beats, every hit exactly on its beat frame with slices of 1..256 frames\n", hits.size());
 }
 
+TEST(arranger_fill_keeps_a_pending_variation) {
+    // pressing Fill (or Break) while a change to another variation is on its way must not cancel it
+    using namespace arr;
+    std::unique_ptr<ArrStyle> st(parse(full()));
+    Driver d;
+    d.a.setStyle(st.get());
+    const int64_t beat = 24000, bar = 4 * beat;
+    d.a.command(ARR_START, 0, 0);                 // main A from bar 0
+    d.to(bar + 3 * beat + 6000);                  // bar 1, last beat
+    d.a.command(ARR_VARIATION, 1, 1);             // B with auto fill: fill A takes bar 2, then main B
+    d.to(2 * bar + beat + 100);                   // inside the auto fill
+    d.a.command(ARR_FILL, -1, 0);                 // Fill again: still heading for B
+    d.to(3 * bar + beat);
+    d.a.command(ARR_VARIATION, 2, 0);             // C without fill, at the next bar line (bar 4)
+    d.to(3 * bar + 2 * beat + 10);
+    d.a.command(ARR_BREAK, 0, 0);                 // break from beat 3 to the bar line, then C (not B)
+    d.to(6 * bar);
+    std::vector<int> want;
+    auto add = [&](int c, int n) { for (int i = 0; i < n; ++i) want.push_back(c); };
+    add(50, 4); add(50, 4);            // bars 0-1: main A
+    add(60, 4);                        // bar 2: fill A (auto fill), Fill pressed inside keeps target B
+    add(51, 3); add(70, 1);            // bar 3: main B, break on the next beat (the last one)
+    add(52, 8);                        // bars 4-5: main C
+    auto hits = d.on(0);
+    int wrong = 0;
+    for (size_t i = 0; i < std::min(hits.size(), want.size()); ++i)
+        if (hits[i].note != want[i]) { if (wrong++ < 5) std::printf("    beat %zu plays %d, want %d\n", i, hits[i].note, want[i]); }
+    CHECK(hits.size() >= want.size(), "%zu hits", hits.size());
+    CHECK(wrong == 0, "%d beats in the wrong section", wrong);
+}
+
 TEST(arranger_audio_continuous_across_section_changes) {
     using namespace arr;
     auto engp = std::make_unique<Engine>(); Engine& eng = *engp;

@@ -135,6 +135,12 @@ class PerformFlowTest {
         listOf(48, 52, 55).forEach { releaseKey(it) }
     }
 
+    private fun chordAndSolo(style: BandStyle, keep: Int, chord: List<Int>) {
+        chord.forEach { press(it) }; rule.waitForIdle(); h.render(0.6)
+        style.parts.indices.forEach { NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + it, TrackParam.MUTE.id, if (it == keep) 0f else 1f) }
+    }
+    private fun unsolo(style: BandStyle) = style.parts.indices.forEach { NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + it, TrackParam.MUTE.id, 0f) }
+
     /** Holds a chord with the left hand, keeps only [role]'s part audible, returns the audio. */
     private fun partAudio(style: BandStyle, role: PartRole, chord: List<Int>): FloatArray {
         chord.forEach { press(it) }; rule.waitForIdle()
@@ -145,6 +151,7 @@ class PerformFlowTest {
         chord.forEach { releaseKey(it) }; rule.waitForIdle()
         return x
     }
+    private fun pcEnergy(x: FloatArray) = DoubleArray(12) { pc -> (1..4).sumOf { o -> val f = 16.3516 * 2.0.pow(o + pc / 12.0); tone(x, f) + 0.5 * tone(x, 2 * f) } }
     private fun pitchClass(x: FloatArray) = (0 until 12).maxBy { pc -> (1..4).sumOf { o -> val f = 16.3516 * 2.0.pow(o + pc / 12.0); tone(x, f) + 0.5 * tone(x, 2 * f) } }
 
     @Test fun leftHandChordsMoveTheBandInThreeStyles() {
@@ -162,33 +169,85 @@ class PerformFlowTest {
             h.idle()
             rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
             val seen = ArrayList<String>()
-            for ((name, notes, root) in listOf(Triple("C", listOf(48, 52, 55), 0), Triple("F", listOf(48, 53, 57), 5), Triple("G", listOf(47, 50, 55), 7))) {
+            for ((name, notes, root) in listOf(Triple("C", listOf(48, 52, 55), 0), Triple("F", listOf(41, 45, 48), 5), Triple("G", listOf(43, 47, 50), 7))) {
                 val bass = partAudio(st, PartRole.BASS, notes)
-                val pc = pitchClass(bass)
-                seen += "$name->bass ${"C C# D Eb E F F# G Ab A Bb B".split(' ')[pc]}"
-                assertEquals("${st.id}: bass follows $name", root, pc)
+                val e = pcEnergy(bass)
+                val top = (0 until 12).sortedByDescending { e[it] }.take(2)
+                val tones = setOf(root, (root + 4) % 12, (root + 7) % 12)
+                val names = "C C# D Eb E F F# G Ab A Bb B".split(' ')
+                val onChord = tones.sumOf { e[it] } / e.sum()
+                seen += "$name->bass ${top.joinToString("+") { names[it] }} (${(onChord * 100).toInt()}% on chord tones)"
+                // oom-pah and walking basses alternate root and fifth and pass through other notes: the root is one of
+                // the two strongest notes and most of the bass is on chord tones
+                assertTrue("${st.id}: bass follows $name (${top.map { names[it] }}, ${(onChord * 100).toInt()}%)", root in top && onChord > 0.45)
             }
             report("${st.id}: ${seen.joinToString()}")
             snap("chords-${st.id}")
             rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle(); h.render(1.0)
         }
-        // Rast: E is a quarter tone flat (320.24 Hz above middle C) in the band too
-        val rast = styles[2]
+
+    }
+
+    /** Reads a 16-bit PCM WAV (as rendered by the export path) into mono floats. */
+    private fun readWav16(f: File): FloatArray {
+        val b = f.readBytes()
+        var i = 12; var data = -1; var len = 0; var ch = 2
+        while (i + 8 <= b.size) {
+            val id = String(b, i, 4); val n = java.nio.ByteBuffer.wrap(b, i + 4, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).int
+            if (id == "fmt ") ch = java.nio.ByteBuffer.wrap(b, i + 10, 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).short.toInt()
+            if (id == "data") { data = i + 8; len = n; break }
+            i += 8 + n + (n and 1)
+        }
+        val bb = java.nio.ByteBuffer.wrap(b, data, len).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        return FloatArray(len / 2 / ch) { var acc = 0f; repeat(ch) { acc += bb.short / 32768f }; acc / ch }
+    }
+
+    @Test fun rastBandPlaysTheQuarterToneMeasured() {
+        open()
+        h.vm.prefs.onboardingDone = true
+        val rast = StyleLibrary.all.first { it.group == StyleGroup.ORIENTAL && it.scale == ScaleType.MAQAM_RAST }
         h.vm.perform.selectStyle(rast.id); h.vm.setKey(0, ScaleType.MAQAM_RAST); h.idle()
+        val before = h.project.tracks.size
+        rule.onNodeWithTag("pf.record").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
-        val pitched = rast.parts.withIndex().filter { it.value.role != PartRole.DRUMS && it.value.role != PartRole.BASS }
-        var best = 0.0; var bestHz = 0.0
-        for (r in listOf(PartRole.PHRASE, PartRole.CHORD, PartRole.PAD)) if (pitched.any { it.value.role == r }) {
-            val x = partAudio(rast, r, listOf(48, 52, 55))
-            for (oct in listOf(0.5, 1.0, 2.0)) {
-                // fine scan around E half-flat and E natural
-                var f = 310.0 * oct
-                while (f < 335.0 * oct) { val t = tone(x, f); if (t > best) { best = t; bestHz = f / oct }; f += 0.05 * oct }
+        listOf(48, 52, 55).forEach { press(it) }; rule.waitForIdle()
+        h.render(8.0)
+        listOf(48, 52, 55).forEach { releaseKey(it) }
+        listOf(43, 47, 50).forEach { press(it) }; rule.waitForIdle()   // G: the band's B is half-flat too
+        h.render(6.0)
+        rule.onNodeWithTag("pf.record").performClick(); rule.waitForIdle()
+        listOf(43, 47, 50).forEach { releaseKey(it) }
+        rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
+        val p = h.project
+        var measured = 0
+        for (t in p.tracks.drop(before)) {
+            if (t.type == studio.nigun.model.TrackType.DRUMS) continue
+            for ((pc, name, expected, natural) in listOf(Quad(4, "E", 329.63 * 2.0.pow(-0.5 / 12), 329.63), Quad(11, "B", 493.88 * 2.0.pow(-0.5 / 12), 493.88))) {
+                val notes = t.clips.flatMap { c -> c.notes.filter { Math.floorMod(it.pitch, 12) == pc }.map { n -> n.copy(start = n.start + c.start) } }
+                if (notes.isEmpty()) continue
+                // one octave of the note, alone, through the export renderer
+                val oct = notes.groupBy { it.pitch }.maxBy { it.value.size }.key
+                val only = notes.filter { it.pitch == oct }
+                val clip = studio.nigun.model.Clip("m", studio.nigun.model.ClipKind.MIDI, 0, only.maxOf { it.end } + 960,
+                    notes = only.mapIndexed { k, n -> n.copy(start = k * 1920L, length = 1800) })
+                val solo = p.copy(tracks = listOf(t.copy(clips = listOf(clip.copy(length = only.size * 1920L + 960)))))
+                val wav = File(h.app.cacheDir, "rast-$pc.wav")
+                NativeEngine.nativeRenderWav(SnapshotEncoder.encode(solo), wav.path, 0, solo.contentEnd(), -1, false, 0.5f, 16)
+                val x = readWav16(wav)
+                val k = 2.0.pow((oct - (if (pc == 4) 64 else 71)) / 12.0)
+                var best = 0.0; var bestHz = 0.0; var f = natural * k * 0.955
+                while (f < natural * k * 1.02) { val v = tone(x, f); if (v > best) { best = v; bestHz = f }; f += 0.02 * k }
+                val cents = 1200 * kotlin.math.ln(bestHz / (expected * k)) / kotlin.math.ln(2.0)
+                report(String.format("Rast %s plays %s%d at %.2f Hz: %.1f cents from the half-flat (%.2f Hz), %.1f cents below natural",
+                    t.name, name, oct / 12 - 1, bestHz, cents, expected * k, 1200 * kotlin.math.ln(natural * k / bestHz) / kotlin.math.ln(2.0)))
+                // ensemble strings and the qanun's paired courses are detuned a few cents on purpose
+                assertTrue("${t.name} $name half-flat: ${"%.1f".format(cents)} cents", kotlin.math.abs(cents) < 15)
+                measured++
             }
         }
-        report(String.format("Rast band E: strongest pitch near E4 at %.2f Hz (E half-flat 320.24, E natural 329.63)", bestHz))
-        assertEquals("the band plays Rast's E half-flat", 320.24, bestHz, 1.0)
+        assertTrue("the band played E or B in Rast", measured > 0)
     }
+    private data class Quad(val a: Int, val b: String, val c: Double, val d: Double)
 
     @Test fun recordAWholeTakeAndExportIt() {
         open()

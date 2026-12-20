@@ -12,6 +12,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.nigun.StudioViewModel
 import studio.nigun.audio.NativeEngine
+import studio.nigun.model.scaleMask
 import studio.nigun.audio.TrackParam
 import studio.nigun.instruments.Family
 import studio.nigun.instruments.Preset
@@ -41,9 +42,9 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
 
     init {
         vm.viewModelScope.launch {
-            vm.project.map { p -> p?.let { Triple(it.keyRoot, it.scale, it.tempo) } }.distinctUntilChanged().collect { k ->
+            vm.project.map { p -> p?.let { listOf(it.keyRoot, it.scale, it.tempo, it.descent) } }.distinctUntilChanged().collect { k ->
                 if (k == null) return@collect
-                s.update { it.copy(tempo = k.third.toInt()) }
+                s.update { it.copy(tempo = (k[2] as Float).toInt()) }
                 if (engineReady) sendScale()
             }
         }
@@ -60,7 +61,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
 
     private fun sendScale() {
         val p = vm.project.value ?: return
-        NativeEngine.nativeArrCommand(ArrangerApi.CMD_SCALE, p.keyRoot, p.scale.mask())
+        NativeEngine.nativeArrCommand(ArrangerApi.CMD_SCALE, p.keyRoot, p.scaleMask())   // both forms when the maqam descends differently
     }
 
     private fun cmd(c: Int, a: Int = 0, b: Int = 0) {

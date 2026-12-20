@@ -194,13 +194,20 @@ void Arranger::apply(int cmd, int a, int b) {
         }
         case ARR_FILL: {
             if (run_ != ARS_RUNNING) break;
-            const int target = a < 0 ? variation_ : std::max(0, std::min(3, a));
+            // "same" = where the band is already heading: a variation change that is pending (queued main,
+            // or the target of a fill/break in progress) must not be cancelled by pressing Fill
+            int pending = variation_;
+            if (secKind_ == SEC_FILL || secKind_ == SEC_BREAK) pending = fillTarget_;
+            else if (qOn_ && qKind_ == SEC_MAIN) pending = qIndex_;
+            else if (qOn_ && (qKind_ == SEC_FILL || qKind_ == SEC_BREAK)) pending = fillTarget_;
+            const int target = a < 0 ? pending : std::max(0, std::min(3, a));
             if (secKind_ == SEC_FILL || secKind_ == SEC_BREAK) { fillTarget_ = target; break; }
             if (secKind_ == SEC_MAIN) queueFillLike(SEC_FILL, variation_, target);
             break;
         }
         case ARR_BREAK:
-            if (run_ == ARS_RUNNING && (secKind_ == SEC_MAIN || secKind_ == SEC_FILL)) queueFillLike(SEC_BREAK, 0, secKind_ == SEC_FILL ? fillTarget_ : variation_);
+            if (run_ == ARS_RUNNING && (secKind_ == SEC_MAIN || secKind_ == SEC_FILL))
+                queueFillLike(SEC_BREAK, 0, secKind_ == SEC_FILL || (qOn_ && qKind_ != SEC_MAIN) ? fillTarget_ : (qOn_ && qKind_ == SEC_MAIN ? qIndex_ : variation_));
             break;
         case ARR_SYNC_START:
             if (a == 1 && run_ == ARS_STOPPED) { run_ = ARS_WAIT_SYNC; syncIntro_ = b; }
