@@ -9,8 +9,11 @@
 #ifdef NIGUN_HOST
 #include "HeadlessHost.h"
 #else
+#include <android/asset_manager.h>
+#include <android/asset_manager_jni.h>
 #include "OboeHost.h"
 #endif
+#include "SampleSet.h"
 #include "Wav.h"
 
 using namespace nigun;
@@ -247,3 +250,50 @@ FN(jboolean, nativeRenderBlock)(JNIEnv* env, jobject, jfloatArray outL, jfloatAr
 }
 FN(jfloat, nativeGetTrackParam)(JNIEnv*, jobject, jint slot, jint id) { return gEngine->trackParam(slot, id); }
 FN(jfloat, nativeGetMasterParam)(JNIEnv*, jobject, jint id) { return gEngine->masterParam(id); }
+
+// ---------------------------------------------------------------- sample packs (assets/samples/*.nsp)
+#ifndef NIGUN_HOST
+namespace {
+jobject gAssetRef = nullptr;
+AAssetManager* gAssets = nullptr;
+bool readAsset(void* ctx, const char* name, std::vector<uint8_t>& out) {
+    auto* am = static_cast<AAssetManager*>(ctx);
+    if (!am) return false;
+    AAsset* a = AAssetManager_open(am, name, AASSET_MODE_STREAMING);
+    if (!a) return false;
+    off_t n = AAsset_getLength(a);
+    out.resize((size_t)n);
+    size_t got = 0;
+    while (got < (size_t)n) {
+        int r = AAsset_read(a, out.data() + got, (size_t)n - got);
+        if (r <= 0) break;
+        got += (size_t)r;
+    }
+    AAsset_close(a);
+    return got == (size_t)n;
+}
+}  // namespace
+#endif
+
+/** Where sample packs come from: the APK's assets (Android) or a directory (host tests). Starts the loader. */
+FN(void, nativeInitAssets)(JNIEnv* env, jobject, jobject assetManager, jstring dir) {
+    SampleSetBank& bank = SampleSetBank::instance();
+#ifndef NIGUN_HOST
+    if (assetManager && !gAssetRef) {
+        gAssetRef = env->NewGlobalRef(assetManager);   // keeps the Java AssetManager alive for the native pointer
+        gAssets = AAssetManager_fromJava(env, gAssetRef);
+        bank.setReader(readAsset, gAssets);
+    }
+#else
+    (void)assetManager;
+#endif
+    if (dir) bank.setDirectory(str(env, dir));
+    bank.start();
+}
+FN(void, nativeRequestSampleSet)(JNIEnv*, jobject, jint id) { SampleSetBank::instance().requestAsync(id); }
+/** Blocking load (export, tests). */
+FN(jboolean, nativeLoadSampleSet)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().loadNow(id) ? JNI_TRUE : JNI_FALSE; }
+/** 0 not loaded, 1 loading, 2 loaded, -1 failed. */
+FN(jint, nativeSampleSetState)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().state(id); }
+FN(jlong, nativeSampleSetBytes)(JNIEnv*, jobject) { return (jlong)SampleSetBank::instance().loadedBytes(); }
+

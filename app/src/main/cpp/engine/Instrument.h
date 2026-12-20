@@ -4,6 +4,7 @@
 #pragma once
 #include "Common.h"
 #include "Drums.h"
+#include "SampleSet.h"
 #include "Song.h"
 #include "Waveguide.h"
 
@@ -45,6 +46,16 @@ struct Voice {
     float fmtGain[3] = {1, 0.5f, 0.1f};
     // sampler
     double sPos = 0, sRate = 1; int64_t sStart = 0, sEnd = 0; bool sLoop = false;
+    // multisample (KIND_SAMPLED, and sampled hits of a drum kit)
+    const SampleData* ms = nullptr;
+    double msPos = 0.0;
+    float msRootLog = 0.f;               // log2 of the frequency the sample plays at its own rate
+    float msRate = 1.f;                  // file rate / engine rate
+    float msFixedInc = 1.f;              // drums: fixed playback increment (no pitch tracking)
+    float msGainL = 0.f, msGainR = 0.f;  // zone gain x velocity layer x pan
+    float msEnv = 1.f, msEnvCoef = 1.f;  // extra exponential decay (short drum settings, chokes)
+    int8_t msChoke = -1;
+    bool msOneShot = false, msFixed = false, msUndamped = false;
     // drums
     DrumVoice drum;
     // ---- physical models (bowed, reed, flute, brass, hammered, lute; pluck uses dl[0] over ks)
@@ -99,6 +110,10 @@ private:
     void startModel(Voice& v, int note, float vel, const float* p, float f0, bool wasActive);
     void renderModel(Voice& v, float* L, float* R, int n, const float* p, float bend, float mod);
     void releaseModel(Voice& v);
+    // multisample voices (KIND_SAMPLED and sampled drum hits)
+    void renderSampled(Voice& v, float* L, float* R, int n, const float* p, float bend);
+    bool startSampled(Voice& v, const SampleSet& set, const SampleZone& z, int note, float vel, const float* p, bool drum, float pan);
+    void chokeGroup(int group, const Voice* except);
 
     Voice voices_[kMaxVoices];
     float* ksPool_ = nullptr;
@@ -109,6 +124,13 @@ private:
     Rng rng_{12345};
     float tuning_[12] = {0};
     float tmpL_[kMaxBlock], tmpR_[kMaxBlock];
+    uint8_t rr_[128] = {0};              // round-robin counter per key
+    // a small room around multisampled instruments: a few early reflections (decorrelates mono samples)
+    static constexpr int kErSize = 2048;
+    float erBuf_[kErSize] = {0};
+    int erW_ = 0;
+    float erLp_ = 0.f;
+    bool erActive_ = false;
 };
 
 }  // namespace nigun

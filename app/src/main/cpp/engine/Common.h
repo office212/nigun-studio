@@ -48,8 +48,12 @@ enum InstrumentKind : int {
     KIND_PIPE = 14,      // church pipe organ, stops as ranks
     KIND_COMBO = 15,     // transistor combo organ
     KIND_FREEREED = 16,  // accordion, harmonium, melodica
-    KIND_COUNT = 17
+    KIND_SAMPLED = 17,   // multisampled recordings (SampleSet.h): piano, string sections ...
+    KIND_COUNT = 18
 };
+
+// Kinds rendered by the waveguide / physical-model code (PhysicalModels.cpp).
+inline bool isModelKind(int k) { return k == KIND_PLUCK || (k >= KIND_BOWED && k <= KIND_FREEREED); }
 
 // Flush denormals to zero for the lifetime of the object (audio callback / offline render).
 // Decaying filter and reverb states otherwise fall into denormal range and cost 10-100x.

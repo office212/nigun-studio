@@ -80,4 +80,13 @@ object NativeEngine {
     external fun nativeGetTrackParam(slot: Int, id: Int): Float
     external fun nativeGetMasterParam(id: Int): Float
     external fun nativeMasterParamCount(): Int
+
+    /** Sample packs (assets/samples): where they come from, and their loading. Ids: SampleSetIds. */
+    external fun nativeInitAssets(assetManager: Any?, dir: String?)
+    external fun nativeRequestSampleSet(id: Int)
+    /** Blocking load (export, tests). */
+    external fun nativeLoadSampleSet(id: Int): Boolean
+    /** 0 not loaded, 1 loading, 2 loaded, -1 failed. */
+    external fun nativeSampleSetState(id: Int): Int
+    external fun nativeSampleSetBytes(): Long
 }
