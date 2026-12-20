@@ -21,6 +21,7 @@ object Dn {
     const val BENDIR_DOUM = 101; const val BENDIR_TAK = 102; const val MAZHAR_DOUM = 103; const val MAZHAR_JINGLE = 104
     const val SAGAT_OPEN = 105; const val SAGAT_CLOSED = 106; const val DARBUKA_ROLL = 107; const val DARBUKA_POP = 108
     const val POYK = 109; const val POYK_CYMBAL = 110; const val DOHOLLA = 111; const val TABL_DOUM = 112; const val TABL_TAK = 113
+    const val KATEM_DOUM = 114; const val KATEM_TAK = 115; const val RIQ_TIK = 116; const val RIQ_SHAKE = 117
 
     /** English and Hebrew names of every drum note, for the step sequencer rows. */
     val names: Map<Int, Pair<String, String>> = mapOf(
@@ -42,6 +43,8 @@ object Dn {
         104 to ("Mazhar jingles" to "מזהר צלצלים"), 105 to ("Sagat open" to "צאגאת פתוח"), 106 to ("Sagat closed" to "צאגאת סגור"),
         107 to ("Darbuka roll" to "דרבוקה גלגול"), 108 to ("Darbuka pop" to "דרבוקה פופ"), 109 to ("Poyk" to "פויק"),
         110 to ("Poyk cymbal" to "מצילת פויק"), 111 to ("Doholla doum" to "דוהולה דום"), 112 to ("Tabl doum" to "טבל דום"), 113 to ("Tabl tak" to "טבל טק"),
+        114 to ("Katem doum" to "קתם דום"), 115 to ("Katem tak" to "קתם טק"), 116 to ("Riq tik" to "ריק טיק"),
+        117 to ("Riq shake" to "ריק ניעור"),
     )
 }
 
@@ -55,9 +58,9 @@ enum class DrumRole {
     /** cowbell, agogo, claves, triangle, ride bell: the bell patterns */ BELL;
 
     companion object {
-        private val low = setOf(35, 36, 84, 89, 92, 93, 96, 98, 101, 103, 109, 111, 112)
-        private val back = setOf(37, 38, 39, 40, 85, 87, 90, 94, 97, 99, 102, 113, 108, 107)
-        private val time = setOf(42, 44, 51, 54, 69, 70, 86, 88, 104, 106)
+        private val low = setOf(35, 36, 84, 89, 92, 93, 96, 98, 101, 103, 109, 111, 112, 114)
+        private val back = setOf(37, 38, 39, 40, 85, 87, 90, 94, 97, 99, 102, 113, 108, 107, 115)
+        private val time = setOf(42, 44, 51, 54, 69, 70, 86, 88, 104, 106, 116, 117)
         private val open = setOf(46, 49, 57, 105, 110, 100)
         private val bell = setOf(53, 56, 67, 68, 75, 80, 81)
         fun of(note: Int): DrumRole = when (note) {

@@ -575,6 +575,8 @@ object Presets {
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.MAZHAR),
         drums("perc.sagat", "Sagat (finger cymbals)", "צאגאת", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.5f, REV_MIX to 0.2f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.SAGAT, sampled = true),
+        drums("perc.katem", "Katem (deep frame drum)", "קתם", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.55f, REV_MIX to 0.18f,
+            fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.BENDIR),
         drums("perc.tabl", "Tabl Baladi (big drum)", "תבל בלדי", KIT_ORIENTAL, REV_ON to 1f, REV_SIZE to 0.6f, REV_MIX to 0.18f,
             fam = Family.ORIENTAL_PERCUSSION, inst = InstrumentIds.TABL),
         drums("perc.tof", "Tof (frame drum)", "תוף מרים", KIT_WORLD, K3 to 0.8f, REV_ON to 1f, REV_SIZE to 0.5f, REV_MIX to 0.15f,
@@ -628,6 +630,7 @@ object Presets {
         "perc.mazhar" -> listOf(103, 104)
         "perc.sagat" -> listOf(105, 106)
         "perc.tabl" -> listOf(112, 113)
+        "perc.katem" -> listOf(114, 115)
         "perc.tof" -> listOf(89, 90)
         "klezmer.poyk" -> listOf(109, 110)
         "drums.world", "drums.oriental" -> listOf(84, 85, 86, 88, 89, 98)
