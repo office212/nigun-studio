@@ -35,6 +35,18 @@ object BandMix {
     const val MELODY_FRONT_DB = 3f
 
     /**
+     * The front goes into the instrument's own gain (GAIN), not onto the fader: the fader (VOLUME_DB)
+     * stops at +6 dB, so fader + 3 dB left the top 3 dB of the melody fader (-30..+6) doing nothing
+     * (round 6; several scenes sit at +3). GAIN reaches +15 dB, room for the front over the loudest
+     * preset (+12, PresetLevels); were it ever short, the rest goes onto the fader ([melodyVolumeDb]).
+     */
+    fun melodyGainDb(presetGainDb: Float): Float = TrackParam.GAIN.clamp(presetGainDb + MELODY_FRONT_DB)
+
+    /** The live slot's VOLUME_DB for a melody fader at [faderDb]: the fader itself (plus what GAIN could not take). */
+    fun melodyVolumeDb(faderDb: Float, presetGainDb: Float): Float =
+        TrackParam.VOLUME_DB.clamp(faderDb + (presetGainDb + MELODY_FRONT_DB - melodyGainDb(presetGainDb)))
+
+    /**
      * Level of an accompanying part relative to the style's own balance, by role: a phrase part (a
      * counter-melody) steps back. Only phrases: chord and pad parts carry a style's body, and the
      * style's loudness (StyleLevels) must not move with its make-up.
