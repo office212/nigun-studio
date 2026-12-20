@@ -1,4 +1,4 @@
-# Screens and capabilities: 0.1.9 → round 3
+# Screens and capabilities: 0.1.9 → round 3 → round 4
 
 Nothing that existed in 0.1.9 was removed. Every screen still exists, and every one now belongs to one of
 the six tabs. The automated screenshot test (`AppScreensTest`) opens all 18 screens in Hebrew and English,
@@ -49,3 +49,25 @@ Every screen also shows one sentence explaining what it is for; tap the sentence
 - First-run guide that ends with your own recorded take.
 - Measured touch-to-sound latency (Settings).
 - Instrument range test by touch (`docs/RANGES.md`).
+
+## Round 4: v0.1.12 → this version
+
+Nothing that existed in v0.1.12 was removed: every screen, tab, instrument preset id, style id, rhythm,
+button and setting is still there. Two leftover Play-screen rows (chord tools, balance sliders) moved into
+the Play screen's **More** drawer, which holds every one of their controls. `AppScreensTest` now opens
+20 screens plus the More drawer and the search sheet, in Hebrew and English, portrait and landscape, dark
+and light, and fails on any cut-off text.
+
+| In v0.1.12 | In round 4 | Changed |
+|---|---|---|
+| Play screen: instrument, style, Start/Stop, tempo, Intro, A-D, Fill, Break, Ending, Sync, record, three volume sliders, chord tools, keyboard | **Play**: a row of one-tap **scenes** and a search button on top; instrument, style, chord (or, in a maqam, the maqam and its modulation), Record, **More**; A-D, Fill, Ending, Start; octave and mini-map; keyboard | Tempo + tap tempo, left-hand mode, split, hold chord, balance, Intro, Break, Sync, hall, save scene moved into the **More** drawer, each with one sentence of explanation. A "loading piano…" note while recordings load |
+| — | **Scenes** (new): Hasidic wedding, slow nigun, Mizrahi Rast, dabke, piano solo, pop, jazz, classical takht, oud taqsim, qanun taqsim, Levantine wedding, sama'i, muwashshah, modern Mizrahi; plus your own saved scenes | One tap sets instrument, style, tempo, maqam, balance and hall, and band scenes start playing (tested: first sound 3-5 ms after the tap) |
+| — | **Search** (new, Play and Create): scenes, instruments, styles, rhythms, maqamat (Hebrew, Arabic, English and alternate spellings), projects and screens; with an empty query, favourites and recents | |
+| — | **Make a song** (new, Create): style → chords (picked or played) → form (intro/verse/chorus, or for oriental styles taqsim, sama'i, longa, bashraf, muwashshah, dulab) → melody → a full song in the studio and a WAV | |
+| — | **Modulation sheet** (new, Play): the usual modulations from the current maqam and the way home; the band moves on the next bar line without stopping | |
+| Maqam & tuning | Same screen, plus a **maqam page** per maqam (30): degrees on a keyboard and an oud neck, ajnas, ghammaz, sayr, phrases, play the scale or a phrase; tuning schools (Levantine, Egyptian, Iraqi, Turkish); per-degree fine tuning saved with the project | |
+| Rhythms (272) | Same, plus **ornament layers** per rhythm (ka, tek-ka, rolls, riq shakes, sagat, claps) and two new wedding rhythms | |
+| Instruments | Same screens; 18 sample packs instead of 5 (piano 8 velocity layers, recorded drum kit, solo violin, cello, upright and electric bass, steel and nylon guitar, trumpet, tenor and alto sax, accordion, recorded qanun and ney notes); physical models of oud, qanun, ney, Arabic violin, kamancheh rebuilt; new katem | Every old preset id still loads; where a recording replaced a model, the model stays under a `.model` id |
+| Mix | Same, plus a **reverb space** picker (room, small hall, wedding hall, synagogue (stone chapel), plate, classic) with pre-delay and width | Projects saved before round 4 now open with the small hall instead of the old algorithmic reverb; "Classic" brings the old one back |
+| Settings | Same, plus **sound for** speaker / headphones / automatic, the audio thread's peak load, MMAP, voices faded to make room, and memory of the instrument recordings | |
+| Last screen | The app reopens on the tab you were on | |
