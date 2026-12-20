@@ -331,3 +331,36 @@ has them).
   instrument, the band and the likely next ones should be requested ahead of the first note (the
   bank's requestAsync), and a "loading" state shown while a big pack decodes. A pack could also be
   split (attack portions first) if the engine wants to play before the whole pack is decoded.
+
+## 7. Round 5: searched again for the oud and the Arabic instruments
+
+Same policy as section 1 (unclear licence = not used). Round 4's rejections were not redone. Searched:
+Freesound (site search with and without the CC0 / Attribution filters, by uploader for every CompMusic
+recordist, and by sound id around the CompMusic Istanbul sessions), Wikimedia Commons (categories: the
+search API refused this host, and the file server rate-limited it after the first download), the
+Internet Archive (advanced search by title and subject, licence read from each item's metadata),
+Zenodo / CompMusic Dunya, sfzinstruments.github.io (Karoryfer, Versilian, others), VCSL's file tree.
+
+| Candidate (author) | Licence (where verified) | What it is | Decision |
+|---|---|---|---|
+| **Freesound 115399 "oud.wav"** (xserra / Xavier Serra, CompMusic; musician Hamza Zeytinoglu, Istanbul, 20 Feb 2011, Sony PCM-D50) | CC BY 4.0 (sound page) | 56 s of solo oud, close, quiet room | **Measurement reference** (oud.turkish fit). As samples: 204 notes, 15 ring >= 0.6 s before the next stroke (6 >= 1 s), on 9 semitones, makam intonation (median 14 cents off equal temperament): not enough for an instrument; kept as the candidate for a hybrid (recorded attacks) |
+| Freesound 115393 bouzouki, 115394/115395 cümbüş, 115400 tanbur, 115401 yaylı tanbur, 115398 ney, 115392 bendir, 115396 darbuka, 115397 kudüm (same session) | CC BY 4.0 | solo phrases | **Measurement references** (bouzouki, buzuq/saz via the tanbur, kamancheh via the yaylı tanbur, ney). Percussion left to the rhythm worker |
+| **Freesound 162410 "Fez-ud_tuning.flac"** (hieronyme; Zoom H2, Fez, 2010) | CC BY 4.0 | an ud being tuned: open strings plucked and left to ring | **Measurement reference** (world.oud fit: decay of open strings). As samples: 19 notes >= 0.6 s on 8 semitones, drifting while tuned; a field recording (room noise -44 dB) |
+| **Freesound 640582 "Oud_Body_Moving_Hits.wav"** (gokalp_gonen; two AKG CK93, Zoom H6) | CC0 (sound page; a foley recordist's own session) | knuckle taps on an oud's body | **Measured: the oud's body modes** (91, 138, 208, 250-330, 440-885 Hz) now in the model. Not bundled |
+| Freesound 194700 (ajaysm, uşşak motif on kemençe, 10 s) | CC BY 4.0 | short motif | measurement reference for the kamancheh (a proxy) |
+| Freesound 338238 (brightonmatt2, "Old guy playing the rebab", Morocco) | CC0 | field recording, a performer who is not the uploader | measurement reference only (a proxy); not bundled (the performer's consent is not stated) |
+| Freesound 128355 (kafokafo "oud and ney"), 386064 (processed oud), 424388 | CC0 | mixes, effects | not usable |
+| Freesound 160461 "Oud.wav" (deleted user) | CC0 | "the original samples ... I put them into my Akai 2000, looped them": a sampler set of unknown origin | **Rejected** (provenance) |
+| Wikimedia Commons "Oud open Strings.ogg" (Bottomline), "Oud music by Andy R. Jordan" (WMF commission) | CC BY-SA 3.0 (+ GFDL) | open strings, 6 notes, 22 kHz; a performance | **Rejected for bundling** (share-alike); "Oud open Strings" used for measurement only (not in the repository) |
+| Zenodo 1291776 Arab-Andalusian corpus (CompMusic) | CC BY-NC 4.0 | 164 concert recordings | **Rejected** (NonCommercial; the rights holders of the audio are not named) |
+| Internet Archive "Egypt Oud Challenge" (ChrisK) | CC public domain (old deed) | oud over a drum machine, MP3 | not usable as samples (the drum loop runs under every note) |
+| Internet Archive "turkish-instrumental-music" | CC0 label | re-uploads of stock-music tracks by a throwaway account | **Rejected** (the uploader is not the rights holder) |
+| Internet Archive aporee "Duo Oud/Darbouka", Bahrain | Public Domain Mark (by the recordist) | field recording of street performers with a generator behind | **Rejected** (performers' rights; noise) |
+| Karoryfer "Kemençe Of The Black Sea", "Turkish Rebab" | commercial | | **Rejected** |
+| Pianobook instruments | free download; its terms do not allow redistributing the samples | | **Rejected** |
+| VCSL (Versilian) | CC0 | no oud, kamancheh, qanun or ney; plucked strumstick, dan tranh, psaltery | nothing for the Arabic instruments |
+
+**Result:** no new pack this round. What exists with a clean licence is either too few sustained notes
+(the Istanbul and Fez ouds) or not the instrument (proxies for the kamancheh). Those recordings were
+used to **measure** the models (docs/SOUND_RANKING.md, section 3), which is where they moved the most:
+the oud's long-term spectrum from 12.4-15.8 dB to 5.0-8.6 dB of real ouds.

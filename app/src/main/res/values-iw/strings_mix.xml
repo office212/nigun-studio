@@ -168,6 +168,11 @@
     <string name="st_battery_oneui">בסמסונג: הגדרות ← יישומים ← Nigun Studio ← סוללה ← ללא הגבלה. ודאו גם ש־Nigun Studio לא נמצאת בהגדרות ← סוללה ← הגבלות שימוש ברקע ← יישומים במצב שינה.</string>
     <string name="st_battery_allow">לאפשר שימוש בסוללה ללא הגבלה</string>
     <string name="st_open_app_settings">פתיחת הגדרות האפליקציה</string>
+    <string name="st_touch">מגע</string>
+    <string name="st_touch_sub">עוצמת המכה קובעת את עוצמת הצליל: נגיעה קלה בקצה האצבע שקטה, מכה חזקה עם יותר אצבע רועשת. בחרו כמה כוח צריך לעוצמה מלאה.</string>
+    <string name="st_touch_soft">קל</string>
+    <string name="st_touch_normal">רגיל</string>
+    <string name="st_touch_hard">חזק</string>
     <string name="st_haptics">רטט</string>
     <string name="st_haptics_on">רטט בזמן נגינה</string>
     <string name="st_haptics_sub">נקישה קצרה מתחת לאצבע על קלידים, פדים ומיתרים</string>

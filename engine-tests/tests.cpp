@@ -1104,8 +1104,10 @@ TEST(sampled_velocity_layers_and_release) {
         Song b = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 960, 66, 1.f}})});
         auto ra = offline(a, ps, pool, 960, 0.f), rb = offline(b, ps, pool, 960, 0.f);
         double d = db(rms(rb.L, 4800, 14400) / rms(ra.L, 4800, 14400));
-        const double want = -db(0.5 + 0.5 * 8.0 / 63.0);
-        std::printf("    velocity 72 vs 127 inside the loud layer: %+.2f dB (velGainLo 0.5 curve: %.2f dB)\n", d, want);
+        // the recorded layer's own curve, plus half the engine's velocity law on top (round 5:
+        // velocityGain(vel, 0.5 x VEL_SENS), 16 dB x VEL_SENS from velocity 0 to 1)
+        const double want = -db(0.5 + 0.5 * 8.0 / 63.0) + 16.0 * (1.0 - 72.0 / 127.0);
+        std::printf("    velocity 72 vs 127 inside the loud layer: %+.2f dB (velGainLo 0.5 curve + half the velocity law: %.2f dB)\n", d, want);
         CHECK(std::fabs(d - want) < 0.5, "layer velocity span %.2f dB, want %.2f", d, want);
     }
     // release: note-off fades with AMP_R; a looped sample sustains while held

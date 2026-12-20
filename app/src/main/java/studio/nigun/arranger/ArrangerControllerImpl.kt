@@ -146,12 +146,15 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
     } ?: Presets.defaultInstrument
 
     private fun partVolume(part: StylePart): Float =
-        part.volumeDb + BandMix.styleGainDb(style?.id) + if (part.role == PartRole.DRUMS) s.value.drumsVolumeDb else s.value.bandVolumeDb
+        part.volumeDb + BandMix.styleGainDb(style?.id) + BandMix.roleOffsetDb(part.role) +
+            if (part.role == PartRole.DRUMS) s.value.drumsVolumeDb else s.value.bandVolumeDb
 
     private fun applyPartSounds() {
         val st = style ?: return
         st.parts.take(ArrangerApi.MAX_PARTS).forEachIndexed { i, part ->
-            val values = presetFor(part).toParamMap().toMutableMap()
+            val preset = presetFor(part)
+            val values = preset.toParamMap().toMutableMap()
+            BandMix.partEq(part.role, preset.params, st.parts.any { it.role == PartRole.BASS }).forEach { (k, v) -> values[k.name] = v }
             values[TrackParam.VOLUME_DB.name] = partVolume(part)
             values[TrackParam.PAN.name] = part.pan.coerceIn(-1f, 1f)
             values[TrackParam.SEND_A.name] = BandMix.sendA(part.role)
@@ -169,7 +172,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         s.update { it.copy(melodyPresetId = preset.id) }
         ensureEngine()
         val values = preset.toParamMap().toMutableMap()
-        values[TrackParam.VOLUME_DB.name] = s.value.melodyVolumeDb
+        values[TrackParam.VOLUME_DB.name] = s.value.melodyVolumeDb + BandMix.MELODY_FRONT_DB
         values[TrackParam.SEND_A.name] = BandMix.MELODY_SEND_A
         values[TrackParam.TUNED.name] = 1f
         NativeEngine.nativeSetTrackParams(ArrangerApi.LIVE_SLOT, FloatArray(TrackParam.entries.size) { k ->
@@ -183,7 +186,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         style?.parts?.take(ArrangerApi.MAX_PARTS)?.forEachIndexed { i, part ->
             NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + i, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(partVolume(part)))
         }
-        NativeEngine.nativeSetTrackParam(ArrangerApi.LIVE_SLOT, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(s.value.melodyVolumeDb))
+        NativeEngine.nativeSetTrackParam(ArrangerApi.LIVE_SLOT, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(s.value.melodyVolumeDb + BandMix.MELODY_FRONT_DB))
     }
 
     // ------------------------------------------------------------------ band control

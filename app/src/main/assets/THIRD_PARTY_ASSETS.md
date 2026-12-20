@@ -77,6 +77,10 @@ attack); release noises are release-trigger zones of pack format 2 (`docs/SAMPLE
 | qanun_rec.nsp | Freesound 211133 "kanun_moderate_Chromatic_moreIsolated.mp3" (barisbozkurt / Barış Bozkurt, CompMusic) | https://freesound.org/people/barisbozkurt/sounds/211133/ (public HQ preview, Ogg; the original is an MP3) | CC0 1.0 (sound page) | 33 notes F3-E6 cut at their onsets | partial: one take per semitone, one dynamic, lossy source; octave from the descending scale; measured cents kept (up to +-25) |
 | ney_rec.nsp | Freesound 440815 "ney-1.wav", 440816 "ney-01.wav", 440817 "Ney Melody_09.wav" (avnonsen, "home record"); Freesound 194637 "Scale of Huzzam Makam" (ajaysm / Ajay Srinivasamurthy, recorded at the Galata Electroacoustic Orchestra programme, Genova 2013; the original is an MP3) | https://freesound.org/people/avnonsen/sounds/440815/ (and 440816, 440817), https://freesound.org/people/ajaysm/sounds/194637/ (public HQ previews) | CC0 1.0 (avnonsen); **CC BY 4.0** (ajaysm) (sound pages) | 16 steady notes (>= 0.9 s within +-0.25 semitone) cut out of the phrases and the scale, one per pitch, F4-D6 (5 from ajaysm: 73, 74, 81, 84, 86) | partial; each take's pitch measured over the held note and rounded to the nearer key; looped; the player's intonation (up to +-50 cents, the makam's own steps) kept in the zones |
 
+Round 5 added no audio: the recordings found this round (an oud, an ud being tuned, the knuckle taps on
+an oud's body, the CompMusic Istanbul session) were used only to measure the physical models; nothing
+from them is in the app. See docs/SAMPLE_SOURCES.md section 7.
+
 Sizes and decoded memory per pack, and the measurements (layers, round robins, loops, tails): see
 `docs/SAMPLE_SOURCES.md`. Still synthesised (no clean recording found): oud, kamancheh, Arabic violin,
 buzuq, saz, daf, katem, tabl, poyk, darbuka roll and pop of the metal darbuka; the instruments' physical models are

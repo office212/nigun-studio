@@ -1,4 +1,42 @@
-# A/B listening files (round 4)
+# A/B listening files
+
+## Round 5: loudness-matched, three versions
+
+Round 4's files below differ in loudness between the sides (up to 4 LU), and a louder file tends to
+sound "better". Round 5 renders **the same passages** (R4DemoSpec's piano, strings, drums and four
+band passages; OrientalDemoSpec's oud, qanun, ney, Arabic violin, kamancheh, santur and buzuq phrases)
+with **three** versions, each through its own engine, sample packs, presets and default master chain:
+
+- `v0112`: release v0.1.12 (c8dcafe), the same "before" as round 4;
+- `v0116`: release v0.1.16 (0328bdd), the version the user last heard (presets frozen in
+  `scripts/demos/specs/r4-v0116.spec` and `oriental-v0116.spec`);
+- `after`: this tree.
+
+Then every side of a passage is set to the **same integrated loudness, -18 LUFS** (ITU-R BS.1770,
+gated) by a plain gain, and the whole passage is set lower together if any side would peak above
+-1 dBTP (true peak, 4x oversampled): no limiting, no clipping, the sides stay matched
+(`scripts/demos/loudmatch.py`). 192 kbps MP3, `docs/audio/r5-ab/<passage>-<side>.mp3`; the
+measurements of every file are written next to them in `docs/audio/r5-ab/levels.md`.
+
+**One command** (from the repository root; runs the two export tests through Gradle, builds the
+three engines, renders, matches, encodes and measures):
+
+    scripts/demos/render_ab_r5.sh
+
+**Status:** the scripts are ready and were run on this branch (levels.md is that run: every side of
+every passage at -18.0 LUFS, except the drums passage at -19.2 LUFS, lowered together because
+v0.1.16's and this tree's drums peak at -1.0 dBTP there; clicks: 0 on every v0116 and after file,
+1-23 on v0112's as in round 4). **The MP3s are not committed from this branch**: the lead re-renders
+after all round-5 branches are merged (the drums, styles and quarter-tone changes land in other
+branches and change these passages), with the command above.
+
+What the files can and cannot show: the band passages use R4DemoSpec's own mix (part volumes and a
+lead at -2 dB), not the Play screen's new default mix (BandMix, measured separately in
+[SOUND_RANKING.md](SOUND_RANKING.md) section 5); velocities are the demo's (0.55-0.95), so the new
+velocity law shows as a wider dynamic inside each passage, not as a level difference (the levels are
+matched).
+
+## Round 4
 
 Same notes, same tempo, same tuning: **before** = v0.1.12 (its own engine, presets and samples, rebuilt
 from the tag), **after** = this version. Rendered offline by the scripts named below, through each side's

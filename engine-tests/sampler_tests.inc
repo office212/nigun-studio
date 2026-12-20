@@ -674,7 +674,8 @@ TEST(sampler_first_note_is_never_silent) {
         std::printf("    clarinet requested and played at once: state %d at the first callback, first callback peak %.3f, "
                     "loaded after %.0f ms (%d callbacks), stand-in %u, upgrades %u, silent callbacks %d\n", stateAtFirst, first, ms, cb,
                     inst->stats().fallbackNotes, inst->stats().upgrades, [&] { int s = 0; for (size_t i = 0; i + 192 <= all.size(); i += 192) { float p = 0; for (size_t k = 0; k < 192; ++k) p = std::max(p, std::fabs(all[i + k])); s += p < 1e-4f; } return s; }());
-        CHECK(first > 0.005f, "first callback sounds (%.4f)", first);
+        // (0.0035: round 5's velocity law plays velocity 0.8 at VEL_SENS 0.7 4.5 dB under full level, was 1.8 dB)
+        CHECK(first > 0.0035f, "first callback sounds (%.4f)", first);
         CHECK(bank.state(5) == 2, "the pack loaded");
         CHECK(inst->stats().fallbackNotes == 0 || inst->stats().upgrades == 1, "a stand-in note hands over");
     }
