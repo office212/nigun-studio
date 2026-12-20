@@ -455,6 +455,11 @@ TEST(arranger_does_not_allocate_and_fits_cpu) {
         for (int k = 0; k < sc.bars * 8; ++k) ph2.push_back({k * 480, 400, 76 + (k % 3), 0.5f});
         sc.parts.push_back(arp); sc.parts.push_back(ph1); sc.parts.push_back(ph2);
     }
+    // three more alternates of every main (the engine mixes one per part each cycle) and human feel on
+    s.feel = 100;
+    const size_t nsec = s.secs.size();
+    for (size_t k = 0; k < nsec; ++k) if (s.secs[k].kind == SEC_MAIN)
+        for (int a = 1; a <= 3; ++a) { Sec c = s.secs[k]; for (size_t p = 1; p < c.parts.size(); ++p) for (auto& n : c.parts[p]) n.note += a % 2; s.secs.push_back(c); }
     auto blob = encode(s);
     CHECK(eng.setStyle(blob.data(), blob.size(), &err), "%s", err.c_str());
     const int kinds[8] = {KIND_DRUMS, KIND_ANALOG, KIND_PIANO, KIND_BOWED, KIND_FREEREED, KIND_PLUCK, KIND_REED, KIND_LUTE};
