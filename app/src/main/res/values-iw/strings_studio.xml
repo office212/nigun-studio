@@ -17,4 +17,15 @@
     <string name="ac_wave_hint">גרור את הקצוות לחיתוך, את הנקודות לפייד, ובשאר המקום לגלילה. הקשה כפולה מפצלת שם.</string>
     <string name="ac_fit">התאם</string>
     <string name="ac_grid">גריד</string>
+    <string name="auto_write">הקלטה</string>
+    <string name="auto_write_desc">בזמן שהשיר מתנגן, הזזת עוצמה, פאן, שליחות או פילטר של ערוץ נרשמת לנתיב האוטומציה שלו. מציירים נתיבים במסך העיבוד.</string>
+    <string name="mst_title">מאסטר</string>
+    <string name="mst_button">מאסטר</string>
+    <string name="mst_desc">לחיצה אחת: השיר מרונדר דרך שרשרת המאסטרינג שלמטה, והלימיטר מכוון כך שהשיר יגיע ליעד העוצמה והשיאים יישארו מתחת לתקרה. הכפתורים שלמטה נשארים שלך.</string>
+    <string name="mst_target">יעד עוצמה (LUFS)</string>
+    <string name="mst_target_hint">‎−14 סטרימינג · ‎−16 שקט ודינמי · ‎−11 / ‎−9 חזק (חתונה, מועדון)</string>
+    <string name="mst_working">מודד את השיר…</string>
+    <string name="mst_result">%1$.1f LUFS · שיא אמיתי %2$.1f dBTP · הגברת לימיטר ‎+%3$.1f dB (יעד %4$.0f)</string>
+    <string name="mst_failed">אין מה למסטר: השיר שקט</string>
+    <string name="mst_pushed">יעד חזק: סף מדחס הדבק הורד ב-%1$d dB כדי להגיע אליו בלי למעוך את השיאים.</string>
 </resources>

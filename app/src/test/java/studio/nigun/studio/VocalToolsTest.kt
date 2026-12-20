@@ -20,6 +20,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import studio.nigun.audio.NativeEngine
 import studio.nigun.edit.VocalTools
 import studio.nigun.edit.VocalTools.Harmony
@@ -39,10 +42,12 @@ import studio.nigun.model.ScaleType
  * spread around the nearest semitone is reported before and after).
  * Pitch is measured by tracking the written file again with the engine's pYIN tracker.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class VocalToolsTest {
     private val res = File("src/test/resources/hum")
     private val work = File("build/vocal").apply { mkdirs() }
-    private val audioOut = File("../docs/audio/r6").apply { mkdirs() }
+    private val audioOut = File("build/vocal/demo").apply { mkdirs() }
 
     private fun project(scale: ScaleType, root: Int, descent: Descent = Descent.AUTO) =
         Project(id = "t", name = "t", scale = scale, keyRoot = root, descent = descent)
@@ -168,6 +173,16 @@ class VocalToolsTest {
         println(String.format("  B up -> %.3f (B half-flat %.3f), B down -> %.3f (B-flat %.3f)", bUp, deg(71), bDown, deg(70)))
         assertEquals(deg(71), bUp, 0.08)
         assertEquals(deg(70), bDown, 0.08)
+        // an independent meter (a fine Goertzel scan of the fundamental, not the engine's tracker) on the hard
+        // output: every note's steady middle against its degree
+        val hardWav = readMono(File(work, "rast-line-hard.wav"))
+        val indep = notes.mapIndexed { i, n ->
+            val (on, dur) = spans[i]
+            val seg = hardWav.copyOfRange(((on + 0.3 * dur) * 48000).toInt(), ((on + 0.8 * dur) * 48000).toInt())
+            studio.nigun.maqam.PitchMeter.cents(studio.nigun.maqam.PitchMeter.hz(seg, studio.nigun.maqam.PitchMeter.midiHz(n.midi)), studio.nigun.maqam.PitchMeter.midiHz(n.midi))
+        }
+        println("  hard, independent meter (c from the degree): " + indep.joinToString(" ") { String.format("%+.1f", it) })
+        assertTrue("independent meter: ${indep.maxOf { abs(it) }}", indep.all { abs(it) < 3.0 })
         // and E half-flat is not E or E-flat
         val e = cycles(hard, spans[2].first, spans[2].second).average()
         assertEquals(deg(64), e, 0.06)
@@ -275,12 +290,15 @@ class VocalToolsTest {
             }
             return num / den
         }
-        val c0 = centroid(readMono(src)); val c1 = centroid(readMono(out))
+        // the reference: the same synthetic singer singing the lower note itself (same vowel, same formants)
+        val refF = File(work, "vowel-ref.wav"); writeWav(refF, sing(listOf(Sung(52.0, 1.2, 0.0)), vibratoCents = 0.0))
+        val c0 = centroid(readMono(src)); val c1 = centroid(readMono(out)); val cRef = centroid(readMono(refF))
+        val cResampled = c0 * 2.0.pow(-5 / 12.0)
         val p0 = median(track(src).filter { !it.isNaN() }); val p1 = median(track(out).filter { !it.isNaN() })
-        println(String.format("PSOLA: pitch %.2f -> %.2f (%.0f c), formant centroid %.0f Hz -> %.0f Hz (ratio %.3f; a resampler: %.3f)",
-            p0, p1, (p1 - p0) * 100, c0, c1, c1 / c0, 2.0.pow(-5 / 12.0)))
+        println(String.format("PSOLA: pitch %.2f -> %.2f (%.0f c); spectral centroid 300-3000 Hz: source %.0f Hz, shifted %.0f Hz, " +
+            "the singer on that note %.0f Hz, a resampler would give %.0f Hz", p0, p1, (p1 - p0) * 100, c0, c1, cRef, cResampled))
         assertEquals(-500.0, (p1 - p0) * 100, 10.0)
-        assertTrue(abs(c1 / c0 - 1) < 0.1)
+        assertTrue("closer to the singer's own vowel than to a resampled one", abs(c1 - cRef) < 0.5 * abs(cResampled - cRef))
     }
 
     private fun mixDemo(files: List<File>, out: File) {

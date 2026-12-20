@@ -146,6 +146,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Continuous edits (drags) become one undo step. */
     fun beginGesture() { val cur = _project.value ?: return; inGesture = true; undo.beginGesture(cur) }
     fun endGesture() {
+        lastWrite.clear()
         val cur = _project.value ?: return
         inGesture = false
         undo.endGesture(cur)
@@ -344,6 +345,60 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun setCountIn(bars: Int) = edit { it.copy(countInBars = bars.coerceIn(0, 2)) }
     fun setMaster(param: MasterParam, v: Float) = edit { it.withMaster(param, v) }
 
+    // ------------------------------------------------------------------ one-tap mastering
+    /** What the Master button measured: the limiter drive it set and the loudness the song now has. */
+    data class MasterResult(val driveDb: Float, val lufs: Float, val truePeakDb: Float, val lufsBeforeLimiter: Float, val target: Float, val passes: Int,
+                            /** the limiter alone could not reach a loud target: the glue compressor was pushed this many steps */
+                            val gluePushes: Int = 0)
+    private val _masterResult = MutableStateFlow<MasterResult?>(null)
+    val masterResult: StateFlow<MasterResult?> = _masterResult
+    private val _mastering = MutableStateFlow(false)
+    val mastering: StateFlow<Boolean> = _mastering
+
+    /**
+     * "Master": applies the character [chain] (EQ, glue compressor, warmth, width; null keeps the current
+     * one), turns the master chain and limiter on, renders the song once offline and sets the limiter drive
+     * that puts it on the project's loudness target (MST_TARGET_LUFS) under the ceiling. Undoable.
+     */
+    fun masterToTarget(chain: Map<MasterParam, Float>? = null) {
+        if (_mastering.value) return
+        beginGesture()   // the chain, the drive and any glue push are one undo step
+        edit { pr ->
+            var x = pr.withMaster(MasterParam.MASTERING_ON, 1f).withMaster(MasterParam.LIMITER_ON, 1f)
+            chain?.forEach { (k, v) -> if (k != MasterParam.LIMITER_GAIN && k != MasterParam.LIMITER_CEILING) x = x.withMaster(k, v) }
+            x
+        }
+        _mastering.value = true
+        masterPass(0)
+    }
+
+    private fun masterPass(pushes: Int) {
+        val p = _project.value ?: run { _mastering.value = false; endGesture(); return }
+        val target = p.master(MasterParam.MST_TARGET_LUFS); val ceiling = p.master(MasterParam.LIMITER_CEILING)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            audio.flush()
+            val r = runCatching { NativeEngine.nativeMasterToTarget(SnapshotEncoder.encode(p), 0, p.contentEnd(), target, ceiling) }.getOrNull()
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (r == null) { _mastering.value = false; endGesture(); toast(R.string.mst_failed); return@withContext }
+                edit { it.withMaster(MasterParam.LIMITER_GAIN, r[0]) }
+                // a loud target the limiter cannot reach at its full drive (18 dB) without crushing: make the mix denser
+                // first (glue threshold 6 dB lower, ratio +1, a little warmth), then measure again; at most twice
+                if (r[1] < target - 0.4f && r[0] >= MasterParam.LIMITER_GAIN.max - 0.5f && pushes < 2) {
+                    edit { pr ->
+                        pr.withMaster(MasterParam.MST_COMP_THRESH, pr.master(MasterParam.MST_COMP_THRESH) - 6f)
+                            .withMaster(MasterParam.MST_COMP_RATIO, pr.master(MasterParam.MST_COMP_RATIO) + 1f)
+                            .withMaster(MasterParam.MST_SAT_DRIVE, maxOf(pr.master(MasterParam.MST_SAT_DRIVE), 0.2f))
+                    }
+                    masterPass(pushes + 1)
+                    return@withContext
+                }
+                _mastering.value = false
+                endGesture()
+                _masterResult.value = MasterResult(r[0], r[1], r[2], r[3], target, r[4].toInt(), pushes)
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ tracks
     fun addTrack(preset: Preset) {
         val p = _project.value ?: return
@@ -382,7 +437,30 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleArm(id: String) = edit { p -> p.copy(tracks = p.tracks.map { if (it.id == id) it.copy(armed = !it.armed) else it.copy(armed = false) }) }
 
     /** Parameter change. During a gesture (fader drag) it coalesces into one undo step. */
-    fun setParam(trackId: String, param: TrackParam, v: Float) = edit { it.updateTrack(trackId) { t -> t.withParam(param, v) } }
+    fun setParam(trackId: String, param: TrackParam, v: Float) {
+        if (_autoWrite.value && audio.playing && param in studio.nigun.edit.Automation.PARAMS) { writeAutomation(trackId, param, v); return }
+        edit { it.updateTrack(trackId) { t -> t.withParam(param, v) } }
+    }
+
+    // ------------------------------------------------------------------ automation write (knob moves while playing)
+    private val _autoWrite = MutableStateFlow(false)
+    /** "Write": while the song plays, moving volume / pan / a send / the filter records it into the track's lane. */
+    val autoWrite: StateFlow<Boolean> = _autoWrite
+    fun setAutoWrite(on: Boolean) { _autoWrite.value = on; lastWrite.clear() }
+    private val lastWrite = HashMap<String, Long>()
+    private fun writeAutomation(trackId: String, param: TrackParam, v: Float) {
+        val tick = audio.position.toLong().coerceAtLeast(0)
+        val key = trackId + "/" + param.name
+        val prev = lastWrite[key]
+        // a new gesture, or the loop wrapped: start a new touch here
+        val from = if (prev == null || tick < prev || tick - prev > PPQ * 2) tick else prev
+        edit { p -> p.updateTrack(trackId) { t ->
+            val lane = t.automation.firstOrNull { it.param == param.name }?.points ?: emptyList()
+            val pts = studio.nigun.edit.Automation.touch(lane, from, tick, param.clamp(v), t.param(param))
+            t.copy(automation = t.automation.filter { it.param != param.name } + AutomationLane(param.name, pts))
+        } }
+        lastWrite[key] = tick
+    }
     fun toggleParam(trackId: String, param: TrackParam) = edit { it.updateTrack(trackId) { t -> t.withParam(param, if (t.param(param) > 0.5f) 0f else 1f) } }
 
     fun setAutomation(trackId: String, param: TrackParam, points: List<AutoPoint>) = edit { p ->

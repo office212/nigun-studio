@@ -73,7 +73,36 @@ VocalAnalysis analyseVocal(const std::vector<float>& mono, const VocalScale& s) 
     const auto fr = trackPitch(mono.data(), (int64_t)mono.size(), kSampleRate, (float)kVocalHop / kSampleRate);
     const int F = (int)fr.size();
     A.midi.assign((size_t)F, 0.f); A.center.assign((size_t)F, 0.f); A.target.assign((size_t)F, 0.f); A.note.assign((size_t)F, -1);
-    for (int i = 0; i < F; ++i) if (fr[(size_t)i].f0 > 0.f) A.midi[(size_t)i] = 69.f + 12.f * std::log2(fr[(size_t)i].f0 / 440.f);
+    // The tracker works at 16 kHz; a correction aimed at a few cents needs the period at full rate: refine
+    // each voiced frame's period by the difference function at 48 kHz within +-3 % of the tracker's, with
+    // parabolic interpolation (the tracker's octave and voicing decisions are kept).
+    const int64_t N = (int64_t)mono.size();
+    for (int i = 0; i < F; ++i) {
+        float f0 = fr[(size_t)i].f0;
+        if (f0 <= 0.f) continue;
+        const float P = kSampleRate / f0;
+        const int W = std::max(512, (int)(2.5f * P));
+        const int64_t c = (int64_t)i * kVocalHop - W / 2;
+        const int lo = std::max(2, (int)std::floor(P * 0.97f)), hi = (int)std::ceil(P * 1.03f) + 1;
+        if (c >= 0 && c + W + hi + 1 < N) {
+            std::vector<float> d((size_t)(hi - lo + 1));
+            for (int tau = lo; tau <= hi; ++tau) {
+                double acc = 0.0;
+                const float* x = &mono[(size_t)c];
+                for (int k = 0; k < W; ++k) { const float e = x[k] - x[k + tau]; acc += e * e; }
+                d[(size_t)(tau - lo)] = (float)acc;
+            }
+            int b = 0;
+            for (int k = 1; k < (int)d.size(); ++k) if (d[(size_t)k] < d[(size_t)b]) b = k;
+            if (b > 0 && b + 1 < (int)d.size()) {
+                const float y0 = d[(size_t)b - 1], y1 = d[(size_t)b], y2 = d[(size_t)b + 1];
+                const float den = y0 - 2.f * y1 + y2;
+                const float off = den > 1e-12f ? 0.5f * (y0 - y2) / den : 0.f;
+                f0 = kSampleRate / ((float)(lo + b) + clampf(off, -0.5f, 0.5f));
+            }
+        }
+        A.midi[(size_t)i] = 69.f + 12.f * std::log2(f0 / 440.f);
+    }
     const auto deg = degreesOf(s);
     if (deg.empty()) return A;
     // the note under the vibrato: a running median over one vibrato cycle (+-90 ms) inside the voiced run
@@ -133,12 +162,13 @@ std::vector<float> psolaShift(const std::vector<float>& x, const std::vector<flo
     auto frameAt = [&](double t) { return std::clamp((int)std::lround(t / kVocalHop), 0, F - 1); };
     const int Pu = kVocalHop;   // unvoiced grains: 5 ms apart, 10 ms long, passed through as they are
     // ---- analysis pitch marks: one per glottal period, on the waveform's peak
-    std::vector<int64_t> mp; std::vector<int> per;
+    std::vector<int64_t> mp; std::vector<int> per; std::vector<double> perF;   // window half-length, exact period
     int64_t t = 0; bool prevV = false;
     while (t < N) {
         const float h = hz[(size_t)frameAt((double)t)];
         if (h > 0.f) {
-            const int P = std::clamp((int)std::lround(kSampleRate / h), 48, 800);
+            const double Pf = std::clamp((double)kSampleRate / h, 48.0, 800.0);
+            const int P = (int)std::lround(Pf);
             int64_t lo, hi;
             if (!prevV) { lo = t; hi = std::min(N - 1, t + P - 1); }
             else { lo = std::max<int64_t>(0, t - P / 6); hi = std::min(N - 1, t + P / 6); }
@@ -146,11 +176,11 @@ std::vector<float> psolaShift(const std::vector<float>& x, const std::vector<flo
             for (int64_t j = lo; j <= hi; ++j) if (x[(size_t)j] > bv) { bv = x[(size_t)j]; best = j; }
             if (!mp.empty() && best <= mp.back()) best = mp.back() + 1;
             if (best >= N) break;
-            mp.push_back(best); per.push_back(P); prevV = true;
+            mp.push_back(best); per.push_back(P); perF.push_back(Pf); prevV = true;
             t = best + P;
         } else {
             if (!mp.empty() && t <= mp.back()) t = mp.back() + 1;
-            mp.push_back(t); per.push_back(0); prevV = false;
+            mp.push_back(t); per.push_back(0); perF.push_back(0.0); prevV = false;
             t += Pu;
         }
     }
@@ -171,7 +201,8 @@ std::vector<float> psolaShift(const std::vector<float>& x, const std::vector<flo
             const float w = 0.5f + 0.5f * std::cos(kPi * (float)j / (float)P);
             out[(size_t)oi] += x[(size_t)xi] * w;
         }
-        ts += (double)P / r;
+        // the exact period: grains spaced by a rounded one would be off by up to 0.35 % (6 c) at a high voice
+        ts += (voiced ? perF[k] : (double)P) / r;
     }
     return out;
 }

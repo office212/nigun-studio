@@ -18,4 +18,15 @@
     <string name="ac_wave_hint">Drag the edges to trim, the dots to fade, elsewhere to scroll. Double tap to split there.</string>
     <string name="ac_fit">Fit</string>
     <string name="ac_grid">Grid</string>
+    <string name="auto_write">Write</string>
+    <string name="auto_write_desc">While the song plays, moving a track\'s volume, pan, sends or filter records the move into its automation lane. Draw lanes on the Arrange screen.</string>
+    <string name="mst_title">Master</string>
+    <string name="mst_button">Master</string>
+    <string name="mst_desc">One tap: renders the song through the mastering chain below and sets the limiter so the song lands on the loudness target, peaks under the ceiling. The knobs below stay yours.</string>
+    <string name="mst_target">Loudness target (LUFS)</string>
+    <string name="mst_target_hint">−14 streaming · −16 quiet, dynamic · −11 / −9 loud (a wedding, a club)</string>
+    <string name="mst_working">Measuring the song…</string>
+    <string name="mst_result">%1$.1f LUFS · true peak %2$.1f dBTP · limiter drive +%3$.1f dB (target %4$.0f)</string>
+    <string name="mst_failed">Nothing to master: the song is silent</string>
+    <string name="mst_pushed">A loud target: the glue compressor was pushed %1$d dB lower to get there without crushing the peaks.</string>
 </resources>
