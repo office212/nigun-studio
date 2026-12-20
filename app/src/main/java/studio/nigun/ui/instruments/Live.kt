@@ -47,8 +47,12 @@ open class LiveSink(val vm: StudioViewModel) {
     open fun endGesture() = vm.endGesture()
 }
 
-/** One touch: position in the view, pressure (S Pen pressure when [stylus]), event time. */
-class Tp(val id: Long, val pos: Offset, val pressure: Float, val stylus: Boolean, val time: Long) {
+/**
+ * One touch: position in the view, pressure (S Pen pressure when [stylus]), event time, and the
+ * finger's contact size at touch-down normalised to this phone (0 light tap .. 1 firm, fast strike),
+ * or -1 when unknown.
+ */
+class Tp(val id: Long, val pos: Offset, val pressure: Float, val stylus: Boolean, val time: Long, val contact: Float = -1f) {
     val x get() = pos.x
     val y get() = pos.y
 }
@@ -75,7 +79,9 @@ fun Modifier.multiTouch(
                 while (true) {
                     val ev = awaitPointerEvent()
                     for (c in ev.changes) {
-                        val t = Tp(c.id.value, c.position, c.pressure.coerceIn(0f, 1f), c.type == PointerType.Stylus, c.uptimeMillis)
+                        val isDown = c.changedToDownIgnoreConsumed()
+                        val t = Tp(c.id.value, c.position, c.pressure.coerceIn(0f, 1f), c.type == PointerType.Stylus, c.uptimeMillis,
+                            if (isDown) TouchSize.at(c.uptimeMillis) else -1f)
                         when {
                             c.changedToDownIgnoreConsumed() -> { active[t.id] = t; down(t) }
                             c.changedToUpIgnoreConsumed() -> { active.remove(t.id); up(t) }
@@ -93,14 +99,50 @@ fun Modifier.multiTouch(
 }
 
 /**
- * Strike velocity. Fingers: the instrument's own position curve, nudged by the contact pressure
- * the panel reports. S Pen: the pen's pressure is the velocity (that is what it is good at).
+ * Strike velocity. Fingers: where on the key or skin you strike (the instrument's position curve)
+ * together with how much finger lands on the glass at touch-down: a fast, firm strike flattens the
+ * fingertip, a light one touches with its tip. Android's touch "pressure" is not used for fingers
+ * (most panels report a constant or noise). S Pen: the pen's pressure is the velocity.
  */
 fun strikeVelocity(position: Float, t: Tp): Float {
     val pos = position.coerceIn(0f, 1f)
     val v = if (t.stylus) 0.12f + 0.88f * t.pressure * (0.75f + 0.25f * pos)
-    else pos * (0.88f + 0.24f * (t.pressure - 0.5f).coerceIn(-0.5f, 0.5f))
+    else if (t.contact >= 0f) pos * (0.62f + 0.6f * t.contact)
+    else pos
     return v.coerceIn(0.08f, 1f)
+}
+
+/**
+ * Normalises the finger contact size per phone: it learns the smallest and largest touch it has
+ * seen (with slow forgetting), so 0 = this player's lightest tap and 1 = their hardest strike.
+ */
+object TouchSize {
+    // the Activity records every finger that goes down (MainActivity.dispatchTouchEvent); the
+    // instrument looks its size up by the event's time
+    private val times = LongArray(8); private val sizes = FloatArray(8); private var n = 0
+    @Synchronized fun record(me: android.view.MotionEvent) {
+        val a = me.actionMasked
+        if (a != android.view.MotionEvent.ACTION_DOWN && a != android.view.MotionEvent.ACTION_POINTER_DOWN) return
+        if (me.getToolType(me.actionIndex) != android.view.MotionEvent.TOOL_TYPE_FINGER) return
+        val v = normalise(me.getTouchMajor(me.actionIndex), me.getSize(me.actionIndex))
+        times[n % 8] = me.eventTime; sizes[n % 8] = v; n++
+    }
+    /** normalised contact size of the finger that went down at [uptime], or -1 */
+    @Synchronized fun at(uptime: Long): Float {
+        for (i in 0 until minOf(n, 8)) if (kotlin.math.abs(times[i] - uptime) <= 1) return sizes[i]
+        return -1f
+    }
+    private var lo = Float.NaN
+    private var hi = Float.NaN
+    @Synchronized fun normalise(touchMajor: Float, size: Float): Float {
+        val x = if (touchMajor > 0f) touchMajor else size
+        if (x <= 0f || x.isNaN()) return -1f
+        if (lo.isNaN()) { lo = x * 0.8f; hi = x * 1.25f }
+        lo = if (x < lo) x else lo + (x - lo) * 0.002f      // drift back slowly so one odd touch doesn't stick
+        hi = if (x > hi) x else hi - (hi - x) * 0.002f
+        val span = (hi - lo).coerceAtLeast(1e-3f)
+        return ((x - lo) / span).coerceIn(0f, 1f)
+    }
 }
 
 /** A short animated mark: a skin ripple, a vibrating string, a cymbal shimmer. */

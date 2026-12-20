@@ -20,6 +20,12 @@ import studio.nigun.ui.theme.NigunTheme
 class MainActivity : ComponentActivity() {
     private val vm: StudioViewModel by viewModels()
 
+    /** Notes the contact size of every finger that lands (instruments turn it into velocity). */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        studio.nigun.ui.instruments.TouchSize.record(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
