@@ -1,4 +1,5 @@
 #include "Drums.h"
+#include <initializer_list>
 
 namespace nigun {
 
@@ -44,9 +45,9 @@ static const int8_t kFrameBessel[8] = {0, 1, 2, 3, 4, 5, 6, 8};
 
 // see the end of makeDrumSpec; index = note - 84
 static const float kLevelTrim[DN_RIQ_SHAKE - DN_DOUM + 1] = {
-    -18.2f, -22.6f, -15.8f, -29.4f, -25.5f, -13.3f, -13.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,   // 84-95
-    -7.8f, -20.1f, -11.3f, -21.4f, -20.2f, -10.6f, -20.3f, -11.8f, -24.7f, -21.0f, -22.1f, -21.8f,   // 96-107
-    -35.1f, 0.0f, 0.0f, -15.5f, -10.5f, -23.0f, -12.9f, -21.2f, -9.2f, -19.9f,   // 108-117
+    -20.3f, -15.6f, -13.4f, -26.7f, -28.0f, -10.0f, -9.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,   // 84-95
+    -12.7f, -19.0f, -14.3f, -17.6f, -22.0f, -3.9f, -15.8f, -10.8f, -14.2f, -18.2f, -19.4f, -14.5f,   // 96-107
+    -31.4f, 0.0f, 0.0f, -17.3f, -13.4f, -17.0f, -15.9f, -16.2f, -7.5f, -22.3f,   // 108-117
 };
 
 int drumHandFamily(int note) {
@@ -129,6 +130,8 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
     auto residual = [&](float amp, float dec, float f, float q, int mode) {
         s.resAmp = amp; s.resDecay = dec * decayMul; s.resFreq = f * tr * bright; s.resQ = q; s.resMode = mode;
     };
+    // amplitudes fitted to a recording (scripts/percussion/calibrate.cpp), replacing frame()'s
+    auto setAmps = [&](std::initializer_list<float> a) { int i = 0; for (float v : a) s.modes[i++].amp = v; };
     auto jingles = [&](int pairs, float base, float spread, float dec, float amp, float rate, float time, float nz) {
         s.jPairs = pairs; s.jBase = base * tr; s.jSpread = spread; s.jDecay = dec * decayMul; s.jAmp = amp;
         s.jRate = rate; s.jTime = time * decayMul; s.jNoise = nz;
@@ -340,16 +343,18 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             break;
         // riq: small fish-skin frame drum, five pairs of brass jingles
         case DN_RIQ_DOUM:
-            frame(190.f, 0.35f, 0.3f, 7, 0.3f); hand(0.35f, 0.0025f, 0.01f, 0.06f);
-            riqJingles(0.35f, 0.05f); noise(0.12f, 0.02f, 1200, 0.7f, 2); residual(4.93f, 0.12f, 1500, 0.5f, 0); s.gain = 1.0f; s.pan = -0.05f;
+            frame(288.f, 0.35f, 0.3f, 7, 0.3f); hand(0.35f, 0.0025f, 0.01f, 0.06f);
+            setAmps({2.33f, 2.15f, 0.1f, 1.61f, 0.657f, 0.0315f, 0.00941f});
+            riqJingles(0.122f, 0.05f); noise(0.12f, 0.02f, 1200, 0.7f, 2); residual(1.5f, 0.25f, 1500, 1.2f, 0); s.gain = 1.0f; s.pan = -0.05f;
             break;
         case DN_RIQ_TAK:
-            frame(190.f, 0.9f, 0.12f, 8, 0.15f); hand(0.9f, 0.0008f, 0.003f, 0.04f);
-            riqJingles(0.9f, 0.07f); noise(0.3f, 0.01f, 4000, 0.8f, 2); residual(10.5f, 0.12f, 800, 1.2f, 0); s.gain = 0.8f; s.pan = 0.05f;
+            frame(288.f, 0.9f, 0.12f, 8, 0.15f); hand(0.9f, 0.0008f, 0.003f, 0.04f);
+            setAmps({2.f, 1.94f, 0.0286f, 0.121f, 0.0709f, 0.0232f, 0.0211f, 0.348f});
+            riqJingles(0.315f, 0.07f); noise(0.3f, 0.01f, 4000, 0.8f, 2); residual(5.416f, 0.25f, 800, 1.2f, 2); s.gain = 0.8f; s.pan = 0.05f;
             break;
         case DN_RIQ_TIK:  // the holding hand's ring finger flicks the rim: light, dry, a few jingles
-            frame(190.f, 0.95f, 0.06f, 8, 0.1f); hand(0.95f, 0.0005f, 0.f, 0.04f); s.naturalHand = HAND_LEFT;
-            riqJingles(0.12f, 0.03f); noise(0.6f, 0.005f, 7000, 0.8f, 2); residual(5.f, 0.06f, 1500, 0.5f, 0); s.gain = 0.55f; s.pan = -0.08f;
+            frame(288.f, 0.95f, 0.06f, 8, 0.1f); hand(0.95f, 0.0005f, 0.f, 0.04f); s.naturalHand = HAND_LEFT;
+            riqJingles(0.042f, 0.03f); noise(0.6f, 0.005f, 7000, 0.8f, 2); residual(5.f, 0.06f, 1500, 0.5f, 0); s.gain = 0.55f; s.pan = -0.08f;
             break;
         case DN_RIQ:  // riq jingles: a flick of the frame, the zils alone
             riqJingles(1.f, 0.08f); s.jRate = 400.f; s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0012f;
@@ -374,21 +379,23 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             break;
         // bendir: frame drum with snare strings under the head
         case DN_BENDIR_DOUM:
-            frame(86.f, 0.3f, 0.7f, 8, 0.35f); hand(0.3f, 0.0035f, 0.04f, 0.15f);
-            s.buzzAmp = 0.6f; s.buzzFreq = 2600.f; s.buzzThresh = 0.12f; noise(0.1f, 0.03f, 900, 0.7f, 2); residual(4.93f, 0.25f, 1500, 0.5f, 0); s.gain = 1.15f;
+            frame(92.f, 0.3f, 1.5f, 8, 0.35f); hand(0.3f, 0.0035f, 0.04f, 0.15f);
+            setAmps({0.446f, 0.056f, 0.0266f, 0.0331f, 0.0123f, 0.0313f, 0.007f, 0.00779f});
+            s.buzzAmp = 0.21f; s.buzzFreq = 2600.f; s.buzzThresh = 0.12f; noise(0.1f, 0.03f, 900, 0.7f, 2); residual(0.001f, 0.25f, 6500, 1.2f, 0); s.gain = 1.15f;
             break;
         case DN_BENDIR_TAK:
-            frame(86.f, 0.9f, 0.2f, 8, 0.15f); hand(0.9f, 0.001f, 0.01f, 0.06f);
+            frame(92.f, 0.9f, 0.2f, 8, 0.15f); hand(0.9f, 0.001f, 0.01f, 0.06f);
             s.buzzAmp = 0.8f; s.buzzFreq = 3300.f; s.buzzThresh = 0.05f; noise(0.3f, 0.015f, 3500, 0.9f, 2); residual(10.5f, 0.25f, 800, 1.2f, 0); s.gain = 0.85f; s.pan = 0.1f;
             break;
         // mazhar: a big heavy riq, large jingles
         case DN_MAZHAR_DOUM:
-            frame(78.f, 0.3f, 0.55f, 8, 0.35f); hand(0.3f, 0.0035f, 0.04f, 0.15f);
-            mazharJingles(0.55f, 0.1f); residual(4.93f, 0.25f, 1500, 0.5f, 0); s.gain = 1.15f;
+            frame(108.f, 0.3f, 0.55f, 8, 0.35f); hand(0.3f, 0.0035f, 0.04f, 0.15f);
+            setAmps({0.436f, 0.664f, 0.715f, 0.368f, 0.136f, 2.f, 0.448f, 0.498f});
+            mazharJingles(0.192f, 0.1f); residual(0.002f, 0.25f, 6500, 1.2f, 0); s.gain = 1.15f;
             break;
         case DN_MAZHAR_JINGLE:
-            mazharJingles(1.f, 0.14f); s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0012f;
-            noise(0.15f, 0.08f, 6500, 0.7f, 1); s.gain = 0.6f; s.pan = -0.15f;
+            mazharJingles(1.5f, 0.14f); s.varLevel = 0.8f; s.varForce = 0.12f; s.varTime = 0.0012f;
+            noise(0.15f, 0.08f, 6500, 0.7f, 1); residual(7.512f, 0.25f, 400, 1.2f, 0); s.gain = 0.6f; s.pan = -0.15f;
             break;
         // katem: a deep frame drum without jingles, a low long doum
         case DN_KATEM_DOUM:

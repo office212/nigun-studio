@@ -95,6 +95,24 @@ std::vector<double> strokeOnsets(const std::vector<float>& x) {
     return on;
 }
 double levelDb(const std::vector<float>& x, size_t a, double seconds) { return db(rms(x, a, a + (size_t)(seconds * kSampleRate))); }
+std::vector<double> bandProfile(const std::vector<float>& x) {
+    float pk = 0; for (float v : x) pk = std::max(pk, std::fabs(v));
+    size_t on = 0; while (on < x.size() && std::fabs(x[on]) < 0.05f * pk) ++on;
+    std::vector<double> b; double tot = 0;
+    for (int w = 0; w < 2; ++w) {
+        std::vector<std::complex<float>> buf(8192);
+        const size_t a = on + (w ? 1440 : 0), n = w ? 5760 : 1440;
+        for (size_t i = 0; i < n && a + i < x.size(); ++i) buf[i] = x[a + i];
+        fft(buf, false);
+        for (int k = 1; k <= 24; ++k) {
+            double fc = 50 * std::pow(2.0, k / 3.0), lo = fc / std::pow(2.0, 1 / 6.0), hi = fc * std::pow(2.0, 1 / 6.0), p = 1e-20;
+            for (int j = (int)std::ceil(lo * 8192 / kSampleRate); j < hi * 8192 / kSampleRate && j < 4096; ++j) p += std::norm(buf[j]);
+            b.push_back(p); tot += p;
+        }
+    }
+    for (auto& v : b) v = 10 * std::log10(v / tot);
+    return b;
+}
 struct Stroke { int note; const char* name; };
 }  // namespace
 
@@ -173,30 +191,12 @@ TEST(percussion_band_profiles_match_the_recordings) {
         {89, {-22.5, -12.8, -9.5, -16.5, -21.6, -24.6, -18.3, -19.9, -15.6, -19.9, -17.8, -19.9, -21.1, -17.2, -22.8, -23.5, -27.4, -25.9, -29.4, -32.6, -34.8, -37.2, -41.0, -44.1, -21.2, -7.5, -4.0, -19.8, -20.8, -22.3, -22.1, -20.2, -23.4, -19.8, -21.8, -24.1, -24.1, -23.6, -24.4, -29.2, -31.0, -35.9, -39.4, -41.2, -42.7, -43.6, -44.1, -45.6}},
         {90, {-28.4, -27.4, -31.0, -19.6, -18.1, -21.9, -12.5, -12.6, -12.0, -14.1, -13.8, -13.5, -16.6, -15.7, -16.6, -19.8, -22.1, -25.7, -28.2, -29.2, -34.9, -35.4, -36.7, -39.7, -36.0, -35.0, -28.3, -8.7, -19.9, -13.9, -10.2, -15.9, -10.1, -10.9, -18.7, -14.7, -18.6, -20.0, -21.4, -27.0, -30.3, -34.5, -38.0, -40.1, -42.6, -44.2, -45.8, -47.4}},
     };
-    auto profile = [](const std::vector<float>& x) {
-        float pk = 0; for (float v : x) pk = std::max(pk, std::fabs(v));
-        size_t on = 0; while (on < x.size() && std::fabs(x[on]) < 0.05f * pk) ++on;
-        std::vector<double> b; double tot = 0;
-        for (int w = 0; w < 2; ++w) {
-            std::vector<std::complex<float>> buf(8192);
-            const size_t a = on + (w ? 1440 : 0), n = w ? 5760 : 1440;
-            for (size_t i = 0; i < n && a + i < x.size(); ++i) buf[i] = x[a + i];
-            fft(buf, false);
-            for (int k = 1; k <= 24; ++k) {
-                double fc = 50 * std::pow(2.0, k / 3.0), lo = fc / std::pow(2.0, 1 / 6.0), hi = fc * std::pow(2.0, 1 / 6.0), p = 1e-20;
-                for (int j = (int)std::ceil(lo * 8192 / kSampleRate); j < hi * 8192 / kSampleRate && j < 4096; ++j) p += std::norm(buf[j]);
-                b.push_back(p); tot += p;
-            }
-        }
-        for (auto& v : b) v = 10 * std::log10(v / tot);
-        return b;
-    };
     for (auto& [note, want] : vcsl) {
         // four hits (the variation moves the profile a little), averaged in power
         std::vector<double> acc(48, 0.0);
         for (int k = 0; k < 4; ++k) {
             auto x = percRender({{k * 10, 240, note, 0.9f}}, kOrientalKit, 0, 0.5f);
-            auto p = profile(x);
+            auto p = bandProfile(x);
             for (int i = 0; i < 48; ++i) acc[i] += std::pow(10.0, p[i] / 10) / 4;
         }
         double e = 0;
@@ -204,6 +204,38 @@ TEST(percussion_band_profiles_match_the_recordings) {
         e = std::sqrt(e / 48);
         std::printf("    note %3d: band profile within %.1f dB RMS of the recording\n", note, e);
         CHECK(e < (note == 108 ? 14.0 : 7.0), "note %d band profile %.1f dB from the recording", note, e);
+    }
+}
+
+TEST(percussion_band_profiles_match_the_pack) {
+    // Riq, bendir and mazhar strokes against the percussion pack's own recordings of them (Freesound
+    // CC BY 4.0 / CC0, docs/SAMPLE_SOURCES.md), measured live: the same two-window band profile as
+    // above, 6 recorded hits (round robins) against 4 synthesised ones.
+    SampleSetBank& bank = SampleSetBank::instance();
+    bank.setDirectory(kAssets);
+    if (!bank.loadNow(3)) { CHECK(false, "percussion pack loads"); return; }
+    const SampleSet* set = bank.get(3);
+    struct Lim { int note; double maxErr; } lims[] = {{96, 8.0}, {97, 7.5}, {101, 10.0}, {102, 9.0}, {103, 13.0}, {104, 19.0}};
+    for (auto& l : lims) {
+        if (!set->hasKey(l.note)) continue;
+        auto avg = [&](int pack, int hits) {
+            std::vector<double> acc(48, 0.0);
+            for (int k = 0; k < hits; ++k) {
+                PNotes ns; for (int i = 0; i <= k; ++i) ns.push_back({i * 1440, 240, l.note, 0.9f});
+                auto x = percRender(ns, kOrientalKit, pack, 0.5f);
+                std::vector<float> one(x.begin() + (size_t)(k * 1440 * spt(120)), x.begin() + std::min(x.size(), (size_t)(k * 1440 * spt(120)) + 36000));
+                auto p = bandProfile(one);
+                for (int i = 0; i < 48; ++i) acc[i] += std::pow(10.0, p[i] / 10) / hits;
+            }
+            for (auto& v : acc) v = 10 * std::log10(v);
+            return acc;
+        };
+        auto rec = avg(3, 6), syn = avg(0, 4);
+        double e = 0;
+        for (int i = 0; i < 48; ++i) { double d = std::max(syn[i], -60.0) - std::max(rec[i], -60.0); e += d * d; }
+        e = std::sqrt(e / 48);
+        std::printf("    note %3d: band profile within %.1f dB RMS of the pack's recording\n", l.note, e);
+        CHECK(e < l.maxErr, "note %d band profile %.1f dB from the pack's recording", l.note, e);
     }
 }
 
@@ -318,31 +350,44 @@ TEST(percussion_rolls_follow_the_note_without_clicks) {
 
 TEST(percussion_levels_match_the_recordings) {
     // Kits mix recorded and synthesised strokes: each synthesised stroke is as loud (RMS of the first
-    // 300 ms) as the recorded one of the same key in the percussion pack, and the strokes the pack
-    // does not have sit with their family (doums with the recorded doum, taks with the recorded tek).
+    // 300 ms, power average of 8 hits, so the hit-to-hit variation and the round robins average out)
+    // as the recorded one of the same key in the percussion pack, and the strokes the pack does not
+    // have sit with their family: frame-drum doums with the recorded darbuka doum, frame-drum taks
+    // with the recorded bendir tak, the tabl's stick with the recorded tek.
     SampleSetBank& bank = SampleSetBank::instance();
     bank.setDirectory(kAssets);
     const bool havePack = bank.loadNow(3);
     CHECK(havePack, "percussion pack loads");
     if (!havePack) return;
     const SampleSet* set = bank.get(3);
-    auto lv = [](int note, int pack, float vel) { auto x = percRender({{0, 240, note, vel}}, kOrientalKit, pack, 0.5f); return levelDb(x, onsetAt(x, 0, 9600), 0.3); };
-    double worst = 0;
-    for (int note : {84, 85, 86, 87, 108, 111, 88, 89, 90, 105, 106}) {
+    auto lv = [](int note, int pack, float vel) {
+        PNotes ns; for (int k = 0; k < 8; ++k) ns.push_back({k * 1920, 240, note, vel});
+        auto x = percRender(ns, kOrientalKit, pack, 0.5f);
+        double p = 0;
+        for (int k = 0; k < 8; ++k) {
+            const size_t a = onsetAt(x, (size_t)(k * 1920 * spt(120)), (size_t)((k * 1920 + 1500) * spt(120)));
+            p += std::pow(10.0, levelDb(x, a, 0.3) / 10) / 8;
+        }
+        return 10 * std::log10(p);
+    };
+    double worst = 0; int mapped = 0;
+    for (int note = 84; note <= 117; ++note) {
+        if (note >= 91 && note <= 95) continue;   // tabla, cajon, udu: not hand-percussion models
+        if (note == 109 || note == 110) continue; // poyk
         if (!set->hasKey(note)) continue;
+        ++mapped;
         double s = lv(note, 0, 0.9f), r = lv(note, 3, 0.9f);
         worst = std::max(worst, std::fabs(s - r));
         std::printf("    note %3d: synthesised %6.1f dB, recorded %6.1f dB (%+.1f)\n", note, s, r, s - r);
         CHECK(std::fabs(s - r) < 1.5, "note %d synthesised %.1f vs recorded %.1f dB", note, s, r);
     }
-    const double doumRef = lv(84, 3, 0.9f), tekRef = lv(85, 3, 0.9f);
-    for (int note : {98, 101, 103, 114, 112, 96}) {
-        double s = lv(note, 0, 0.9f);
-        CHECK(std::fabs(s - doumRef) < 3.5, "doum family: note %d %.1f dB vs recorded doum %.1f", note, s, doumRef);
-    }
-    for (int note : {97, 99, 102, 113, 115}) {
-        double s = lv(note, 0, 0.9f);
-        CHECK(std::fabs(s - tekRef) < 3.5, "tak family: note %d %.1f dB vs recorded tek %.1f", note, s, tekRef);
+    CHECK(mapped >= 11, "the pack maps %d hand-percussion keys", mapped);
+    struct Fam { int note, ref; double offset; } fams[] = {{98, 84, 0}, {114, 84, 0}, {112, 84, 1.5}, {99, 102, 0}, {115, 102, 0}, {113, 85, -1}};
+    for (auto& f : fams) {
+        if (set->hasKey(f.note) || !set->hasKey(f.ref)) continue;
+        double s = lv(f.note, 0, 0.9f), r = lv(f.ref, 3, 0.9f) + f.offset;
+        std::printf("    note %3d: synthesised %6.1f dB, family reference (recorded %d) %6.1f dB\n", f.note, s, f.ref, r);
+        CHECK(std::fabs(s - r) < 2.0, "note %d %.1f dB vs its family's recorded %d at %.1f dB", f.note, s, f.ref, r);
     }
     std::printf("    worst synthesised-vs-recorded difference %.1f dB\n", worst);
 }
