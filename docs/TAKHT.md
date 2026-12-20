@@ -1,0 +1,192 @@
+# The takht, the iqa'at and the forms
+
+How the app accompanies Arabic music: the band is a takht, not a pop band with a darbuka. This file
+says what each part does, how each maqam family is accompanied, what is measured, and what is
+uncertain (with the source used). Code: `arranger/Takht.kt`, `arranger/TakhtStyles.kt`,
+`arranger/TakhtMaqam.kt`, `arranger/TaqsimFollower.kt`, `arranger/StyleVary.kt`,
+`rhythm/Ornaments.kt`, `rhythm/RhythmLayers.kt`, `composer/Forms.kt`, `ui/wizard/FormBuilder.kt`,
+`ui/perform/ModulationSheet.kt`, engine `app/src/main/cpp/engine/Arranger.*`.
+
+## Iqa'at: skeletons from a source, ornaments in layers
+
+Every core rhythm's variation A is its bare skeleton, checked against the source in
+`SkeletonSourcesTest` (the source is also stored on the rhythm and shown with it). On 2026-12-20 the
+skeletons of Maqsum, Baladi, Sa'idi, Malfuf, Ayyub, Wahda, Wahda Kabira, Masmudi Kabir, Sama'i
+Thaqil, Sama'i Darij, Nawari and Zaffa were compared with the notation images of the MaqamWorld iqa'
+pages (maqamworld.com/en/iqaa/&lt;name&gt;.php) and match. Not re-checked against an image: Wahda
+w-Nuss, Dawr Hindi, Jurjina, Aqsaq (MaqamWorld's image did not load). Chiftetelli: MaqamWorld writes
+the fuller first half D-TT-TT-; the library keeps the 3+3+2 reduction of the Turkish usul tables as
+A and plays MaqamWorld's form as B.
+
+Names: **Masmoudi Saghir** is the same rhythm as Baladi (Hossam Ramzy's method uses both names);
+it is an alias of `baladi`, not a separate rhythm. **Nawari** is MaqamWorld's 4/4 "used in
+Levantine folk music and dabke line dances". The dabke dance types (Shamaliyya, Karradiyya,
+Sha'rawiyya, Dal'ona) are dances, not rhythm names; the sources found do not tie each to its own
+iqa', so the app names none of them as a rhythm.
+
+New rhythms: `dabke_wedding` (Nawari skeleton under a wedding tabl, with tak pickups and claps) and
+`zaffa_wedding` (MaqamWorld's Zaffa under tabl and sagat). The skeletons are sourced; the
+orchestration (what the tabl, sagat and claps do) is the app's own arrangement, not from a written
+source.
+
+**Ornament layers** (`rhythm/Ornaments.kt`) are derived from the skeleton, so they are exactly
+specified: `ka` (a soft ka on every free eighth), `tekka` (tek-ka sixteenths: a soft tek on the
+off-sixteenth of every second eighth, a ghost ka on the others), `roll` (a darbuka roll on the last
+eighth of the cycle), `riq` (riq jingles: eighths accented, sixteenths ghosted), `sagat` (closed on
+the beats, softer on the off-eighths), `claps` (hand claps on the backbeats). A darbuka stroke of a
+layer is added only where the darbuka is free on that step, so a layer never moves a skeleton
+stroke and switching it off gives back exactly the bare part (`OrnamentLayersTest` checks this
+stroke by stroke for 18 rhythms). Each layer has a default per variation (usually ka on B-D, tek-ka
+and riq on C-D, roll on D; A is always clean). The player switches layers on the rhythm screen
+(`OrnamentLayerRow`, tags `layer.<rhythm>.<layer>`) or through `ArrangerControllerImpl.setLayer`;
+the step sequencer (preview and apply) and the band (`StyleLibrary.current`, rebuilt and swapped
+without stopping) both play the switches, which are stored in the prefs.
+
+## Every style lives bar to bar (all styles)
+
+- **Alternates**: each Main A-D is written four times (`StyleVary.kt`). The engine lets every part
+  pick its own alternate each cycle (deterministic, never the same one twice in a row), so the
+  parts recombine and the band does not loop one block. Drums: the groove, then a lead-in pickup on
+  the last eighth of the block in the rhythm family's own language (tek-ka for a darbuka, a snare
+  drag for a kit, a slap ending), with the player's ornaments on B and up. Bass: approach notes
+  into the next bar, a passing note between low strokes, octave answers. Chords: a pushed last
+  stroke, an inversion change. Phrases: shifted by an eighth, a neighbour-note turn.
+- **Human feel** (engine, `BandStyle.feel`, per part `StylePart.lagMs`): every note a little behind
+  the grid, never ahead (drums 2 ms, bass 5, chords 7, pad 9, phrases 6 by default; a jitter of
+  3-6 ms around it, clamped to 0..25 ms), velocities varied by 6-8 %. Deterministic per note
+  position, so offline arranging (the guided song) and live playing give the same notes.
+- **Measured** (`BandLifeTest`, 32 bars of every named style at Main A and C, feel off for the
+  content): no style has two consecutive bars identical in all parts; mean repeat rate (share of
+  bars that are an exact copy of an earlier bar) 0.33, worst 0.68 (jazz swing at A). Timing (feel
+  on, 16 bars of every style): every note 0..25 ms behind its grid position, each part with its own
+  mean lag and a non-zero spread (e.g. darbuka 2.1 +- 1.5 ms, bass 5.2 +- 1.6, oud 7.3 +- 2.9).
+  Engine tests: `arranger_alternates_vary_each_part_independently`,
+  `arranger_humanised_timing_within_limits`.
+
+## The takht's parts
+
+Written from the maqam's knowledge (MaqamInfo: ghammaz, emphasis degrees, phrases, modulations,
+accompaniment type), on C; the engine moves everything to the maqam's tonic and snaps it into the
+maqam with its quarter tones (no chord following).
+
+| Part | What it does |
+|---|---|
+| Qanun | holds the melody: the maqam's characteristic phrases (heterophony), answering at A, every bar at B, octave doublings at C, a tremolo on an emphasised degree then a run at D. Never a chord. |
+| Oud | ornaments: a lower-neighbour / upper-neighbour turn into the tonic, ghammaz or an emphasised degree on the tek strokes; one string at a time. |
+| Violins | in unison, never triads: the ghammaz then the tonic held (B), the phrase's long notes (C), the phrase itself (D). |
+| Cello / bass | the tonic on the first doum, the ghammaz and the emphasised degrees on the others, a scale step into the next bar. Only anchors that make no triad with the drone go to the bass. |
+| Drone | tonic and ghammaz held (drone and melodic families); two notes at most for the light-chords families. |
+| Percussion | the iqa' with its ornament layers (riq shakes included) leads. |
+
+## Per family: how the accompaniment avoids Western harmony
+
+The type comes from `MaqamInfo.accompaniment` (the built-in table in `TakhtMaqam.kt` until the
+maqam content has the maqam).
+
+- **Drone families** (Sikah, Huzam, Saba, Hijaz, Hijaz Kar): no harmony at all. Drone on tonic +
+  ghammaz, the bass only on tonic and ghammaz (Sikah's emphasised B half-flat would stack thirds
+  with E half-flat and G, so it goes to the melody lines), qanun/violins/oud melodic.
+  Measured: 0 triads in the accompaniment (bass + drone) for every drone-family takht.
+- **Melodic families** (Bayati, Kurd, Nikriz, Nawa Athar, Suznak): lines, no chords. Drone on tonic
+  + ghammaz every other bar, the bass on tonic / ghammaz / the emphasised degrees that make no triad.
+  Measured: 0 triads in the accompaniment.
+- **Light-chords families** (Rast, Nahawand, Ajam, Jiharkah): dyads may sound: tonic-fifth, and the
+  jins' third with the fifth on alternate bars, never more than two voices in one part. The bass with
+  the dyad can make a triad here (measured: 19-170 of the onsets, by design for these families).
+- Every family: no part ever sounds more than two pitch classes at once (measured on all takht,
+  wedding and modern styles, Main A-D, 16 bars each). Triads that appear only when a melody line
+  passes over the drone are counted and reported, not forbidden: that is heterophony, not chords.
+- Bass (measured, `TakhtTest`): 100 % of the bass notes in the maqam, 82-96 % on tonic / ghammaz /
+  emphasis, every downbeat on an anchor.
+
+## Styles and scenes
+
+Library: `takht.classic` (maqsum, Bayati), `takht.samai` (sama'i thaqil, Rast), `takht.muwashshah`
+(dawr hindi, Hijaz), `takht.longa` (malfuf, Nahawand), `takht.wahda` (wahda, Saba),
+`takht.sikah` (baladi, Sikah), `wedding.dabke` (tabl and reed, Bayati), `wedding.levant` (tabl,
+claps, mizmar, keyboard dyads, violins, Rast), `wedding.zaffa` (tabl, sagat, mizmar, trumpet, Rast),
+`mizrahi.synth_maqam` (modern Mizrahi: synth lead in the maqam's quarter tones, synth drone),
+`taqsim.bayati`, `taqsim.rast`. Any of them for another maqam: `"<id>@<maqam id>"`, the taqsim band:
+`"taqsim.<maqam id>"` (built on demand).
+
+The presets are stand-ins where the app has no dedicated instrument: the dabke's reed uses the
+`mizmar` preset (a mijwiz is a double clarinet; the app has no mijwiz sound).
+
+Scenes (Play screen, one tap): Classical takht, Oud taqsim, Qanun taqsim, Levantine wedding, Dabke,
+Sama'i, Muwashshah, Modern Mizrahi (synth, quarter tones). Maqam scenes put the whole keyboard on the
+melody; the band sits on the maqam's tonic by itself.
+
+## Free taqsim
+
+`PerformController.startTaqsim()` (also from the taqsim scenes): the band in free time (no clock, no
+drums), a cello on the tonic and a drone of tonic + ghammaz. `TaqsimFollower` weighs your notes by
+how long you dwell on them (last 6 s, at most 2.5 s per note): more than 60 % of the time on the
+ghammaz and above (measured from the tonic you actually play) moves the drone to the ghammaz, below
+35 % brings it back; a tonic held 1.2 s (a qafla) brings it home at once. Measured through the app
+(`TakhtPlayTest`): the drone moves to G after a passage on the upper jins of Bayati, the band's
+audio then has G strongest, and it returns to D on the qafla.
+
+## Modulation while playing
+
+`PerformController.modulate(maqamId)`: the new maqam's tonic is placed by its conventional tonic
+relative to the current one (Rast C -> Bayati D, Hijaz D -> Bayati D, Rast C -> Sikah E half-flat)
+[uncertain: some modulations sit elsewhere, e.g. Nahawand on G inside Rast]. The band takes the new
+scale, the new tuning and (for maqam bands) the new tonic on its next bar line (engine
+`ARR_MODULATE`, the audio slice is cut exactly at the bar); the project's key, maqam and tuning
+follow when the band reports it; maqam bands are swapped for the same band in the new maqam (the
+bass and drone on its own tonic and ghammaz) without stopping. In free time it lands at once and the
+drone is struck again in the new tuning. The sheet (`ModulationSheet`) offers the maqam's usual
+modulations (MaqamInfo.modulations) and, once you have moved, the return home first.
+
+Measured: engine `arranger_modulation_audio_pitch_at_the_bar` (E-flat 311.127 Hz before the bar, E
+half-flat 320.244 Hz after, both within 0.01 cent), `arranger_modulation_lands_on_the_bar_without_stopping`
+(every drum hit on its frame across the bar); through the app (`TakhtPlayTest`): Hijaz -> Bayati
+with the takht playing, the band never stops, no 20 ms window around the bar line is silent (min
+rms 0.039), the player's E measures 329.4 Hz before the bar and 320.2 Hz after it (-50.5 cents).
+
+## Forms (composition assistant, guided song)
+
+`composer/Forms.kt`, chosen in the guided song's first step ("Form") for the oriental group. All are
+starting points to edit; the certainty of each structure is stored with the form and shown.
+
+- **Taqsim**: opening on the tonic area (ends with a qafla), the ghammaz, the upper jins up to the
+  octave, a modulation to one of the maqam's usual modulations (one that the project's single tuning
+  can play: every pitch class it uses has the same cents), the return down to the tonic and a held
+  qafla. Free rhythm (long notes on anchors, quick runs). In the guided song a drone track follows
+  the sections. Path per MaqamWorld's sayr descriptions; the order is the common one, not a rule.
+- **Sama'i**: khana 1 - taslim - khana 2 - taslim - khana 3 (rises and modulates) - taslim - khana 4
+  in 3/4 - taslim, in sama'i thaqil 10/8; the taslim repeats note for note. The fourth khana's meter
+  varies between pieces (6/8 or 3/4; here 3/4 over a sama'i darij takht).
+- **Longa**: the same khana/taslim plan in fast 2/4, last khana in 3/4 [uncertain: common, not
+  universal].
+- **Bashraf**: four khanat and the taslim, written in 4/4 bars over the takht on maqsum [uncertain:
+  real bashraf use long iqa'at such as muhajjar or fakhit].
+- **Muwashshah**: dawr twice, khana (higher, modulating when playable), qafla (the dawr returns), on
+  dawr hindi 7/8 (many muwashshahat use other iqa'at).
+- **Dulab**: one short phrase, played twice, ending on the tonic.
+
+Measured (`FormsTest`): the taqsim's sections are opening -> ghammaz -> upper -> modulation -> return
+for Bayati, Rast, Hijaz, Saba and Sikah, every note in its section's maqam, the ghammaz section ends
+on and dwells on the ghammaz, the modulation is to a listed related maqam and ends on its tonic, the
+last note is the home tonic held three beats or more; sama'i / longa / bashraf have four khanat
+each followed by the identical taslim, every section ends on its tonic, the sama'i's third khana
+modulates and its fourth is in 3/4; the muwashshah's qafla repeats the dawr.
+
+## A/B audio
+
+`docs/audio/takht/dabke.mp3` (a whole Levantine wedding dabke in Rast: two-bar intro, Main A-D four
+bars each with a fill into each, the ending) and `docs/audio/takht/takht-classic.mp3` (a bashraf in
+Bayati over the classical takht, violin melody): the new side, rendered by `TakhtDemoRenderTest`
+with the app's engine and exporter (the arrangement is defined in the test, so the files are
+reproducible). The old side is added by a later step. Measured in the render: every block of the
+dabke sounds (rms 0.082, 0.096, 0.100, 0.110 from A to D) and it ends in silence.
+
+## What is not done or not sure
+
+- The maqam facts used by the takht come from MaqamContent when it has the maqam; until then from
+  the small built-in table (14 maqamat): ghammaz and family per MaqamWorld, but the emphasis
+  degrees, the phrases and the order of the modulations are this app's reading [uncertain].
+- The instruments' sounds (qanun mandals, oud technique, ney breath...) are not part of this work.
+- Modulations to a maqam whose tuning differs on a pitch class the project uses work live (the band
+  retunes at the bar) but a composed piece keeps one tuning per project, so the form generators only
+  modulate where the tuning agrees.
