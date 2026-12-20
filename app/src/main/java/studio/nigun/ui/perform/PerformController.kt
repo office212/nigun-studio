@@ -161,8 +161,8 @@ class PerformController(private val vm: StudioViewModel) {
     fun resetQuarterTones() {
         val p = vm.project.value ?: return
         val next = p.withoutQuarterTones()
-        val t = next.tuning()
-        for (k in 0 until 12) if (t[k] != p.tuning()[k]) vm.audio.liveTune(k, t[k])
+        val t = next.tuning(); val was = p.tuning()
+        for (k in 0 until 12) if (t[k] != was[k]) vm.audio.liveTune(k, t[k])
         vm.edit { next }
     }
 

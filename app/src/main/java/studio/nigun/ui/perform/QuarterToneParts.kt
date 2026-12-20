@@ -77,7 +77,8 @@ internal fun QuarterToneButtons(vm: StudioViewModel, modifier: Modifier) {
     val btnDesc = stringResource(R.string.qt_button)
     val resetDesc = stringResource(R.string.qt_reset)
     val rowDesc = stringResource(R.string.qt_row)
-    val changed = (0 until 12).any { states[it] != QuarterTones.stateOf(base[it]) || abs(p.tuning()[it] - base[it]) > 0.5f }
+    val tuning = p.tuning()
+    val changed = (0 until 12).any { states[it] != QuarterTones.stateOf(base[it]) || abs(tuning[it] - base[it]) > 0.5f }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 48.dp).height(52.dp).testTag("qt.row")
             .semantics { contentDescription = rowDesc }) {

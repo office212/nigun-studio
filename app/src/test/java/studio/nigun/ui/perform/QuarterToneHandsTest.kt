@@ -104,11 +104,13 @@ class QuarterToneHandsTest {
     private val problems = ArrayList<String>()
     private fun soft(ok: Boolean, what: String) { if (!ok) problems += what }
     /**
-     * The instrument the table is measured on: the qanun model (exactly on its tuning). The recorded grand
-     * piano's own samples sit up to ~5 c off equal temperament note by note (the Salamander recordings), which
-     * is the piano's intonation, not the quarter tone's; it is measured separately, against its own natural.
+     * The instrument the table is measured on: a steady organ (no rotor, no vibrato), so what is measured is
+     * the tuning the finger gets. The physical models add their own life on top: the qanun's three strings
+     * per course are detuned against each other (1.6 c) and beat, a hard pluck starts sharp; the recorded
+     * grand piano's samples sit up to ~5 c off equal temperament note by note (it is measured against its own
+     * natural below); the bowed strings and the ney have their own test (mean pitch with vibrato).
      */
-    private val TABLE_INSTRUMENT = "world.qanun"
+    private val TABLE_INSTRUMENT = "organ.soft"
 
     private val maqamat = listOf(ScaleType.MAQAM_RAST, ScaleType.MAQAM_BAYATI, ScaleType.MAQAM_SIKAH, ScaleType.MAQAM_SABA, ScaleType.MAQAM_HUZAM,
         ScaleType.MAQAM_IRAQ, ScaleType.MAQAM_SUZNAK, ScaleType.MAQAM_HIJAZ, ScaleType.MAQAM_NAHAWAND)
