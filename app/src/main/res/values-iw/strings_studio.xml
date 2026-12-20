@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="harmony">הרמוניה</string>
+    <string name="harm_third_up">טרצה מעל</string>
+    <string name="harm_third_down">טרצה מתחת</string>
+    <string name="harm_fourth_down">קוורטה מתחת</string>
+    <string name="harm_ison">דרון איסון</string>
+    <string name="harm_desc_scale">קול שני שנבנה מהטייק הזה, מוזז בטרצה של הסולם עצמו בכל תו (גדולה או קטנה לפי הסולם), בערוץ חדש.</string>
+    <string name="harm_desc_maqam">מקאם לא מהרמנים בטרצות: קול בקוורטה מתחת (הדרגה של המקאם עצמו) או איסון, טוניקה או קווינטה מוחזקת מתחת למלודיה, בערוץ חדש.</string>
+    <string name="pc_desc_maqam">כל תו עובר לדרגה של המקאם עם הסנטים שלה (מי ½♭ נשאר ½♭), והצורה היורדת בשורות יורדות.</string>
+    <string name="pc_desc_scale">כל תו עובר לדרגה הקרובה בסולם, בכיוון של הפרויקט.</string>
+    <string name="pc_natural">טבעי</string>
+    <string name="pc_tight">הדוק</string>
+    <string name="pc_hard">קשיח</string>
+    <string name="pc_vibrato">שמור ויברטו</string>
+    <string name="pc_report">%1$d תווים · %2$.0f סנט מהדרגות ← %3$.0f סנט</string>
+    <string name="ac_wave_hint">גרור את הקצוות לחיתוך, את הנקודות לפייד, ובשאר המקום לגלילה. הקשה כפולה מפצלת שם.</string>
+    <string name="ac_fit">התאם</string>
+    <string name="ac_grid">גריד</string>
+    <string name="auto_write">הקלטה</string>
+    <string name="auto_write_desc">בזמן שהשיר מתנגן, הזזת עוצמה, פאן, שליחות או פילטר של ערוץ נרשמת לנתיב האוטומציה שלו. מציירים נתיבים במסך העיבוד.</string>
+    <string name="mst_title">מאסטר</string>
+    <string name="mst_button">מאסטר</string>
+    <string name="mst_desc">לחיצה אחת: השיר מרונדר דרך שרשרת המאסטרינג שלמטה, והלימיטר מכוון כך שהשיר יגיע ליעד העוצמה והשיאים יישארו מתחת לתקרה. הכפתורים שלמטה נשארים שלך.</string>
+    <string name="mst_target">יעד עוצמה (LUFS)</string>
+    <string name="mst_target_hint">‎−14 סטרימינג · ‎−16 שקט ודינמי · ‎−11 / ‎−9 חזק (חתונה, מועדון)</string>
+    <string name="mst_working">מודד את השיר…</string>
+    <string name="mst_result">%1$.1f LUFS · שיא אמיתי %2$.1f dBTP · הגברת לימיטר ‎+%3$.1f dB (יעד %4$.0f)</string>
+    <string name="mst_failed">אין מה למסטר: השיר שקט</string>
+    <string name="mst_pushed">יעד חזק: סף מדחס הדבק הורד ב-%1$d dB כדי להגיע אליו בלי למעוך את השיאים.</string>
+</resources>

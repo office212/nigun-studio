@@ -44,10 +44,14 @@ fun EditScreen(vm: StudioViewModel) {
                 Segmented(listOf(false to stringResource(R.string.steps), true to stringResource(R.string.piano_roll)), drumsAsRoll, Modifier.width(220.dp)) { drumsAsRoll = it }
             }
         }
-        when {
-            clip.kind == ClipKind.AUDIO -> AudioClipEditor(vm, track, clip)
-            track.type == TrackType.DRUMS && !drumsAsRoll -> StepSequencer(vm, track, clip)
-            else -> PianoRoll(vm, track, clip)
+        // the editors fill what is left under the header (fillMaxSize alone would reach past the screen's
+        // bottom by the header's height, and the end of a scrolled editor could never be reached)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                clip.kind == ClipKind.AUDIO -> AudioClipEditor(vm, track, clip)
+                track.type == TrackType.DRUMS && !drumsAsRoll -> StepSequencer(vm, track, clip)
+                else -> PianoRoll(vm, track, clip)
+            }
         }
     }
 }

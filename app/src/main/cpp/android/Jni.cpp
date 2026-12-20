@@ -19,6 +19,8 @@
 #include "Convolver.h"
 #include "Wav.h"
 #include "PitchTracker.h"
+#include "Vocal.h"
+#include "Effects.h"
 
 using namespace nigun;
 
@@ -200,6 +202,84 @@ FN(jlong, nativeRenderWav)(JNIEnv* env, jobject, jbyteArray songBytes, jstring p
     int64_t frames = 0;
     return renderOfflineToWav(r, str(env, path), bits, &frames) ? frames : -1;
 }
+// One-tap mastering (round 6): renders the song once through the master chain without its limiter,
+// then finds the limiter drive that puts the integrated loudness (BS.1770) on `target` with the
+// ceiling at `ceilingDb`, by running only the limiter and the meter again (secant steps).
+// Returns [drive dB, integrated LUFS, true peak dBTP, LUFS before the limiter, iterations] or null.
+static void measureLimited(const std::vector<float>& L, const std::vector<float>& R, float ceil, float drive, float* lufs, float* tp) {
+    auto lim = std::make_unique<Limiter>();
+    auto meter = std::make_unique<LoudnessMeter>();
+    const int B = 1024;
+    std::vector<float> l(B), r(B);
+    for (size_t i = 0; i < L.size(); i += B) {
+        const int n = (int)std::min<size_t>(B, L.size() - i);
+        std::copy(L.begin() + i, L.begin() + i + n, l.begin()); std::copy(R.begin() + i, R.begin() + i + n, r.begin());
+        lim->process(l.data(), r.data(), n, ceil, drive);
+        meter->process(l.data(), r.data(), n);
+    }
+    *lufs = meter->integrated(); *tp = meter->truePeakDb();
+}
+FN(jfloatArray, nativeMasterToTarget)(JNIEnv* env, jobject, jbyteArray songBytes, jlong startTick, jlong endTick, jfloat target, jfloat ceilingDb) {
+    std::string err;
+    auto song = parseSong(env, songBytes, &err);
+    if (!song) return nullptr;
+    OfflineRequest r;
+    r.song = song.get(); r.params = &gEngine->params(); r.pool = &gEngine->pool();
+    r.startTick = startTick; r.endTick = endTick; r.masterChain = true; r.limiter = false; r.tailSeconds = 1.f;
+    gRenderProgress = 0.f; gRenderCancel = false;
+    r.progress = &gRenderProgress; r.cancel = &gRenderCancel;
+    std::vector<float> L, R;
+    if (!renderOfflineToBuffer(r, L, R) || L.empty()) return nullptr;
+    float pre = -120.f, preTp = 0.f;
+    {
+        auto meter = std::make_unique<LoudnessMeter>();
+        meter->process(L.data(), R.data(), (int)std::min<size_t>(L.size(), (size_t)INT32_MAX));
+        pre = meter->integrated(); preTp = meter->truePeakDb();
+    }
+    if (pre < -69.f) return nullptr;   // silence: nothing to master
+    const float lo = 0.f, hi = 18.f;
+    float g0 = clampf(target - pre, lo, hi), l0, t0;
+    measureLimited(L, R, ceilingDb, g0, &l0, &t0);
+    float g = g0, l = l0, tp = t0;
+    int it = 1;
+    float gPrev = g0, lPrev = l0;
+    // limiting eats loudness: step by the miss, then secant, at most 6 passes, stop within 0.1 LU
+    float g1 = clampf(g0 + (target - l0), lo, hi);
+    while (it < 6 && std::fabs(l - target) > 0.1f && !(g >= hi && l < target) && !(g <= lo && l > target)) {
+        float l1, t1;
+        measureLimited(L, R, ceilingDb, g1, &l1, &t1);
+        ++it;
+        g = g1; l = l1; tp = t1;
+        const float slope = std::fabs(g1 - gPrev) > 1e-3f ? (l1 - lPrev) / (g1 - gPrev) : 1.f;
+        const float s = clampf(slope, 0.2f, 1.2f);
+        gPrev = g1; lPrev = l1;
+        g1 = clampf(g1 + (target - l1) / s, lo, hi);
+        if (std::fabs(g1 - g) < 0.01f) break;
+    }
+    (void)preTp;
+    float v[5] = {g, l, tp, pre, (float)it};
+    jfloatArray a = env->NewFloatArray(5);
+    env->SetFloatArrayRegion(a, 0, 5, v);
+    return a;
+}
+// Loudness of a WAV file: [integrated LUFS, true peak dBTP, sample peak dBFS, seconds]; null if unreadable.
+FN(jfloatArray, nativeMeasureLoudness)(JNIEnv* env, jobject, jstring path) {
+    SampleBuffer in;
+    std::string err;
+    if (!readWav(str(env, path), in, &err)) return nullptr;
+    auto meter = std::make_unique<LoudnessMeter>();
+    float pk = 0.f;
+    const int B = 4096;
+    for (int64_t i = 0; i < in.frames; i += B) {
+        const int n = (int)std::min<int64_t>(B, in.frames - i);
+        meter->process(in.left.data() + i, in.right.data() + i, n);
+        for (int k = 0; k < n; ++k) pk = std::max(pk, std::max(std::fabs(in.left[(size_t)(i + k)]), std::fabs(in.right[(size_t)(i + k)])));
+    }
+    float v[4] = {meter->integrated(), meter->truePeakDb(), pk > 0.f ? 20.f * std::log10(pk) : -120.f, (float)in.frames / kSampleRate};
+    jfloatArray a = env->NewFloatArray(4);
+    env->SetFloatArrayRegion(a, 0, 4, v);
+    return a;
+}
 FN(jfloat, nativeRenderProgress)(JNIEnv*, jobject) { return gRenderProgress.load(); }
 FN(void, nativeCancelRender)(JNIEnv*, jobject) { gRenderCancel = true; }
 
@@ -241,6 +321,42 @@ FN(jboolean, nativePitchCorrectTuned)(JNIEnv* env, jobject, jstring inPath, jstr
     if (cents12 && env->GetArrayLength(cents12) == 12) env->GetFloatArrayRegion(cents12, 0, 12, c);
     SampleBuffer out = correctPitch(in, root, mask, strength, speedMs, c);
     return writeWav(str(env, outPath), out, 32) ? JNI_TRUE : JNI_FALSE;
+}
+// Round 6 vocal tools (engine/Vocal.h). The scale: root, ascending and descending masks, cents per
+// pitch class. Correction returns [notes, voiced frames, mean error before (c), predicted after (c)];
+// harmony returns [notes, mean |interval| (semitones)]. Null if a file cannot be read or written.
+static VocalScale vocalScale(JNIEnv* env, jint root, jint maskAsc, jint maskDesc, jfloatArray cents12) {
+    VocalScale s; s.root = root; s.maskAsc = maskAsc; s.maskDesc = maskDesc;
+    if (cents12 && env->GetArrayLength(cents12) == 12) env->GetFloatArrayRegion(cents12, 0, 12, s.cents);
+    return s;
+}
+FN(jfloatArray, nativeCorrectVocal)(JNIEnv* env, jobject, jstring inPath, jstring outPath, jint root, jint maskAsc, jint maskDesc,
+                                    jfloatArray cents12, jfloat amount, jfloat speedMs, jfloat vibrato) {
+    SampleBuffer in;
+    std::string err;
+    if (!readWav(str(env, inPath), in, &err)) return nullptr;
+    VocalCorrectOptions o; o.amount = amount; o.speedMs = speedMs; o.vibrato = vibrato;
+    float rep[4] = {0};
+    SampleBuffer out = correctVocal(in, vocalScale(env, root, maskAsc, maskDesc, cents12), o, rep);
+    if (!writeWav(str(env, outPath), out, 32)) return nullptr;
+    jfloatArray a = env->NewFloatArray(4);
+    env->SetFloatArrayRegion(a, 0, 4, rep);
+    return a;
+}
+FN(jfloatArray, nativeHarmonizeVocal)(JNIEnv* env, jobject, jstring inPath, jstring outPath, jint root, jint maskAsc, jint maskDesc,
+                                      jfloatArray cents12, jint mode) {
+    SampleBuffer in;
+    std::string err;
+    if (!readWav(str(env, inPath), in, &err)) return nullptr;
+    float rep[2] = {0};
+    SampleBuffer out = harmonizeVocal(in, vocalScale(env, root, maskAsc, maskDesc, cents12), mode, rep);
+    if (!writeWav(str(env, outPath), out, 32)) return nullptr;
+    jfloatArray a = env->NewFloatArray(2);
+    env->SetFloatArrayRegion(a, 0, 2, rep);
+    return a;
+}
+FN(jfloat, nativeHarmonyTarget)(JNIEnv* env, jobject, jint root, jint maskAsc, jint maskDesc, jfloatArray cents12, jfloat melody, jint mode, jfloat prev) {
+    return harmonyTarget(vocalScale(env, root, maskAsc, maskDesc, cents12), melody, mode, prev);
 }
 // Pitch track of a sung / hummed take (the "hum a song" screen): [hop seconds, frame count, then per
 // frame f0 Hz (0 = unvoiced), voicing 0..1, level dBFS, clarity 0..1]. Null if the file cannot be read.

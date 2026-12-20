@@ -337,7 +337,7 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
         FitText(t.name, Modifier.fillMaxWidth().padding(top = 4.dp).clickable { vm.selectTrack(t.id) }, color = C.text,
             style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         // automation overrides the fader / pan knob during playback: say so instead of leaving the user puzzled
-        val autoParams = automated.filter { it == TrackParam.VOLUME_DB.name || it == TrackParam.PAN.name || it == TrackParam.FLT_FX_CUTOFF.name }
+        val autoParams = automated.filter { a -> studio.nigun.edit.Automation.PARAMS.any { it.name == a } }
         if (autoParams.isNotEmpty()) Pill(stringResource(R.string.mx_automated), C.warn, Modifier.padding(top = 2.dp))
     }
 
@@ -408,6 +408,36 @@ private fun MasterPanel(vm: StudioViewModel, p: Project, meters: LiveMeters) {
     // ---- spectrum
     MxCard(stringResource(R.string.mx_spectrum)) {
         SpectrumView(meters, Modifier.fillMaxWidth().height(150.dp))
+    }
+    // ---- one-tap mastering to a loudness target (the character is the chain below)
+    MxCard(stringResource(R.string.mst_title)) {
+        val busyMaster by vm.mastering.collectAsState()
+        val res by vm.masterResult.collectAsState()
+        Text(stringResource(R.string.mst_desc), color = C.text2, style = MaterialTheme.typography.bodySmall)
+        val targets = listOf(-16f, -14f, -11f, -9f)
+        val cur = targets.minBy { abs(it - p.master(MasterParam.MST_TARGET_LUFS)) }
+        Text(stringResource(R.string.mst_target), color = C.text2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+        Segmented(targets.map { it to String.format("%.0f", it).replace("-", "−") }, cur, Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("mx.target")) {
+            vm.setMaster(MasterParam.MST_TARGET_LUFS, it)
+        }
+        Text(stringResource(R.string.mst_target_hint), color = C.text3, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StudioButton(Modifier.heightIn(min = 52.dp).testTag("mx.master"), glyph = Glyph.SPARK, label = stringResource(R.string.mst_button),
+                active = true, enabled = !busyMaster && p.tracks.isNotEmpty()) { vm.masterToTarget() }
+            if (busyMaster) Text(stringResource(R.string.mst_working), color = C.text2, style = MaterialTheme.typography.bodySmall)
+        }
+        res?.let { r ->
+            Text(stringResource(R.string.mst_result, r.lufs, r.truePeakDb, r.driveDb, r.target), Modifier.padding(top = 4.dp).testTag("mx.masterResult"),
+                color = if (abs(r.lufs - r.target) <= 0.5f) C.sage else C.warn, style = MaterialTheme.typography.bodySmall)
+        }
+        res?.takeIf { it.gluePushes > 0 }?.let { r -> Text(stringResource(R.string.mst_pushed, r.gluePushes * 6), color = C.text2, style = MaterialTheme.typography.bodySmall) }
+    }
+    // ---- automation write: knob moves while the song plays become the tracks' lanes
+    MxCard(stringResource(R.string.automation), trailing = {
+        val write by vm.autoWrite.collectAsState()
+        MxSwitch(write, stringResource(R.string.auto_write)) { vm.setAutoWrite(it) }
+    }) {
+        Text(stringResource(R.string.auto_write_desc), color = C.text2, style = MaterialTheme.typography.bodySmall)
     }
     // ---- mastering
     val mOn = p.master(MasterParam.MASTERING_ON) > 0.5f

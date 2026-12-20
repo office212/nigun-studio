@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -123,7 +124,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
                 var autoPts = ArrayList<AutoPoint>(); var lastTap = 0L; var tapNote = -1
             } }
             Canvas(
-                Modifier.fillMaxSize().clipToBounds().onSizeChanged { canvasH = it.height.toFloat() }.pointerInteropFilter { ev ->
+                Modifier.fillMaxSize().clipToBounds().testTag("pr.canvas").onSizeChanged { canvasH = it.height.toFloat() }.pointerInteropFilter { ev ->
                     val c = clipRef.value
                     if (ppt == 0f) return@pointerInteropFilter false
                     val gridTop = 0f
