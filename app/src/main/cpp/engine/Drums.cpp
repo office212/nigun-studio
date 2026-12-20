@@ -101,7 +101,11 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
         s.varPos = r > 0.8f ? 0.02f : 0.05f; s.varTime = 0.0012f; s.varPitch = 0.003f; s.varLevel = 0.7f; s.varForce = 0.1f;
     };
     // darbuka(): the measured darbuka modes with per-stroke amplitudes and decays (seconds)
+    // The oriental kit's darbuka is the aluminium (Egyptian) one the measurements come from; the other
+    // kits play a clay darbuka: a bigger, lower goblet, a drier body and a softer (thicker) skin.
+    const bool clay = !oriental;
     auto darbuka = [&](float scale, const float* amp, const float* dec, float ring) {
+        if (clay) { scale *= 0.9f; ring *= 0.85f; }
         for (int i = 0; i < 10; ++i)
             s.modes[i] = {kDarb[i].f * scale * tr, dec[i] * ring * decayMul, amp[i], kDarb[i].glide, kDarb[i].b};
     };
@@ -423,6 +427,8 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
     // Harder hits are brighter, as on a real drum head: shorter contact, brighter contact noise.
     s.noiseFreq *= 0.75f + 0.35f * vel;
     s.pitchEnv *= 0.7f + 0.5f * vel;
+    if (clay && (note == DN_DOUM || note == DN_TEK || note == DN_KA || note == DN_SLAP || note == DN_DARBUKA_POP || note == DN_DARBUKA_ROLL))
+        s.contact *= 1.4f;
     if (s.contact > 0.f) s.contact *= 1.3f - 0.45f * vel;
     // Level trims (dB), measured: each synthesised hand-percussion stroke is as loud as the recorded
     // stroke of its family in the percussion pack (RMS of the first 300 ms at velocity 0.9), so kits
