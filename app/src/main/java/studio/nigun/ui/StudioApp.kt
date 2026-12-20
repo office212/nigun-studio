@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,32 +55,73 @@ fun StudioApp(vm: StudioViewModel) {
     val msg = ui.message?.let { stringResource(it, ui.messageArg) }
     LaunchedEffect(msg) { if (msg != null) { snack.showSnackbar(msg); vm.clearMessage() } }
 
+    // landscape Play is the main playing mode: the whole display, no system bars, no tab rail (a button opens it)
+    val playFull = landscape && project != null && ui.screen == Screen.PERFORM
+    var tabsOpen by remember { mutableStateOf(false) }
+    if (!playFull) tabsOpen = false
+    ImmersiveMode(playFull)
+
     Box(Modifier.fillMaxSize().background(C.bg)) {
         if (project == null) {
             Column(Modifier.fillMaxSize().systemBarsPadding()) { ProjectsScreen(vm) }
-        } else if (landscape) {
-            Row(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
-                NavRail(ui.screen) { vm.tab(it) }
+        } else {
+            // One tree for both orientations: rotating changes the frame around the screen, never the
+            // screen itself, so the Play screen, its player and the band are not torn down (music
+            // does not stop). MainActivity handles the rotation itself (configChanges), nothing is recreated.
+            Row(Modifier.fillMaxSize().systemBarsPadding().then(if (landscape) Modifier.displayCutoutPadding() else Modifier)) {
+                if (landscape && !playFull) NavRail(ui.screen) { vm.tab(it) }
                 Column(Modifier.weight(1f)) {
-                    if (showsTransport(ui.screen)) TransportBar(vm, compact = true)
+                    if (showsTransport(ui.screen)) TransportBar(vm, compact = landscape)
                     if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
                     ScreenHint(vm, ui.screen)
-                    Box(Modifier.weight(1f)) { ScreenContent(vm, ui.screen) }
+                    Box(Modifier.weight(1f)) {
+                        CompositionLocalProvider(studio.nigun.ui.perform.LocalOpenTabs provides (if (playFull) ({ tabsOpen = true }) else null)) {
+                            ScreenContent(vm, ui.screen)
+                        }
+                    }
+                    if (!landscape) BottomNav(ui.screen) { vm.tab(it) }
                 }
             }
-        } else {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
-                if (showsTransport(ui.screen)) TransportBar(vm, compact = false)
-                if (tabOf(ui.screen) == Screen.ARRANGE) StudioSwitcher(ui.screen) { vm.tab(it) }
-                ScreenHint(vm, ui.screen)
-                Box(Modifier.weight(1f)) { ScreenContent(vm, ui.screen) }
-                BottomNav(ui.screen) { vm.tab(it) }
+            if (playFull && tabsOpen) {
+                androidx.activity.compose.BackHandler { tabsOpen = false }
+                val close = stringResource(R.string.pf_screens_close)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable { tabsOpen = false }
+                    .semantics { contentDescription = close }.testTag("tabs.scrim")) {
+                    Box(Modifier.fillMaxHeight().displayCutoutPadding().clickable(enabled = false) {}) { NavRail(ui.screen) { tabsOpen = false; vm.tab(it) } }
+                }
             }
         }
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp)) { d ->
             Snackbar(d, containerColor = C.surface3, contentColor = C.text)
         }
     }
+}
+
+/**
+ * Full screen: hides the status and navigation bars while [on]; a swipe from the edge shows them for
+ * a moment over the app (they do not push the layout). Shown again when [on] turns false.
+ */
+@Composable
+fun ImmersiveMode(on: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(on) {
+        val window = view.context.findActivity()?.window
+        if (window != null) {
+            val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
+            val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
+            if (on) {
+                c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                c.hide(bars)
+            } else c.show(bars)
+        }
+        onDispose { if (on && window != null) androidx.core.view.WindowCompat.getInsetsController(window, view).show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

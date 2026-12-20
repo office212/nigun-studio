@@ -47,3 +47,19 @@ fun MaqamKeyboard(vm: StudioViewModel, pc: Player, layout: KeyboardLayout, modif
  */
 @Composable
 fun ChordPad(vm: StudioViewModel, vertical: Boolean, modifier: Modifier = Modifier) { Box(modifier) }
+
+/**
+ * Switches [studio.nigun.ui.perform.PerformController.keyboardLayout] (piano / maqam / 24 quarter
+ * tones). Placed in the keyboard row above the keys, at the start of the quarter-tone row (landscape)
+ * or after the octave buttons (portrait); height about 40–48 dp, width its own. Draws nothing until filled in.
+ */
+@Composable
+fun KeyboardLayoutSwitch(vm: StudioViewModel, modifier: Modifier = Modifier) { Box(modifier) }
+
+/**
+ * How far the bend wheel and slides reach (so a quarter tone is reachable by finger). Placed in the
+ * Play screen's More drawer as one full-width card: draw your own title and one-line hint (use
+ * [DrawerItem] for the drawer's look). Draws nothing until filled in.
+ */
+@Composable
+fun BendRangeSetting(vm: StudioViewModel, modifier: Modifier = Modifier) { Box(modifier) }
