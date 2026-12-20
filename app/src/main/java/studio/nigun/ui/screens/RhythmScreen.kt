@@ -220,7 +220,10 @@ private fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier
 @Composable
 private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew: Boolean, previewing: Boolean, expanded: Boolean, targetName: String?) {
     val variations by ctl.variation.collectAsState()
-    val main = r.mains.firstOrNull { it.label == variations[r.id] } ?: r.main
+    // the variation as it plays with the player's ornament-layer switches (as the step sequencer and the band hear it)
+    val switches by studio.nigun.rhythm.RhythmLayers.state.collectAsState()
+    val main = remember(r, variations[r.id], switches[r.id]) {
+        studio.nigun.rhythm.RhythmLayers.resolve(r, r.mains.firstOrNull { it.label == variations[r.id] } ?: r.main) }
     Column(
         Modifier.fillMaxWidth().panel(12.dp)
             .then(if (previewing) Modifier.border(2.dp, C.brass, RoundedCornerShape(12.dp)) else Modifier)
