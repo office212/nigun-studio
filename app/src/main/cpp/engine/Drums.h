@@ -55,6 +55,9 @@ struct DrumSpec {
     float dampAt = 0.f, dampMul = 1.f;   // the hand stays on the head: after dampAt s every decay is multiplied by dampMul
     float noiseAmp = 0, noiseDecay = 0.1f, noiseAttack = 0.0005f, noiseFreq = 5000, noiseQ = 0.7f;
     int noiseMode = 2;         // svf: 0 lp 1 hp 2 bp
+    // the head's dense upper modes, too many to model one by one: band-passed noise that rings with
+    // the stroke (re-struck by every stroke of a roll)
+    float resAmp = 0.f, resDecay = 0.04f, resFreq = 3000.f, resQ = 0.5f; int resMode = 2;   // svf mode
     float metalAmp = 0, metalDecay = 0.1f, metalBase = 1.f, metalHp = 7000;
     float clickAmp = 0;
     int bursts = 1; float burstGap = 0.01f;   // hand claps: the noise re-strikes
@@ -108,6 +111,7 @@ struct DrumVoice {
     float pulseInc = 0.f;
     // contact noise and kit extras
     float noiseEnv = 0.f, noiseCoef = 0.f, noiseLevel = 1.f, noiseAge = 1.f, clickAge = 0.f;
+    float resEnv = 0.f, resTarget = 0.f, resCoef = 0.f, resFH[2] = {3000, 3000}; Svf resF;
     float metalPh[6] = {0, 0, 0, 0, 0, 0};
     float metalEnv = 0.f, metalCoef = 0.f;
     float clickEnv = 0.f;

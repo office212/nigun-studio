@@ -101,8 +101,7 @@ struct Stroke { int note; const char* name; };
 TEST(percussion_strokes_measured_against_the_recordings) {
     // One hit each (velocity 0.9, oriental kit, no sample pack): centroid of the first 50 ms, decay
     // to -20 / -40 dB, partials. The darbuka strokes are compared with the VCSL darbuka recordings the
-    // model was measured from (scripts in docs/PERCUSSION.md): doum 144 Hz, centroid ~1.6-2.1 kHz,
-    // T20 ~330 ms; tek T20 ~64 ms; ka ~43 ms; slap centroid ~2.7 kHz.
+    // model was measured from (docs/PERCUSSION.md): doum 144 Hz, T20 ~330 ms; tek T20 ~64 ms; ka ~43 ms.
     const Stroke strokes[] = {{84, "darbuka doum"}, {85, "darbuka tek"}, {86, "darbuka ka"}, {87, "darbuka slap"}, {108, "darbuka pop"},
                               {111, "doholla"}, {96, "riq doum"}, {97, "riq tak"}, {116, "riq tik"}, {88, "riq jingles"},
                               {98, "daf doum"}, {99, "daf tak"}, {101, "bendir doum"}, {102, "bendir tak"}, {103, "mazhar doum"},
@@ -125,11 +124,16 @@ TEST(percussion_strokes_measured_against_the_recordings) {
     const double f0 = peakNear(doum, a + 4800, 144.0);
     std::printf("    darbuka doum fundamental %.1f Hz (VCSL 144)\n", f0);
     CHECK(std::fabs(f0 / 144.0 - 1) < 0.03, "doum fundamental %.1f Hz", f0);
-    CHECK(cen[84] > 1200 && cen[84] < 2400, "doum centroid %.0f", cen[84]);
+    // centroids measured the same way on the VCSL strokes (both velocity layers, both round robins):
+    // doum 1145-1321, tek 1918-2614, ka 1701-2462, slap 2768-3842, pop 2886-3166 Hz
+    CHECK(cen[84] > 1000 && cen[84] < 1600, "doum centroid %.0f", cen[84]);
+    CHECK(cen[85] > 1700 && cen[85] < 3000, "tek centroid %.0f", cen[85]);
+    CHECK(cen[86] > 1500 && cen[86] < 2900, "ka centroid %.0f", cen[86]);
+    CHECK(cen[108] > 2000 && cen[108] < 3600, "pop centroid %.0f", cen[108]);
     CHECK(t20[84] > 0.2 && t20[84] < 0.5, "doum T20 %.3f", t20[84]);
     CHECK(t20[85] > 0.04 && t20[85] < 0.12, "tek T20 %.3f", t20[85]);
     CHECK(t20[86] > 0.03 && t20[86] < t20[85] * 1.3, "ka T20 %.3f (tek %.3f)", t20[86], t20[85]);
-    CHECK(cen[87] > 2000 && cen[87] < 3500, "slap centroid %.0f", cen[87]);
+    CHECK(cen[87] > 2200 && cen[87] < 4200, "slap centroid %.0f", cen[87]);
     CHECK(cen[85] > cen[84] && cen[87] > cen[84], "tek and slap brighter than doum");
     // tek's partials sit where the recording's do: 729 and 1079 Hz are among the strongest
     auto tek = percRender({{0, 240, 85, 0.9f}});
@@ -153,6 +157,54 @@ TEST(percussion_strokes_measured_against_the_recordings) {
     // the jingles ring in the brass range of the recorded tambourine (6.3-6.6 kHz cluster)
     CHECK(cen[88] > 5000 && cen[88] < 12000, "riq jingles centroid %.0f", cen[88]);
     CHECK(t20[106] < 0.25 * t20[105], "closed sagat %.3f s vs open %.3f s", t20[106], t20[105]);
+}
+
+TEST(percussion_band_profiles_match_the_recordings) {
+    // The darbuka and frame-drum strokes against the VCSL recordings (CC0) as band levels: 1/3 octaves
+    // 63 Hz - 12.5 kHz in two windows, the attack (0-30 ms) and the ring (30-150 ms), in dB of the
+    // stroke's total energy, so both the spectrum and its decay count. The table is
+    // scripts/percussion/vcsl_profiles.py's output (both round robins of the louder layer).
+    static const std::map<int, std::vector<double>> vcsl = {
+        {84, {-29.5, -27.4, -25.1, -9.5, -7.1, -15.3, -15.6, -21.8, -24.9, -17.2, -24.1, -24.1, -25.9, -26.3, -31.8, -32.5, -33.1, -38.4, -38.0, -38.2, -42.5, -45.9, -49.8, -52.6, -29.0, -27.3, -23.6, -5.8, -5.2, -20.1, -28.4, -31.6, -32.9, -26.1, -30.8, -27.3, -34.1, -38.5, -38.5, -40.1, -42.6, -43.3, -44.9, -46.4, -48.3, -49.4, -50.1, -50.9}},
+        {85, {-38.0, -39.5, -38.5, -34.9, -31.6, -33.6, -25.4, -18.9, -19.4, -13.3, -15.9, -11.4, -7.6, -4.8, -10.8, -12.6, -21.7, -20.1, -22.1, -27.8, -34.0, -36.8, -40.5, -44.9, -46.8, -46.4, -44.7, -32.7, -30.6, -39.5, -39.0, -30.6, -29.7, -22.8, -21.6, -12.8, -12.9, -17.4, -20.1, -22.1, -27.4, -26.6, -31.7, -38.1, -42.5, -44.9, -47.6, -48.3}},
+        {86, {-44.8, -41.2, -40.8, -26.7, -25.9, -21.6, -22.4, -16.2, -16.7, -8.2, -14.7, -3.4, -10.1, -14.6, -17.8, -15.4, -19.6, -20.7, -21.3, -26.8, -31.4, -32.7, -35.4, -38.5, -44.4, -43.1, -40.0, -24.2, -23.6, -32.6, -39.7, -29.1, -29.7, -19.4, -20.9, -13.5, -23.7, -28.9, -29.7, -28.9, -32.1, -31.4, -35.5, -38.5, -40.7, -45.6, -47.9, -49.8}},
+        {87, {-35.8, -33.8, -30.3, -18.6, -14.5, -18.0, -14.7, -14.2, -14.9, -8.0, -17.2, -9.2, -15.5, -8.1, -13.6, -16.4, -22.6, -21.4, -22.6, -25.4, -25.1, -21.0, -28.0, -33.4, -35.4, -34.1, -31.1, -14.4, -13.2, -26.6, -23.1, -24.1, -23.9, -14.1, -20.5, -14.8, -17.9, -16.8, -18.4, -20.6, -29.8, -28.5, -32.1, -32.4, -34.6, -35.3, -39.7, -44.1}},
+        {108, {-53.2, -49.6, -49.8, -34.1, -30.1, -35.0, -33.9, -31.1, -31.4, -24.5, -34.9, -26.5, -31.2, -27.6, -26.6, -25.3, -23.3, -23.8, -23.4, -30.7, -33.0, -35.0, -40.5, -44.6, -38.3, -38.2, -29.8, -12.1, -7.1, -12.6, -10.7, -10.0, -11.6, -7.8, -19.6, -16.3, -21.4, -11.8, -14.9, -16.7, -18.6, -19.5, -17.1, -17.8, -24.8, -22.8, -28.7, -33.0}},
+        {89, {-22.5, -12.8, -9.5, -16.5, -21.6, -24.6, -18.3, -19.9, -15.6, -19.9, -17.8, -19.9, -21.1, -17.2, -22.8, -23.5, -27.4, -25.9, -29.4, -32.6, -34.8, -37.2, -41.0, -44.1, -21.2, -7.5, -4.0, -19.8, -20.8, -22.3, -22.1, -20.2, -23.4, -19.8, -21.8, -24.1, -24.1, -23.6, -24.4, -29.2, -31.0, -35.9, -39.4, -41.2, -42.7, -43.6, -44.1, -45.6}},
+        {90, {-28.4, -27.4, -31.0, -19.6, -18.1, -21.9, -12.5, -12.6, -12.0, -14.1, -13.8, -13.5, -16.6, -15.7, -16.6, -19.8, -22.1, -25.7, -28.2, -29.2, -34.9, -35.4, -36.7, -39.7, -36.0, -35.0, -28.3, -8.7, -19.9, -13.9, -10.2, -15.9, -10.1, -10.9, -18.7, -14.7, -18.6, -20.0, -21.4, -27.0, -30.3, -34.5, -38.0, -40.1, -42.6, -44.2, -45.8, -47.4}},
+    };
+    auto profile = [](const std::vector<float>& x) {
+        float pk = 0; for (float v : x) pk = std::max(pk, std::fabs(v));
+        size_t on = 0; while (on < x.size() && std::fabs(x[on]) < 0.05f * pk) ++on;
+        std::vector<double> b; double tot = 0;
+        for (int w = 0; w < 2; ++w) {
+            std::vector<std::complex<float>> buf(8192);
+            const size_t a = on + (w ? 1440 : 0), n = w ? 5760 : 1440;
+            for (size_t i = 0; i < n && a + i < x.size(); ++i) buf[i] = x[a + i];
+            fft(buf, false);
+            for (int k = 1; k <= 24; ++k) {
+                double fc = 50 * std::pow(2.0, k / 3.0), lo = fc / std::pow(2.0, 1 / 6.0), hi = fc * std::pow(2.0, 1 / 6.0), p = 1e-20;
+                for (int j = (int)std::ceil(lo * 8192 / kSampleRate); j < hi * 8192 / kSampleRate && j < 4096; ++j) p += std::norm(buf[j]);
+                b.push_back(p); tot += p;
+            }
+        }
+        for (auto& v : b) v = 10 * std::log10(v / tot);
+        return b;
+    };
+    for (auto& [note, want] : vcsl) {
+        // four hits (the variation moves the profile a little), averaged in power
+        std::vector<double> acc(48, 0.0);
+        for (int k = 0; k < 4; ++k) {
+            auto x = percRender({{k * 10, 240, note, 0.9f}}, kOrientalKit, 0, 0.5f);
+            auto p = profile(x);
+            for (int i = 0; i < 48; ++i) acc[i] += std::pow(10.0, p[i] / 10) / 4;
+        }
+        double e = 0;
+        for (int i = 0; i < 48; ++i) { double d = std::max(10 * std::log10(acc[i]), -60.0) - std::max(want[i], -60.0); e += d * d; }
+        e = std::sqrt(e / 48);
+        std::printf("    note %3d: band profile within %.1f dB RMS of the recording\n", note, e);
+        CHECK(e < (note == 108 ? 14.0 : 7.0), "note %d band profile %.1f dB from the recording", note, e);
+    }
 }
 
 TEST(percussion_strokes_are_distinct) {
