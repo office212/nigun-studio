@@ -24,6 +24,11 @@ class Prefs(context: Context) {
     var performPreset: String? get() = sp.getString("perform.preset", null); set(v) = sp.edit().putString("perform.preset", v).apply()
     var performStyle: String? get() = sp.getString("perform.style", null); set(v) = sp.edit().putString("perform.style", v).apply()
     var hiddenHints: Set<String> get() = sp.getStringSet("hints.hidden", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("hints.hidden", v).apply()
+    var recordMode: String get() = sp.getString("rec.mode", "REPLACE") ?: "REPLACE"; set(v) = sp.edit().putString("rec.mode", v).apply()
+    /** 0 = off, 0.5 = gentle, 1 = tight (1/16 grid) */
+    var recQuantize: Float get() = sp.getFloat("rec.quantize", 0f); set(v) = sp.edit().putFloat("rec.quantize", v).apply()
+    /** record only inside the loop region (punch in at its start, out at its end) */
+    var punch: Boolean get() = sp.getBoolean("rec.punch", false); set(v) = sp.edit().putBoolean("rec.punch", v).apply()
     var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
     var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()
     var recentStyles: List<String> get() = (sp.getString("styles.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("styles.recent", v.take(12).joinToString(",")).apply()

@@ -61,6 +61,8 @@ data class Track(
     val armed: Boolean = false,
     val samplerSampleId: Int = -1,
     val slices: List<Float> = emptyList(),
+    /** earlier takes recorded over the same place (newest first); not played, kept to choose from */
+    val takes: List<Clip> = emptyList(),
 ) {
     fun param(p: TrackParam): Float = params[p.name] ?: p.def
     fun withParam(p: TrackParam, v: Float): Track = copy(params = params + (p.name to p.clamp(v)))

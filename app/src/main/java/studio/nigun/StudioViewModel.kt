@@ -481,6 +481,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(rec = RecState.AUDIO, recStartTick = start) }
         } else {
             midiEvents.clear(); _recordedCount.value = 0
+            if (prefs.punch && p.loopEnabled) NativeEngine.nativeSetLoop(false, 0, 0)   // punch: play through, keep only the region
             NativeEngine.nativeSetMidiRecording(true)
             _ui.update { it.copy(rec = RecState.MIDI, recStartTick = start) }
             pollJob = viewModelScope.launch { while (isActive) { pollMidi(); delay(40) } }
@@ -515,29 +516,58 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 if (frames <= comp + 2400) { File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
                 val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
                 val start = res[1].toLong()
-                val clip = Clip(newId(), ClipKind.AUDIO, start, ((frames - comp) / spt).toLong(), name = app().getString(R.string.take_name),
+                val full = Clip(newId(), ClipKind.AUDIO, start, ((frames - comp) / spt).toLong(), name = app().getString(R.string.take_name),
                     sampleId = recSampleId, sampleOffset = comp)
+                val clip = punchRange(p)?.let { r -> studio.nigun.edit.Takes.slice(full, r.first, r.last, spt) } ?: full
                 edit { pp -> pp.copy(samples = pp.samples + SampleRef(recSampleId, file, frames, "take"), nextSampleId = maxOf(pp.nextSampleId, recSampleId + 1))
-                    .updateTrack(trackId) { t -> t.copy(clips = t.clips + clip) } }
+                    .updateTrack(trackId) { t -> studio.nigun.edit.Takes.land(t, clip, studio.nigun.edit.RecordMode.REPLACE, spt) } }
                 selectClip(trackId, clip.id)
             }
             RecState.MIDI -> {
                 pollJob?.cancel(); pollMidi()
                 NativeEngine.nativeSetMidiRecording(false)
-                val notes = buildNotes(midiEvents, endTick)
-                if (notes.isEmpty()) return
-                val bar = p.barTicks
-                val first = Math.floorDiv(notes.minOf { it.start }, bar) * bar
-                val last = ((notes.maxOf { it.end } + bar - 1) / bar) * bar
-                val clip = Clip(newId(), ClipKind.MIDI, first, maxOf(bar, last - first), name = app().getString(R.string.take_name),
-                    notes = notes.map { it.copy(start = it.start - first) })
-                edit { pp -> pp.updateTrack(trackId) { t -> t.copy(clips = t.clips + clip) } }
-                selectClip(trackId, clip.id)
+                if (prefs.punch && p.loopEnabled) NativeEngine.nativeSetLoop(true, p.loopStart, p.loopEnd)
+                val clips = midiTakes(p, midiEvents, endTick)
+                if (clips.isEmpty()) return
+                val mode = runCatching { studio.nigun.edit.RecordMode.valueOf(prefs.recordMode) }.getOrDefault(studio.nigun.edit.RecordMode.REPLACE)
+                val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
+                // loop recording: every pass is a take, the last one plays, the others wait in the track's takes
+                edit { pp -> pp.updateTrack(trackId) { t -> clips.fold(t) { acc, c -> studio.nigun.edit.Takes.land(acc, c, mode, spt) } } }
+                selectClip(trackId, clips.last().id)
             }
             RecState.IDLE -> {}
         }
         if (!prefs.monitoring) audio.setInputEnabled(false)
     }
+
+    /** Punch range: the loop region, when punch is on. */
+    private fun punchRange(p: Project): LongRange? = if (prefs.punch && p.loopEnabled && p.loopEnd > p.loopStart) p.loopStart..p.loopEnd else null
+
+    /** Recorded MIDI -> take clips: one per loop pass (or one), bar-aligned, punched and gently quantized if asked. */
+    private fun midiTakes(p: Project, events: List<Triple<Long, Int, Float>>, endTick: Long): List<Clip> {
+        val punch = punchRange(p)
+        val passes = if (p.loopEnabled && punch == null) studio.nigun.edit.Takes.splitPasses(events) else listOf(events)
+        val bar = p.barTicks
+        return passes.mapNotNull { pass ->
+            val passEnd = if (pass === passes.last()) endTick else (if (p.loopEnabled) p.loopEnd else endTick)
+            var notes = buildNotes(pass, passEnd)
+            if (punch != null) notes = notes.filter { it.start >= punch.first && it.start < punch.last }.map { it.copy(length = minOf(it.length, punch.last - it.start)) }
+            notes = studio.nigun.edit.Takes.gentleQuantize(notes, PPQ / 4L, prefs.recQuantize)
+            if (notes.isEmpty()) return@mapNotNull null
+            val first = punch?.first ?: (Math.floorDiv(notes.minOf { it.start }, bar) * bar)
+            val last = punch?.last ?: (((notes.maxOf { it.end } + bar - 1) / bar) * bar)
+            Clip(newId(), ClipKind.MIDI, first, maxOf(if (punch != null) 1L else bar, last - first), name = app().getString(R.string.take_name),
+                notes = notes.map { it.copy(start = it.start - first) })
+        }
+    }
+
+    /** Puts an earlier take back on the timeline (what it covers becomes a take). */
+    fun useTake(trackId: String, takeId: String) {
+        val p = _project.value ?: return
+        val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
+        edit { pp -> pp.updateTrack(trackId) { t -> studio.nigun.edit.Takes.use(t, takeId, spt) } }
+    }
+    fun deleteTake(trackId: String, takeId: String) = edit { pp -> pp.updateTrack(trackId) { t -> t.copy(takes = t.takes.filter { it.id != takeId }) } }
 
     private fun buildNotes(ev: List<Triple<Long, Int, Float>>, end: Long): List<Note> {
         val open = HashMap<Int, Pair<Long, Float>>()
