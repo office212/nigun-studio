@@ -298,7 +298,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.excG[0] = 1.f + 0.06f * v.rng.bi();
             v.excG[1] = 1.f + 0.06f * v.rng.bi();
             // more bow weight and speed: sharper slip corners, a brighter string
-            v.tone.setCutoff(expMap(vel, 2200.f, 14000.f));
+            v.tone.setCutoff(expMap(vel, 1200.f, 14000.f));
             // intonation listener (see renderModel): fresh crossing history, the learned correction stays
             v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
             if (!wasActive) v.ph[5] = 0.f;
@@ -328,7 +328,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.chiffF.set(std::min(10000.f, f0 * 3.5f), 0.6f);
             // the ney rises into the note (a little differently each time)
             v.scoop = -p[TP_K6] * 1.5f * (1.f + 0.2f * v.rng.bi());
-            v.tone.setCutoff(expMap(p[TP_K4], 2500.f, 12000.f) * (0.6f + 0.8f * vel));   // a stronger breath is brighter
+            v.tone.setCutoff(std::min(16000.f, expMap(p[TP_K4], 2500.f, 12000.f) * (0.12f + 0.9f * vel)));   // a stronger breath is brighter
             v.body[1].setLowpass(7000.f, 0.6f);
             v.lp[2].a = std::exp(-kTwoPi * 9.f / kSampleRate);    // slow turbulence of the air stream
             v.lp[3].a = 0.35f;                                      // losses of the bore seen by the breath noise
@@ -353,9 +353,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             const float spread = p[TP_K3] * 7.f;
             const float hard = clampf(p[TP_K1] * (0.5f + 0.5f * vel) * (1.f + 0.12f * v.rng.bi()), 0.f, 1.f);   // per-hit variation
             float t60 = expMap(p[TP_K4], 0.8f, 14.f) * std::pow(2.f, -(note - 60) / 20.f) * (1.f + 0.06f * v.rng.bi());
+            // each string of the course a little off its nominal detune, the course as a whole in tune
+            float jit[3] = {v.rng.bi() * 0.4f, v.rng.bi() * 0.4f, v.rng.bi() * 0.4f}, jm = 0.f;
+            for (int s = 0; s < v.strings; ++s) jm += jit[s] / (float)v.strings;
             for (int s = 0; s < 4; ++s) {
                 float cents = 0.f;
-                if (s < 3) cents = v.strings == 1 ? 0.f : ((float)s - (v.strings - 1) * 0.5f) * spread + v.rng.bi() * 0.4f;
+                if (s < 3) cents = v.strings == 1 ? 0.f : ((float)s - (v.strings - 1) * 0.5f) * spread + jit[s] - jm;
                 v.dlDet[s] = s < 3 ? std::exp2(cents / 1200.f) : kHammerSide[v.variant];
                 float a = kHammerLoopA[v.variant] + 0.25f * (1.f - hard) * 0.5f;
                 v.lp[s].a = s < 3 ? a : a + 0.15f;
@@ -390,7 +393,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
             // a harder stroke releases the string faster (brighter) and from further aside (louder)
-            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.85f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
+            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.7f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -440,7 +443,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 maxEnd = std::max(maxEnd, v.excOff[s] + beta * D + v.riseLen + 4.f);
             }
             v.excLen = maxEnd;
-            v.excAmp = (dir ? -0.85f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
+            v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
             contactDamp((float)kSampleRate / f0);
             // the plectrum scrapes the string surface: a short noise burst
             v.chiff = p[TP_K8] * (0.3f + 0.7f * vel) * (1.f + 0.2f * v.rng.bi());
@@ -766,7 +769,8 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 // breath vibrato rides on the same (wandering, fading-in) vibrato as the pitch
                 const float trem = p[TP_K8] * 0.25f * lfo;
                 const float edge = 0.3f;
-                const float jg = 2.6f;
+                // a faster jet (harder blowing) saturates more at the edge: more harmonics
+                const float jg = 2.6f * (0.6f + 0.8f * v.vel);
                 const float y0 = 0.1f + 0.9f * p[TP_K1];
                 const float ty0 = fastTanh(y0);
                 // the tone speaks a moment after the air starts; the air outlasts the tone at the end
@@ -796,9 +800,9 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float turb = clampf(1.f + 25.f * v.lp[2].process(wn), 0.2f, 2.2f);
                     const float comb = v.dl[2].read(d2);
                     v.lp[3].y += (1.f - v.lp[3].a) * (comb - v.lp[3].y);
-                    v.dl[2].write(wn + 0.88f * v.lp[3].y);
+                    v.dl[2].write(wn + 0.75f * v.lp[3].y);
                     s += noise * airG * (v.breath + 0.6f * puff) * turb * v.body[1].process(0.45f * comb + 0.25f * wn);
-                    out[k] = v.tone.process(s) * 0.55f;
+                    out[k] = v.tone.process(s) * 0.5f;
                     const float yl = v.fR.process(bore, 2);
                     v.ph[3] += 1.f;
                     if (v.ph[2] < 0.f && yl >= 0.f) {
@@ -895,7 +899,9 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                         v.dl[s].write(v.lp[s].y * v.dlGain[s] * g + coup * (bridge - x[s]) + force);
                     }
                     // strike position: the mallet point cannot sound the harmonics with a node there
-                    float o = bridge - v.dl[0].read(std::max(2.5f, v.dlLen[0] * pos)) * 0.5f;
+                    float tap = 0.f;
+                    for (int s = 0; s < S; ++s) tap += v.dl[s].read(std::max(2.5f, v.dlLen[s] * pos));
+                    float o = bridge - tap * (0.5f / (float)S);
                     if (side > 0.f) {
                         v.dlLen[3] += (Dt[3] - v.dlLen[3]) * invM;
                         float xs = v.dl[3].read(v.dlLen[3]);

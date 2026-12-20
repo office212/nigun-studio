@@ -990,6 +990,7 @@ TEST(models_stay_stable_under_random_settings) {
 }
 
 #include "arranger_tests.inc"
+#include "oriental_tests.inc"
 
 // ---------------------------------------------------------------- multisample instrument (SampleSet.h)
 static const char* kAssets = FIXTURE_DIR "/../../app/src/main/assets";
