@@ -7,6 +7,7 @@ import studio.nigun.edit.NoteOps
 import studio.nigun.instruments.DrumKits
 import studio.nigun.model.Chord
 import studio.nigun.model.ChordQuality
+import studio.nigun.model.Descent
 import studio.nigun.model.Note
 import studio.nigun.model.PPQ
 import studio.nigun.model.ScaleType
@@ -52,6 +53,11 @@ data class ComposeSettings(
     val keyRoot: Int = -1,
     /** Maqam or shtayger to use; null = choose from genre and mood */
     val scale: ScaleType? = null,
+    /**
+     * Which form of a maqam that descends differently (Rast, Nahawand) melodies use; AUTO = the
+     * descending form on descending lines. Pass the project's choice: `copy(descent = project.descent)`.
+     */
+    val descent: Descent = Descent.AUTO,
 )
 
 @Serializable
@@ -472,14 +478,14 @@ object Composer {
                 val strong = st % PPQ == 0L
                 val pcs = chord.quality.intervals.map { Math.floorMod(chord.root + it, 12) }
                 val allTones = (lo..hi).filter { Math.floorMod(it, 12) in pcs }
+                // chord tones in the ascending form: the descending degree only comes from a descending step
                 val chordTones = allTones.filter { scale.contains(key, it) }.ifEmpty { allTones }.ifEmpty { (lo..hi).filter { scale.contains(key, it) } }
                 var pitch = if (strong || idx == 0) {
                     chordTones.minBy { abs(it - prev) + if (variation && r.nextFloat() < 0.3f) r.nextInt(5) else 0 }
                 } else {
                     val step = if (r.nextFloat() < 0.75f) (if (r.nextBoolean()) 1 else -1) else (if (r.nextBoolean()) 2 else -3)
-                    val deg = scale.degreeOf(key, scale.snap(key, prev)).coerceAtLeast(0)
-                    val octave = scale.snap(key, prev) - scale.degreeToPitch(key, deg, 0)
-                    scale.degreeToPitch(key, deg + step, octave)
+                    // Rast / Nahawand: a descending line takes the descending form (B-flat; A-flat B-flat)
+                    scale.step(key, prev, step, meta.settings.descent)
                 }
                 if (pitch < lo) pitch += 12
                 if (pitch > hi) pitch -= 12
@@ -512,10 +518,10 @@ object Composer {
         val hasidic = meta.settings.genre == Genre.HASIDIC
         val out = ArrayList<Note>()
         for (n in notes) {
-            val deg = sc.degreeOf(key, n.pitch)
+            val deg = sc.degreeOfAny(key, n.pitch)
             if (deg < 0 || n.length < PPQ / 2 || r.nextFloat() > amount) { out += n; continue }
-            val base = n.pitch - (sc.degreeToPitch(key, deg, 0) - sc.degreeToPitch(key, 0, 0)) - key
-            fun neighbour(step: Int) = sc.degreeToPitch(key, deg + step, base)
+            // neighbours in the form the note belongs to (a Rast B-flat trills with A below, C above)
+            fun neighbour(step: Int) = sc.step(key, n.pitch, step, if (sc.degreeOf(key, n.pitch) < 0) Descent.DESCENDING else Descent.ASCENDING)
             if (n.length >= PPQ && r.nextFloat() < 0.4f && !hasidic) {
                 val half = n.length / 2; val q = PPQ / 4L
                 var t = 0L; var up = false

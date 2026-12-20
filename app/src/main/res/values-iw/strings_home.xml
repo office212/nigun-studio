@@ -45,4 +45,9 @@
     <string name="st_theme_dark">אולפן כהה</string>
     <string name="st_theme_light">אולפן בהיר</string>
     <string name="st_theme_system">לפי הטלפון</string>
+    <string name="descent_title">ירידת המקאם</string>
+    <string name="descent_hint">ראסט יורד עם סי במול, נהוואנד עם לה במול וסי במול (כורד). בחרו באיזו צורה ישתמשו המלחין והלהקה.</string>
+    <string name="descent_ascending">צורה עולה</string>
+    <string name="descent_descending">צורה יורדת</string>
+    <string name="descent_auto">שתיהן (לפי כיוון המנגינה)</string>
 </resources>
