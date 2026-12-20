@@ -106,6 +106,7 @@ static SampleBuffer* testSignal(float seconds) {
 }
 
 static void modelSetup(ParamStore& ps, int slot, int kind, int variant = 0);
+static SampleSet* sineSet(int layers, float seconds, bool oneShot);
 
 // ---------------------------------------------------------------- tests
 TEST(song_roundtrip) {
@@ -940,6 +941,10 @@ TEST(per_kind_cpu_cost) {
         if (kind >= KIND_BOWED) modelSetup(ps, 0, kind); else setDefaults(ps, 0, kind);
         if (kind == KIND_ANALOG) ps.track[0][TP_UNISON].store(3.f);
         if (kind == KIND_HAMMERED || kind == KIND_LUTE || kind == KIND_PLUCK) ps.track[0][TP_K4].store(1.f);
+        if (kind == KIND_SAMPLED) {   // a looped synthetic recording, so the voices sustain
+            if (!SampleSetBank::instance().get(27)) SampleSetBank::instance().install(27, sineSet(1, 3.f, false));
+            ps.track[0][TP_SMP_SET].store(27.f); ps.track[0][TP_AMP_S].store(1.f); ps.track[0][TP_K3].store(0.3f);
+        }
         std::vector<std::tuple<int64_t, int64_t, int, float>> notes;
         for (int k = 0; k < 12; ++k) notes.push_back({0, 3840 * 4, (kind == KIND_DRUMS ? 84 : 45) + k * 2, 0.7f});
         Song s = makeSong({noteTrack(0, kind, notes)});
@@ -1002,7 +1007,7 @@ static double zeroCrossHz(const std::vector<float>& x, size_t a, size_t b) {
 
 // A synthetic pack: one looped sine per velocity layer. Layer k has frequency freq * (k + 1) so a
 // test can tell which layer sounded. 375 Hz has an integer period (128 frames): the loop is exact.
-static SampleSet* sineSet(int layers, float seconds = 2.f, bool oneShot = false) {
+static SampleSet* sineSet(int layers, float seconds, bool oneShot) {
     auto* set = new SampleSet();
     const float freq = 375.f;
     for (int k = 0; k < layers; ++k) {
@@ -1030,7 +1035,7 @@ static void sampledSetup(ParamStore& ps, int slot, int setId) {
 }
 
 TEST(sampled_pitch_is_exact_with_quarter_tones) {
-    SampleSetBank::instance().install(30, sineSet(1, 3.f));
+    SampleSetBank::instance().install(30, sineSet(1, 3.f, false));
     // equal-tempered notes over three octaves, maqam Rast quarter tones, a bend and an octave transposition
     struct Case { int note; float tuneE; float bend; double want; };
     std::vector<Case> cases;
@@ -1068,7 +1073,7 @@ TEST(sampled_pitch_is_exact_with_quarter_tones) {
 }
 
 TEST(sampled_velocity_layers_and_release) {
-    SampleSetBank::instance().install(29, sineSet(2, 3.f));
+    SampleSetBank::instance().install(29, sineSet(2, 3.f, false));
     // layer 0 (vel 0..63) is the 375 Hz sine, layer 1 (64..127) the 750 Hz one rooted an octave up:
     // a note played softly and loudly has the same pitch but comes from different recordings.
     for (float vel : {0.3f, 0.9f}) {

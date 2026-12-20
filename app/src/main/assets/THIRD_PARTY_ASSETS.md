@@ -60,8 +60,9 @@ licence statement, `licenses/SalamanderGrandPiano-README.txt`).
   each sample's pitch was measured and the mapping corrected.
 - Processing (`scripts/samples/build_strings.py`): mono, 48 kHz, onset trim, a 1.6-4 s sustain loop
   chosen by waveform correlation with a baked 0.25 s equal-power crossfade (notes can be held
-  indefinitely), tuning measured on a harmonic near 700 Hz, two velocity layers, Ogg Vorbis q3.
-- Size 1.6 MB; 17.8 MB of memory when loaded.
+  indefinitely), tuning measured on a harmonic near 700 Hz, each note levelled so the sections match
+  (the cellos were recorded 13-15 dB louder), two velocity layers, Ogg Vorbis q3.
+- Size 1.7 MB; 17.8 MB of memory when loaded.
 
 ### percussion.nsp — Versilian Community Sample Library (CC0 1.0)
 
@@ -92,7 +93,8 @@ licence statement, `licenses/SalamanderGrandPiano-README.txt`).
 - Files used: the 39 samples from E2 up (`samples/*.wav`); the detuned bass-string samples below E2
   are left out.
 - Processing (`scripts/samples/build_sfz_simple.py`): mono, 48 kHz, onset trim, ring cut at -60 dB or
-  4 s (2.8 s above C5) with a fade, tuning measured, Ogg Vorbis q3. 0.8 MB; 9.7 MB in memory.
+  4 s (2.8 s above C5) with a fade, tuning measured, note-to-note level evened out (at most +-6 dB),
+  Ogg Vorbis q3. 0.8 MB; 9.7 MB in memory.
 
 ### clarinet.nsp — FreePats Clarinet (CC0 1.0)
 
@@ -101,7 +103,8 @@ licence statement, `licenses/SalamanderGrandPiano-README.txt`).
 - Source URL: https://freepats.zenvoid.org/Reed/Clarinet1/Clarinet-SFZ-20190818.tar.xz
 - Files used: all 9 samples (D3 ... Bb5).
 - Processing: mono, 48 kHz, onset trim, new sustain loops found near the SFZ's loop points at 48 kHz
-  with a 0.15 s baked crossfade, tuning measured, Ogg Vorbis q3. 0.7 MB; 7.6 MB in memory.
+  with a 0.15 s baked crossfade, tuning measured, note-to-note level evened out, Ogg Vorbis q3.
+  0.7 MB; 7.6 MB in memory.
 
 ### Instruments that stay synthesised
 

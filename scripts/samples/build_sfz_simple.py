@@ -7,7 +7,7 @@ usage: python3 build_sfz_simple.py <file.sfz> <out.nsp> <max seconds> [min_key]
 Each region's key center is checked against the recording's measured pitch (YIN / spectrum). Looped regions
 (clarinet) get a new loop near the SFZ's loop points, found again at 48 kHz with a baked 0.15 s
 crossfade; unlooped ones (guitar) ring out to -60 dB or `max seconds` with a cosine fade. Mono,
-48 kHz (soxr), one global gain, Ogg Vorbis q3. Regions whose root is below min_key are left out
+48 kHz (soxr), note-to-note level evened out (at most +-6 dB), one global gain, Ogg Vorbis q3. Regions whose root is below min_key are left out
 (the guitar's detuned bass strings)."""
 import os
 import re
@@ -65,6 +65,11 @@ for r in regions:
     print(f"{os.path.basename(path):10s} root {r['root']} measured {meas:6.2f} tune {tune:+5.1f} c keys {r['lo']}-{r['hi']}"
           + (f" loop {ls / nsp.SR:.2f}-{le / nsp.SR:.2f}" if le else f" len {len(x) / nsp.SR:.1f} s"), flush=True)
 
+# even out the recording level from note to note (attack and first half second), smoothly
+lv = np.array([np.sqrt(np.mean(a[: int(0.5 * nsp.SR)] ** 2)) for a in audio])
+med = float(np.median(lv))
+for i in range(len(audio)):
+    audio[i] = audio[i] * float(np.clip(med / lv[i], 0.5, 2.0))
 peak = max(float(np.abs(a).max()) for a in audio)
 g = 0.9 / peak
 samples, zones = [], []

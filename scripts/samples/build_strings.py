@@ -8,7 +8,8 @@ The library numbers octaves one lower than MIDI-standard C4 = 60 (its 'G2' violi
 string); this is corrected (+12) and checked by measuring each sample. Cellos play up to F3, violins
 from G3. Two velocity layers (soft v1, loud v3/v2). Processing: mono average, 48 kHz (soxr), onset
 trim, a 1.6-3 s sustain loop picked by waveform correlation with a baked 0.25 s equal-power
-crossfade, tuning measured on a harmonic near 700 Hz and corrected, one global gain, Ogg Vorbis q3."""
+crossfade, tuning measured on a harmonic near 700 Hz and corrected, each note levelled so the sections
+match (the cellos were recorded 13-15 dB louder than the violins), one global gain, Ogg Vorbis q3."""
 import os
 import sys
 
@@ -51,6 +52,16 @@ for k, (name, root, soft, loud) in enumerate(notes):
     for j in range(len(meta) - 2, len(meta)):
         meta[j] = meta[j] + (max(-25.0, min(25.0, tune)),)
 
+# The cello and violin sections were recorded at very different levels (the cellos 13-15 dB louder):
+# level each note so its loud layer sustains at the same RMS, keeping its soft/loud ratio.
+target = float(np.median([m[5] for m in meta if m[2] == 1]))
+for k in range(len(notes)):
+    idx = [i for i, m in enumerate(meta) if m[0] == k]
+    loud = [i for i in idx if meta[i][2] == 1][0]
+    f = target / meta[loud][5]
+    for i in idx:
+        audio[i] = audio[i] * f
+        meta[i] = meta[i][:5] + (meta[i][5] * f,) + meta[i][6:]
 peak = max(float(np.abs(a).max()) for a in audio)
 g = 0.9 / peak
 samples, zones = [], []
