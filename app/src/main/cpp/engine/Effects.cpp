@@ -306,8 +306,8 @@ void LoudnessMeter::process(const float* L, const float* R, int n) {
             m /= 4; s /= std::max(1, blocksFilled_);
             momentary_ = m > 1e-12 ? (float)(-0.691 + 10 * std::log10(m)) : -120.f;
             shortTerm_ = s > 1e-12 ? (float)(-0.691 + 10 * std::log10(s)) : -120.f;
-            if (blocksFilled_ >= 4 && momentary_ > -70.f) {
-                int bin = std::min(kBins - 1, (int)((momentary_ + 70.f) * 10.f));
+            if (blocksFilled_ >= 4 && momentary_ > -70.f && std::isfinite(momentary_)) {
+                int bin = std::max(0, std::min(kBins - 1, (int)((momentary_ + 70.f) * 10.f)));
                 histE_[bin] += m; histN_[bin]++;
             }
         }

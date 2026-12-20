@@ -24,6 +24,8 @@ import studio.nigun.ui.StudioHarness.Companion.tone
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ArrangerEngineTest {
+    /** LiveUi is a process-wide switch: put it back so later test classes keep their frame loops */
+    @org.junit.After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
     private lateinit var h: StudioHarness
     private val arr get() = h.vm.arranger as ArrangerControllerImpl
 

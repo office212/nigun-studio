@@ -75,6 +75,8 @@ object RangeProbe {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-w891dp-h411dp-land-xxhdpi")
 class InstrumentRangeTest {
+    /** LiveUi is a process-wide switch: put it back so later test classes keep their frame loops */
+    @org.junit.After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
     @get:Rule val rule = createComposeRule()
 
     @Test fun everyInstrumentShowsAndReachesItsRange() {

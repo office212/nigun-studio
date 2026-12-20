@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include <cstdio>
 
 namespace nigun {
 
@@ -235,6 +236,20 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             renderTrack(*ts, td, segs, nseg, tL_, tR_, n, arranger_.events(s - kBandFirstSlot), arranger_.eventCount(s - kBandFirstSlot));
         else
             renderTrack(*ts, td, segs, nseg, tL_, tR_, n);
+        // a voice that blew up (inf/NaN) must never reach the mix, the meters or a file: silence the
+        // slice, drop the track's voices and effect state, and count it (tests assert it stays 0)
+        {
+            float acc = 0.f;
+            for (int i = 0; i < n; ++i) acc += tL_[i] * 0.f + tR_[i] * 0.f;
+            if (!std::isfinite(acc)) {
+                std::memset(tL_, 0, sizeof(float) * n); std::memset(tR_, 0, sizeof(float) * n);
+                ts->inst.killAll(); ts->eq.reset(); ts->comp.reset(); ts->filter.reset(); ts->delay.clear(); ts->reverb.clear(); ts->rotary.reset();
+                nonFinite_.fetch_add(1, std::memory_order_relaxed);
+#ifdef NIGUN_HOST
+                std::fprintf(stderr, "nigun: non-finite audio from slot %d (kind %.0f) reset\n", s, ts->p[TP_KIND]);
+#endif
+            }
+        }
 
         // ---- insert effects
         const float* p = ts->p;

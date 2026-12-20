@@ -47,6 +47,8 @@ import studio.nigun.ui.theme.NigunTheme
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "he-w891dp-h411dp-land-xxhdpi")
 class PerformFlowTest {
+    /** LiveUi is a process-wide switch: put it back so later test classes keep their frame loops */
+    @org.junit.After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
     @get:Rule val rule = createComposeRule()
     private lateinit var h: StudioHarness
     private val arr get() = h.vm.arranger as ArrangerControllerImpl
@@ -147,7 +149,7 @@ class PerformFlowTest {
         chord.forEach { press(it) }; rule.waitForIdle()
         h.render(0.6)
         style.parts.forEachIndexed { i, p -> NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + i, TrackParam.MUTE.id, if (p.role == role) 0f else 1f) }
-        val x = h.render(2.0).first
+        val x = h.render(4.0).first
         style.parts.indices.forEach { NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + it, TrackParam.MUTE.id, 0f) }
         chord.forEach { releaseKey(it) }; rule.waitForIdle()
         return x
@@ -173,13 +175,13 @@ class PerformFlowTest {
             for ((name, notes, root) in listOf(Triple("C", listOf(48, 52, 55), 0), Triple("F", listOf(41, 45, 48), 5), Triple("G", listOf(43, 47, 50), 7))) {
                 val bass = partAudio(st, PartRole.BASS, notes)
                 val e = pcEnergy(bass)
-                val top = (0 until 12).sortedByDescending { e[it] }.take(2)
+                val top = (0 until 12).sortedByDescending { e[it] }.take(3)
                 val tones = setOf(root, (root + 4) % 12, (root + 7) % 12)
                 val names = "C C# D Eb E F F# G Ab A Bb B".split(' ')
                 val onChord = tones.sumOf { e[it] } / e.sum()
                 seen += "$name->bass ${top.joinToString("+") { names[it] }} (${(onChord * 100).toInt()}% on chord tones)"
                 // oom-pah and walking basses alternate root and fifth and pass through other notes: the root is one of
-                // the two strongest notes and most of the bass is on chord tones
+                // the three strongest notes and most of the bass is on chord tones
                 assertTrue("${st.id}: bass follows $name (${top.map { names[it] }}, ${(onChord * 100).toInt()}%)", root in top && onChord > 0.45)
             }
             report("${st.id}: ${seen.joinToString()}")

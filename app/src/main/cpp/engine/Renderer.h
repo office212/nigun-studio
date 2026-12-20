@@ -123,6 +123,8 @@ public:
     float scope[kScopeSize];
     std::atomic<uint32_t> scopeWrite{0};
     int activeVoiceCount() const;
+    /** how many times a track produced inf/NaN and was reset (should stay 0) */
+    int nonFiniteResets() const { return nonFinite_.load(std::memory_order_relaxed); }
     Arranger& arranger() { return arranger_; }
     double samplesPerTick() const;
 
@@ -176,6 +178,7 @@ private:
     int64_t captured_ = 0;
     // arranger band (real-time only)
     Arranger arranger_;
+    std::atomic<int> nonFinite_{0};
 };
 
 }  // namespace nigun

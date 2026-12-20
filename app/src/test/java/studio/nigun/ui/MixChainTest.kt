@@ -36,6 +36,8 @@ import studio.nigun.ui.theme.NigunTheme
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-port-xxxhdpi")   // S25 Ultra, upright
 open class MixChainTest {
+    /** LiveUi is a process-wide switch: put it back so later test classes keep their frame loops */
+    @org.junit.After fun restoreLiveUi() { studio.nigun.ui.theme.LiveUi.enabled = true }
     @get:Rule val compose = createComposeRule()
     private lateinit var h: StudioHarness
     private fun str(id: Int): String = h.app.getString(id)

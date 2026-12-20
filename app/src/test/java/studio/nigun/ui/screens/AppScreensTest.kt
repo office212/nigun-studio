@@ -38,6 +38,10 @@ object AppScreens {
 
     fun check(rule: ComposeContentTestRule, tag: String) {
         LiveUi.enabled = false
+        try { checkAll(rule, tag) } finally { LiveUi.enabled = true }
+    }
+
+    private fun checkAll(rule: ComposeContentTestRule, tag: String) {
         val h = StudioHarness()
         var dark by mutableStateOf(true)
         rule.setContent { NigunTheme(dark) { StudioApp(h.vm) } }
