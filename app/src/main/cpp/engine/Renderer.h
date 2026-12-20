@@ -5,6 +5,7 @@
 #include <memory>
 #include "Arranger.h"
 #include "Common.h"
+#include "Convolver.h"
 #include "Effects.h"
 #include "Instrument.h"
 #include "Song.h"
@@ -135,6 +136,8 @@ private:
     void renderRegions(TrackState& ts, const TrackData& td, const Segment& seg, float* L, float* R);
     void metronome(const Segment* segs, int nseg, float* L, float* R);
     void relocateCursors(double tick);
+    void reverbBus(int n);
+    void outputProfile(int n);
 
     ParamStore* params_;
     SamplePool* pool_;
@@ -154,8 +157,21 @@ private:
     // metronome synth
     float clickPh_ = 0.f, clickEnv_ = 0.f, clickFreq_ = 1000.f;
     // buses and master
-    Reverb busA_;
+    Reverb busA_;            // the classic algorithmic space (and the fallback while a measured one loads)
+    Convolver conv_;         // measured / generated spaces
+    std::vector<float> preMem_;
+    DelayBuf pre_;
+    Smoother preSm_;
+    Biquad convHp_, damp_[2];
+    float dampFor_ = -100.f;
+    int busAMode_ = -1;      // space now sounding (0 classic, >0 convolution)
+    float busAFade_ = 1.f;   // de-click ramp around a space change
+    float cIn_[kMaxBlock], cL_[kMaxBlock], cR_[kMaxBlock];
     Delay busB_;
+    // output profile (0 headphones/external, 1 phone speaker), cross-faded
+    Smoother profSm_;
+    Biquad spkHp_[2][2], spkSideHp_, spkPres_[2];
+    bool profPrimed_ = false;
     Eq4 masterEq_;
     Compressor masterComp_;
     Saturation masterSat_;

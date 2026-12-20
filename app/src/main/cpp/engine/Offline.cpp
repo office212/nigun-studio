@@ -20,6 +20,9 @@ bool runOffline(const OfflineRequest& r, Sink&& sink) {
         const int sid = (int)(params->track[t.slot][TP_SMP_SET].load() + 0.5f);
         if (sid > 0 && (kind == KIND_SAMPLED || kind == KIND_DRUMS)) SampleSetBank::instance().loadNow(sid);
     }
+    // likewise the reverb's space
+    const int space = (int)(params->master[MP_BUS_A_TYPE].load() + 0.5f);
+    if (space > 0) SpaceBank::instance().loadNow(space);
     ren->setSong(r.song);
     ren->setMetronomeEnabled(false);
     ren->setSolo(r.soloSlot);

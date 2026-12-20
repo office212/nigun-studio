@@ -91,6 +91,8 @@ public:
     void setDirectory(const std::string& dir);
     std::string directory() const;
     size_t loadedBytes() const;
+    // Reads any asset through the same reader / directories as the packs (impulse responses ...).
+    bool readAsset(const char* name, std::vector<uint8_t>& out);
     // Installs a set built in memory (tests). Takes ownership.
     void install(int id, SampleSet* set);
 

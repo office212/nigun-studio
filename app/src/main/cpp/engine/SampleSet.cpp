@@ -191,9 +191,10 @@ size_t SampleSetBank::loadedBytes() const {
     return b;
 }
 
-bool SampleSetBank::readPack(int id, std::vector<uint8_t>& out) {
-    const char* name = samplePackAsset(id);
-    if (!*name) return false;
+bool SampleSetBank::readPack(int id, std::vector<uint8_t>& out) { return readAsset(samplePackAsset(id), out); }
+
+bool SampleSetBank::readAsset(const char* name, std::vector<uint8_t>& out) {
+    if (!name || !*name) return false;
     Reader rd; void* ctx; std::string dir;
     {
         std::lock_guard<std::mutex> g(impl_->m);

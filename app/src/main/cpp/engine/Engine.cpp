@@ -1,4 +1,5 @@
 #include "Engine.h"
+#include "Convolver.h"
 #include <chrono>
 
 namespace nigun {
@@ -89,6 +90,8 @@ void Engine::setMasterParam(int id, float v) {
     if (id < 0 || id >= MP_COUNT) return;
     const auto& inf = masterParamInfo(id);
     params_.master[id].store(clampf(v, inf.min, inf.max), std::memory_order_relaxed);
+    // the reverb's space loads in the background as soon as it is chosen (the classic one plays meanwhile)
+    if (id == MP_BUS_A_TYPE && v >= 0.5f) SpaceBank::instance().requestAsync((int)(v + 0.5f));
 }
 float Engine::masterParam(int id) const {
     return (id >= 0 && id < MP_COUNT) ? params_.master[id].load(std::memory_order_relaxed) : 0.f;

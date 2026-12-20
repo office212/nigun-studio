@@ -97,4 +97,8 @@ object NativeEngine {
     /** 0 not loaded, 1 loading, 2 loaded, -1 failed. */
     external fun nativeSampleSetState(id: Int): Int
     external fun nativeSampleSetBytes(): Long
+    /** Reverb spaces (MasterParam.BUS_A_TYPE, see ReverbSpace): blocking load, state (0 none, 1 loading, 2 ready, -1 failed), memory. */
+    external fun nativeLoadSpace(id: Int): Boolean
+    external fun nativeSpaceState(id: Int): Int
+    external fun nativeSpaceBytes(): Long
 }
