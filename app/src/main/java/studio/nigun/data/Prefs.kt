@@ -30,6 +30,8 @@ class Prefs(context: Context) {
     /** record only inside the loop region (punch in at its start, out at its end) */
     var punch: Boolean get() = sp.getBoolean("rec.punch", false); set(v) = sp.edit().putBoolean("rec.punch", v).apply()
     var performScene: String? get() = sp.getString("perform.scene", null); set(v) = sp.edit().putString("perform.scene", v).apply()
+    /** ornament-layer switches per rhythm (rhythm/RhythmLayers, JSON) */
+    var rhythmLayers: String? get() = sp.getString("rhythm.layers", null); set(v) = sp.edit().putString("rhythm.layers", v).apply()
     var userScenes: String? get() = sp.getString("scenes.user", null); set(v) = sp.edit().putString("scenes.user", v).apply()
     var lastScreen: String? get() = sp.getString("ui.lastScreen", null); set(v) = sp.edit().putString("ui.lastScreen", v).apply()
     var recentPresets: List<String> get() = (sp.getString("presets.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("presets.recent", v.distinct().take(8).joinToString(",")).apply()

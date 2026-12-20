@@ -22,6 +22,7 @@ object SongBuilder {
     class Result(val project: Project, val melodyTrackId: String?)
 
     fun build(plan: SongPlan, name: String, hebrew: Boolean, melodyPresetId: String, suggestMelody: Boolean, now: Long = System.currentTimeMillis()): Result? {
+        plan.form?.let { return FormBuilder.build(plan, it, name, hebrew, melodyPresetId, now) }
         val style = StyleLibrary.byId(plan.styleId) ?: return null
         var p = Project(id = newId(), name = name, createdAt = now, modifiedAt = now, tempo = plan.tempo.toFloat(),
             timeSigNum = style.beatsPerBar, timeSigDen = style.beatUnit, keyRoot = plan.root, scale = plan.scale)

@@ -297,6 +297,8 @@ private fun RhythmDetails(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, ma
                 }
             }
         }
+        // ornament layers over the skeleton (the band and the step sequencer play what is switched on)
+        OrnamentLayerRow(r, r.mains.firstOrNull { it.label == main.label } ?: main, hebrew) { if (previewing) ctl.start(r, ctl.mainOf(r), preview?.extra) }
         // parts in context
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
             Text(stringResource(R.string.rhythm_audition), color = C.text2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 6.dp))

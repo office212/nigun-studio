@@ -111,7 +111,7 @@ class StyleLibraryTest {
         assertTrue(maqam.size >= 6)
         for (s in maqam) {
             assertFalse("${s.id}: chordFollow off on a maqam", s.chordFollow)
-            assertTrue("${s.id}: a maqam phrase", s.parts.any { it.role == PartRole.PHRASE })
+            if (!s.rubato) assertTrue("${s.id}: a maqam phrase", s.parts.any { it.role == PartRole.PHRASE })
         }
         assertEquals(studio.nigun.model.ScaleType.MAQAM_HIJAZ, StyleLibrary.byId("oriental.hijaz")!!.scale)
     }
@@ -141,7 +141,7 @@ class StyleLibraryTest {
         assertEquals(StyleGroup.HASIDIC, s.group)
         assertTrue("no drums", s.parts.none { it.role == PartRole.DRUMS })
         assertEquals(setOf(PartRole.PAD, PartRole.BASS), s.parts.map { it.role }.toSet())
-        assertTrue("only the rubato style is rubato", named.count { it.rubato } == 1)
+        assertTrue("only the rubato nigun and the taqsim bands are rubato", named.count { it.rubato && "taqsim" !in it.tags } == 1)
         assertFalse("the 3/4 slow nigun keeps time", StyleLibrary.byId("hasidic.slow_nigun")!!.rubato)
     }
 

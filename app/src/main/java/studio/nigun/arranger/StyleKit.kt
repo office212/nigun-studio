@@ -66,6 +66,8 @@ internal class Ctx(
     /** the low (doum, kick, poyk) and back (tek, snare) strokes of one bar of the section's groove, in quarters */
     val lows: List<Double>,
     val backs: List<Double>,
+    /** which MAIN alternate is being written (0..Vary.ALTERNATES-1; 0 outside the mains) */
+    val alt: Int = 0,
 ) {
     val barQ: Double = 4.0 * num / den
     val compound: Boolean = den == 8 && num % 3 == 0 && num > 3
@@ -82,7 +84,7 @@ internal class Ctx(
         if (idx < 2 || beats.size < 2) return last
         return min(last, max(barQ / 2, beats[beats.size - 2]))
     }
-    fun with(kind: SectionKind = this.kind, energy: Int = this.energy) = Ctx(kind, index, energy, bars, num, den, lows, backs)
+    fun with(kind: SectionKind = this.kind, energy: Int = this.energy) = Ctx(kind, index, energy, bars, num, den, lows, backs, alt)
 }
 
 internal typealias BarGen = (Ctx, Int) -> List<N>
@@ -101,6 +103,8 @@ internal class PartSpec(
     val ending: SecGen? = null,
     val brk: SecGen? = null,
 ) {
+    /** false: the part writes its own alternates (from [Ctx.alt]); true: [Vary] varies the written groove */
+    var vary: Boolean = true
     /** set by the assembler: the first PHRASE part leads the default intro, fill, break and ending phrases; the others lay out or hold */
     var lead: Boolean = true
 }
@@ -499,12 +503,12 @@ internal object Assembler {
             val grooveIdx = if (s.kind == SectionKind.MAIN || s.kind == SectionKind.FILL) s.index else if (s.kind == SectionKind.ENDING) 1 else 0
             val (lows, backs) = if (drums != null) strokes(r!!, drums.mains[grooveIdx]) else defaultStrokes(meta)
             val energy = when (s.kind) { SectionKind.MAIN, SectionKind.FILL -> s.index; SectionKind.INTRO -> 0; SectionKind.BREAK -> 1; SectionKind.ENDING -> 1 }
-            val c = Ctx(s.kind, s.index, energy, s.bars, meta.num, meta.den, lows, backs)
+            val c = Ctx(s.kind, s.index, energy, s.bars, meta.num, meta.den, lows, backs, s.alt)
             val lists = ArrayList<List<PatternNote>>()
             if (drums != null) lists += drumNotes(drums, s, ticks)
             for (p in parts) {
                 val ns: List<N> = when (s.kind) {
-                    SectionKind.MAIN -> (0 until s.bars).flatMap { b -> Vary.bar(p.part.role, p.main(c, b), c, s.alt, b, s.bars).at(b * c.barQ) }
+                    SectionKind.MAIN -> (0 until s.bars).flatMap { b -> (if (p.vary) Vary.bar(p.part.role, p.main(c, b), c, s.alt, b, s.bars) else p.main(c, b)).at(b * c.barQ) }
                     SectionKind.FILL -> (p.fill ?: { x -> Defaults.fill(p, x) })(c)
                     SectionKind.INTRO -> (p.intro ?: { x -> Defaults.intro(p, x) })(c)
                     SectionKind.BREAK -> (p.brk ?: { x -> Defaults.breakBar(p, x) })(c)

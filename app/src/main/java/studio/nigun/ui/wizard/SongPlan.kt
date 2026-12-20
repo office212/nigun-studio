@@ -30,6 +30,8 @@ data class SongPlan(
     val intro: Boolean = true,
     val ending: Boolean = true,
     val blocks: List<SongBlock> = defaultBlocks(),
+    /** an Arabic form instead of a song (taqsim, sama'i, longa, bashraf, muwashshah, dulab): built by FormBuilder */
+    val form: studio.nigun.composer.ArabicForm? = null,
 ) {
     fun chordsOf(p: SongPart) = if (p == SongPart.CHORUS || p == SongPart.BRIDGE) chorus.ifEmpty { verse } else verse
     companion object {

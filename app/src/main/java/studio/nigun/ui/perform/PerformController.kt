@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import studio.nigun.StudioViewModel
 import studio.nigun.arranger.StyleLibrary
 import studio.nigun.instruments.Presets
+import studio.nigun.model.scaleMask
 
 object PerformSlots {
     /** engine slot the Play screen's melody instrument plays on (not a project track) */
@@ -17,6 +18,13 @@ object PerformSlots {
  * starts the audio, and turns a take on the Play screen into tracks of the project.
  */
 class PerformController(private val vm: StudioViewModel) {
+    init {
+        // the ornament-layer switches of the rhythms survive a restart
+        studio.nigun.rhythm.RhythmLayers.load(vm.prefs.rhythmLayers)
+        studio.nigun.rhythm.RhythmLayers.onChange = { vm.prefs.rhythmLayers = it }
+        (vm.arranger as? studio.nigun.arranger.ArrangerControllerImpl)?.onModulated = { landed() }
+    }
+
     var melodyPresetId by mutableStateOf(vm.prefs.performPreset ?: "piano.grand")
         private set
 
@@ -60,11 +68,21 @@ class PerformController(private val vm: StudioViewModel) {
 
     fun selectStyle(id: String) {
         val s = StyleLibrary.byId(id) ?: return
+        endTaqsim()
         if (songMode) { if (vm.playing) vm.stop(); songMode = false; modeBeforeSong?.let { vm.arranger.setChordMode(it) } }
         vm.prefs.performStyle = id
         vm.arranger.selectStyle(id)
         setTempo(s.tempo)
         sceneId = null
+        maqamTonic()
+    }
+
+    /** A maqam band (no chord following) with the whole keyboard as melody needs no left hand: it sits on the maqam's tonic. */
+    private fun maqamTonic() {
+        val st = impl()?.style ?: return
+        val p = vm.project.value ?: return
+        if (!st.chordFollow && vm.arranger.ui.value.chordMode == studio.nigun.arranger.ChordMode.OFF)
+            impl()?.setBandChord(studio.nigun.arranger.Chord(p.keyRoot, studio.nigun.arranger.ChordType.ROOT))
     }
 
     /** right-hand notes played since launch (the first-run guide watches it) */
@@ -77,6 +95,7 @@ class PerformController(private val vm: StudioViewModel) {
     fun keyDown(note: Int, velocity: Float) {
         val a = vm.arranger.ui.value
         if (note >= a.split || a.chordMode == studio.nigun.arranger.ChordMode.OFF) melodyNotes++
+        taqsim?.let { f -> f.noteOn(note, clock())?.let { c -> impl()?.setBandChord(c) } }
         vm.arranger.keyDown(note, velocity)
     }
     fun keyUp(note: Int) = vm.arranger.keyUp(note)
@@ -111,6 +130,7 @@ class PerformController(private val vm: StudioViewModel) {
     /** One tap: instrument, style, tempo, maqam, balance, hall; band scenes start playing. */
     fun applyScene(sc: Scene) {
         ensureReady()
+        endTaqsim()
         val a = vm.arranger
         if (a.ui.value.running != 0) a.stop(false)
         if (songMode) { if (vm.playing) vm.stop(); songMode = false }
@@ -123,7 +143,103 @@ class PerformController(private val vm: StudioViewModel) {
         a.setVolumes(sc.bandDb, sc.drumsDb, sc.melodyDb)
         sc.space?.let { chooseSpace(it) }
         sceneId = sc.id; vm.prefs.performScene = sc.id
-        if (sc.start && sc.styleId != null) a.start(intro = false)
+        maqamTonic()
+        if (sc.start && sc.styleId != null) {
+            if (StyleLibrary.byId(sc.styleId)?.tags?.contains("taqsim") == true) startTaqsim() else a.start(intro = false)
+        }
+    }
+
+    // ------------------------------------------------------------------ free taqsim
+    private fun impl() = vm.arranger as? studio.nigun.arranger.ArrangerControllerImpl
+    /** the clock the taqsim follower weighs dwell times with (tests set their own) */
+    var clock: () -> Long = { System.currentTimeMillis() }
+    /** the follower while a free taqsim plays (the drone follows your notes), else null */
+    var taqsim by mutableStateOf<studio.nigun.arranger.TaqsimFollower?>(null)
+        private set
+
+    /**
+     * Free taqsim: the band in free time (no clock, no drums), a drone of tonic and ghammaz that
+     * follows you: it moves to the ghammaz while you dwell on the upper jins and comes home on a
+     * long tonic. The whole keyboard plays your instrument. Uses the taqsim band of the project's
+     * maqam ("taqsim.<maqam>").
+     */
+    fun startTaqsim() {
+        ensureReady()
+        val p = vm.project.value ?: return
+        val info = studio.nigun.arranger.TakhtMaqam.forScale(p.scale) ?: studio.nigun.arranger.TakhtMaqam.byId("bayati") ?: return
+        val a = vm.arranger
+        if (a.ui.value.running != 0) a.stop(false)
+        val id = "taqsim." + info.id
+        StyleLibrary.byId(id)?.let { a.selectStyle(it.id); vm.prefs.performStyle = it.id }
+        a.setChordMode(studio.nigun.arranger.ChordMode.OFF)
+        val f = studio.nigun.arranger.TaqsimFollower(info, p.keyRoot)
+        taqsim = f
+        impl()?.setBandChord(f.chord())
+        a.start(intro = false)
+    }
+
+    /** Back to a clocked band (any style or scene choice ends the taqsim). */
+    fun endTaqsim() { taqsim = null }
+
+    // ------------------------------------------------------------------ modulation while playing
+    /** where the band was when the first modulation of this run started (the "return" suggestion) */
+    private var homeMaqam: Pair<String, Int>? = null
+    private var pending: Triple<Int, studio.nigun.model.ScaleType, String>? = null
+    /** the maqam the band is heading to (null when none is waiting for its bar line) */
+    var modulatingTo by mutableStateOf<String?>(null)
+        private set
+
+    /** The maqam the project is in now (the library's entry or the built-in one). */
+    fun currentMaqam(): studio.nigun.model.MaqamInfo? = studio.nigun.arranger.TakhtMaqam.forScale(vm.project.value?.scale)
+
+    /**
+     * The modulations to offer from the current maqam: its usual modulations (MaqamInfo.modulations,
+     * most common first), then the return to where you started if you have moved away.
+     */
+    fun modulationSuggestions(): List<studio.nigun.model.MaqamInfo> {
+        val cur = currentMaqam() ?: return studio.nigun.arranger.TakhtMaqam.all.take(6)
+        val list = studio.nigun.arranger.TakhtMaqam.modulations(cur).toMutableList()
+        homeMaqam?.let { (id, _) -> studio.nigun.arranger.TakhtMaqam.byId(id)?.let { h -> if (h.id != cur.id) { list.removeAll { it.id == h.id }; list.add(0, h) } } }
+        return list
+    }
+
+    /** The return target (the maqam the band was in before modulating), if any. */
+    fun homeMaqamId(): String? = homeMaqam?.first?.takeIf { it != currentMaqam()?.id }
+
+    /**
+     * Modulates to [maqamId] without stopping the band: the band takes the new maqam, its tuning and
+     * (for maqam bands) its tonic on its next bar line; the project's key and maqam follow when it
+     * lands. Maqam bands (takht, taqsim, dabke) are rebuilt for the new maqam so the bass and drone
+     * sit on its own tonic and ghammaz. Returns false when the maqam is unknown.
+     */
+    fun modulate(maqamId: String): Boolean {
+        val target = studio.nigun.arranger.TakhtMaqam.byId(maqamId) ?: return false
+        val p = vm.project.value ?: return false
+        val cur = currentMaqam()
+        val root = if (homeMaqam != null && homeMaqam!!.first == target.id) homeMaqam!!.second
+            else studio.nigun.arranger.TakhtMaqam.modulationRoot(cur, p.keyRoot, target)
+        if (homeMaqam == null && cur != null) homeMaqam = cur.id to p.keyRoot
+        val next = p.copy(keyRoot = root, scale = target.scale, customCents = null)
+        val impl = impl() ?: run { vm.edit { next }; return true }
+        val style = impl.style
+        val maqamBand = style != null && !style.chordFollow
+        pending = Triple(root, target.scale, target.id)
+        modulatingTo = target.id
+        impl.modulate(root, next.scaleMask(), next.tuning(), if (maqamBand) studio.nigun.arranger.Chord(root, studio.nigun.arranger.ChordType.ROOT) else null)
+        if (vm.arranger.ui.value.running != 1) landed()
+        return true
+    }
+
+    /** The band landed the modulation: the project follows (key, maqam, tuning), maqam bands are rebuilt for it. */
+    private fun landed() {
+        val (root, scale, id) = pending ?: return
+        pending = null
+        modulatingTo = null
+        vm.edit { it.copy(keyRoot = root, scale = scale, customCents = null) }
+        val impl = impl() ?: return
+        val cur = impl.style ?: return
+        StyleLibrary.inMaqam(cur.id, id)?.let { nid -> StyleLibrary.byId(nid)?.let { st -> impl.selectStyle(st) } }
+        taqsim?.let { taqsim = studio.nigun.arranger.TaqsimFollower(studio.nigun.arranger.TakhtMaqam.byId(id) ?: return, root) }
     }
 
     /** Saves what is set now (instrument, style, tempo, maqam, balance) as one of your scenes. */

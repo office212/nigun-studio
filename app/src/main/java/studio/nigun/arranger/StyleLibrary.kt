@@ -10,7 +10,11 @@ import studio.nigun.rhythm.Rhythm
 object StyleLibrary {
     val all: List<BandStyle> by lazy { StyleContent.build() }
     private val byId by lazy { all.associateBy { it.id } }
-    fun byId(id: String?): BandStyle? = id?.let { byId[it] ?: rhythmStyles[it] ?: fromRhythmId(it) }
+    fun byId(id: String?): BandStyle? = id?.let { byId[it] ?: rhythmStyles[it] ?: fromRhythmId(it) ?: dynamic(it) }
+    /** "taqsim.<maqam>" and "<takht id>@<maqam>": maqam bands built on demand (TakhtStyles) */
+    private fun dynamic(id: String): BandStyle? = TakhtStyles.dynamic(id)?.also { rhythmStyles[id] = it }
+    /** The id of the same maqam band (takht, taqsim, dabke) in maqam [maqamId], or null for other styles. */
+    fun inMaqam(styleId: String, maqamId: String): String? = TakhtStyles.idFor(styleId, maqamId)
     private val rhythmStyles = java.util.concurrent.ConcurrentHashMap<String, BandStyle>()
     /** "rhythm.<id>" (or any id StyleContent.rhythmStyleId gives) -> the band built on that rhythm */
     private fun fromRhythmId(id: String): BandStyle? {

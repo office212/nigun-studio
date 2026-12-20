@@ -20,7 +20,7 @@ import studio.nigun.rhythm.Style
 internal object StyleContent {
     const val DEFAULT_ID = "pop.8beat"
 
-    fun build(): List<BandStyle> = Oriental.all() + Jewish.all() + Western.all()
+    fun build(): List<BandStyle> = Oriental.all() + TakhtStyles.all() + Jewish.all() + Western.all()
 
     fun rhythmStyleId(r: Rhythm): String = "rhythm." + r.id
 
@@ -29,6 +29,7 @@ internal object StyleContent {
     /** [s] built again (its rhythm now read through RhythmLayers). */
     fun rebuild(s: BandStyle): BandStyle? = when {
         s.id.startsWith("rhythm.") -> RhythmLibrary.byId(s.rhythmId)?.let { Derived.band(studio.nigun.rhythm.RhythmLayers.apply(it)) }
+        TakhtStyles.dynamic(s.id) != null -> TakhtStyles.dynamic(s.id)
         else -> build().firstOrNull { it.id == s.id }
     }
 

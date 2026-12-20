@@ -75,6 +75,7 @@ fun SongWizardScreen(vm: StudioViewModel) {
                             StudioButton(Modifier.heightIn(min = 48.dp).testTag("wiz.group.${g.name}"), label = if (he) g.he else g.en, active = group == g) { group = g }
                         }
                     }
+                    if (group == StyleGroup.ORIENTAL) FormChoice(plan, he) { plan = it }
                     StyleLibrary.all.filter { group == null || it.group == group }.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { st ->
@@ -261,4 +262,29 @@ private fun ChordRow(chords: List<Chord>, modifier: Modifier, onSet: (Int, Chord
             }
         }
     }
+}
+
+/**
+ * Song or an Arabic form (taqsim, sama'i, longa, bashraf, muwashshah, dulab): the form brings its
+ * takht and its maqam; the melody is written in the form (FormBuilder). Tags: "wiz.form.<FORM or SONG>".
+ */
+@Composable
+private fun FormChoice(plan: SongPlan, he: Boolean, onPlan: (SongPlan) -> Unit) {
+    Text(stringResource(R.string.wiz_form_title), color = C.text, style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        StudioButton(Modifier.heightIn(min = 48.dp).testTag("wiz.form.SONG"), label = stringResource(R.string.wiz_form_song), active = plan.form == null) { onPlan(plan.copy(form = null)) }
+        studio.nigun.composer.ArabicForm.entries.forEach { f ->
+            StudioButton(Modifier.heightIn(min = 48.dp).testTag("wiz.form.${f.name}"), label = if (he) f.he else f.en, active = plan.form == f) {
+                val info = studio.nigun.arranger.TakhtMaqam.forScale(plan.scale) ?: studio.nigun.arranger.TakhtMaqam.byId("bayati")!!
+                val root = if (plan.scale == info.scale) plan.root else info.tonic
+                val styleId = when (f) {
+                    studio.nigun.composer.ArabicForm.TAQSIM -> "taqsim." + info.id
+                    else -> f.styleId?.let { StyleLibrary.inMaqam(it, info.id) ?: it } ?: plan.styleId
+                }
+                val st = StyleLibrary.byId(styleId)
+                onPlan(plan.copy(form = f, styleId = st?.id ?: plan.styleId, tempo = st?.tempo ?: plan.tempo, scale = info.scale, root = root))
+            }
+        }
+    }
+    plan.form?.let { Text(it.certainty, color = C.text3, style = MaterialTheme.typography.bodySmall) }
 }
