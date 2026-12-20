@@ -193,7 +193,7 @@ object ChordPadModel {
         (9 to false) to ("Husayni" to "חוסייני"), (11 to true) to ("Awj" to "אוג'"), (10 to false) to ("Ajam" to "עג'ם"),
     )
 
-    /** Note name with its quarter-tone mark ("E¼♭" for E half-flat) as the project tunes it. */
+    /** Note name with its quarter-tone mark ("E½♭" for E half-flat) as the project tunes it. */
     fun tunedName(pc: Int, tuning: FloatArray?, sharps: Boolean = false): String {
         val c = tuning?.getOrNull(Math.floorMod(pc, 12)) ?: 0f
         return noteName(pc, sharps) + centsMark(c)

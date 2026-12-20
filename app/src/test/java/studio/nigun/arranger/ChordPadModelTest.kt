@@ -58,7 +58,7 @@ class ChordPadModelTest {
         assertEquals(Kind.TONIC, pad[0].kind); assertEquals(0, pad[0].chord!!.root); assertEquals(ChordType.ROOT, pad[0].chord!!.type)
         assertTrue(pad[0].sub, pad[0].sub.startsWith("Tonic · Rast"))
         assertEquals(Kind.GHAMMAZ, pad[1].kind); assertEquals(7, pad[1].chord!!.root)
-        assertTrue("the centre on E half-flat is named so", pad.any { it.kind == Kind.CENTRE && it.label == "E¼♭" && it.sub.contains("Sikah") })
+        assertTrue("the centre on E half-flat is named so", pad.any { it.kind == Kind.CENTRE && it.label == "E½♭" && it.sub.contains("Sikah") })
         val mods = pad.filter { it.kind == Kind.MODULATION }
         assertTrue("modulations offered", mods.isNotEmpty() && mods.all { it.chord == null && it.modulateTo != null && it.label.startsWith("→") })
         // Hebrew

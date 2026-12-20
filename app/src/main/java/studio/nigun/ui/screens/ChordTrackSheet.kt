@@ -37,7 +37,7 @@ import studio.nigun.ui.components.Glyph
 import studio.nigun.ui.components.StudioButton
 import studio.nigun.ui.theme.C
 
-/** Name of a chord-track mark for the timeline and the editor ("Dm", "G7", "E¼♭" maqam centre, "—"). */
+/** Name of a chord-track mark for the timeline and the editor ("Dm", "G7", "E½♭" maqam centre, "—"). */
 fun chordMarkName(m: ChordMark, keyRoot: Int, scale: ScaleType): String {
     if (m.root < 0 || m.type == "NONE") return "—"
     val t = runCatching { ChordType.valueOf(m.type) }.getOrDefault(ChordType.MAJ)

@@ -242,7 +242,7 @@ class Player(val vm: StudioViewModel, val sink: LiveSink, val haptics: Haptics?)
     fun inScale(n: Int) = scale == ScaleType.CHROMATIC || scale.contains(root, n)
     fun tunedName(n: Int) = studio.nigun.model.tunedNoteName(n, tuning())
 
-    /** Interval from [n] to the next note of the scale or maqam, in tuned semitones (Rast E¼♭ -> F = 1.5). */
+    /** Interval from [n] to the next note of the scale or maqam, in tuned semitones (Rast E½♭ -> F = 1.5). */
     fun trillInterval(n: Int): Float {
         val next = if (scale == ScaleType.CHROMATIC) n + 1 else (n + 1..n + 12).first { scale.contains(root, it) }
         return tuned(next) - tuned(n)
