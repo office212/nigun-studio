@@ -92,6 +92,15 @@ int Renderer::activeVoiceCount() const {
     return c;
 }
 
+void Renderer::voiceStats(uint32_t out[4]) const {
+    out[0] = out[1] = out[2] = out[3] = 0;
+    for (auto& tp : trackPtr_)
+        if (TrackState* ts = tp.load(std::memory_order_acquire)) {
+            const Instrument::Stats& s = ts->inst.stats();
+            out[0] += s.steals; out[1] += s.attackSteals; out[2] += s.hardSteals; out[3] += s.fallbackNotes;
+        }
+}
+
 float Renderer::eqResponseDb(int slot, float freq) {
     TrackState* ts = (slot >= 0 && slot < kMaxTracks) ? trackPtr_[slot].load(std::memory_order_acquire) : nullptr;
     return ts ? ts->eq.responseDb(freq) : 0.f;
@@ -117,7 +126,7 @@ void Renderer::handleLive(const LiveEvent& e) {
         case LiveEvent::Bend: ts->bend = e.value; break;
         case LiveEvent::Expression: ts->expr = clampf(e.value, 0.f, 1.5f); break;
         case LiveEvent::Mod: ts->mod = clampf(e.value, -1.f, 1.f); break;
-        case LiveEvent::Sustain: ts->inst.setSustain(e.value > 0.5f); break;
+        case LiveEvent::Sustain: ts->inst.setSustain(e.value > 0.5f, ts->p); break;
         case LiveEvent::Trill: ts->trill = clampf(e.value, -12.f, 12.f); if (ts->trill == 0.f) ts->trillPh = 0.f; break;
         case LiveEvent::Vibrato: ts->vibrato = clampf(e.value, 0.f, 2.f); break;
         case LiveEvent::Slide: ts->slide = clampf(e.value, 0.f, 2.f); break;

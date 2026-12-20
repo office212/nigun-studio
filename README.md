@@ -114,8 +114,9 @@ app/src/main/cpp/engine      portable C++ engine (also compiled by engine-tests/
   Song.*        immutable song snapshot (binary format shared with Kotlin)
   Renderer.*    transport, sample-accurate events, instruments, inserts, mixer, buses, master
   Instrument.*  voices: analog / FM / pluck / organ / piano / formant / sampler / multisample
-  SampleSet.*   sample packs (assets/samples/*.nsp): zones, Ogg Vorbis decoding (third_party/stb_vorbis.c),
-                background loader
+  SampleSet.*   sample packs (assets/samples/*.nsp, format v1/v2): zones, velocity crossfades, round robins,
+                release/legato/pedal zones; decoded once (third_party/stb_vorbis.c) into an mmap'ed PCM
+                cache; loader, prefetch and memory trimming (docs/PERFORMANCE.md)
   Drums.*       drum and world percussion synthesis (and recorded strokes from the percussion pack)
   Effects.*     EQ, compressor, distortion, saturation, filter, chorus, delay, FDN reverb,
                 true-peak limiter, BS.1770 loudness + true peak

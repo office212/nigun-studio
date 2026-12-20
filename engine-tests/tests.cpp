@@ -1095,12 +1095,14 @@ TEST(sampled_velocity_layers_and_release) {
         ParamStore ps; SamplePool pool;
         sampledSetup(ps, 0, 29);
         ps.track[0][TP_VEL_SENS].store(1.f);
-        Song a = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 960, 66, 64.f / 127.f}})});
+        // (velocity 72: just above the automatic crossfade with the layer below, which spans 56..71)
+        Song a = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 960, 66, 72.f / 127.f}})});
         Song b = makeSong({noteTrack(0, KIND_SAMPLED, {{0, 960, 66, 1.f}})});
         auto ra = offline(a, ps, pool, 960, 0.f), rb = offline(b, ps, pool, 960, 0.f);
         double d = db(rms(rb.L, 4800, 14400) / rms(ra.L, 4800, 14400));
-        std::printf("    bottom vs top of the loud layer: %+.2f dB (velGainLo 0.5 = 6.0 dB)\n", d);
-        CHECK(std::fabs(d - 6.02) < 0.5, "layer velocity span %.2f dB", d);
+        const double want = -db(0.5 + 0.5 * 8.0 / 63.0);
+        std::printf("    velocity 72 vs 127 inside the loud layer: %+.2f dB (velGainLo 0.5 curve: %.2f dB)\n", d, want);
+        CHECK(std::fabs(d - want) < 0.5, "layer velocity span %.2f dB, want %.2f", d, want);
     }
     // release: note-off fades with AMP_R; a looped sample sustains while held
     {
@@ -1114,7 +1116,8 @@ TEST(sampled_velocity_layers_and_release) {
         double gone = rms(r.L, (size_t)(4.8 * kSampleRate), (size_t)(4.9 * kSampleRate));
         std::printf("    held past the sample end (loop): %.1f dB, 0.3 s after release %.1f dB, 0.85 s after %.1f dB\n", db(held), db(tail), db(gone));
         CHECK(held > 0.05, "loop sustains the held note");
-        CHECK(db(tail / held) < -20 && db(tail / held) > -60, "release fades over AMP_R (%.1f dB)", db(tail / held));
+        // AMP_R 0.2 s, scaled by key (F#4: 0.89): 4.6 time constants per release time -> about -67 dB at 0.3 s
+        CHECK(db(tail / held) < -20 && db(tail / held) > -80, "release fades over AMP_R (%.1f dB)", db(tail / held));
         CHECK(gone < 1e-4, "released voice is silent");
         // no click at the loop seam: the largest sample-to-sample step stays that of the sine itself
         float maxStep = 0.f;
@@ -1264,6 +1267,8 @@ TEST(tonewheel_organ_every_key_sounds) {
     }
     std::printf("    61 keys: worst 8' pitch error %.2f cents; full-registration level spread %+.1f .. %+.1f dB\n", worstCents, lo, hi);
 }
+
+#include "sampler_tests.inc"
 
 int main(int argc, char** argv) {
     std::string only = argc > 1 ? argv[1] : "";

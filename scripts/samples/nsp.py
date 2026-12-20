@@ -1,7 +1,9 @@
 """Shared helpers for building Nigun sample packs (.nsp): audio I/O through ffmpeg, trimming, loop
-finding with a baked crossfade, pitch measurement, Ogg Vorbis encoding and the pack writer.
+finding with a baked crossfade, pitch measurement, Ogg Vorbis / raw PCM encoding and the pack writer.
 
-The pack format is documented in app/src/main/cpp/engine/SampleSet.h. Requires numpy and ffmpeg
+The pack format (versions 1 and 2) is documented at the top of app/src/main/cpp/engine/SampleSet.h;
+Zone and write_pack() below describe the version-2 fields (release samples, legato onsets, pedal
+noises, explicit velocity crossfades, start offsets, per-zone release time). Requires numpy and ffmpeg
 (with libvorbis and the soxr resampler)."""
 import os
 import struct
@@ -160,20 +162,66 @@ def encode_ogg(x, quality):
         return open(out, "rb").read()
 
 
+def encode_pcm(x):
+    """16-bit PCM -> a raw "NPCM" stream (lossless; for short transient-critical hits and release noises,
+    where Vorbis pre-echo would smear the attack). Same input as encode_ogg."""
+    pcm = to_int16(x)
+    ch = 1 if pcm.ndim == 1 else pcm.shape[1]
+    frames = pcm.shape[0]
+    return struct.pack("<4sHHII", b"NPCM", ch, 0, SR, frames) + pcm.astype("<i2").tobytes()
+
+
 class Zone:
+    """One zone of a pack. Version 1 fields first; the rest are version 2 (see SampleSet.h):
+
+    trigger        TRIG_ATTACK (note-on), TRIG_RELEASE (note-off: damper / key / string-stop noise),
+                   TRIG_LEGATO (a recorded slurred onset, replaces the attack of the destination note of a
+                   legato transition), TRIG_PEDAL_DOWN / TRIG_PEDAL_UP (pedal noise)
+    xf_in_hi       velocity crossfade: fades in (equal power) from lovel up to xf_in_hi, full until
+    xf_out_lo      xf_out_lo, fades out up to hivel. Overlap two layers' velocity ranges this way for an
+                   explicit crossfade (0 = none; adjacent layers get an automatic one anyway, see
+                   write_pack(auto_xfade))
+    rt_decay       release zones: dB per second the note was held (a long note's release noise is quieter)
+    offset         frames to skip at the start; offset_rand: up to this many more, random per note
+    legato_offset  where a legato transition enters this sample (frames, past the attack; 0 = automatic)
+    release_time   natural release in seconds after note-off for this zone (0 = the preset's AMP_R)
+
+    Round robins: zones with the same key/velocity range and rr_count > 1, rr_index 0..rr_count-1. The
+    engine picks one at random per note and never the same one twice in a row on a key.
+    """
+
     def __init__(self, sample, lo, hi, root, lovel=0, hivel=127, tune=0.0, gain=1.0, vel_lo=0.4, pan=0.0,
-                 rr_count=1, rr_index=0, flags=0, choke=-1, decay=0.0):
+                 rr_count=1, rr_index=0, flags=0, choke=-1, decay=0.0, trigger=0, xf_in_hi=0, xf_out_lo=0,
+                 rt_decay=0.0, offset=0, offset_rand=0, legato_offset=0, release_time=0.0):
         self.__dict__.update(locals())
         del self.__dict__["self"]
 
+    def is_v2(self):
+        return bool(self.trigger or self.xf_in_hi or self.xf_out_lo or self.rt_decay or self.offset or self.offset_rand
+                    or self.legato_offset or self.release_time)
 
-ONESHOT, UNDAMPED = 1, 2
+
+ONESHOT, UNDAMPED, FIXED_PITCH = 1, 2, 4
+TRIG_ATTACK, TRIG_RELEASE, TRIG_LEGATO, TRIG_PEDAL_DOWN, TRIG_PEDAL_UP = 0, 1, 2, 3, 4
+# pack flags: PACK_DAMPERS = a piano (sympathetic string resonance with the pedal down);
+# PACK_SEQUENTIAL_RR = round robins in order instead of random-without-repeat
+PACK_DAMPERS, PACK_SEQUENTIAL_RR = 1, 2
+ZONE_V2_STRIDE = 60
 
 
-def write_pack(path, samples, zones, gain=1.0, flags=0):
-    """samples: list of (ogg_bytes, loop_start, loop_end)."""
-    head = struct.pack("<4sIIIIf", b"NSPK", 1, len(samples), len(zones), flags, gain)
-    table_size = len(samples) * 16 + len(zones) * 36
+def write_pack(path, samples, zones, gain=1.0, flags=0, version=None, auto_xfade=0.0):
+    """samples: list of (stream_bytes, loop_start, loop_end); stream_bytes from encode_ogg() or encode_pcm().
+    version None writes version 2 when any version-2 field is used (or auto_xfade is set), else version 1.
+    auto_xfade (v2): velocity units of the automatic crossfade the engine adds between adjacent layers
+    (0 = engine default 8, negative = none)."""
+    if version is None:
+        version = 2 if (auto_xfade or any(z.is_v2() for z in zones)) else 1
+    head = struct.pack("<4sIIIIf", b"NSPK", version, len(samples), len(zones), flags, gain)
+    stride = 36
+    if version >= 2:
+        stride = ZONE_V2_STRIDE
+        head += struct.pack("<IfII", stride, auto_xfade, 0, 0)
+    table_size = len(samples) * 16 + len(zones) * stride
     off = len(head) + table_size
     stab = b""
     for ogg, ls, le in samples:
@@ -183,8 +231,11 @@ def write_pack(path, samples, zones, gain=1.0, flags=0):
     for z in zones:
         ztab += struct.pack("<BBBBBBBBbBBBIfffff", z.lo, z.hi, z.lovel, z.hivel, z.root, z.rr_count, z.rr_index, z.flags,
                             z.choke, 0, 0, 0, z.sample, z.tune, z.gain, z.vel_lo, z.pan, z.decay)
-    assert len(ztab) == len(zones) * 36
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+        if version >= 2:
+            ztab += struct.pack("<BBBBfIIIf", z.trigger, z.xf_in_hi, z.xf_out_lo, 0, z.rt_decay, z.offset, z.offset_rand,
+                                z.legato_offset, z.release_time)
+    assert len(ztab) == len(zones) * stride
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "wb") as f:
         f.write(head + stab + ztab)
         for ogg, _, _ in samples:
