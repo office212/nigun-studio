@@ -348,14 +348,14 @@ Limiter::Limiter() {
         double x = (i - (NT - 1) / 2.0) / kOs;
         double sinc = std::fabs(x) < 1e-9 ? 1.0 : std::sin(kPiD * x) / (kPiD * x);
         double r = 2.0 * i / (NT - 1) - 1.0;
-        taps_[i] = (float)(sinc * i0(8.0 * std::sqrt(std::max(0.0, 1 - r * r))) / i0(8.0));
+        taps_[i % kOs][i / kOs] = (float)(sinc * i0(8.0 * std::sqrt(std::max(0.0, 1 - r * r))) / i0(8.0));
     }
     static const float q[4] = {0.5098f, 0.6013f, 0.9000f, 2.5629f};   // 8th-order Butterworth
     for (int c = 0; c < 2; ++c) for (int k = 0; k < 4; ++k) band_[c][k].setLowpass(20000.f, q[k]);
 }
 void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGainDb) {
     const float ceil = dbToGain(ceilingDb);
-    const float aim = dbToGain(ceilingDb - 0.1f);   // detector margin for the 4x estimate
+    const float aim = dbToGain(ceilingDb - 0.1f);   // detector margin (8x estimate, 20 kHz band limit)
     const float in = dbToGain(inputGainDb);
     const float relFast = std::exp(-1.f / (0.06f * kSampleRate));     // an isolated peak lets go in ~60 ms
     const float relSlow = std::exp(-1.f / (0.3f * kSampleRate));      // sustained heavy limiting releases slower: no pumping
@@ -365,18 +365,19 @@ void Limiter::process(float* L, float* R, int n, float ceilingDb, float inputGai
     for (int i = 0; i < n; ++i) {
         float xl = L[i] * in, xr = R[i] * in;
         for (int k = 0; k < 4; ++k) { xl = band_[0][k].process(xl); xr = band_[1][k].process(xr); }
-        hist_[0][hpos_] = xl; hist_[1][hpos_] = xr;
+        hpos_ = (hpos_ == 0) ? kTaps - 1 : hpos_ - 1;
+        hist_[0][hpos_] = hist_[0][hpos_ + kTaps] = xl;
+        hist_[1][hpos_] = hist_[1][hpos_ + kTaps] = xr;
         // the interpolator's phases fall between samples t-12 and t-11: the detector looks at sample
         // t-12 and the stretch after it (the audio is delayed 12 samples more to match)
-        const int d8 = (hpos_ - kTaps / 2 + kTaps) % kTaps;
-        float pk = std::max(std::fabs(hist_[0][d8]), std::fabs(hist_[1][d8]));
-        for (int c = 0; c < 2; ++c)
-            for (int ph = 1; ph < kOs; ++ph) {
-                float acc = 0.f;
-                for (int k = 0; k < kTaps; ++k) acc += taps_[k * kOs + ph] * hist_[c][(hpos_ - k + kTaps) % kTaps];
-                pk = std::max(pk, std::fabs(acc));
-            }
-        hpos_ = (hpos_ + 1) % kTaps;
+        const float* h0 = hist_[0] + hpos_; const float* h1 = hist_[1] + hpos_;   // h[k] = x[t-k]
+        float pk = std::max(std::fabs(h0[kTaps / 2]), std::fabs(h1[kTaps / 2]));
+        for (int ph = 1; ph < kOs; ++ph) {
+            const float* tp = taps_[ph];
+            float a0 = 0.f, a1 = 0.f;
+            for (int k = 0; k < kTaps; ++k) { a0 += tp[k] * h0[k]; a1 += tp[k] * h1[k]; }
+            pk = std::max(pk, std::max(std::fabs(a0), std::fabs(a1)));
+        }
         const float req = pk > aim ? aim / pk : 1.f;
         // sliding minimum of the needed gain over the last kLook samples (monotonic queue)
         while (dqTail_ != dqHead_) {

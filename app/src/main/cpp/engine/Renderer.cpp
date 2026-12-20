@@ -37,7 +37,6 @@ Renderer::Renderer(ParamStore* params, SamplePool* pool, bool realtime)
     pre_.init(preMem_.data(), 8192);
     preSm_.setTime(0.05f);
     convHp_.setHighpass(120.f, 0.6f);
-    profSm_.setTime(0.06f);
     for (int c = 0; c < 2; ++c) {
         spkHp_[0][c].setHighpass(165.f, 0.54f);    // 4th-order Butterworth (two stages, Q 0.54 and 1.31)
         spkHp_[1][c].setHighpass(165.f, 1.31f);
@@ -419,17 +418,30 @@ void Renderer::reverbBus(int n) {
     if (busAMode_ < 0) busAMode_ = want;        // first slice: no ramp
     const float step = (float)n / (0.02f * kSampleRate);
     float f0 = busAFade_, f1;
+    if (want != busAMode_ && f0 <= 0.f) {
+        // silent since the previous block: switch now. A cleared reverb would see the running signal
+        // start as a step (a click in its tail): its input fades in too
+        if (want == 0) { busA_.clear(); busAInFade_ = 0.f; }
+        else if (busAMode_ == 0) { conv_.reset(); pre_.clear(); convHp_.reset(); busAInFade_ = 0.f; }
+        busAMode_ = want;
+    }
     if (want != busAMode_) {
-        f1 = std::max(0.f, f0 - step);
-        if (f1 <= 0.f) {
-            if (want == 0) busA_.clear();
-            else if (busAMode_ == 0) { conv_.reset(); pre_.clear(); convHp_.reset(); }
-            busAMode_ = want;
-        }
+        f1 = std::max(0.f, f0 - step);          // ramp the old space down first
+    } else if (busAMode_ > 0 && f0 <= 0.f && !conv_.settledOn(ker)) {
+        f1 = 0.f;    // silent until the convolver has taken the new space and the old one has played out
     } else {
         f1 = std::min(1.f, f0 + step);
     }
     busAFade_ = f1;
+    if (busAInFade_ < 1.f) {
+        const float i0 = busAInFade_, i1 = std::min(1.f, i0 + step);
+        for (int i = 0; i < n; ++i) {
+            const float x = i0 + (i1 - i0) * (float)(i + 1) / (float)n;
+            const float g = x * x * (3.f - 2.f * x);
+            aL_[i] *= g; aR_[i] *= g;
+        }
+        busAInFade_ = i1;
+    }
     if (busAMode_ == 0) {
         busA_.process(aL_, aR_, n, mp_[MP_BUS_A_SIZE], mp_[MP_BUS_A_DAMP], 1.f, true);
     } else {
@@ -457,7 +469,11 @@ void Renderer::reverbBus(int n) {
         }
     }
     if (f0 < 1.f || f1 < 1.f)
-        for (int i = 0; i < n; ++i) { const float g = f0 + (f1 - f0) * (float)(i + 1) / (float)n; aL_[i] *= g; aR_[i] *= g; }
+        for (int i = 0; i < n; ++i) {
+            const float x = f0 + (f1 - f0) * (float)(i + 1) / (float)n;
+            const float g = x * x * (3.f - 2.f * x);    // S-curve: no corner where the ramp starts or ends
+            aL_[i] *= g; aR_[i] *= g;
+        }
 }
 
 // Output profile: the phone's own speakers cannot play below ~200 Hz, and bass sent to them only
@@ -467,10 +483,13 @@ void Renderer::reverbBus(int n) {
 // mix untouched. The two are cross-faded (60 ms), so switching never clicks.
 void Renderer::outputProfile(int n) {
     const float target = mp_[MP_OUTPUT_PROFILE] > 0.5f ? 1.f : 0.f;
-    if (!profPrimed_) { profSm_.reset(target); profPrimed_ = true; }
-    if (target == 0.f && profSm_.v < 1e-5f) { profSm_.v = 0.f; return; }
+    if (!profPrimed_) { profPos_ = target; profPrimed_ = true; }
+    const float pstep = 1.f / (0.06f * kSampleRate);
+    // the speaker path's filters always run (10 biquads), so their state is current when the
+    // profile switches and the cross-fade starts from a settled signal
     for (int i = 0; i < n; ++i) {
-        const float a = profSm_.next(target);
+        profPos_ = target > profPos_ ? std::min(target, profPos_ + pstep) : std::max(target, profPos_ - pstep);
+        const float a = profPos_ * profPos_ * (3.f - 2.f * profPos_);   // S-curve cross-fade, 60 ms
         const float l = mixL_[i], r = mixR_[i];
         float m = 0.5f * (l + r), s = 0.5f * (l - r);
         s = spkSideHp_.process(s);

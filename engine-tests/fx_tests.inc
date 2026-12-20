@@ -350,3 +350,156 @@ TEST(effects_make_no_noise_of_their_own) {
         CHECK(zdb < std::max(-60.0, inherent + 3.0), "%s zipper noise %.1f dB (still %.1f dB)", z.name, zdb, inherent);
     }
 }
+
+TEST(full_band_with_convolution_and_recording_cpu) {
+    // The heaviest real load: the 8-part arranger band (with the live melody slot) through every
+    // part's EQ, compressor and insert reverb, all parts sending to the convolution reverb (the
+    // wedding hall), the default master chain with the true-peak limiter, the phone speaker profile,
+    // MIDI recording and audio capture to a WAV file at the same time. 192-frame callbacks (4 ms).
+    // Checks: no allocation, and reports the cost of a callback against its 4 ms budget.
+    using namespace arr;
+    SampleSetBank::instance().setDirectory(kAssets);
+    CHECK(SpaceBank::instance().loadNow(SPACE_WEDDING_HALL), "space loads");
+    auto run = [&](int space, bool record, bool speaker, double* usPerCall, double* worstUs) {
+        auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+        eng.setStreamRunning(true);
+        eng.setMasterParam(MP_TEMPO, 132.f);
+        eng.setMasterParam(MP_BUS_A_TYPE, (float)space);
+        eng.setMasterParam(MP_OUTPUT_PROFILE, speaker ? 1.f : 0.f);
+        Song song; song.finalize();
+        auto sb = song.serialize(); std::string err;
+        eng.commitSong(sb.data(), sb.size(), &err);
+        static const int kArp[4] = {60, 64, 67, 72};
+        Style s = full();
+        s.parts.push_back({ROLE_CHORD, 55, 84}); s.parts.push_back({ROLE_PHRASE, 60, 90}); s.parts.push_back({ROLE_PHRASE, 64, 96});
+        for (auto& sc : s.secs) {
+            std::vector<N> arp, ph1, ph2;
+            for (int k = 0; k < sc.bars * 16; ++k) { arp.push_back({k * 240, 220, kArp[k % 4], 0.6f}); ph1.push_back({k * 240, 200, 72 + (k % 5), 0.5f}); }
+            for (int k = 0; k < sc.bars * 8; ++k) ph2.push_back({k * 480, 400, 76 + (k % 3), 0.5f});
+            sc.parts.push_back(arp); sc.parts.push_back(ph1); sc.parts.push_back(ph2);
+        }
+        auto blob = encode(s);
+        eng.setStyle(blob.data(), blob.size(), &err);
+        const int kinds[8] = {KIND_DRUMS, KIND_ANALOG, KIND_PIANO, KIND_BOWED, KIND_FREEREED, KIND_PLUCK, KIND_REED, KIND_LUTE};
+        for (int p = 0; p < 8; ++p) {
+            for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(56 + p, i, trackParamInfo(i).def);
+            eng.setTrackParam(56 + p, TP_KIND, (float)kinds[p]);
+            for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_REV_ON}) eng.setTrackParam(56 + p, fx, 1.f);
+            eng.setTrackParam(56 + p, TP_SEND_A, 0.25f);
+        }
+        eng.ensureSlot(kLiveSlot);
+        eng.setMidiRecording(true);
+        eng.arrangerCommand(ARR_CHORD, packChord(0, MAJ), 0);
+        eng.arrangerCommand(ARR_START, 1, 0);
+        std::vector<float> L(192), R(192), in(192);
+        Rng rng(3);
+        for (int i = 0; i < 100; ++i) eng.audioCallback(L.data(), R.data(), 192, in.data());
+        if (record) {
+            CHECK(eng.startRecording("/tmp/nigun_cpu_rec.wav", -1e18), "recording starts");
+            eng.play(0, 0);
+            // (the allocation counter is process-wide: let the recorder thread set itself up first)
+            for (int i = 0; i < 20; ++i) eng.audioCallback(L.data(), R.data(), 192, in.data());
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        gAllocs = 0; gCount = true;
+        const int calls = 48000 * 15 / 192;   // 15 s
+        double worst = 0;
+        auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < calls; ++i) {
+            for (auto& v : in) v = 0.05f * rng.bi();
+            if (i % 97 == 0) eng.arrangerCommand(ARR_CHORD, packChord((i / 97 * 5) % 12, (i / 97) % 18), 0);
+            if (i % 50 == 0) eng.live({LiveEvent::NoteOn, (uint8_t)kLiveSlot, (uint8_t)(70 + i % 7), 0.7f});
+            if (i % 50 == 25) eng.live({LiveEvent::NoteOff, (uint8_t)kLiveSlot, (uint8_t)(70 + (i - 25) % 7), 0.f});
+            auto c0 = std::chrono::steady_clock::now();
+            eng.audioCallback(L.data(), R.data(), 192, in.data());
+            worst = std::max(worst, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - c0).count());
+        }
+        double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        gCount = false;
+        CHECK(gAllocs.load() == 0, "%ld allocations in the audio callback (space %d, record %d)", gAllocs.load(), space, (int)record);
+        if (record) {
+            std::atomic<bool> go{true};
+            std::thread pump([&] { while (go) { eng.audioCallback(L.data(), R.data(), 192, in.data()); std::this_thread::sleep_for(std::chrono::microseconds(200)); } });
+            auto res = eng.stopRecording();
+            go = false; pump.join();
+            CHECK(res.frames > 14 * kSampleRate, "captured %lld frames while the band played", (long long)res.frames);
+        }
+        *usPerCall = secs * 1e6 / calls; *worstUs = worst;
+    };
+    double base, baseW, conv, convW, full, fullW;
+    run(SPACE_CLASSIC, false, false, &base, &baseW);
+    run(SPACE_WEDDING_HALL, false, false, &conv, &convW);
+    run(SPACE_WEDDING_HALL, true, true, &full, &fullW);
+    std::printf("    8-part band, classic reverb:                         %6.0f us per 4 ms callback (%.1f %% of one host core), worst %.0f us\n", base, base / 40.0, baseW);
+    std::printf("    + convolution (wedding hall):                        %6.0f us (%.1f %%), worst %.0f us\n", conv, conv / 40.0, convW);
+    std::printf("    + speaker profile + MIDI and audio recording:        %6.0f us (%.1f %%), worst %.0f us\n", full, full / 40.0, fullW);
+    CHECK(full < 0.5 * 4000.0, "full load %.0f us per 4 ms callback on the host", full);
+
+    // the pieces on their own, per second of audio (host core)
+    auto per = [](std::function<void(float*, float*, int)> fx) {
+        std::vector<float> L(192), R(192); Rng rng(1);
+        const int calls = 48000 * 10 / 192;
+        auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < calls; ++i) { for (int k = 0; k < 192; ++k) { L[k] = 0.3f * rng.bi(); R[k] = 0.3f * rng.bi(); } fx(L.data(), R.data(), 192); }
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 10.0;   // ms per s
+    };
+    for (int id = SPACE_ROOM; id < SPACE_COUNT; ++id) {
+        SpaceBank::instance().loadNow(id);
+        auto cv = std::make_shared<Convolver>();
+        const ConvKernel* k = SpaceBank::instance().get(id);
+        std::vector<float> mono(192);
+        double ms = per([&](float* l, float* r, int n) { for (int i = 0; i < n; ++i) mono[i] = 0.5f * (l[i] + r[i]); cv->process(mono.data(), l, r, n, k, 0.7f); });
+        std::printf("    convolution %-13s %.2f s response: %.1f ms per second of audio (%.2f %% of a host core)\n", fxt::kSpaceNames[id], k->length / 48000.0, ms, ms / 10.0);
+    }
+    auto lim = std::make_shared<Limiter>(); auto rv = std::make_shared<Reverb>(); auto ds = std::make_shared<Distortion>();
+    std::printf("    limiter (8x true-peak detector):  %.1f ms per second of audio\n", per([&](float* l, float* r, int n) { lim->process(l, r, n, -1.f, 6.f); }));
+    std::printf("    classic FDN reverb:               %.1f ms per second of audio\n", per([&](float* l, float* r, int n) { rv->process(l, r, n, 0.7f, 0.45f, 1.f, true); }));
+    std::printf("    distortion (4x oversampled):      %.1f ms per second of audio\n", per([&](float* l, float* r, int n) { ds->process(l, r, n, 0.7f, 0.5f, 1.f); }));
+}
+
+TEST(space_and_profile_switches_are_click_free) {
+    // A steady 220 Hz tone through the reverb send and the master; the space changes four times and
+    // the output profile twice while it plays. The largest sample-to-sample step of the output must
+    // stay at the size of the signal's own steps (a click is a step far above them).
+    SampleSetBank::instance().setDirectory(kAssets);
+    for (int id = 1; id < SPACE_COUNT; ++id) SpaceBank::instance().loadNow(id);
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    eng.setStreamRunning(true);
+    Song song; song.finalize();
+    auto sb = song.serialize(); std::string err;
+    eng.commitSong(sb.data(), sb.size(), &err);
+    eng.ensureSlot(kLiveSlot);
+    for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(kLiveSlot, i, trackParamInfo(i).def);
+    eng.setTrackParam(kLiveSlot, TP_KIND, (float)KIND_ANALOG);
+    eng.setTrackParam(kLiveSlot, TP_OSC1_WAVE, 0.f);   // sine
+    eng.setTrackParam(kLiveSlot, TP_AMP_S, 1.f);
+    eng.setTrackParam(kLiveSlot, TP_SEND_A, 0.8f);
+    eng.setMasterParam(MP_BUS_A_TYPE, (float)SPACE_SMALL_HALL);
+    std::vector<float> out, L(256), R(256);
+    eng.live({LiveEvent::NoteOn, (uint8_t)kLiveSlot, 57, 0.8f});
+    const int changes[][3] = {{80, MP_BUS_A_TYPE, SPACE_STONE}, {160, MP_OUTPUT_PROFILE, 1}, {240, MP_BUS_A_TYPE, SPACE_CLASSIC},
+                              {320, MP_BUS_A_TYPE, SPACE_PLATE}, {400, MP_OUTPUT_PROFILE, 0}, {480, MP_BUS_A_TYPE, SPACE_ROOM}};
+    for (int b = 0; b < 600; ++b) {
+        for (auto& c : changes) if (c[0] == b) eng.setMasterParam(c[1], (float)c[2]);
+        eng.audioCallback(L.data(), R.data(), 256, nullptr);
+        out.insert(out.end(), L.begin(), L.end());
+    }
+    // A click is a burst of high frequencies: the tone (and its reverb) is a 220 Hz sine with weak
+    // harmonics. High-pass at 2.5 kHz (4th order) and compare the peak in each change's window with
+    // the peak of the steady stretch before the first change.
+    std::vector<float> hf(out.size());
+    { Biquad h1, h2; h1.setHighpass(2500.f, 0.54f); h2.setHighpass(2500.f, 1.31f);
+      for (size_t i = 0; i < out.size(); ++i) hf[i] = h2.process(h1.process(out[i])); }
+    auto pk = [&](size_t a, size_t b) { double m = 0; for (size_t i = a; i < b; ++i) m = std::max(m, (double)std::fabs(hf[i])); return m; };
+    const double own = pk(40 * 256, 80 * 256);
+    double after = 0;
+    for (auto& c : changes) {
+        double p = pk((size_t)c[0] * 256, (size_t)(c[0] + 79) * 256);
+        size_t at = c[0] * 256; for (size_t i = at; i < (size_t)(c[0] + 79) * 256; ++i) if (std::fabs(hf[i]) >= p) { at = i; break; }
+        after = std::max(after, p);
+        std::printf("    change at block %d (%s -> %d): high-frequency peak %.1f dB re the steady tone's, at +%.0f ms\n", c[0], c[1] == MP_BUS_A_TYPE ? "space" : "profile", c[2], db(p / own), (at - c[0] * 256) / 48.0);
+    }
+    double tone = rms(out, 40 * 256, 80 * 256);
+    std::printf("    steady: tone %.1f dBFS rms, its high-frequency peak %.1f dB below it\n", db(tone), db(tone / own));
+    CHECK(after < 2.0 * own, "a switch clicks: high-frequency peak %.1f dB over the steady tone's", db(after / own));
+}

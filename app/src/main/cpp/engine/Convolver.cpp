@@ -318,7 +318,8 @@ void Convolver::reset() {
     std::fill(tIn_.begin(), tIn_.end(), 0.f); std::fill(tWin_.begin(), tWin_.end(), 0.f); tFill_ = 0;
     std::fill(tfRe_.begin(), tfRe_.end(), 0.f); std::fill(tfIm_.begin(), tfIm_.end(), 0.f);
     for (int c = 0; c < 2; ++c) std::fill(ring_[c].begin(), ring_[c].end(), 0.f);
-    step_ = -1; headIdx_ = 0; tailBlock_ = 0; readIdx_ = -(int64_t)ConvKernel::kHeadB;
+    step_ = -1; headIdx_ = 0; tailBlock_ = 0; readIdx_ = -(int64_t)ConvKernel::kHeadB; settleIdx_ = 0;
+    if (next_) { k_ = next_; next_ = nullptr; }
 }
 
 void Convolver::updateWeights(float size) {
@@ -338,7 +339,11 @@ void Convolver::headBlock() {
     const int B = ConvKernel::kHeadB, HB = ConvKernel::kHeadBins, P = ConvKernel::kHeadParts;
     const int64_t j = headIdx_;
     // a new kernel takes over where a tail block's computation starts
-    if ((j & 7) == 0 && next_) { k_ = next_; next_ = nullptr; }
+    if ((j & 7) == 0 && next_) {
+        k_ = next_; next_ = nullptr;
+        // tail blocks up to (j/8) were computed with the old kernel; from (j/8 + 1) on, the new one
+        settleIdx_ = (j / 8 + 1) * (int64_t)ConvKernel::kTailN;
+    }
     fdlPos_ = (fdlPos_ + 1) % P;
     fftH_.forward(win_.data(), &fdlRe_[(size_t)fdlPos_ * HB], &fdlIm_[(size_t)fdlPos_ * HB]);
     for (int c = 0; c < 2; ++c) {
@@ -411,7 +416,7 @@ void Convolver::tailStep(int s) {
 }
 
 void Convolver::process(const float* in, float* outL, float* outR, int n, const ConvKernel* kernel, float size) {
-    if (kernel && kernel != k_) { if (!k_) k_ = kernel; else next_ = kernel; }
+    if (kernel && kernel != k_) { if (!k_ || headIdx_ == 0) k_ = kernel; else next_ = kernel; }
     if (!k_) { std::memset(outL, 0, sizeof(float) * n); std::memset(outR, 0, sizeof(float) * n); return; }
     updateWeights(size);
     const int B = ConvKernel::kHeadB;

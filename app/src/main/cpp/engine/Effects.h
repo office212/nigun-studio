@@ -182,9 +182,9 @@ public:
 private:
     float dl_[kLook + kTaps] = {0}, dr_[kLook + kTaps] = {0};
     int pos_ = 0;
-    float hist_[2][kTaps] = {{0}};
+    float hist_[2][2 * kTaps] = {{0}};   // newest first, doubled so reads are contiguous
     Biquad band_[2][4];                // 8th-order Butterworth low-pass at 20 kHz in front of everything
-    float taps_[kOs * kTaps];
+    float taps_[kOs][kTaps];             // per phase
     int hpos_ = 0;
     // sliding minimum (monotonic queue of window positions) and the moving average of it
     int64_t dqT_[kLook + 1] = {0}; float dqV_[kLook + 1] = {0}; int dqHead_ = 0, dqTail_ = 0;

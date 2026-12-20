@@ -165,11 +165,12 @@ private:
     Biquad convHp_, damp_[2];
     float dampFor_ = -100.f;
     int busAMode_ = -1;      // space now sounding (0 classic, >0 convolution)
-    float busAFade_ = 1.f;   // de-click ramp around a space change
+    float busAFade_ = 1.f;   // de-click ramp around a space change (output)
+    float busAInFade_ = 1.f; // and of the input of a reverb that was cleared
     float cIn_[kMaxBlock], cL_[kMaxBlock], cR_[kMaxBlock];
     Delay busB_;
     // output profile (0 headphones/external, 1 phone speaker), cross-faded
-    Smoother profSm_;
+    float profPos_ = 0.f;
     Biquad spkHp_[2][2], spkSideHp_, spkPres_[2];
     bool profPrimed_ = false;
     Eq4 masterEq_;

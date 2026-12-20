@@ -13,8 +13,9 @@
 //    its result is due 2048 samples after the block completes and is ready 256 samples early.
 //  * Size: shortens the decay without re-computing the kernel, by weighting each partition with
 //    an exponential envelope (piecewise constant at 5 ms / 43 ms steps inside a dense tail).
-//  * Switching spaces fades the wet signal out (20 ms), swaps the kernel at a tail boundary and fades
-//    it back in: no click, and the input history is kept so the new space rings at once.
+//  * Switching spaces (Renderer): the wet signal fades out (20 ms), the kernel is swapped at the next
+//    tail boundary while silent, and the wet signal fades back in; the input history is kept, so the
+//    new space rings at once with what was played before.
 // Kernels are built off the audio thread by SpaceBank (decode the WAV asset, FFT every partition).
 #pragma once
 #include <atomic>
@@ -101,6 +102,11 @@ public:
     void process(const float* in, float* outL, float* outR, int n, const ConvKernel* kernel, float size);
     void reset();                                  // clears history (memsets only)
     static constexpr int latency() { return ConvKernel::kHeadB; }
+    // True once `k` is in use and everything still queued from the previous kernel has played out
+    // (a new kernel takes over at the next tail boundary, up to 43 ms after it was given, and the
+    // old kernel's last tail block plays for 48 ms more): the caller keeps the wet signal silent
+    // until then, so the hand-over is never heard.
+    bool settledOn(const ConvKernel* k) const { return k_ == k && !next_ && readIdx_ >= settleIdx_; }
 private:
     void headBlock();
     void tailStep(int step);
@@ -126,6 +132,7 @@ private:
     std::vector<float> ring_[2];
     int64_t readIdx_ = -(int64_t)ConvKernel::kHeadB;   // output index of the next sample read
     int64_t headIdx_ = 0;                // head blocks completed
+    int64_t settleIdx_ = 0;              // output index from which only the current kernel sounds
     // size envelope
     float wSize_ = -1.f; const ConvKernel* wFor_ = nullptr;
     float hW_[ConvKernel::kHeadParts];
