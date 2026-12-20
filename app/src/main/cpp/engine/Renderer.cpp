@@ -134,7 +134,7 @@ void Renderer::handleLive(const LiveEvent& e) {
     if (!ts) return;
     for (int i = 0; i < TP_COUNT; ++i) ts->p[i] = params_->track[e.track][i].load(std::memory_order_relaxed);
     ts->applyLiveOverrides();
-    if (song_) ts->inst.setTuning(song_->tuningCents);
+    if (song_ || arranger_.tuningOverride()) ts->inst.setTuning(currentTuning());
     const TrackData* td = (song_ && song_->slotToIndex[e.track] >= 0) ? &song_->tracks[song_->slotToIndex[e.track]] : nullptr;
     int sid = td ? td->sampleId : -1;
     const SampleBuffer* smp = (sid >= 0 && sid < kMaxSamples) ? pool_->slot[sid].load(std::memory_order_acquire) : nullptr;
@@ -170,6 +170,9 @@ void Renderer::process(float* outL, float* outR, int frames, const float* input)
             int f = arranger_.framesUntilLink(samplesPerTick());
             if (f == 0) { play((double)arranger_.linkTick(), 0); arranger_.linkDone(); }
             else if (f > 0 && f < n) n = f;
+            // a modulation cuts the slice too: its tuning starts exactly on the bar line
+            const int g = arranger_.framesUntilModulation(samplesPerTick());
+            if (g > 0 && g < n) n = g;
         }
         renderSlice(outL + done, outR + done, n, input ? input + done : nullptr);
         done += n;
@@ -224,6 +227,12 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
 
     if (realtime_) {
         arranger_.run(n, spt);
+        // the project has caught up with a modulation (its committed tuning is the modulation's): the song's tuning rules again
+        if (const float* o = arranger_.tuningOverride()) {
+            bool same = song_ != nullptr;
+            for (int i = 0; i < 12 && same; ++i) same = std::fabs(song_->tuningCents[i] - o[i]) < 0.02f;
+            if (same) arranger_.clearTuningOverride();
+        }
         if (recordMidi_ && playing_ && nseg > 0) recordBand(segs, nseg, spt);
     }
 
@@ -247,7 +256,7 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
             for (auto& lane : td->lanes)
                 if (!lane.points.empty()) ts->p[lane.param] = lane.valueAt(segs[0].tick0);
         ts->applyLiveOverrides();
-        ts->inst.setTuning(song_ ? song_->tuningCents : nullptr);
+        ts->inst.setTuning(currentTuning());
         if (ts->dirtyCursor && song_) {
             if (td) {
                 double at = nseg > 0 ? segs[0].tick0 : tick_;

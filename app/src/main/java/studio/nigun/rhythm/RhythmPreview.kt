@@ -23,7 +23,8 @@ class RhythmPreview private constructor(private val vm: StudioViewModel) {
     val expandedId = MutableStateFlow<String?>(null)
     val variation = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    fun mainOf(r: Rhythm): RhythmPart = r.mains.firstOrNull { it.label == variation.value[r.id] } ?: r.main
+    /** The chosen variation as it plays with the player's ornament-layer switches (RhythmLayers). */
+    fun mainOf(r: Rhythm): RhythmPart = RhythmLayers.resolve(r, r.mains.firstOrNull { it.label == variation.value[r.id] } ?: r.main)
 
     fun isPreviewing(id: String) = _state.value?.rhythmId == id
 

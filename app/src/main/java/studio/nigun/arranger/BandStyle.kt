@@ -38,6 +38,8 @@ data class StylePart(
     /** Hebrew / English part name shown in the mixer of the Play screen and as the recorded track name */
     val nameEn: String = "",
     val nameHe: String = "",
+    /** how far behind the grid this part sits, in ms (null = the role's default: drums 2, bass 5, chords 7, pad 9, phrase 6) */
+    val lagMs: Int? = null,
 )
 
 data class StyleSection(
@@ -84,7 +86,15 @@ data class BandStyle(
     val descriptionEn: String = "",
     val descriptionHe: String = "",
     val tags: List<String> = emptyList(),
+    /**
+     * Human feel in percent (0 = every note exactly on the grid): the engine plays each part a little
+     * behind the grid ([StylePart.lagMs]) with a deterministic jitter and varies velocities.
+     * Several MAIN sections with the same index are alternates: each part picks one per cycle.
+     */
+    val feel: Int = 0,
 ) {
+    /** the MAIN alternates of variation [index] (the first is what [section] gives) */
+    fun alternates(index: Int): List<StyleSection> = sections.filter { it.kind == SectionKind.MAIN && it.index == index }
     fun section(kind: SectionKind, index: Int = 0): StyleSection? =
         sections.firstOrNull { it.kind == kind && it.index == index } ?: sections.firstOrNull { it.kind == kind }
     val barTicks: Int get() = 960 * 4 * beatsPerBar / beatUnit

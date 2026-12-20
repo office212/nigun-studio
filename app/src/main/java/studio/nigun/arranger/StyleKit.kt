@@ -66,6 +66,8 @@ internal class Ctx(
     /** the low (doum, kick, poyk) and back (tek, snare) strokes of one bar of the section's groove, in quarters */
     val lows: List<Double>,
     val backs: List<Double>,
+    /** which MAIN alternate is being written (0..Vary.ALTERNATES-1; 0 outside the mains) */
+    val alt: Int = 0,
 ) {
     val barQ: Double = 4.0 * num / den
     val compound: Boolean = den == 8 && num % 3 == 0 && num > 3
@@ -82,7 +84,7 @@ internal class Ctx(
         if (idx < 2 || beats.size < 2) return last
         return min(last, max(barQ / 2, beats[beats.size - 2]))
     }
-    fun with(kind: SectionKind = this.kind, energy: Int = this.energy) = Ctx(kind, index, energy, bars, num, den, lows, backs)
+    fun with(kind: SectionKind = this.kind, energy: Int = this.energy) = Ctx(kind, index, energy, bars, num, den, lows, backs, alt)
 }
 
 internal typealias BarGen = (Ctx, Int) -> List<N>
@@ -101,6 +103,8 @@ internal class PartSpec(
     val ending: SecGen? = null,
     val brk: SecGen? = null,
 ) {
+    /** false: the part writes its own alternates (from [Ctx.alt]); true: [Vary] varies the written groove */
+    var vary: Boolean = true
     /** set by the assembler: the first PHRASE part leads the default intro, fill, break and ending phrases; the others lay out or hold */
     var lead: Boolean = true
 }
@@ -471,12 +475,14 @@ internal class StyleMeta(
     val descEn: String = "", val descHe: String = "", val tags: List<String> = emptyList(),
     /** quarter-note swing of written band eighths (0 straight, 1 full triplet) */
     val swing: Float = 0f,
+    /** human feel in percent (see [BandStyle.feel]) */
+    val feel: Int = 100,
 )
 
 internal object Assembler {
-    private data class Sec(val kind: SectionKind, val index: Int, val bars: Int)
+    private data class Sec(val kind: SectionKind, val index: Int, val bars: Int, val alt: Int = 0)
 
-    fun build(meta: StyleMeta, drums: RhythmDrums?, parts: List<PartSpec>, mainBars: Int = 2, introBars: Int = 2): BandStyle {
+    fun build(meta: StyleMeta, drums: RhythmDrums?, parts: List<PartSpec>, mainBars: Int = 2, introBars: Int = 2, alternates: Int = Vary.ALTERNATES): BandStyle {
         val barTicks = Q * 4 * meta.num / meta.den
         drums?.let { require(it.rhythm.barTicks.toInt() == barTicks) { "${meta.id}: meter differs from ${it.rhythm.id}" } }
         val r = drums?.rhythm
@@ -484,7 +490,7 @@ internal object Assembler {
         val mBars = lcm(mainBars, cycleBars)
         val iBars = max(introBars, drums?.let { r!!.bars(it.intro) } ?: 1)
         val secs = listOf(Sec(SectionKind.INTRO, 0, 1), Sec(SectionKind.INTRO, 1, iBars)) +
-            (0..3).map { Sec(SectionKind.MAIN, it, mBars) } + (0..3).map { Sec(SectionKind.FILL, it, 1) } +
+            (0..3).flatMap { v -> (0 until alternates).map { Sec(SectionKind.MAIN, v, mBars, it) } } + (0..3).map { Sec(SectionKind.FILL, it, 1) } +
             listOf(Sec(SectionKind.BREAK, 0, 1), Sec(SectionKind.ENDING, 0, 1), Sec(SectionKind.ENDING, 1, 2))
         val styleParts = ArrayList<StylePart>()
         if (drums != null) styleParts += StylePart(PartRole.DRUMS, drums.preset, 0, 127, drums.volumeDb, 0f, drums.nameEn, drums.nameHe)
@@ -497,12 +503,12 @@ internal object Assembler {
             val grooveIdx = if (s.kind == SectionKind.MAIN || s.kind == SectionKind.FILL) s.index else if (s.kind == SectionKind.ENDING) 1 else 0
             val (lows, backs) = if (drums != null) strokes(r!!, drums.mains[grooveIdx]) else defaultStrokes(meta)
             val energy = when (s.kind) { SectionKind.MAIN, SectionKind.FILL -> s.index; SectionKind.INTRO -> 0; SectionKind.BREAK -> 1; SectionKind.ENDING -> 1 }
-            val c = Ctx(s.kind, s.index, energy, s.bars, meta.num, meta.den, lows, backs)
+            val c = Ctx(s.kind, s.index, energy, s.bars, meta.num, meta.den, lows, backs, s.alt)
             val lists = ArrayList<List<PatternNote>>()
             if (drums != null) lists += drumNotes(drums, s, ticks)
             for (p in parts) {
                 val ns: List<N> = when (s.kind) {
-                    SectionKind.MAIN -> (0 until s.bars).flatMap { b -> p.main(c, b).at(b * c.barQ) }
+                    SectionKind.MAIN -> (0 until s.bars).flatMap { b -> (if (p.vary) Vary.bar(p.part.role, p.main(c, b), c, s.alt, b, s.bars) else p.main(c, b)).at(b * c.barQ) }
                     SectionKind.FILL -> (p.fill ?: { x -> Defaults.fill(p, x) })(c)
                     SectionKind.INTRO -> (p.intro ?: { x -> Defaults.intro(p, x) })(c)
                     SectionKind.BREAK -> (p.brk ?: { x -> Defaults.breakBar(p, x) })(c)
@@ -513,7 +519,8 @@ internal object Assembler {
             StyleSection(s.kind, s.index, s.bars, lists)
         }
         return BandStyle(meta.id, meta.nameEn, meta.nameHe, meta.group, r?.id, meta.tempo, meta.tempoMin, meta.tempoMax,
-            meta.num, meta.den, styleParts, sections, meta.scale, meta.chordFollow, meta.rubato, meta.descEn, meta.descHe, meta.tags)
+            meta.num, meta.den, styleParts, sections, meta.scale, meta.chordFollow, meta.rubato, meta.descEn, meta.descHe, meta.tags,
+            feel = if (meta.rubato) 0 else meta.feel)
     }
 
     private fun lcm(a: Int, b: Int): Int { var x = a; var y = b; while (y != 0) { val t = x % y; x = y; y = t }; return a / x * b }
@@ -523,7 +530,7 @@ internal object Assembler {
         val bar = r.barTicks.toInt()
         return when (s.kind) {
             // the crash marks the start of a section: none in the sparse Main A, only on the first bar of the others
-            SectionKind.MAIN -> DrumKit.notes(r, d.mains[s.index], ticks).filter { n ->
+            SectionKind.MAIN -> DrumKit.notes(r, Vary.drumBars(r, d.mains[s.index], s.bars, s.alt, s.index), ticks).filter { n ->
                 n.note != Dn.CRASH && n.note != Dn.CRASH2 || (s.index > 0 && n.tick < bar)
             }
             SectionKind.FILL -> DrumKit.notes(r, d.fills[s.index], ticks)

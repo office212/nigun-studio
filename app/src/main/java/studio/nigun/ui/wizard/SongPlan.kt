@@ -30,6 +30,8 @@ data class SongPlan(
     val intro: Boolean = true,
     val ending: Boolean = true,
     val blocks: List<SongBlock> = defaultBlocks(),
+    /** an Arabic form instead of a song (taqsim, sama'i, longa, bashraf, muwashshah, dulab): built by FormBuilder */
+    val form: studio.nigun.composer.ArabicForm? = null,
 ) {
     fun chordsOf(p: SongPart) = if (p == SongPart.CHORUS || p == SongPart.BRIDGE) chorus.ifEmpty { verse } else verse
     companion object {
@@ -93,6 +95,7 @@ object SongTimeline {
         val endingBars = if (plan.ending) (style.section(SectionKind.ENDING, 1) ?: style.section(SectionKind.ENDING))?.bars ?: 0 else 0
         val cmds = ArrayList<Cmd>()
         val first = plan.verse.firstOrNull() ?: Chord(plan.root, ChordType.MAJ)
+        cmds += Cmd(0, ArrangerApi.CMD_OFFLINE_TEMPO, plan.tempo)   // the band's human timing in ms at the song's tempo
         cmds += Cmd(0, ArrangerApi.CMD_SCALE, plan.root, scaleMask)
         cmds += Cmd(0, ArrangerApi.CMD_CHORD, ChordDetector.pack(first))
         cmds += Cmd(0, ArrangerApi.CMD_VARIATION, plan.blocks.firstOrNull()?.variation ?: 0, 0)

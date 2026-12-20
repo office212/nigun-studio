@@ -42,10 +42,19 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
 
     init {
         vm.viewModelScope.launch {
-            vm.project.map { p -> p?.let { listOf(it.keyRoot, it.scale, it.tempo, it.descent) } }.distinctUntilChanged().collect { k ->
+            vm.project.map { p -> p?.let { listOf(it.keyRoot, it.scale, it.tempo, it.descent, it.tuning().toList()) } }.distinctUntilChanged().collect { k ->
                 if (k == null) return@collect
                 s.update { it.copy(tempo = (k[2] as Float).toInt()) }
-                if (engineReady) sendScale()
+                if (engineReady) {
+                    sendScale()
+                    // the tuning changed: the project catching up with a modulation keeps the band's tuning;
+                    // anything else (a tuning chosen by hand) ends a modulation's tuning
+                    @Suppress("UNCHECKED_CAST") val t = (k[4] as List<Float>).toFloatArray()
+                    val exp = expectTuning
+                    if (exp != null && exp.indices.all { kotlin.math.abs(exp[it] - t[it]) < 0.01f }) expectTuning = null
+                    else if (lastTuning != null && !lastTuning!!.contentEquals(t)) NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
+                    lastTuning = t
+                }
             }
         }
     }
@@ -55,9 +64,37 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         NativeEngine.nativeCreate()
         NativeEngine.nativeEnsureSlot(ArrangerApi.LIVE_SLOT)
         engineReady = true
+        // a new controller never inherits the tuning of a modulation it did not ask for
+        NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
         if (s.value.melodyPresetId.isEmpty()) setMelodyPreset(Presets.defaultInstrument.id)
         sendScale()
     }
+
+    private var expectTuning: FloatArray? = null
+    private var lastTuning: FloatArray? = null
+    /** called (on the polling thread) when the band has landed a modulation: the new counter */
+    var onModulated: ((Int) -> Unit)? = null
+    private var seenModulations = -1
+
+    /**
+     * Modulates the band to [root] / [mask] at its next bar line (at once when it is not running, or
+     * in free time), with the maqam's tuning [cents] (12 pitch classes) and, for maqam bands, the
+     * chord the band takes with it ([chord], e.g. the new tonic). The band does not stop. The caller
+     * updates the project when [onModulated] reports that it landed.
+     */
+    fun modulate(root: Int, mask: Int, cents: FloatArray, chord: Chord?) {
+        ensureEngine()
+        NativeEngine.nativeArrState(st)
+        seenModulations = st[ArrangerApi.ST_MODULATIONS]
+        expectTuning = cents.copyOf()
+        for (pc in 0 until 12) NativeEngine.nativeArrCommand(ArrangerApi.CMD_STAGE, pc, Math.round(cents[pc] * 100f))
+        if (chord != null) { NativeEngine.nativeArrCommand(ArrangerApi.CMD_STAGE, 12, ChordDetector.pack(chord)); lastChord = ChordDetector.pack(chord); s.update { it.copy(chord = chord) } }
+        cmd(ArrangerApi.CMD_MODULATE, root, mask)
+        pollUntil = System.currentTimeMillis() + 15000
+    }
+
+    /** The band's chord set by the app itself (the taqsim follower's drone root), as if the left hand played it. */
+    fun setBandChord(c: Chord) = sendChord(c)
 
     private fun sendScale() {
         val p = vm.project.value ?: return
@@ -73,8 +110,18 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
 
     // ------------------------------------------------------------------ style and sounds
     override fun selectStyle(id: String) {
-        val st = StyleLibrary.byId(id) ?: return
+        val st = StyleLibrary.current(id) ?: return
         selectStyle(st)
+    }
+
+    /**
+     * Switches an ornament layer of the style's rhythm on or off (null = its default per variation);
+     * the band takes it at once without stopping (rhythm/RhythmLayers, the step sequencer shares it).
+     */
+    fun setLayer(layerId: String, on: Boolean?) {
+        val rid = style?.rhythmId ?: return
+        studio.nigun.rhythm.RhythmLayers.set(rid, layerId, on)
+        StyleLibrary.current(style!!.id)?.let { selectStyle(it) }
     }
 
     /** Loads a style (from the library or built by the caller) into the band. */
@@ -243,9 +290,13 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
                 beat = st[ArrangerApi.ST_BEAT],
                 variation = st[ArrangerApi.ST_VARIATION],
                 transportLinked = st[ArrangerApi.ST_TRANSPORT_LINKED] == 1,
+                modulations = st[ArrangerApi.ST_MODULATIONS],
                 syncStart = if (st[ArrangerApi.ST_RUNNING] == 1 || st[ArrangerApi.ST_RUNNING] == 3) false else it.syncStart,
             )
         }
+        val mods = st[ArrangerApi.ST_MODULATIONS]
+        if (seenModulations >= 0 && mods > seenModulations) onModulated?.invoke(mods)
+        seenModulations = mods
     }
 
     private fun startPolling() {

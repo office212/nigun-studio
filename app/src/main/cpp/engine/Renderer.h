@@ -132,6 +132,8 @@ public:
     // Voice-stealing statistics summed over all tracks: steals, steals in an attack, hard steals, stand-in notes.
     void voiceStats(uint32_t out[4]) const;
     Arranger& arranger() { return arranger_; }
+    // the tuning the instruments play with: a modulation's (until the project catches up), else the song's
+    const float* currentTuning() const { const float* o = arranger_.tuningOverride(); return o ? o : (song_ ? song_->tuningCents : nullptr); }
     double samplesPerTick() const;
 
 private:

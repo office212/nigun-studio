@@ -33,6 +33,8 @@ data class ArrangerUi(
     val melodyPresetId: String = "",
     /** a recording waits for the band's next bar line to start the song transport */
     val transportLinked: Boolean = false,
+    /** modulations the band has landed since the engine started (ArrangerApi.ST_MODULATIONS) */
+    val modulations: Int = 0,
 )
 
 /**

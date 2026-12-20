@@ -11,13 +11,18 @@ bool arrangeOffline(const uint8_t* data, size_t size, const std::vector<OfflineA
     if (!style) return false;
     auto a = std::make_unique<Arranger>();
     a->setStyle(style.get());
+    a->setTicksPerMs((double)kPPQ * 120.0 / 60000.0);   // humanisation timebase: 120 BPM unless a tempo command says otherwise
     out.clear();
     std::vector<std::vector<int>> sounding((size_t)kBandMaxParts);   // per part: notes on (to close at the end)
     int64_t t = 0;
     size_t i = 0;
     const double spt = 1.0;   // one frame = one tick
     while (t < endTick) {
-        while (i < cmds.size() && cmds[i].tick <= t) { a->command(cmds[i].cmd, cmds[i].a, cmds[i].b); ++i; }
+        while (i < cmds.size() && cmds[i].tick <= t) {
+            if (cmds[i].cmd == kOfflineTempoCmd) a->setTicksPerMs((double)kPPQ * std::max(20, cmds[i].a) / 60000.0);
+            else a->command(cmds[i].cmd, cmds[i].a, cmds[i].b);
+            ++i;
+        }
         int64_t next = i < cmds.size() ? cmds[i].tick : endTick;
         int n = (int)std::max<int64_t>(1, std::min<int64_t>({next - t, endTick - t, 2048}));
         a->beginSlice();

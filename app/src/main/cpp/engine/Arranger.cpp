@@ -41,6 +41,10 @@ struct Reader {
         return v;
     }
 };
+inline uint32_t mix32(uint32_t x) {   // integer hash (lowbias32): deterministic "randomness" for the band
+    x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x;
+}
+inline float unit(uint32_t h) { return (float)(h & 0xFFFFFF) / (float)0x7FFFFF - 1.f; }   // [-1, 1]
 inline int wrap12(int d) { d = ((d % 12) + 12) % 12; return d > 5 ? d - 12 : d; }   // [-6, 5]
 const int kIonian[7] = {0, 2, 4, 5, 7, 9, 11};
 // C-major degree of a written pitch class, chromatic notes as the degree above minus a semitone
@@ -66,7 +70,7 @@ ArrStyle* ArrStyle::parse(const uint8_t* data, size_t size, std::string* err) {
     s->beatsPerBar = r.get<uint16_t>();
     s->beatUnit = r.get<uint16_t>();
     uint8_t flags = r.get<uint8_t>(), np = r.get<uint8_t>(), ns = r.get<uint8_t>();
-    r.get<uint8_t>();
+    s->feel = std::min<int>(200, r.get<uint8_t>());
     if (!r.ok || s->beatsPerBar < 1 || s->beatsPerBar > 32 || (s->beatUnit != 1 && s->beatUnit != 2 && s->beatUnit != 4 && s->beatUnit != 8 && s->beatUnit != 16) ||
         np > kBandMaxParts) { delete s; return fail("bad style header"); }
     s->chordFollow = (flags & 1) != 0;
@@ -75,7 +79,7 @@ ArrStyle* ArrStyle::parse(const uint8_t* data, size_t size, std::string* err) {
     s->barTicks = s->beatTicks * s->beatsPerBar;
     for (int i = 0; i < np; ++i) {
         ArrPart p;
-        p.role = r.get<uint8_t>(); p.low = r.get<uint8_t>(); p.high = r.get<uint8_t>(); r.get<uint8_t>();
+        p.role = r.get<uint8_t>(); p.low = r.get<uint8_t>(); p.high = r.get<uint8_t>(); p.lag = r.get<uint8_t>();
         if (p.role > ROLE_PHRASE || p.low > 127 || p.high > 127 || p.low > p.high) { delete s; return fail("bad part"); }
         s->parts.push_back(p);
     }
@@ -108,6 +112,22 @@ ArrStyle* ArrStyle::parse(const uint8_t* data, size_t size, std::string* err) {
         s->sections.push_back(std::move(sec));
     }
     if (!r.ok) { delete s; return fail("truncated style"); }
+    // alternates of each main (same index and length as the first one)
+    size_t mostNotes = 0;
+    for (int v = 0; v < 4; ++v) {
+        const ArrSection* first = nullptr;
+        size_t total = 0;
+        for (size_t k = 0; k < s->sections.size(); ++k) {
+            const ArrSection& sec = s->sections[k];
+            if (sec.kind != SEC_MAIN || sec.index != v) continue;
+            if (!first) first = &sec;
+            else if (sec.bars != first->bars) continue;
+            s->alts[v].push_back((int)k);
+            total += sec.notes.size();
+        }
+        mostNotes = std::max(mostNotes, total);
+    }
+    s->mixed.notes.reserve(mostNotes + 1);
     return s;
 }
 
@@ -115,6 +135,8 @@ ArrStyle* ArrStyle::parse(const uint8_t* data, size_t size, std::string* err) {
 Arranger::Arranger() {
     std::memset(delta_, 0, sizeof(delta_));
     std::memset(evCount_, 0, sizeof(evCount_));
+    for (int& a : altPrev_) a = -1;
+    std::memset(stage_, 0, sizeof(stage_)); std::memset(modTune_, 0, sizeof(modTune_)); std::memset(tune_, 0, sizeof(tune_));
     for (auto& a : st_) a.store(0);
     st_[AST_NEXT_KIND].store(-1); st_[AST_CHORD].store(-1);
     st_[AST_SECTION_KIND].store(SEC_MAIN);
@@ -152,7 +174,7 @@ void Arranger::beginSlice() {
                 const int64_t bar = style_->barTicks;
                 const int64_t now = (int64_t)std::ceil(T_ - 1e-9);
                 const int64_t barStart = (now / bar) * bar;
-                enterSection(style_->find(SEC_MAIN, variation_), SEC_MAIN, variation_, now, now - barStart);
+                enterMain(variation_, now, now - barStart);
             }
         }
     }
@@ -227,7 +249,26 @@ void Arranger::apply(int cmd, int a, int b) {
         case ARR_SCALE:
             scaleRoot_ = ((a % 12) + 12) % 12;
             scaleMask_ = b & 0xFFF;
+            // a key chosen by hand (not the modulation's own key coming back from the project) ends the modulation's tuning
+            if (tuneOn_ && (scaleRoot_ != modRoot_ || scaleMask_ != modMask_)) tuneOn_ = false;
             computeMaps();
+            break;
+        case ARR_STAGE:
+            if (a >= 0 && a < 12) { stage_[a] = clampf((float)b / 100.f, -200.f, 200.f); staged_ = true; }
+            else if (a == 12) stageChord_ = b;
+            break;
+        case ARR_MODULATE:
+            modRoot_ = ((a % 12) + 12) % 12;
+            modMask_ = b & 0xFFF;
+            modTuneSet_ = staged_;
+            if (staged_) std::memcpy(modTune_, stage_, sizeof(modTune_));
+            modChord_ = stageChord_;
+            staged_ = false; stageChord_ = -1;
+            if (style_ && run_ == ARS_RUNNING) { modOn_ = true; modTick_ = nextBar(); }
+            else applyModulation();
+            break;
+        case ARR_TUNE_CLEAR:
+            tuneOn_ = false;
             break;
         default: break;
     }
@@ -251,19 +292,93 @@ void Arranger::startBand(bool intro, int introIndex) {
     releaseAll(0);
     T_ = 0.0; qOn_ = false;
     run_ = ARS_RUNNING;
+    mainCount_ = 0;
+    for (int& p : altPrev_) p = -1;
     const ArrSection* in = intro ? style_->find(SEC_INTRO, introIndex) : nullptr;
     if (in) enterSection(in, SEC_INTRO, in->index, 0, 0);
-    else enterSection(style_->find(SEC_MAIN, variation_), SEC_MAIN, variation_, 0, 0);
+    else enterMain(variation_, 0, 0);
+}
+
+void Arranger::enterMain(int index, int64_t startTick, int64_t entryPos) {
+    const ArrSection* base = style_ ? style_->find(SEC_MAIN, index) : nullptr;
+    const int v = base ? base->index : index;
+    if (!base || v < 0 || v > 3 || style_->alts[v].size() < 2) {
+        enterSection(base, SEC_MAIN, index, startTick, entryPos);
+        ++mainCount_;
+        return;
+    }
+    // every part picks its own alternate: deterministic per main cycle, never the one it just played
+    const std::vector<int>& al = style_->alts[v];
+    ArrSection& m = style_->mixed;
+    m.kind = SEC_MAIN; m.index = (uint8_t)v; m.bars = base->bars; m.length = base->length;
+    m.notes.clear();
+    const int n = (int)al.size();
+    for (int p = 0; p < (int)style_->parts.size() && p < kBandMaxParts; ++p) {
+        int pick = (int)(mix32((uint32_t)mainCount_ * 2654435761u + (uint32_t)p * 40503u + (uint32_t)v * 97u + 17u) % (uint32_t)n);
+        if (pick == altPrev_[p]) pick = (pick + 1) % n;
+        altPrev_[p] = pick;
+        for (const ArrNote& nt : style_->sections[(size_t)al[(size_t)pick]].notes)
+            if (nt.part == p && m.notes.size() < m.notes.capacity()) m.notes.push_back(nt);
+    }
+    std::sort(m.notes.begin(), m.notes.end(), [](const ArrNote& a, const ArrNote& b) {
+        return a.tick != b.tick ? a.tick < b.tick : (a.part != b.part ? a.part < b.part : a.note < b.note);
+    });
+    enterSection(&m, SEC_MAIN, v, startTick, entryPos);
+    ++mainCount_;
+}
+
+void Arranger::applyModulation() {
+    modOn_ = false;
+    scaleRoot_ = modRoot_;
+    scaleMask_ = modMask_;
+    if (modTuneSet_) { std::memcpy(tune_, modTune_, sizeof(tune_)); tuneOn_ = true; }
+    computeMaps();
+    if (modChord_ >= 0) {
+        const int c = modChord_; modChord_ = -1;
+        if (run_ == ARS_RUBATO) { chord_ = c; computeMaps(); }   // struck afresh just below
+        else if (c != chord_) setChord(c);
+    }
+    // held drones (taqsim) take the new maqam and its tuning at once
+    if (run_ == ARS_RUBATO) strikeRubato();
+    ++modulations_;
+}
+
+int Arranger::framesUntilModulation(double spt) const {
+    if (!modOn_ || run_ != ARS_RUNNING) return -1;
+    double f = std::floor(((double)modTick_ - T_) * spt);
+    return f <= 0 ? 0 : (int)std::min(f, 1e9);
+}
+
+int Arranger::lagTicks(int part, int64_t tick, int note, double tpm) const {
+    if (!style_ || style_->feel <= 0 || part >= (int)style_->parts.size()) return 0;
+    const ArrPart& p = style_->parts[part];
+    // delay behind the grid in ms: a steady lag per role (drums lead, the pad breathes behind) and a jitter
+    static const float kBias[5] = {2.f, 5.f, 7.f, 9.f, 6.f};
+    static const float kJit[5] = {3.f, 3.f, 5.f, 3.f, 6.f};
+    const int role = std::min<int>(p.role, 4);
+    const float bias = (p.lag & 0x80) ? (float)std::min(25, p.lag & 0x7F) : kBias[role];
+    const float u = unit(mix32((uint32_t)tick * 2246822519u ^ (uint32_t)(part * 131 + note) * 3266489917u));
+    const float ms = clampf((bias + kJit[role] * u) * (float)style_->feel / 100.f, 0.f, 25.f);
+    return (int)std::lround(ms * tpm);
+}
+
+float Arranger::humanVel(int part, int64_t tick, int note, float vel) const {
+    if (!style_ || style_->feel <= 0 || part >= (int)style_->parts.size()) return vel;
+    const float amt = (style_->parts[part].role == ROLE_DRUMS ? 0.08f : 0.06f) * (float)style_->feel / 100.f;
+    const float u = unit(mix32((uint32_t)tick * 668265263u ^ (uint32_t)(part * 977 + note * 7) * 374761393u));
+    return clampf(vel * (1.f + amt * u), 0.02f, 1.f);
 }
 
 void Arranger::releaseAll(int frame) {
     for (int i = 0; i < nAct_; ++i) if (act_[i].sounding >= 0) emit(act_[i].part, frame, false, act_[i].sounding, 0.f);
     nAct_ = 0;
+    nPend_ = 0;
 }
 
 void Arranger::stopNow(int frame) {
     releaseAll(frame);
     run_ = ARS_STOPPED; T_ = 0.0; sec_ = nullptr; qOn_ = false;
+    if (modOn_) applyModulation();   // a modulation asked for just before the stop still happens
     secKind_ = SEC_MAIN; secIndex_ = variation_;
 }
 
@@ -442,6 +557,7 @@ int Arranger::framesUntilLink(double spt) const {
 
 void Arranger::run(int n, double spt) {
     if (!style_ || run_ != ARS_RUNNING || n <= 0) { publish(); return; }
+    tpm_ = fixedTpm_ > 0.0 ? fixedTpm_ : ((double)kSampleRate / 1000.0) / spt;
     const double t0 = T_, t1 = T_ + (double)n / spt;
     (void)t1;
     for (int guard = 0; guard < 100000; ++guard) {
@@ -452,6 +568,8 @@ void Arranger::run(int n, double spt) {
             e = std::min(e, secStart_ + sec_->length);
         }
         if (qOn_) e = std::min(e, qTick_);
+        if (modOn_) e = std::min(e, modTick_);
+        for (int i = 0; i < nPend_; ++i) e = std::min(e, pend_[i].due);
         if (e == INT64_MAX) break;
         // frame of the event; the epsilon keeps whole-frame positions from rounding down a frame
         const double ef = std::floor(((double)e - t0) * spt + 1e-6);
@@ -464,24 +582,37 @@ void Arranger::run(int n, double spt) {
             act_[i] = act_[--nAct_];
             --i;
         }
+        // 1b. a modulation lands on its bar line, before the bar's notes
+        if (modOn_ && modTick_ <= e) applyModulation();
         // 2. section changes (queued switch wins over the end of the current section)
         if (qOn_ && qTick_ <= e) {
             qOn_ = false;
-            enterSection(style_->find(qKind_, qIndex_), qKind_, qIndex_, qTick_, qEntry_);
+            if (qKind_ == SEC_MAIN) enterMain(qIndex_, qTick_, qEntry_);
+            else enterSection(style_->find(qKind_, qIndex_), qKind_, qIndex_, qTick_, qEntry_);
         } else if (sec_ && secStart_ + sec_->length <= e) {
             switch (secKind_) {
                 case SEC_ENDING: stopNow(frame); break;
-                case SEC_FILL: case SEC_BREAK:
-                    enterSection(style_->find(SEC_MAIN, fillTarget_), SEC_MAIN, fillTarget_, e, 0); break;
-                default:
-                    enterSection(style_->find(SEC_MAIN, variation_), SEC_MAIN, variation_, e, 0); break;
+                case SEC_FILL: case SEC_BREAK: enterMain(fillTarget_, e, 0); break;
+                default: enterMain(variation_, e, 0); break;
             }
         }
         if (run_ != ARS_RUNNING) { publish(); return; }
         // 3. pattern notes starting now
+        // (humanised: a little behind the grid per part, velocity varied; late ones wait in pend_)
         while (sec_ && idx_ < sec_->notes.size() && secStart_ + sec_->notes[idx_].tick <= e) {
             const ArrNote& nt = sec_->notes[idx_++];
-            noteOn(nt.part, nt.note, nt.vel, e + nt.length, frame);
+            const int lag = lagTicks(nt.part, e, nt.note, tpm_);
+            const float vel = humanVel(nt.part, e, nt.note, nt.vel);
+            if (lag <= 0 || nPend_ >= kBandMaxActive) noteOn(nt.part, nt.note, vel, e + nt.length, frame);
+            else pend_[nPend_++] = {e + lag, nt.length, nt.part, nt.note, vel};
+        }
+        // 4. humanised notes whose moment has come
+        for (int i = 0; i < nPend_; ++i) {
+            if (pend_[i].due > e) continue;
+            const Pend p = pend_[i];
+            pend_[i] = pend_[--nPend_];
+            --i;
+            noteOn(p.part, p.note, p.vel, p.due + p.length, frame);
         }
     }
     T_ = t1;
@@ -501,6 +632,7 @@ void Arranger::publish() {
     st_[AST_CHORD].store(chord_, std::memory_order_relaxed);
     st_[AST_VARIATION].store(variation_, std::memory_order_relaxed);
     st_[AST_TRANSPORT_LINKED].store(linkPending_ ? 1 : 0, std::memory_order_relaxed);
+    st_[AST_MODULATIONS].store(modulations_, std::memory_order_relaxed);
 }
 
 }  // namespace nigun
