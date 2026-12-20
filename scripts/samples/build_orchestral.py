@@ -5,20 +5,23 @@
                      2 bow strokes (down/up, as round robins), looped
   strings_pizz.nsp   VSCO-2-CE Violin Section Pizz + Cello Section pizzT: 2 layers x 2 round robins
   bass_upright.nsp   Karoryfer Meatbass pizzicato (1958 Otto Rubner double bass): 13 notes (minor thirds, C1-C4)
-                     x 4 layers x 3 round robins
-  bass_electric.nsp  Karoryfer Growlybass (Squier Jazz Bass, fingers, direct): 14 notes x 4 layers x 3 rr
+                     x 4 layers x 4 round robins
+  bass_electric.nsp  Karoryfer Growlybass (Squier Jazz Bass, fingers, direct): 13 notes x 4 layers x 4 rr,
+                     decays to 5 s, release noises (5 rr)
   trumpet.nsp        VSCO-2-CE Trumpet sus (non-vibrato; the engine adds vibrato that fades in): 10 notes x 2
   clarinet.nsp       VSCO-2-CE Clarinet susLong: 11 notes x 3 layers, looped (replaces the 9-note FreePats one)
   sax_tenor.nsp      VCSL Tenor Saxophone, non-vibrato: 23 notes (whole tones) x 2 layers, looped
   sax_alto.nsp       Karoryfer Weresax (alto, condenser mic): 16 notes (whole tones) x p/f x 2 rr, looped
-  accordion.nsp      FreePats Button Accordion HN (Hohner, Jeff Stauffer): 17 notes, looped
+  accordion.nsp      FreePats Button Accordion HN (Hohner, Jeff Stauffer): 17 notes, looped, release noises
 
 usage: python3 build_orchestral.py <sources dir> <out dir> [pack ...]
   <sources dir> holds VSCO-2-CE/, VCSL/ (raw files from github.com/sgossner), bigcat/, meatbass/, growly/,
   weresax/ (unzipped GitHub releases of github.com/sfzinstruments/karoryfer.*) and accordion/ (FreePats 7z).
 
 The libraries number octaves differently; every note's pitch is measured (scripts/samples/melodic.py) and
-the build stops if a file does not sound where it is mapped. Processing as in melodic.py."""
+the build stops if a file does not sound where it is mapped. Processing as in melodic.py. Sustained
+instruments carry a measured legato offset per zone (where a tied note enters the recording, past its
+attack); release noises are TRIG_RELEASE zones (format v2)."""
 import glob
 import os
 import sys
@@ -96,7 +99,7 @@ def bass_upright():
     # a0 left out: it measures 73 cents flat of A0 (below the instrument's C1 in fifths tuning)
     for n in ("c1", "eb1", "gb1", "a1", "c2", "eb2", "gb2", "a2", "c3", "eb3", "gb3", "a3", "c4"):
         for li in range(4):
-            for ri in range(3):
+            for ri in range(4):
                 # Meatbass names follow MIDI octaves (c1 = MIDI 24, the low C of its fifths tuning): measured
                 e.append(dict(file=f(os.path.join(d, f"{n}_vl{li + 1}_rr{ri + 1}.wav")), root=midi(n), layer=li, rr=ri))
     # pack gains: plucked basses and pizzicato are quiet next to the piano for the same peak (+4 to +8 dB)
@@ -108,10 +111,17 @@ def bass_electric():
     e = []
     for n in ("e2", "gb2", "a2", "c3", "eb3", "gb3", "a3", "c4", "eb4", "gb4", "a4", "c5", "eb5"):
         for li, dyn in enumerate(("pp", "p", "f", "ff")):
-            for ri in range(3):
+            for ri in range(4):
                 e.append(dict(file=f(os.path.join(d, f"{n}_{dyn}_rr{ri + 1}.wav")), root=midi(n, -12), layer=li, rr=ri))
+        # release noises (the string stopped by the fingers), 5 round robins per note, as the library maps
+        # them: 4 dB under the notes, 7 dB quieter per second the note was held
+        rd = os.path.join(src, "growly/Growlybass/release")
+        for ri in range(5):
+            e.append(dict(file=f(os.path.join(rd, f"{n}_rel_rr{ri + 1}.wav")), root=midi(n, -12), rr=ri, trigger="release",
+                          gain_db=-4.0, rt_decay=7.0))
     # the low E (41 Hz) has stretched partials that blur the octave test: a looser margin for this bass
-    return e, dict(RING, max_s=3.0, fit_min=0.3, fit_delta=0.05, pack_gain=2.0, vel_ranges=[(0, 40), (41, 72), (73, 100), (101, 127)])
+    # round 4b: decays kept to 5 s (was cut at 3 s): the pack lives in a file-backed cache now
+    return e, dict(RING, max_s=5.0, fit_min=0.3, fit_delta=0.05, pack_gain=2.0, rel_max_s=0.6, vel_ranges=[(0, 40), (41, 72), (73, 100), (101, 127)])
 
 
 def trumpet():
@@ -160,11 +170,14 @@ def accordion():
     for p in sorted(glob.glob(os.path.join(d, "Button Accordion HN *.wav"))):
         n = os.path.basename(p).rsplit(" ", 1)[1][:-4]
         e.append(dict(file=p, root=midi(n, -12), layer=0))
+        # the valves closing and the bellows stopping: one release noise per note, 8 dB under the note
+        rp = os.path.join(d, "rel", os.path.basename(p)[:-4] + "_rel.wav")
+        e.append(dict(file=f(rp), root=midi(n, -12), trigger="release", gain_db=-8.0))
     # the bank is tuned 7-38 cents flat (the SFZ corrects it with tune=); the measured tuning goes in the zone
     # several reed ranks sound together, so the partial-series octave test is inconclusive (fits 0.25-0.5 at
     # every octave); the notes are mapped as the bank's own SFZ maps them (an octave under the file names) and
     # the measured pitch (YIN) still has to agree within 0.6 semitone
-    return e, dict(LOOP, loop_min=0.5, loop_start=0.5, xfade=0.12, tune_max=45, octave_check=False)
+    return e, dict(LOOP, loop_min=0.5, loop_start=0.5, xfade=0.12, tune_max=45, octave_check=False, rel_max_s=0.6)
 
 
 PACKS = dict(violin_solo=violin_solo, cello_solo=cello_solo, strings_pizz=strings_pizz, bass_upright=bass_upright,
