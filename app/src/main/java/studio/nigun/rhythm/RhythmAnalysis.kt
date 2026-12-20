@@ -83,12 +83,14 @@ object RhythmAnalysis {
     fun skeleton(r: Rhythm, part: RhythmPart = r.main, grid: Int = part.steps, doum: Set<Int> = setOf(Dn.DOUM), tek: Set<Int> = setOf(Dn.TEK, Dn.SLAP)): String {
         require(part.steps % grid == 0)
         val f = part.steps / grid
+        // the written skeleton, without the ornament layers the variation plays by default
+        val lines = part.base ?: part.lines
         return (0 until grid).joinToString(" ") { i ->
             val s = i * f
             when {
-                part.lines.any { (n, l) -> n in doum && l[s] != '-' } -> "D"
-                part.lines.any { (n, l) -> n in tek && l[s] != '-' } -> "T"
-                part.lines.any { (n, l) -> n == Dn.KA && l[s] != '-' } -> "k"
+                lines.any { (n, l) -> n in doum && l[s] != '-' } -> "D"
+                lines.any { (n, l) -> n in tek && l[s] != '-' } -> "T"
+                lines.any { (n, l) -> n == Dn.KA && l[s] != '-' } -> "k"
                 else -> "-"
             }
         }

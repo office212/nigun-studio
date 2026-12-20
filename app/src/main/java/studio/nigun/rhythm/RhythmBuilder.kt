@@ -12,6 +12,9 @@ class RhythmBuilder internal constructor() {
     /** layers derived from the skeleton (Ornaments), computed once the parts are written */
     internal val derived = ArrayList<(RhythmPart, Int, Int, Int) -> OrnamentLayer>()
     internal var source: String? = null
+    /** Main A stays the bare skeleton (no layer on A by default), where the style asks for a clean A */
+    internal var cleanA = false
+    fun cleanA() { cleanA = true }
     /** where the skeleton comes from (shown with the rhythm, checked by SkeletonSourcesTest) */
     fun source(s: String) { source = s }
     /** A hand-written ornament layer; [on] = the MAIN labels that play it by default, e.g. "BCD". */
@@ -73,17 +76,24 @@ class RhythmCollector {
         for (ly in layers) for ((n, s) in ly.lines) {
             require(s.isNotEmpty() && s.all { it in "Xxo.-" } && (s.length % steps == 0 || steps % s.length == 0)) { "$id layer ${ly.id} note $n: bad line '$s'" }
         }
+        // Main A is never the bare skeleton (round 5: Start plays A, and a bare doum-tek made every
+        // oriental style sound the same): where no layer is on for A, the layers of the lowest variation
+        // that has some play on A too, a step softer (OrnamentLayer.overlay soft).
+        val mainLabels = b.parts.filter { it.kind == PartKind.MAIN }.map { it.label }
+        val layersA = if (b.cleanA || layers.isEmpty() || layers.any { "A" in it.defaultOn }) layers
+            else mainLabels.drop(1).firstNotNullOfOrNull { l -> layers.filter { l in it.defaultOn }.takeIf { it.isNotEmpty() } }
+                .orEmpty().map { it.id }.toSet().let { ids -> layers.map { if (it.id in ids) it.copy(defaultOn = it.defaultOn + "A") else it } }
         // the variations play their default layers; the bare part stays as the base the switches start from
         val parts = b.parts.map { p ->
-            if (p.kind != PartKind.MAIN || layers.none { p.label in it.defaultOn }) p
+            if (p.kind != PartKind.MAIN || layersA.none { p.label in it.defaultOn }) p
             else {
                 var l = p.lines
-                for (ly in layers) if (p.label in ly.defaultOn) l = OrnamentLayer.overlay(l, ly)
-                p.copy(lines = l, base = p.lines, layerIds = layers.filter { p.label in it.defaultOn }.map { it.id }.toSet())
+                for (ly in layersA) if (p.label in ly.defaultOn) l = OrnamentLayer.overlay(l, ly, soft = p.label == "A")
+                p.copy(lines = l, base = p.lines, layerIds = layersA.filter { p.label in it.defaultOn }.map { it.id }.toSet())
             }
         }
         val raw = Rhythm(id, en, he, style, num, den, steps, tempo, range.first, range.last, swing, kit, translit, arabic,
-            aliases, regions, structure, parts, layers, b.source)
+            aliases, regions, structure, parts, layersA, b.source)
         list += Autogen.complete(raw)
     }
 

@@ -175,9 +175,16 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             membrane(1700.f, 0.03f, 0.2f, 0.004f, 1.55f, 0.5f); noise(0.4f, 0.012f, 3500, 1.5f, 2); s.gain = 0.6f;
             break;
         case 38: case 40:  // snare
+            if (jazz && note == 40) {
+                // brush sweep: the wires brushed round the head, a slow swish with no stick attack
+                noise(0.55f, 0.35f, 3800, 0.45f, 2); s.noiseAttack = 0.09f; s.gain = 0.5f;
+                s.modes[0] = {200.f * tr, 0.05f * decayMul, 0.05f};
+                break;
+            }
             if (wedding) { membrane(205.f, 0.1f, 0.7f, 0.008f, 1.68f, 0.45f); noise(1.0f, 0.15f, 6500, 0.5f, 2); s.clickAmp = 0.5f; }
-            else if (jazz) { membrane(240.f, 0.09f, 0.3f, 0.01f, 1.68f, 0.3f); noise(0.8f, 0.3f, 5200, 0.4f, 2);
-                s.noiseAttack = 0.006f; s.clickAmp = 0.1f; s.gain = 0.8f; }
+            else if (jazz) {   // brush tap: the wires' spray, a soft head, no stick click
+                membrane(240.f, 0.07f, 0.2f, 0.01f, 1.68f, 0.2f); noise(0.85f, 0.22f, 4600, 0.35f, 2);
+                s.noiseAttack = 0.004f; s.clickAmp = 0.0f; s.gain = 0.8f; }
             else if (rock) { membrane(172.f, 0.18f, 0.6f, 0.012f, 1.68f, 0.55f); noise(1.0f, 0.22f, 4200, 0.5f, 2);
                 s.clickAmp = 0.45f; s.drive = 0.25f; }
             else if (ac) { membrane(185.f, 0.12f, 0.6f, 0.01f, 1.68f, 0.5f); noise(0.9f, 0.18f, 4500, 0.5f, 2);

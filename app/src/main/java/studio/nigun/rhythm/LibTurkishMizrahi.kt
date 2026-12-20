@@ -7,7 +7,7 @@ internal fun RhythmCollector.turkish() {
         aliases = listOf("chiftitelli", "tsifteteli", "ciftetelli", "sheftetilli", "wahda kabira"), regions = listOf("Turkey", "Greece"),
         structure = "D - - T - - T - | D - D - T - - - (eighths)") {
         source("A = the 3+3+2 reduction of the Turkish usul tables; MaqamWorld (maqamworld.com/en/iqaa/ciftetelli.php, checked 2026-12) writes the fuller first half D-TT-TT- which the library plays as B; Turkish usul tables (TRT / standard makam theory texts)")
-        darbukaLayers(ka = "CD")
+        darbukaLayers(ka = "CD", riq = "CD"); cleanA()
         // A is the clean skeleton (one soft ka on the empty last beat, as players breathe into the
         // repeat); the busier forms come after it (musician review: chiftetelli clean by default)
         a(*dt("D . . . . . T . . . . . T . . . D . . . D . . . T . . . k . . ."))     // bare Greek/Turkish skeleton

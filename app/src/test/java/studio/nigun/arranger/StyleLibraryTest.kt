@@ -156,11 +156,16 @@ class StyleLibraryTest {
             checkComplete(s, false)
             checkRising(s)
             checkFills(s)
-            // the bass lands on the first low stroke (doum, kick, poyk) of Main A
+            // the bass lands on the first low stroke (doum, kick, poyk) of Main A, or (round 5: every family plays its
+            // own bass idiom in simple meters) on the downbeat; the families whose bass idiom avoids the one
+            // (Latin tumbao, reggae one drop, the house offbeat bass) play in the first beat
             val a = s.section(SectionKind.MAIN, 0)!!
             val bassIdx = s.parts.indexOfFirst { it.role == PartRole.BASS }
             val firstLow = a.parts[0].filter { studio.nigun.rhythm.DrumRole.of(it.note) == studio.nigun.rhythm.DrumRole.LOW && it.velocity >= 0.5f }.minOfOrNull { it.tick } ?: 0
-            assertTrue("${r.id} bass on the first low stroke ($firstLow)", a.parts[bassIdx].any { kotlin.math.abs(it.tick - firstLow) <= 1 })
+            val offbeat = r.style in setOf(studio.nigun.rhythm.Style.LATIN, studio.nigun.rhythm.Style.REGGAE, studio.nigun.rhythm.Style.ELECTRONIC)
+            val beat = 960 * 4 / r.den
+            assertTrue("${r.id} bass on the first low stroke ($firstLow) or the downbeat", a.parts[bassIdx].any {
+                kotlin.math.abs(it.tick - firstLow) <= 1 || it.tick == 0 || (offbeat && it.tick < 2 * beat) })
         }
     }
 

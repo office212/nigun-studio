@@ -144,7 +144,7 @@ object PresetLevels {
         "synth.arp" to 2.8f,
         "drums.acoustic" to 8.7f,
         "drums.acoustic.synth" to 3.5f,
-        "drums.tight" to 7.7f,
+        "drums.tight" to 7.4f,
         "drums.808" to 0.0f,
         "drums.909" to 3.9f,
         "drums.lofi" to 0.8f,
