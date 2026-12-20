@@ -103,6 +103,7 @@ object Search {
         Screen.COMPOSE to R.string.compose, Screen.TUNING to R.string.tuning_title, Screen.EXPORT to R.string.more_export,
         Screen.SETTINGS to R.string.more_settings, Screen.ABOUT to R.string.more_about, Screen.AIR to R.string.more_air,
         Screen.CALIBRATION to R.string.more_calibration, Screen.SONGWIZARD to R.string.wiz_title, Screen.MAQAM to R.string.mq_title,
+        Screen.HUM to R.string.hum_title,
     )
 }
 

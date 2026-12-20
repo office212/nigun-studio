@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hum_title">זמזם שיר</string>
+    <string name="hint_HUM">זמזמו או שירו מנגינה למיקרופון, או פתחו הקלטה: האפליקציה מוצאת תווים, רבעי טונים, קצב ומקאם, ובונה שיר עם להקה.</string>
+    <string name="home_hum">זמזם שיר</string>
+    <string name="home_hum_desc">זמזמו מנגינה וקבלו שיר עם להקה, ברבעי טונים</string>
+    <string name="hum_intro">זמזמו או שירו מנגינה (כמה תיבות מספיקות). האפליקציה מוצאת את התווים, כולל רבעי טונים, את הקצב ואת המקאם או הסולם, ומלבישה אותה כשיר חסידי או מזרחי שאפשר לערוך ולייצא.</string>
+    <string name="hum_record">הקלט זמזום</string>
+    <string name="hum_stop">עצור ונתח</string>
+    <string name="hum_count_in">ספירה לפני</string>
+    <string name="hum_count_in_sub">ארבע פעמות על המסך לפני שההקלטה מתחילה</string>
+    <string name="hum_import">פתח הקלטה</string>
+    <string name="hum_tips">טיפים: חדר שקט, תו אחד בכל פעם, \"מממ\" או \"לה\". החזיקו את התווים הארוכים; גלישות וויברטו זה בסדר.</string>
+    <string name="hum_recording">מקליט… זמזמו את המנגינה</string>
+    <string name="hum_analyzing">מקשיב לתווים…</string>
+    <string name="hum_failed">זה לא הצליח: לא ניתן היה לקרוא או להקליט. נסו שוב.</string>
+    <string name="hum_no_melody">לא נמצאה מנגינה. זמזמו קצת יותר חזק והחזיקו את התווים.</string>
+    <string name="hum_heard">%1$s על %2$s</string>
+    <string name="hum_heard_sub">%1$d תווים · %2$d BPM · מקאם בביטחון %3$d%% · קצב בביטחון %4$d%% · בממוצע %5$d סנט מהסולם · %6$d ms</string>
+    <string name="hum_quarters">%1$d תווים הם רבעי טונים, והם נשארים רבעי טונים בשיר</string>
+    <string name="hum_fix_hint">פסים: התווים כפי שינוגנו (כתום: רבע טון). קו דק: איפה הקול שלכם היה. משהו לא נכון? שנו למטה את המקאם, הטוניקה או הקצב.</string>
+    <string name="hum_flavor">סגנון השיר</string>
+    <string name="hum_hasidic">חסידי</string>
+    <string name="hum_mizrahi">מזרחי</string>
+    <string name="hum_scale">מקאם או סולם (המתאימים ביותר קודם) והטוניקה</string>
+    <string name="hum_transpose">הזזת גובה (חצאי טונים)</string>
+    <string name="hum_quantize">ליישר את הקצב</string>
+    <string name="hum_quantize_sub">פועל: התווים על רשת של שמיניות. כבוי: התזמון שלכם, על הפעמה של השיר</string>
+    <string name="hum_style">להקה</string>
+    <string name="hum_repeats">כמה פעמים המנגינה</string>
+    <string name="hum_form">%1$d תיבות מנגינה, %2$d פעמים בין הפתיחה של הלהקה לסיום</string>
+    <string name="hum_listen_melody">שמע את המנגינה</string>
+    <string name="hum_build">צור את השיר</string>
+    <string name="hum_built">השיר מוכן: פרויקט חדש עם המנגינה שלכם, הלהקה, והקול שלכם על רצועה מושתקת.</string>
+    <string name="hum_again">זמזם שוב</string>
+    <string name="hum_song_name">הזמזום שלי · %1$s</string>
+</resources>

@@ -18,6 +18,7 @@
 #include "SampleSet.h"
 #include "Convolver.h"
 #include "Wav.h"
+#include "PitchTracker.h"
 
 using namespace nigun;
 
@@ -240,6 +241,30 @@ FN(jboolean, nativePitchCorrectTuned)(JNIEnv* env, jobject, jstring inPath, jstr
     if (cents12 && env->GetArrayLength(cents12) == 12) env->GetFloatArrayRegion(cents12, 0, 12, c);
     SampleBuffer out = correctPitch(in, root, mask, strength, speedMs, c);
     return writeWav(str(env, outPath), out, 32) ? JNI_TRUE : JNI_FALSE;
+}
+// Pitch track of a sung / hummed take (the "hum a song" screen): [hop seconds, frame count, then per
+// frame f0 Hz (0 = unvoiced), voicing 0..1, level dBFS, clarity 0..1]. Null if the file cannot be read.
+static jfloatArray pitchTrackArray(JNIEnv* env, const std::vector<PitchFrame>& fr, float hop) {
+    std::vector<float> v(2 + fr.size() * 4);
+    v[0] = hop; v[1] = (float)fr.size();
+    for (size_t i = 0; i < fr.size(); ++i) { v[2 + i * 4] = fr[i].f0; v[3 + i * 4] = fr[i].voicing; v[4 + i * 4] = fr[i].rmsDb; v[5 + i * 4] = fr[i].clarity; }
+    jfloatArray a = env->NewFloatArray((jsize)v.size());
+    env->SetFloatArrayRegion(a, 0, (jsize)v.size(), v.data());
+    return a;
+}
+FN(jfloatArray, nativeTrackPitchFile)(JNIEnv* env, jobject, jstring path, jfloat hop) {
+    SampleBuffer in;
+    std::string err;
+    if (!readWav(str(env, path), in, &err)) return nullptr;
+    std::vector<float> mono((size_t)in.frames);
+    for (int64_t i = 0; i < in.frames; ++i) mono[(size_t)i] = 0.5f * (in.left[(size_t)i] + in.right[(size_t)i]);
+    return pitchTrackArray(env, trackPitch(mono.data(), in.frames, kSampleRate, hop), hop);
+}
+FN(jfloatArray, nativeTrackPitch)(JNIEnv* env, jobject, jfloatArray samples, jint rate, jfloat hop) {
+    jsize n = env->GetArrayLength(samples);
+    std::vector<float> x((size_t)n);
+    env->GetFloatArrayRegion(samples, 0, n, x.data());
+    return pitchTrackArray(env, trackPitch(x.data(), n, rate, hop), hop);
 }
 FN(jlong, nativeRepairWav)(JNIEnv* env, jobject, jstring path) { return repairWav(str(env, path)); }
 FN(jint, nativeTrackParamCount)(JNIEnv*, jobject) { return TP_COUNT; }
