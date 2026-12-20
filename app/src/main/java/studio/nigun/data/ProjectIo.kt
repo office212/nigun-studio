@@ -83,42 +83,78 @@ object ProjectIo {
             meta(0, 0x51, byteArrayOf((mpq shr 16).toByte(), (mpq shr 8).toByte(), mpq.toByte()))
             meta(0, 0x03, p.name.toByteArray(Charsets.UTF_8))
         }
-        // Quarter tones: MIDI notes are 12-tone, so every tuning offset a track uses (e.g. Rast's E and
-        // B at -50 cents) gets its own channel with a fixed pitch bend; bend range is set to +-2
-        // semitones on every channel (RPN 0), so -50 cents = 8192 - 2048.
+        // Quarter tones and every other tuning: MIDI notes are 12-tone, so a note whose pitch class is tuned
+        // off equal temperament plays on a channel whose pitch bend is set to that offset (bend range +-2
+        // semitones, RPN 0, on every channel: -50 cents = 8192 - 2048; any cents value, never rounded to a
+        // grid). Channels are shared out over the whole song in time order: a note takes a channel of its
+        // track already bent to its offset, else an idle one of its track (re-bent before the note), else a
+        // new one; only when all 15 melodic channels are busy does it borrow one of another track (right
+        // pitch, possibly the other track's program).
         val tuning = p.tuning()
-        var ch = 0
-        fun nextChannel(): Int = MELODIC_CHANNELS[ch++ % MELODIC_CHANNELS.size]
-        for (t in p.tracks) {
-            if (t.type == TrackType.AUDIO) continue
+        class Ch(val ch: Int) { var program = -1; var bend = Float.NaN; var sounding = 0; var owner = -1 }
+        val chans = MELODIC_CHANNELS.map { Ch(it) }
+        data class Ev(val track: Int, val tick: Long, val on: Boolean, val note: Int, val vel: Float, val cents: Float, val program: Int)
+        val perTrack = HashMap<Int, ArrayList<Pair<Long, ByteArray>>>()
+        val names = ArrayList<Pair<Int, String>>()
+        val all = ArrayList<Ev>()
+        p.tracks.forEachIndexed { ti, t ->
+            if (t.type == TrackType.AUDIO) return@forEachIndexed
+            names += ti to t.name
+            perTrack[ti] = ArrayList()
             val drums = t.type == TrackType.DRUMS
             val tuned = !drums && t.param(studio.nigun.audio.TrackParam.TUNED) > 0.5f
-            val events = t.clips.flatMap { SnapshotEncoder.expandNotes(it) }.sortedWith(compareBy({ it.tick }, { it.type }))
-            fun centsOf(note: Int): Float = if (tuned) tuning[Math.floorMod(note, 12)] else 0f
-            val groups = if (drums) listOf(0f) else (listOf(0f) + events.map { centsOf(it.note) }).distinct()
-            val channelOf = HashMap<Float, Int>()
-            groups.forEach { c -> channelOf[c] = if (drums) 9 else nextChannel() }
+            val prog = if (drums) -1 else gmProgram(t.presetId)
+            for (e in t.clips.flatMap { SnapshotEncoder.expandNotes(it) })
+                all += Ev(ti, e.tick, e.type == SnapshotEncoder.SEQ_ON, e.note, e.velocity, if (tuned) tuning[Math.floorMod(e.note, 12)] else 0f, prog)
+        }
+        all.sortWith(compareBy<Ev>({ it.tick }, { if (it.on) 1 else 0 }))
+        val held = HashMap<Pair<Int, Int>, ArrayDeque<Ch?>>()   // (track, note) -> channels of its sounding notes (null = drums)
+        fun emit(ev: Ev, bytes: ByteArray) { perTrack.getValue(ev.track) += ev.tick to bytes }
+        fun setup(ev: Ev, c: Ch) {
+            if (c.program != ev.program) { emit(ev, byteArrayOf((0xC0 or c.ch).toByte(), ev.program.toByte())); c.program = ev.program }
+            if (c.bend.isNaN()) {
+                emit(ev, byteArrayOf((0xB0 or c.ch).toByte(), 101, 0)); emit(ev, byteArrayOf((0xB0 or c.ch).toByte(), 100, 0))
+                emit(ev, byteArrayOf((0xB0 or c.ch).toByte(), 6, 2)); emit(ev, byteArrayOf((0xB0 or c.ch).toByte(), 38, 0))
+                emit(ev, byteArrayOf((0xB0 or c.ch).toByte(), 101, 127)); emit(ev, byteArrayOf((0xB0 or c.ch).toByte(), 100, 127))
+            }
+            if (c.bend != ev.cents) {
+                val bend = Math.round(8192 + ev.cents / 200f * 8192f).coerceIn(0, 16383)
+                emit(ev, byteArrayOf((0xE0 or c.ch).toByte(), (bend and 0x7F).toByte(), (bend shr 7).toByte()))
+                c.bend = ev.cents
+            }
+            c.owner = ev.track
+        }
+        for (ev in all) {
+            if (ev.program < 0) {   // drums: channel 10, never bent
+                val st = if (ev.on) 0x99 else 0x89
+                emit(ev, byteArrayOf(st.toByte(), ev.note.toByte(), if (ev.on) (ev.vel * 127).toInt().coerceIn(1, 127).toByte() else 0))
+                continue
+            }
+            val key = ev.track to ev.note
+            if (!ev.on) {
+                val c = held[key]?.removeFirstOrNull() ?: continue
+                c.sounding--
+                emit(ev, byteArrayOf((0x80 or c.ch).toByte(), ev.note.toByte(), 0))
+                continue
+            }
+            val mine = chans.filter { it.owner == ev.track }
+            val c = mine.firstOrNull { it.bend == ev.cents && it.program == ev.program }
+                ?: chans.firstOrNull { it.owner < 0 }
+                ?: mine.firstOrNull { it.sounding == 0 }
+                ?: chans.firstOrNull { it.sounding == 0 && it.bend == ev.cents }
+                ?: chans.firstOrNull { it.sounding == 0 }
+                ?: chans.firstOrNull { it.bend == ev.cents }
+                ?: chans.minBy { it.sounding }
+            setup(ev, c)
+            c.sounding++
+            held.getOrPut(key) { ArrayDeque() }.addLast(c)
+            emit(ev, byteArrayOf((0x90 or c.ch).toByte(), ev.note.toByte(), (ev.vel * 127).toInt().coerceIn(1, 127).toByte()))
+        }
+        for ((ti, name) in names) {
             tracks += trackChunk {
-                meta(0, 0x03, t.name.toByteArray(Charsets.UTF_8))
-                if (!drums) for ((c, chn) in channelOf) {
-                    raw(0, byteArrayOf((0xC0 or chn).toByte(), gmProgram(t.presetId).toByte()))
-                    // RPN 0 (pitch-bend range) = 2 semitones, then the group's bend
-                    raw(0, byteArrayOf((0xB0 or chn).toByte(), 101, 0)); raw(0, byteArrayOf((0xB0 or chn).toByte(), 100, 0))
-                    raw(0, byteArrayOf((0xB0 or chn).toByte(), 6, 2)); raw(0, byteArrayOf((0xB0 or chn).toByte(), 38, 0))
-                    raw(0, byteArrayOf((0xB0 or chn).toByte(), 101, 127)); raw(0, byteArrayOf((0xB0 or chn).toByte(), 100, 127))
-                    val bend = (8192 + c / 200f * 8192f).toInt().coerceIn(0, 16383)
-                    raw(0, byteArrayOf((0xE0 or chn).toByte(), (bend and 0x7F).toByte(), (bend shr 7).toByte()))
-                    if (c != 0f) meta(0, 0x01, "channel ${chn + 1}: ${if (c > 0) "+" else ""}${c.toInt()} cents".toByteArray(Charsets.UTF_8))
-                }
+                meta(0, 0x03, name.toByteArray(Charsets.UTF_8))
                 var last = 0L
-                for (e in events) {
-                    val delta = (e.tick - last).coerceAtLeast(0)
-                    last = e.tick
-                    val channel = channelOf[centsOf(e.note)] ?: channelOf.values.first()
-                    val status = (if (e.type == SnapshotEncoder.SEQ_ON) 0x90 else 0x80) or channel
-                    val vel = if (e.type == SnapshotEncoder.SEQ_ON) (e.velocity * 127).toInt().coerceIn(1, 127) else 0
-                    raw(delta, byteArrayOf(status.toByte(), e.note.toByte(), vel.toByte()))
-                }
+                for ((tick, bytes) in perTrack.getValue(ti)) { raw((tick - last).coerceAtLeast(0), bytes); last = tick }
             }
         }
         val header = ByteArrayOutputStream()

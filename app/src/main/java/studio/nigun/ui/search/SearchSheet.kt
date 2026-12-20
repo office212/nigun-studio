@@ -34,7 +34,7 @@ import studio.nigun.ui.theme.C
 
 /** One result of the search: what it is, its name, a line under it, and what tapping does. */
 data class Hit(val kind: Kind, val key: String, val title: String, val sub: String, val glyph: Glyph, val action: () -> Unit) {
-    enum class Kind { SCENE, INSTRUMENT, STYLE, RHYTHM, PROJECT, PLACE }
+    enum class Kind { SCENE, INSTRUMENT, STYLE, RHYTHM, MAQAM, PROJECT, PLACE }
 }
 
 /**
@@ -79,6 +79,12 @@ object Search {
                 vm.perform.selectStyle(StyleLibrary.forRhythm(r).id); goPlay()
             }
         }
+        // maqamat by Hebrew, Arabic script, English and other spellings (diacritics, hamza and apostrophes ignored)
+        studio.nigun.model.MaqamSearch.search(query).take(12).forEach { m ->
+            out += Hit(Hit.Kind.MAQAM, m.id, studio.nigun.ui.screens.maqamTitle(m, he), ctx.getString(R.string.sr_maqam) + " · " + (if (he) m.sayrHe else m.sayrEn).take(70), Glyph.KEYS) {
+                studio.nigun.ui.screens.MaqamFocus.id = m.id; vm.navigate(Screen.MAQAM)
+            }
+        }
         vm.projects.value.filter { matches(q, it.name) }.forEach { ps ->
             out += Hit(Hit.Kind.PROJECT, ps.id, ps.name, ctx.getString(R.string.sr_project), Glyph.FOLDER) { vm.openProject(ps.id); vm.tab(Screen.ARRANGE) }
         }
@@ -96,7 +102,7 @@ object Search {
         Screen.EDIT to R.string.studio_edit, Screen.MIX to R.string.studio_mix, Screen.PROJECTS to R.string.studio_projects,
         Screen.COMPOSE to R.string.compose, Screen.TUNING to R.string.tuning_title, Screen.EXPORT to R.string.more_export,
         Screen.SETTINGS to R.string.more_settings, Screen.ABOUT to R.string.more_about, Screen.AIR to R.string.more_air,
-        Screen.CALIBRATION to R.string.more_calibration, Screen.SONGWIZARD to R.string.wiz_title,
+        Screen.CALIBRATION to R.string.more_calibration, Screen.SONGWIZARD to R.string.wiz_title, Screen.MAQAM to R.string.mq_title,
     )
 }
 

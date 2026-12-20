@@ -143,7 +143,11 @@ fun SongSettingsDialog(vm: StudioViewModel, p: Project, onDismiss: () -> Unit) {
 fun scaleName(s: ScaleType): String {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val id = ctx.resources.getIdentifier("scale_${s.name}", "string", ctx.packageName)
-    return if (id != 0) stringResource(id) else s.name
+    if (id != 0) return stringResource(id)
+    // maqamat added with the maqam library carry their names in the data (Hebrew with the Arabic, or English)
+    val m = studio.nigun.model.Maqamat.forScale(s) ?: return s.name
+    val he = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
+    return if (he) "${m.nameHe} (${m.nameAr})" else m.nameEn
 }
 
 @Composable
