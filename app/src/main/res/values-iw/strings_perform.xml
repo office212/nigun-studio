@@ -124,4 +124,5 @@
     <string name="rec_delete_take">מחק לקיחה</string>
     <string name="pf_bend">כיפוף צליל</string>
     <string name="pf_sustain">הדהוד</string>
+    <string name="rhythm_play_with_band">נגן %1$s עם להקה</string>
 </resources>

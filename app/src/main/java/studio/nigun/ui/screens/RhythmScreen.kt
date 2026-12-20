@@ -251,6 +251,13 @@ private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew
                 (local * main.steps / st.cycle).toInt()
             } else -1
             PatternThumb(r, main, Modifier.width(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 80.dp else 112.dp).height(44.dp), playStep = playStep)
+            // the main action: play this rhythm with a whole band on the Play screen
+            StudioButton(Modifier.testTag("rhythm_band_${r.id}"), glyph = Glyph.KEYS, active = true, description = stringResource(R.string.rhythm_play_with_band, r.name(hebrew))) {
+                ctl.stop()
+                val st = studio.nigun.arranger.StyleLibrary.forRhythm(r)
+                vm.perform.selectStyle(st.id)
+                vm.tab(studio.nigun.Screen.PERFORM)
+            }
             StudioButton(glyph = if (expanded) Glyph.CHEVRON_UP else Glyph.CHEVRON_DOWN, description = stringResource(R.string.rhythm_details)) {
                 ctl.expandedId.value = if (expanded) null else r.id
             }

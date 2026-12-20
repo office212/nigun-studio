@@ -124,4 +124,5 @@
     <string name="rec_delete_take">Delete take</string>
     <string name="pf_bend">Pitch bend</string>
     <string name="pf_sustain">Sustain</string>
+    <string name="rhythm_play_with_band">Play %1$s with a band</string>
 </resources>

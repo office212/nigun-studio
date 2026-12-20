@@ -10,7 +10,13 @@ import studio.nigun.rhythm.Rhythm
 object StyleLibrary {
     val all: List<BandStyle> by lazy { StyleContent.build() }
     private val byId by lazy { all.associateBy { it.id } }
-    fun byId(id: String?): BandStyle? = id?.let { byId[it] }
+    fun byId(id: String?): BandStyle? = id?.let { byId[it] ?: rhythmStyles[it] ?: fromRhythmId(it) }
+    private val rhythmStyles = java.util.concurrent.ConcurrentHashMap<String, BandStyle>()
+    /** "rhythm.<id>" (or any id StyleContent.rhythmStyleId gives) -> the band built on that rhythm */
+    private fun fromRhythmId(id: String): BandStyle? {
+        val r = studio.nigun.rhythm.RhythmLibrary.all.firstOrNull { StyleContent.rhythmStyleId(it) == id } ?: return null
+        return forRhythm(r).also { rhythmStyles[id] = it }
+    }
     /** The style to open the Play screen with on a fresh install. */
     val defaultId: String get() = StyleContent.DEFAULT_ID
     /** A whole band for any rhythm of the library (drums from the rhythm, band from its style family). */
