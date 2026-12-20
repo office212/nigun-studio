@@ -43,7 +43,8 @@ import studio.nigun.model.Track
 class SamplePackTest {
     private val sr = 48000
 
-    data class Zone(val lo: Int, val hi: Int, val loVel: Int, val hiVel: Int, val root: Int, val rrCount: Int, val flags: Int, val sample: Int)
+    data class Zone(val lo: Int, val hi: Int, val loVel: Int, val hiVel: Int, val root: Int, val rrCount: Int, val flags: Int, val sample: Int,
+                    val trigger: Int = 0)
     data class Pack(val zones: List<Zone>, val loops: Int, val samples: Int)
 
     private fun assets(): File = generateSequence(File("").absoluteFile) { it.parentFile }
@@ -53,19 +54,26 @@ class SamplePackTest {
         val b = ByteBuffer.wrap(File(assets(), name).readBytes()).order(ByteOrder.LITTLE_ENDIAN)
         val magic = ByteArray(4).also { b.get(it) }
         check(String(magic) == "NSPK") { name }
-        b.int; val ns = b.int; val nz = b.int; b.int; b.float
+        val version = b.int; val ns = b.int; val nz = b.int; b.int; b.float
+        var stride = 36
+        if (version >= 2) { stride = b.int; b.float; b.int; b.int }
         var loops = 0
         repeat(ns) { b.int; b.int; val ls = b.int; val le = b.int; if (le > ls) loops++ }
         val zones = (0 until nz).map {
+            val start = b.position()
             val lo = b.get().toInt() and 255; val hi = b.get().toInt() and 255
             val lv = b.get().toInt() and 255; val hv = b.get().toInt() and 255
             val root = b.get().toInt() and 255; val rrc = b.get().toInt() and 255; b.get(); val fl = b.get().toInt() and 255
             b.get(); b.get(); b.get(); b.get()
             val s = b.int
             repeat(5) { b.float }
-            Zone(lo, hi, lv, hv, root, rrc, fl, s)
+            val trigger = if (stride > 36) b.get().toInt() and 255 else 0
+            b.position(start + stride)
+            Zone(lo, hi, lv, hv, root, rrc, fl, s, trigger)
         }
-        return Pack(zones, loops, ns)
+        // attack zones only (release, legato and pedal zones are format-2 extras, see SamplePackV2Test)
+        val attack = zones.filter { it.trigger == 0 }
+        return Pack(attack, loops, ns - zones.count { it.trigger != 0 })
     }
 
     /** Distinct velocity ranges at a key, and the most round-robin alternatives of any cell there. */
@@ -75,14 +83,14 @@ class SamplePackTest {
     @Test fun packsHoldTheirLayersRoundRobinsAndLoops() {
         // pack -> (a key to inspect, min velocity layers, min round robins, loops expected)
         val expect = mapOf(
-            SampleSetIds.PIANO to listOf(60, 8, 1, 0),
+            SampleSetIds.PIANO to listOf(60, 12, 1, 0),
             SampleSetIds.GUITAR_STEEL to listOf(52, 3, 1, 0),
             SampleSetIds.GUITAR_NYLON to listOf(52, 3, 1, 0),
             SampleSetIds.VIOLIN_SOLO to listOf(69, 2, 1, 1),
             SampleSetIds.CELLO_SOLO to listOf(48, 4, 2, 1),
             SampleSetIds.STRINGS_PIZZ to listOf(60, 2, 2, 0),
-            SampleSetIds.BASS_UPRIGHT to listOf(40, 4, 3, 0),
-            SampleSetIds.BASS_ELECTRIC to listOf(40, 4, 3, 0),
+            SampleSetIds.BASS_UPRIGHT to listOf(40, 4, 4, 0),
+            SampleSetIds.BASS_ELECTRIC to listOf(40, 4, 4, 0),
             SampleSetIds.TRUMPET to listOf(64, 2, 1, 1),
             SampleSetIds.CLARINET to listOf(62, 3, 1, 1),
             SampleSetIds.SAX_TENOR to listOf(56, 2, 1, 1),
