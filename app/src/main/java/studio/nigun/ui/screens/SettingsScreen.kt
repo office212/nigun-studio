@@ -171,6 +171,17 @@ private fun AudioCard(vm: StudioViewModel, p: studio.nigun.model.Project?) {
             InfoRow(stringResource(R.string.st_touch_latency), if (total < 0f) stringResource(R.string.st_touch_latency_none)
                 else stringResource(R.string.st_touch_latency_value, total, st.medianMs, burstMs / 2f, outMs, st.n))
         }
+        run {
+            // round 6: the phone's own start (StartupTrace): process start -> first frame, song on screen, sound, recording mapped
+            val t = studio.nigun.StartupTrace
+            val f = { v: Long -> if (v >= 0) "$v ms" else "—" }
+            InfoRow(stringResource(R.string.st_startup), f(t.fullyDrawnMs))
+            Text(stringResource(R.string.st_startup_value, f(t.firstFrameMs), f(t.fullyDrawnMs), f(t.soundReadyMs), f(t.melodyReadyMs)),
+                color = C.text2, style = MaterialTheme.typography.bodySmall)
+            val steps = t.mainThreadSteps(4)
+            if (steps.isNotEmpty()) Text(stringResource(R.string.st_startup_steps, steps.joinToString { "${it.name} ${"%.0f".format(it.ms)} ms" }),
+                color = C.text2, style = MaterialTheme.typography.bodySmall)
+        }
         InfoRow(stringResource(R.string.st_xruns), info.xruns.toString(), warn = info.xruns > 0)
         InfoRow(stringResource(R.string.st_cpu), String.format("%.0f%%", info.cpuLoad * 100), warn = info.cpuLoad > 0.8f)
         InfoRow(stringResource(R.string.st_cpu_peak), String.format("%.0f%%", info.cpuPeak * 100), warn = info.cpuPeak > 0.9f)

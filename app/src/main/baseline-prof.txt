@@ -1,0 +1,16 @@
+# Nigun Studio: baseline profile (round 6, docs/PERFORMANCE.md section 8).
+#
+# The Compose, activity and lifecycle libraries ship their own profiles and AGP merges them into the
+# release APK (assets/dexopt/baseline.prof); the app's own code had none, so on a phone it ran
+# interpreted and JIT-compiled during the first starts and the first minutes of playing.
+# These rules ask ART to compile the app's code ahead of time: the startup path (application,
+# activity, view model, project, audio controller), the Play screen (keyboards, chord buttons, band,
+# accompanist) and everything a player touches while playing. androidx.profileinstaller (already in
+# the app through Compose, now declared) writes the profile on a sideloaded install; ART compiles it
+# at the phone's next background dexopt (idle + charging) or at once with
+#   adb shell cmd package compile -f -m speed-profile studio.nigun
+# R8 rewrites the class names of these rules for the minified release build.
+#
+# H = hot, S = run at startup, P = run after startup; L... = classes to load early.
+HSPLstudio/nigun/**;->**(**)**
+Lstudio/nigun/**;

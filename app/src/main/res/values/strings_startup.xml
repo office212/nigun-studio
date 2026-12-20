@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 6: the app's own start, measured on the phone (StartupTrace; docs/PERFORMANCE.md section 8). -->
+<resources>
+    <string name="st_startup">Startup</string>
+    <string name="st_startup_value">first frame %1$s · song on screen %2$s · sound ready %3$s · instrument recording %4$s</string>
+    <string name="st_startup_steps">Measured from the moment Android started the app. Slowest steps on the main thread: %1$s</string>
+</resources>

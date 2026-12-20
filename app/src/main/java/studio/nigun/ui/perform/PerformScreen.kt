@@ -126,7 +126,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     val songMode = vm.perform.songMode
     var songPlaying by remember { mutableStateOf(false) }
     LaunchedEffect(songMode) { while (songMode && studio.nigun.ui.theme.LiveUi.enabled) { androidx.compose.runtime.withFrameNanos { }; songPlaying = vm.playing } }
-    LaunchedEffect(Unit) { vm.perform.ensureReady() }
+    LaunchedEffect(Unit) { studio.nigun.StartupTrace.section("perform.ensureReady") { vm.perform.ensureReady() } }
     // round 6: the accompanist listens every frame (while on, or while a free taqsim answers)
     val listening = vm.perform.listen.enabled || vm.perform.taqsim != null
     LaunchedEffect(listening) { while (listening && studio.nigun.ui.theme.LiveUi.enabled) { androidx.compose.runtime.withFrameNanos { }; vm.perform.listenTick() } }

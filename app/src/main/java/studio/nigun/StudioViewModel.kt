@@ -55,9 +55,9 @@ data class UiState(
 )
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
-    val prefs = Prefs(app)
-    val repo = ProjectRepository(File(app.filesDir, "projects"))
-    val audio = AudioController(app, prefs)
+    val prefs = StartupTrace.section("vm.prefs") { Prefs(app) }
+    val repo = StartupTrace.section("vm.repo") { ProjectRepository(File(app.filesDir, "projects")) }
+    val audio = StartupTrace.section("vm.audioController") { AudioController(app, prefs) }
     /** "Hum a song": record or import a hummed melody, detect it, dress it in a band (audio/hum). */
     val hum by lazy { studio.nigun.audio.hum.HumController(this) }
     private val undo = UndoStack<Project>()
@@ -73,14 +73,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val recordedCount: StateFlow<Int> = _recordedCount
 
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
-    val midi = studio.nigun.midi.MidiInput(app, this)
-    init { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) }
+    val midi = StartupTrace.section("vm.midi") { studio.nigun.midi.MidiInput(app, this) }
+    init { StartupTrace.section("vm.myRhythms") { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) } }
     /** the player's own instruments (filesDir/instruments): registered with the engine before any project plays */
-    init { runCatching { studio.nigun.audio.sampler.UserInstruments.init(app.filesDir) } }
+    init { StartupTrace.section("vm.userInstruments") { runCatching { studio.nigun.audio.sampler.UserInstruments.init(app.filesDir) } } }
     /** The band of the Play screen (arranger keyboard). */
-    val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.ArrangerControllerImpl(this)
+    val arranger: studio.nigun.arranger.Arranger = StartupTrace.section("vm.arranger") { studio.nigun.arranger.ArrangerControllerImpl(this) }
     /** The Play screen (band + keyboard) state and actions. */
-    val perform by lazy { studio.nigun.ui.perform.PerformController(this) }
+    val perform by lazy { StartupTrace.section("vm.perform") { studio.nigun.ui.perform.PerformController(this) } }
 
     private var saveJob: Job? = null
     private var dirty = false
@@ -91,18 +91,24 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         studio.nigun.ui.instruments.TouchCurve.mode = prefs.touchCurve
         audio.onInterrupted = { viewModelScope.launch { if (_ui.value.rec != RecState.IDLE) stopRecording() } }
         viewModelScope.launch(saveDispatcher) {
-            _projects.value = repo.list()
+            _projects.value = StartupTrace.section("projects.list") { repo.list() }
             if (!prefs.demoCreated || _projects.value.isEmpty()) {
-                val demo = DemoProject.build(_ui.value.hebrew)
-                repo.save(demo)
+                val demo = StartupTrace.section("demo.build") { DemoProject.build(_ui.value.hebrew) }
+                StartupTrace.section("demo.save") { repo.save(demo) }
                 prefs.demoCreated = true
                 prefs.lastProjectId = demo.id
                 _projects.value = repo.list()
             }
             val last = prefs.lastProjectId?.takeIf { repo.exists(it) } ?: _projects.value.firstOrNull()?.id
+            // round 6: the project file is read and parsed here, on the save thread, not on the main thread
+            // before the first frame (nothing is open yet, so reading it before the main thread's openProject
+            // reads the same file)
+            val loaded = last?.let { StartupTrace.section("project.read") { runCatching { repo.open(it) } } }
             withContext(kotlinx.coroutines.Dispatchers.Main) {
-                audio.start(false)
-                if (last != null) openProject(last) else navigate(Screen.PROJECTS, clear = true)
+                // the stream may be running already (onAppForeground opened it): opening it again costs a
+                // second AAudio close + open on the phone. Same end state as before: running, microphone closed.
+                StartupTrace.section("audio.start") { if (!audio.isRunning || audio.inputOn) audio.start(false) }
+                if (last != null) StartupTrace.section("project.open") { openProject(last, loaded.takeIf { _project.value == null }) } else navigate(Screen.PROJECTS, clear = true)
                 // back where you were: the same tab (the Play screen keeps its instrument and style itself)
                 val was = prefs.lastScreen?.let { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
                 if (last != null && was != null && was != Screen.PROJECTS) tab(studio.nigun.ui.tabOf(was))
@@ -237,12 +243,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshProjects() = viewModelScope.launch(saveDispatcher) { _projects.value = repo.list() }
 
-    fun openProject(id: String) {
+    fun openProject(id: String) = openProject(id, null)
+
+    /** [preloaded]: the project read already (startup reads it on the save thread while nothing is open). */
+    private fun openProject(id: String, preloaded: Result<studio.nigun.data.ProjectRepository.Opened>?) {
         if (_ui.value.rec != RecState.IDLE) stopRecording()
         audio.stopTransport()
         saveNow()
         _project.value?.takeIf { it.id != id }?.let { snapshotAsync(it, studio.nigun.data.ProjectHistory.Reason.SESSION) }
-        val opened = runCatching { repo.open(id) }.getOrElse { e ->
+        val opened = (preloaded ?: runCatching { repo.open(id) }).getOrElse { e ->
             toast(if (e is studio.nigun.data.NewerFormatException) R.string.msg_open_newer else R.string.msg_open_failed); return
         }
         var p = opened.project

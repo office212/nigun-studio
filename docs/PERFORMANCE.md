@@ -1,4 +1,4 @@
-# Performance: latency, CPU and memory (round 4)
+# Performance: latency, CPU and memory (rounds 4-6)
 
 **Nothing here was measured on the S25 Ultra.** Every number comes from the engine tests
 (`engine-tests/`, `sampler_tests.inc`) and the Robolectric tests on the development host: a shared
@@ -293,3 +293,150 @@ pack loads (the tests load the packs first).
 - The mini-map and the octave buttons are unchanged.
 - Screenshots: `docs/screenshots/s25/*-play-piano-*.png` (big keys), `*-3oct-*` (More keys),
   `*-play-violin-glide.png` (the Glide switch).
+
+
+## 8. Speed on the S25 Ultra (round 6): cold start, the first note, the whole load at once
+
+**Nothing in this section was measured on the S25 Ultra** (there is no phone here, and the emulator
+has no hardware acceleration). Every number is from the development host: a shared x86-64 VM with 4
+cores, load average 3-9 from other jobs while measuring, the JVM + Robolectric for the app and the
+engine's host build (same C++ sources, `-O3 -ffast-math`). Host numbers are good for *which step costs
+what* and for ratios; they are not phone milliseconds. **The phone now measures its own start** and
+shows it in Settings (below).
+
+### 8.1 What the phone reports (new)
+
+`StartupTrace` (app/src/main/java/studio/nigun/StartupTrace.kt) times every step before the first frame
+in an `android.os.Trace` section (visible in a Perfetto capture of the phone) and keeps four
+milestones, in ms since Android started the process (`Process.getStartUptimeMillis`):
+
+| Milestone | When |
+|---|---|
+| first frame | the first draw of the window (`ViewTreeObserver.OnDrawListener`) |
+| song on screen | the first frame drawn with the project open (the Play screen); also `reportFullyDrawn()`, so `adb shell am start -W` and Android's startup vitals see it |
+| sound ready | the audio stream is running (a key plays from here on) |
+| instrument recording | the Play-screen instrument's own recording is mapped (before that its notes play on the light stand-in) |
+
+**Settings -> Audio -> live stream -> Startup** shows "song on screen" as the row's value, a line
+with all four, and the four slowest main-thread steps by name (e.g. `vm.create 40 ms, audio.start 12 ms`).
+The same report goes to logcat (tag `Nigun`, "startup: ...") when the song is on screen. Sections:
+`app.fonts`, `vm.create` (with `vm.prefs`, `vm.repo`, `vm.audioController`, `vm.midi`, `vm.myRhythms`,
+`vm.userInstruments`, `vm.arranger` inside), `projects.list`, `demo.build`/`demo.save` (first install
+only), `project.read`, `engine.create`, `engine.assets`, `engine.stream`, `audio.start`, `project.open`,
+`vm.perform`, `perform.ensureReady`.
+
+### 8.2 Cold start: what ran before the first frame, and what moved
+
+Measured by `StartupTimingTest` (the real MainActivity through Robolectric: create, start, resume,
+measure + layout + draw at 1440 x 3120, then the draw listeners; twice: the first start after install,
+then a later start with the project and the PCM cache on disk). Robolectric's clock is simulated, so
+the wall-clock lines come from the test; the sections are real `System.nanoTime` durations.
+
+| Step (thread) | Cold JVM, first start after install | Later start (warm JVM) | Notes |
+|---|---|---|---|
+| `vm.create` (main): prefs, repo, audio controller, MIDI, my rhythms, my instruments, arranger | 150-450 ms | 3-17 ms | the cold figure is the JVM loading classes (coroutines, flows, the arranger): ART with the baseline profile below does this ahead of time |
+| `projects.list` (save thread) | 0.3-28 ms | 1.4-12 ms | already off the main thread |
+| `demo.build` + `demo.save` (save thread) | 70-140 + 16-140 ms | - | first install only |
+| **`project.read`** (JSON parse) | 1.4-29 ms | 0.9-8.9 ms | **was on the main thread inside `project.open`; now on the save thread** |
+| `audio.start` (main) | 75-122 ms | 2.5-15 ms | engine create 0-5 ms, assets 0-3 ms; the host has no AAudio, the phone adds the stream open |
+| `project.open` (main) | 39-85 ms (before: 60-65 ms incl. the read) | **1.1-5.4 ms** (before: 10.9-14.6 ms incl. the read) | applying the opened project (undo, engine sync) |
+| `vm.perform` + `perform.ensureReady` (main, first composition) | 50-95 ms | 0.4 ms | |
+| Activity create/start/resume, wall clock | 7.3-9.4 s | 0.75-1.6 s | dominated by a cold JVM + Robolectric + Compose class loading; not a phone figure |
+| First measure + layout + draw, wall clock | 0.45-1.3 s | 0.11-0.21 s | software canvas on the host |
+
+Project files: reading and parsing them (`StartupTimingTest.projectReadCost`): the demo (404 notes,
+34 KB) 4.5-7.2 ms warm, 25-82 ms on the first read of a cold JVM; a big song (6 464 notes, 368 KB)
+**20.6-26.2 ms warm**: that much main-thread time before the first frame is gone at every start.
+
+What changed (behaviour the same):
+
+1. **The project is read on the save thread** at startup (`StudioViewModel` init reads it right after
+   listing the projects, while nothing is open; `openProject(id)` everywhere else is unchanged).
+2. **No second stream open at startup.** On the phone `onAppForeground` (process ON_START) already starts
+   the stream; the init then called `audio.start(false)` unconditionally, and `OboeHost::start` always
+   closes and reopens the streams: one AAudio close + open (an MMAP exclusive stream; tens of ms of binder
+   calls on phones generally, not measured here) on the main thread before the song appears. Now it
+   reopens only if the stream is not running or the microphone is open (the same end state as before:
+   running, microphone closed). The host's stand-in for Oboe cannot show this saving.
+3. **Baseline profile for the app's own code** (`app/src/main/baseline-prof.txt`) and
+   `androidx.profileinstaller` declared. The release APK already carried the Compose/activity/lifecycle
+   libraries' profiles (2 009 rules merged by AGP) but **no rule for the app's code**, so on the phone
+   the app's classes (startup, Play screen, keyboards, arranger, accompanist) ran interpreted and were
+   JIT-compiled during the first starts and the first minutes of playing. Now: 14 818 app rules after
+   wildcard expansion; the R8-rewritten profile grows from 8 765 to 15 062 lines; the binary
+   `assets/dexopt/baseline.prof` from 4 615 to 5 638 bytes (checked with `:app:compileReleaseArtProfile`).
+   On a sideloaded install profileinstaller writes the profile at the first start and ART compiles it
+   at the phone's next idle dexopt (charging, idle), so the effect shows **from the second day**, or at
+   once after `adb shell cmd package compile -f -m speed-profile studio.nigun`. Google's published
+   figure for Compose apps is roughly 30 % faster cold start with a profile; **not measured here**.
+
+Not changed, by measurement: the style library, rhythms, presets and maqam tables are already lazy and
+cost under a millisecond on the warm path; fonts are installed as lazy `FontFamily` descriptions; the
+hand-landmarker model loads only when the camera screen opens; all sample packs are preloaded at low
+priority **after** the engine exists (mapping all of them takes about 1 ms after the first start).
+On the first start after an install or update the packs decode (seconds of background CPU); the
+Play-screen instrument then got its recording 2-4.5 s after the song appeared on the host, and plays
+on the stand-in until then.
+
+### 8.3 No instrument is silent on its first note
+
+`FirstNoteTest`: every preset of the app (201 without the two empty samplers, which play a sample the
+player puts on a song track and are not offered on the Play screen) plus an instrument built from a
+recording (the kanun take), chosen on the Play screen's melody slot with a note in the **same moment**
+(no callback between the choice and the note), 96-frame callbacks. Each recorded instrument twice:
+pack mapped, and right after `onTrimMemory(COMPLETE)` unloaded it. 238 cases:
+
+| | Result |
+|---|---|
+| Silent first note (nothing above -80 dBFS within 4 callbacks = 8 ms) | **0 of 238** |
+| First sound in the first callback / the second / the 3rd-4th | 194 / 43 / 1 |
+| First sound after the choice | median **1.31 ms**, max 6.25 ms (Slow Strings: their attack is slow by design) |
+| Recording unloaded at the choice | 37 cases, every one sounds in the first or second callback (the stand-in or the pack mapped in time) |
+
+Why some come in the second callback: a sample can only come out 59 frames after the callback starts
+(the master limiter's 1.2 ms look-ahead, section 7), so an instrument whose own sound starts later than
+37 frames into its note (the hammer of the upright, a bow, the first millisecond of quiet in the
+percussion pack's darbuka/riq/bendir recordings) lands in the next callback: 1.3-3 ms, not silence.
+Nothing needed fixing. The table per preset is written to `app/build/firstnote/first-note-table.txt`.
+
+### 8.4 Smooth with band, reverb, recording and listening together
+
+`FullLoadBenchmarkTest`: the Play screen through the app stack: a 6-part band (the most parts any
+style of the library has; the one with the most recorded instruments: `oriental.baladi`, then the
+`takht.classic` with the qanun's heterophony and `wedding.levant`), energy following and answers on,
+the melody on the recorded solo violin with glide (a note every 150 ms, velocities varying), the
+convolution reverb (wedding hall), each part's inserts, the microphone monitored with a sung signal at
+its input and captured to WAV, the take recorded (Play-screen MIDI recording), volume and filter
+automation on every song track, and the listening accompanist ticking at 120 Hz. Per callback; thread
+CPU time excludes the moments the shared host took the core away (wall clock in brackets).
+
+| Style, callback | mean | p99 | worst | budget |
+|---|---|---|---|---|
+| baladi, 96 frames (2 ms) | 201 us = **10.1 %** | 310-328 us = **15.5-16.4 %** (wall 326-359) | 457 us (one run: 2 277 us; wall up to 6 ms when other jobs ran) | 2 000 us |
+| baladi, 192 frames (4 ms) | 401-406 us = 10.1 % | 496-531 us = 12.4-13.3 % | 665-758 us | 4 000 us |
+| takht.classic, 96 frames | 211-213 us = 10.6 % | 373-399 us = 18.7-19.9 % | 568-1 201 us | 2 000 us |
+| wedding.levant, 96 frames | 161 us = 8.1 % | 338-355 us = 17.3 % | 414-628 us | 2 000 us |
+
+Up to 23 voices. The accompanist's tick on the UI thread: mean 1-10 us, p99 under 62 us per frame
+(the 120 Hz frame is 8 333 us). p99 is far under half the budget in every case, so no engine hot spot
+was changed this round. Engine test `arranger_listening_band_does_not_allocate_96_frames` (new): 8
+parts of which 3 listen (heterophony, echo, ornaments), a player alternating phrases, rests, runs and
+held notes, 20 s of 96-frame callbacks: **0 allocations in the audio callback**, mean 202-204 us, p99
+263-269 us; denormals are flushed in the callback (`ScopedNoDenormals`, FPCR on ARM).
+
+**Estimate for the S25 Ultra** (not measured): the Snapdragon 8 Elite's cores are at least as fast per
+core as this VM's, and the inner loops vectorise for NEON (section 6), so expect these shares or lower:
+roughly 10 % of one core on average, under 20 % at p99, at the 2 ms burst. The phone's own figure is in
+Settings (CPU and CPU peak, xruns).
+
+### 8.5 Reproduce
+
+```bash
+./gradlew :app:testDebugUnitTest --tests 'studio.nigun.perf.StartupTimingTest'      # run alone for cold-JVM figures
+./gradlew :app:testDebugUnitTest --tests 'studio.nigun.perf.FirstNoteTest'          # build/firstnote/first-note-table.txt
+./gradlew :app:testDebugUnitTest --tests 'studio.nigun.perf.FullLoadBenchmarkTest'  # build/perf/full-load.txt
+./engine-tests/build/engine_tests arranger_listening
+./gradlew :app:compileReleaseArtProfile   # app/build/intermediates/r8_art_profile, binary_art_profile
+```
+On the phone: Settings -> Startup; or `adb logcat -s Nigun | grep startup`; or a Perfetto trace with the
+app's sections (`adb shell perfetto -o /data/misc/perfetto-traces/t -t 10s -a studio.nigun sched gfx view am`).
