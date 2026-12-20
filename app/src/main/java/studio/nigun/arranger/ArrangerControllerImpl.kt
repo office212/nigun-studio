@@ -24,7 +24,7 @@ import studio.nigun.instruments.Presets
  * screen's own slot 55. Engine state is polled about 30 times a second while the band runs.
  */
 class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
-    private val s = MutableStateFlow(ArrangerUi(styleId = StyleLibrary.defaultId))
+    private val s = MutableStateFlow(ArrangerUi(styleId = StyleLibrary.defaultId, chordMode = initialChordMode(vm.prefs)))
     override val ui: StateFlow<ArrangerUi> = s
 
     /** The style now in the engine (also set directly by tests via [selectStyle] with a [BandStyle]). */
@@ -95,6 +95,13 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
 
     /** The band's chord set by the app itself (the taqsim follower's drone root), as if the left hand played it. */
     fun setBandChord(c: Chord) = sendChord(c)
+
+    /**
+     * A chord button: the band takes [c] at once, by the same path as the left hand (CMD_CHORD; the engine
+     * re-strikes the sounding notes mapped to the new chord, so there is no gap). null lets the chord go
+     * (as lifting the left hand with memory off: the pitched parts rest until the next chord).
+     */
+    override fun padChord(c: Chord?) = sendChord(c)
 
     private fun sendScale() {
         val p = vm.project.value ?: return
@@ -212,7 +219,11 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         cmd(ArrangerApi.CMD_SYNC_START, if (on) 1 else 0, 2)   // intro 1 (normal) when it starts
     }
     override fun setAutoFill(on: Boolean) = s.update { it.copy(autoFill = on) }
-    override fun setChordMode(m: ChordMode) {
+    override fun setChordMode(m: ChordMode) = setChordMode(m, remember = true)
+
+    /** [remember]: the player chose it (kept for the next launch); scenes and the taqsim set it for the moment only. */
+    override fun setChordMode(m: ChordMode, remember: Boolean) {
+        if (remember) vm.prefs.chordMode = m.name
         s.update { it.copy(chordMode = m) }
         if (m == ChordMode.OFF) synchronized(lock) { left.clear() }
     }
@@ -240,6 +251,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         lastChord = packed
         s.update { it.copy(chord = c) }
         cmd(ArrangerApi.CMD_CHORD, packed)
+        vm.recordBandChord(c)
     }
 
     // ------------------------------------------------------------------ keys
@@ -309,6 +321,20 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
                 if (u.running == 0 && !u.transportLinked && System.currentTimeMillis() > pollUntil) break
                 delay(33)
             }
+        }
+    }
+
+    companion object {
+        /**
+         * The chord mode at launch: the player's own choice if they made one; else an install that has been
+         * used before (a style, a scene or the first-run guide done) keeps the left-hand chords it had
+         * (FINGERED); a new install starts with the chord buttons steering the band and the whole keyboard
+         * as melody (OFF).
+         */
+        fun initialChordMode(p: studio.nigun.data.Prefs): ChordMode {
+            p.chordMode?.let { n -> runCatching { ChordMode.valueOf(n) }.getOrNull()?.let { return it } }
+            val used = p.onboardingDone || p.performStyle != null || p.performScene != null
+            return (if (used) ChordMode.FINGERED else ChordMode.OFF).also { p.chordMode = it.name }
         }
     }
 }
