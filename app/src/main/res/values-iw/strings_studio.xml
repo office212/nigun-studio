@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="harmony">הרמוניה</string>
+    <string name="harm_third_up">טרצה מעל</string>
+    <string name="harm_third_down">טרצה מתחת</string>
+    <string name="harm_fourth_down">קוורטה מתחת</string>
+    <string name="harm_ison">דרון איסון</string>
+    <string name="harm_desc_scale">קול שני שנבנה מהטייק הזה, מוזז בטרצה של הסולם עצמו בכל תו (גדולה או קטנה לפי הסולם), בערוץ חדש.</string>
+    <string name="harm_desc_maqam">מקאם לא מהרמנים בטרצות: קול בקוורטה מתחת (הדרגה של המקאם עצמו) או איסון, טוניקה או קווינטה מוחזקת מתחת למלודיה, בערוץ חדש.</string>
+    <string name="pc_desc_maqam">כל תו עובר לדרגה של המקאם עם הסנטים שלה (מי ½♭ נשאר ½♭), והצורה היורדת בשורות יורדות.</string>
+    <string name="pc_desc_scale">כל תו עובר לדרגה הקרובה בסולם, בכיוון של הפרויקט.</string>
+    <string name="pc_natural">טבעי</string>
+    <string name="pc_tight">הדוק</string>
+    <string name="pc_hard">קשיח</string>
+    <string name="pc_vibrato">שמור ויברטו</string>
+    <string name="pc_report">%1$d תווים · %2$.0f סנט מהדרגות ← %3$.0f סנט</string>
+    <string name="ac_wave_hint">גרור את הקצוות לחיתוך, את הנקודות לפייד, ובשאר המקום לגלילה. הקשה כפולה מפצלת שם.</string>
+    <string name="ac_fit">התאם</string>
+    <string name="ac_grid">גריד</string>
+</resources>
