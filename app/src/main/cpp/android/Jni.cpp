@@ -6,6 +6,8 @@
 #include "AudioTools.h"
 #include "Engine.h"
 #include "Offline.h"
+#include "ArrangeOffline.h"
+#include <algorithm>
 #ifdef NIGUN_HOST
 #include "HeadlessHost.h"
 #else
@@ -14,6 +16,7 @@
 #include "OboeHost.h"
 #endif
 #include "SampleSet.h"
+#include "Convolver.h"
 #include "Wav.h"
 
 using namespace nigun;
@@ -56,10 +59,19 @@ FN(jboolean, nativeIsRunning)(JNIEnv*, jobject) { return gHost && gHost->isRunni
 
 FN(jfloatArray, nativeStreamInfo)(JNIEnv* env, jobject) {
     OboeHost::Info i = gHost ? gHost->info() : OboeHost::Info{};
-    float v[11] = {i.sampleRate, i.framesPerBurst, i.bufferFrames, i.latencyMs, i.xruns, i.inputOpen, i.exclusive,
-                   i.aaudio, i.cpuLoad, i.inputLatencyMs, gEngine ? (float)gEngine->renderer().activeVoiceCount() : 0.f};
-    jfloatArray a = env->NewFloatArray(11);
-    env->SetFloatArrayRegion(a, 0, 11, v);
+    uint32_t vs[4] = {0, 0, 0, 0};
+    if (gEngine) gEngine->renderer().voiceStats(vs);
+    int loading = 0;
+    SampleSetBank& bank = SampleSetBank::instance();
+    for (int id = 1; id < kMaxSampleSets; ++id) loading += bank.state(id) == 1 ? 1 : 0;
+    // [rate, burst, bufferFrames, latencyMs, xruns, inputOpen, exclusive, aaudio, cpuLoad, inputLatencyMs, voices,
+    //  mmap, cpuPeak, perfHint, voicesStolen, stolenInAttack, cutShort, standInNotes, packsLoading, samplePcmMB]
+    float v[20] = {i.sampleRate, i.framesPerBurst, i.bufferFrames, i.latencyMs, i.xruns, i.inputOpen, i.exclusive,
+                   i.aaudio, i.cpuLoad, i.inputLatencyMs, gEngine ? (float)gEngine->renderer().activeVoiceCount() : 0.f,
+                   i.mmap, i.cpuPeak, i.perfHint, (float)vs[0], (float)vs[1], (float)vs[2], (float)vs[3], (float)loading,
+                   (float)(bank.loadedBytes() / 1e6)};
+    jfloatArray a = env->NewFloatArray(20);
+    env->SetFloatArrayRegion(a, 0, 20, v);
     return a;
 }
 
@@ -276,12 +288,13 @@ FN(jboolean, nativeEnsureSlot)(JNIEnv*, jobject, jint slot) { return gEngine->en
 namespace {
 jobject gAssetRef = nullptr;
 AAssetManager* gAssets = nullptr;
-bool readAsset(void* ctx, const char* name, std::vector<uint8_t>& out) {
+bool readAsset(void* ctx, const char* name, size_t maxBytes, std::vector<uint8_t>& out) {
     auto* am = static_cast<AAssetManager*>(ctx);
     if (!am) return false;
-    AAsset* a = AAssetManager_open(am, name, AASSET_MODE_STREAMING);
+    AAsset* a = AAssetManager_open(am, name, maxBytes ? AASSET_MODE_RANDOM : AASSET_MODE_STREAMING);
     if (!a) return false;
     off_t n = AAsset_getLength(a);
+    if (maxBytes && (size_t)n > maxBytes) n = (off_t)maxBytes;
     out.resize((size_t)n);
     size_t got = 0;
     while (got < (size_t)n) {
@@ -309,7 +322,16 @@ FN(void, nativeInitAssets)(JNIEnv* env, jobject, jobject assetManager, jstring d
 #endif
     if (dir) bank.setDirectory(str(env, dir));
     bank.start();
+    // the reverb space in use loads now that the assets can be read
+    if (gEngine) {
+        const int space = (int)(gEngine->masterParam(MP_BUS_A_TYPE) + 0.5f);
+        if (space > 0) SpaceBank::instance().requestAsync(space);
+    }
 }
+/** Reverb spaces (MasterParam.BUS_A_TYPE): blocking load (tests, export) and state (0 none, 1 loading, 2 ready, -1 failed). */
+FN(jboolean, nativeLoadSpace)(JNIEnv*, jobject, jint id) { return SpaceBank::instance().loadNow(id) ? JNI_TRUE : JNI_FALSE; }
+FN(jint, nativeSpaceState)(JNIEnv*, jobject, jint id) { return SpaceBank::instance().state(id); }
+FN(jlong, nativeSpaceBytes)(JNIEnv*, jobject) { return (jlong)SpaceBank::instance().loadedBytes(); }
 FN(void, nativeRequestSampleSet)(JNIEnv*, jobject, jint id) { SampleSetBank::instance().requestAsync(id); }
 /** Blocking load (export, tests). */
 FN(jboolean, nativeLoadSampleSet)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().loadNow(id) ? JNI_TRUE : JNI_FALSE; }
@@ -317,3 +339,59 @@ FN(jboolean, nativeLoadSampleSet)(JNIEnv*, jobject, jint id) { return SampleSetB
 FN(jint, nativeSampleSetState)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().state(id); }
 FN(jlong, nativeSampleSetBytes)(JNIEnv*, jobject) { return (jlong)SampleSetBank::instance().loadedBytes(); }
 
+
+// ---- guided song: the band arranged offline (engine/ArrangeOffline.h)
+/** Returns 5 longs per event: tick, part, note, on (1/0), velocity x 1000; null if the style is invalid. */
+FN(jlongArray, nativeArrangeOffline)(JNIEnv* env, jobject, jbyteArray style, jlongArray ticks, jintArray cmds, jlong endTick) {
+    std::vector<uint8_t> buf((size_t)env->GetArrayLength(style));
+    env->GetByteArrayRegion(style, 0, (jsize)buf.size(), reinterpret_cast<jbyte*>(buf.data()));
+    jsize n = env->GetArrayLength(ticks);
+    std::vector<jlong> t((size_t)n); env->GetLongArrayRegion(ticks, 0, n, t.data());
+    std::vector<jint> c((size_t)n * 3); env->GetIntArrayRegion(cmds, 0, n * 3, c.data());
+    std::vector<OfflineArrCmd> list;
+    for (jsize k = 0; k < n; ++k) list.push_back({(int64_t)t[(size_t)k], c[(size_t)k * 3], c[(size_t)k * 3 + 1], c[(size_t)k * 3 + 2]});
+    std::stable_sort(list.begin(), list.end(), [](const OfflineArrCmd& x, const OfflineArrCmd& y) { return x.tick < y.tick; });
+    std::vector<OfflineArrEvent> ev; std::string err;
+    if (!arrangeOffline(buf.data(), buf.size(), list, (int64_t)endTick, ev, &err)) return nullptr;
+    std::vector<jlong> outv(ev.size() * 5);
+    for (size_t k = 0; k < ev.size(); ++k) {
+        outv[k * 5] = ev[k].tick; outv[k * 5 + 1] = ev[k].part; outv[k * 5 + 2] = ev[k].note;
+        outv[k * 5 + 3] = ev[k].on ? 1 : 0; outv[k * 5 + 4] = (jlong)(ev[k].vel * 1000.f);
+    }
+    jlongArray r = env->NewLongArray((jsize)outv.size());
+    env->SetLongArrayRegion(r, 0, (jsize)outv.size(), outv.data());
+    return r;
+}
+/** The decoded-PCM cache (mmap'ed): a directory on internal storage and the app build (a new build decodes again). */
+FN(void, nativeSetSampleCache)(JNIEnv* env, jobject, jstring dir, jstring buildTag) {
+    SampleSetBank::instance().setCacheDirectory(dir ? str(env, dir) : std::string(), buildTag ? str(env, buildTag) : std::string());
+}
+/** Heap budget for packs decoded without the cache (least recently used packs are unloaded beyond it). */
+FN(void, nativeSetSampleBudget)(JNIEnv*, jobject, jlong bytes) { SampleSetBank::instance().setMemoryBudget((size_t)std::max<jlong>(bytes, 64 << 20)); }
+/** Background loads at low priority (bit = pack id): a request for a pack a track needs still goes first. */
+FN(void, nativePreloadSampleSets)(JNIEnv*, jobject, jint mask) { SampleSetBank::instance().preload((uint32_t)mask); }
+/** States and progress of every pack id at once: out states[32] (0 not loaded, 1 loading, 2 loaded, -1 failed), progress[32] 0..1. */
+FN(void, nativeSampleSetStates)(JNIEnv* env, jobject, jintArray states, jfloatArray progress) {
+    SampleSetBank& bank = SampleSetBank::instance();
+    jint st[kMaxSampleSets]; jfloat pr[kMaxSampleSets];
+    for (int id = 0; id < kMaxSampleSets; ++id) { st[id] = id == 0 ? 0 : bank.state(id); pr[id] = id == 0 ? 0.f : bank.progress(id); }
+    env->SetIntArrayRegion(states, 0, std::min<jsize>(env->GetArrayLength(states), kMaxSampleSets), st);
+    env->SetFloatArrayRegion(progress, 0, std::min<jsize>(env->GetArrayLength(progress), kMaxSampleSets), pr);
+}
+/** True when a pack has been decoded into the cache before (its next load only maps it). */
+FN(jboolean, nativeSampleSetCached)(JNIEnv*, jobject, jint id) { return SampleSetBank::instance().cachedOnDisk(id) ? JNI_TRUE : JNI_FALSE; }
+/** Sample memory: [PCM of loaded packs, of it in the heap, in RAM for this process now (heap + mapped pages)] in bytes. Not cheap (reads /proc/self/smaps): call from a worker, at most every second. */
+FN(jlongArray, nativeSampleMemory)(JNIEnv* env, jobject) {
+    SampleSetBank& bank = SampleSetBank::instance();
+    jlong v[3] = {(jlong)bank.loadedBytes(), (jlong)bank.heapBytes(), (jlong)bank.residentBytes()};
+    jlongArray a = env->NewLongArray(3);
+    env->SetLongArrayRegion(a, 0, 3, v);
+    return a;
+}
+/** onTrimMemory(level): unloads packs no track uses, drops the cold parts of the ones in use. Returns bytes released. */
+FN(jlong, nativeTrimMemory)(JNIEnv*, jobject, jint level) {
+    const uint32_t keep = gEngine ? gEngine->samplePacksInUse() : 0u;
+    return (jlong)SampleSetBank::instance().trim(level, keep);
+}
+/** Packs (bit = id) some track uses now. */
+FN(jint, nativeSamplePacksInUse)(JNIEnv*, jobject) { return gEngine ? (jint)gEngine->samplePacksInUse() : 0; }

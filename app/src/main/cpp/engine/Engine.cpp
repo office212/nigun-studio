@@ -1,4 +1,5 @@
 #include "Engine.h"
+#include "Convolver.h"
 #include <chrono>
 
 namespace nigun {
@@ -79,7 +80,7 @@ void Engine::setTrackParam(int slot, int id, float v) {
     const auto& inf = trackParamInfo(id);
     params_.track[slot][id].store(clampf(v, inf.min, inf.max), std::memory_order_relaxed);
     // a track that uses a sample pack starts loading it now, before its first note
-    if (id == TP_SMP_SET && v >= 0.5f) SampleSetBank::instance().requestAsync((int)(v + 0.5f));
+    if (id == TP_SMP_SET && v >= 0.5f) SampleSetBank::instance().requestAsync((int)(v + 0.5f), true);
 }
 float Engine::trackParam(int slot, int id) const {
     if (slot < 0 || slot >= kMaxTracks || id < 0 || id >= TP_COUNT) return 0.f;
@@ -89,6 +90,8 @@ void Engine::setMasterParam(int id, float v) {
     if (id < 0 || id >= MP_COUNT) return;
     const auto& inf = masterParamInfo(id);
     params_.master[id].store(clampf(v, inf.min, inf.max), std::memory_order_relaxed);
+    // the reverb's space loads in the background as soon as it is chosen (the classic one plays meanwhile)
+    if (id == MP_BUS_A_TYPE && v >= 0.5f) SpaceBank::instance().requestAsync((int)(v + 0.5f));
 }
 float Engine::masterParam(int id) const {
     return (id >= 0 && id < MP_COUNT) ? params_.master[id].load(std::memory_order_relaxed) : 0.f;
@@ -117,6 +120,16 @@ void Engine::freeSample(int id) {
 
 const SampleBuffer* Engine::sample(int id) const {
     return (id >= 0 && id < kMaxSamples) ? pool_.slot[id].load(std::memory_order_acquire) : nullptr;
+}
+
+uint32_t Engine::samplePacksInUse() const {
+    uint32_t mask = 0;
+    for (int s = 0; s < kMaxTracks; ++s) {
+        const int kind = (int)params_.track[s][TP_KIND].load(std::memory_order_relaxed);
+        const int id = (int)(params_.track[s][TP_SMP_SET].load(std::memory_order_relaxed) + 0.5f);
+        if ((kind == KIND_SAMPLED || kind == KIND_DRUMS) && id > 0 && id < kMaxSampleSets) mask |= 1u << id;
+    }
+    return mask;
 }
 
 void Engine::collectGarbage() {
@@ -307,6 +320,7 @@ void Engine::audioCallback(float* L, float* R, int frames, const float* input) {
     position_.store(renderer_.positionTick(), std::memory_order_relaxed);
     playing_.store(renderer_.playing(), std::memory_order_relaxed);
     callbacks_.fetch_add(1, std::memory_order_acq_rel);
+    SampleSetBank::instance().audioTick();
 }
 
 }  // namespace nigun

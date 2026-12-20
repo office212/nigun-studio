@@ -7,6 +7,8 @@
 
 namespace nigun {
 
+// Four-band EQ. Settings glide to a new value in about 10 ms (gain, frequency and Q move together,
+// the filters are re-computed every 32 samples while they move): a dragged knob does not step.
 class Eq4 {
 public:
     void update(float lf, float lg, float m1f, float m1g, float m1q, float m2f, float m2g, float m2q, float hf, float hg);
@@ -15,33 +17,65 @@ public:
     // Combined magnitude response (dB) of the current settings, for the touch EQ graph.
     float responseDb(float f) const;
 private:
+    void compute();
+    void glide();
     Biquad b_[4][2];
-    float last_[10] = {-1};
+    float cur_[10] = {0}, tgt_[10] = {0};
+    bool primed_ = false, moving_ = false;
 };
 
 class Compressor {
 public:
     void process(float* L, float* R, int n, float threshDb, float ratio, float attackMs, float releaseMs, float makeupDb);
     float gainReductionDb() const { return grDb_; }
-    void reset() { env_ = 0.f; grDb_ = 0.f; }
+    void reset() { env_ = 0.f; grDb_ = 0.f; primed_ = false; }   // (settings snap at the next call)
 private:
     float env_ = 0.f;   // detector level in dB above threshold domain
     float grDb_ = 0.f;
+    Smoother makeup_;
+    bool primed_ = false;
 };
 
+// 4x oversampling for the waveshapers: Kaiser-windowed sinc FIRs (97 taps at 192 kHz, pass band to
+// 20 kHz, stop band from 28 kHz at about -65 dB), polyphase interpolation up, decimation down.
+// Latency exactly 24 samples at 48 kHz (the dry path of a wet/dry mix is delayed to match).
+class Oversampler4 {
+public:
+    static constexpr int F = 4, TP = 24, N = F * TP + 1, kLatency = TP;
+    Oversampler4();
+    void up(float x, float* out4);
+    float down(const float* in4);
+    void reset();
+private:
+    float h_[N];
+    float ux_[2 * (TP + 1)] = {0}; int up_ = 0;
+    float dx_[2 * N] = {0}; int dp_ = 0;
+};
+
+// Overdrive / distortion: tanh waveshaper with a bias (even harmonics), run 4x oversampled so its
+// harmonics above 24 kHz do not fold back as inharmonic aliases; tone low-pass; drive and mix glide.
 class Distortion {
 public:
     void process(float* L, float* R, int n, float drive, float tone, float mix);
 private:
+    Oversampler4 os_[2];
     float lpL_ = 0, lpR_ = 0;
     float dcxL_ = 0, dcyL_ = 0, dcxR_ = 0, dcyR_ = 0;
+    float dry_[2][32] = {{0}}; int dp_ = 0;
+    Smoother drive_, mix_;
+    bool primed_ = false;
 };
 
+// Tape-like asymmetric soft clipper, 4x oversampled; drive and mix glide.
 class Saturation {
 public:
     void process(float* L, float* R, int n, float drive, float mix);
 private:
+    Oversampler4 os_[2];
     float dcxL_ = 0, dcyL_ = 0, dcxR_ = 0, dcyR_ = 0;
+    float dry_[2][32] = {{0}}; int dp_ = 0;
+    Smoother drive_, mix_;
+    bool primed_ = false;
 };
 
 class FilterFx {
@@ -53,6 +87,7 @@ private:
     Smoother sm_;
 };
 
+// Two-voice stereo chorus; cubic interpolation of the modulated reads, depth and mix glide.
 class Chorus {
 public:
     Chorus();
@@ -61,8 +96,13 @@ private:
     std::vector<float> bl_, br_;
     int w_ = 0;
     float ph_ = 0.f;
+    Smoother depth_, mix_;
+    bool primed_ = false;
 };
 
+// Tempo delay (stereo or ping-pong). The repeats are filtered in the loop (high-pass 120 Hz, low-pass
+// 6.5 kHz: each repeat a little thinner and darker, never a build-up of mud), a time change glides
+// (tape-like, no zipper), mix and feedback glide.
 class Delay {
 public:
     explicit Delay(float maxSeconds = 2.5f);
@@ -71,8 +111,8 @@ public:
 private:
     std::vector<float> bl_, br_;
     int w_ = 0;
-    Smoother time_;
-    float lpL_ = 0, lpR_ = 0;
+    Smoother time_, fb_, mix_;
+    float lpL_ = 0, lpR_ = 0, hpL_ = 0, hpR_ = 0;
     bool primed_ = false;
 };
 
@@ -88,6 +128,8 @@ public:
     float hornHz() const { return hornHz_; }
     float drumHz() const { return drumHz_; }
 private:
+    Smoother mix_;
+    bool primed_ = false;
     std::vector<float> mem_;
     DelayBuf hornL_, hornR_, drumL_, drumR_;
     Svf split_;
@@ -112,13 +154,21 @@ private:
     float lastSize_ = -1.f;
     float g_[kLines] = {0};
     float modPh_ = 0.f;
+    Smoother mix_;
+    bool mixPrimed_ = false;
     Biquad inHp_;            // keeps the bass out of the tail (a reverb that does not muddy the mix)
 };
 
-// True-peak lookahead limiter. The gain it needs is taken from a 4x oversampled estimate of the
-// signal (so peaks between samples stay under the ceiling too: the ceiling is in dBTP), applied
-// over a 3 ms lookahead, and released program-dependently: in 60 ms after isolated peaks, up to 300 ms
-// while it is working hard continuously, so dense mixes are held down without pumping.
+// True-peak lookahead limiter. The input is band-limited to 20 kHz first (an 8th-order low-pass:
+// content between 20 and 24 kHz is inaudible, and it is what makes peaks between samples
+// unpredictable); the gain each sample needs is then taken from an 8x oversampled estimate of the
+// signal (24 taps per phase, aimed 0.1 dB under the ceiling), so peaks between samples stay under it
+// too: the ceiling is in dBTP (engine test limiter_true_peak_never_over_ceiling checks it against a
+// 16x reference). The needed gain is held at its minimum over the 3 ms
+// lookahead window and then averaged over the same window: the gain reaches every peak's need
+// exactly when the delayed peak passes (a guarantee, not an approximation), in a smooth 3 ms ramp.
+// Release is program-dependent: 60 ms after isolated peaks, up to 300 ms while it is working hard
+// continuously, so dense mixes are held down without pumping.
 class Limiter {
 public:
     Limiter();
@@ -126,14 +176,21 @@ public:
     float gainReductionDb() const { return grDb_; }
     /** Gain reduction averaged over the last block (dB), for headroom measurements. */
     float meanGainReductionDb() const { return meanGrDb_; }
-    static constexpr int kLook = 144;  // 3 ms lookahead
+    static constexpr int kLook = 144;  // 3 ms lookahead (the audio is delayed 155 samples: 143 + the detector's 12)
+    static constexpr int kOs = 8;      // detector oversampling
+    static constexpr int kTaps = 24;   // per phase of the interpolator
 private:
-    float dl_[kLook] = {0}, dr_[kLook] = {0};
-    float need_[kLook] = {0};
-    float hist_[2][12] = {{0}};
-    float taps_[48];
-    int hpos_ = 0;
+    float dl_[kLook + kTaps] = {0}, dr_[kLook + kTaps] = {0};
     int pos_ = 0;
+    float hist_[2][2 * kTaps] = {{0}};   // newest first, doubled so reads are contiguous
+    Biquad band_[2][4];                // 8th-order Butterworth low-pass at 20 kHz in front of everything
+    float taps_[kOs][kTaps];             // per phase
+    int hpos_ = 0;
+    // sliding minimum (monotonic queue of window positions) and the moving average of it
+    int64_t dqT_[kLook + 1] = {0}; float dqV_[kLook + 1] = {0}; int dqHead_ = 0, dqTail_ = 0;
+    float hold_[kLook] = {0};
+    double holdSum_ = kLook;
+    int64_t t_ = 0;
     float gain_ = 1.f;
     float slowGr_ = 0.f;
     float grDb_ = 0.f, meanGrDb_ = 0.f;

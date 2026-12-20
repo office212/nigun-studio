@@ -4,7 +4,7 @@ import java.text.Normalizer
 
 /** Every built-in rhythm, plus search and filtering. */
 object RhythmLibrary {
-    /** the 270 rhythms that ship with the app */
+    /** the 272 rhythms that ship with the app */
     val builtIn: List<Rhythm> by lazy {
         RhythmCollector().apply {
             arabic(); turkish(); mizrahi(); klezmer(); hasidic()

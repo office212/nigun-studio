@@ -78,8 +78,12 @@ enum class ScaleType(
     MAQAM_NAWA_ATHAR(intArrayOf(0, 2, 3, 6, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
     /** Hijaz Kar (Shahnaz): C Db E F G Ab B */
     MAQAM_HIJAZ_KAR(intArrayOf(0, 1, 4, 5, 7, 8, 11), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
-    /** Jiharkah: F G A B-half-flat C D E-half-flat (a Rast-like ajnas on F) */
-    MAQAM_JIHARKAH(intArrayOf(0, 2, 4, 5, 7, 9, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, -50f), ScaleFamily.MAQAM, 5),
+    /**
+     * Jiharkah: F G A B-flat(low) C D E-half-flat (jins Jiharkah on F, Upper Rast on C; MaqamWorld: Jiharkah).
+     * Was (0,2,4,5,7,9,10) with -50 on the 7th, which sounded E-flat-half-flat (950 c): the 7th is E
+     * half-flat, a key E (11) played about 40 c low; the 4th is a B-flat played low (MaqamWorld 454 Hz).
+     */
+    MAQAM_JIHARKAH(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, 0f, -50f, 0f, 0f, -50f), ScaleFamily.MAQAM, 5),
 
     // ---- Jewish prayer modes (shtaygers) used in Hasidic and klezmer music
     /** Ahava Rabbah / Freygish */
@@ -89,7 +93,44 @@ enum class ScaleType(
     /** Adonai Malach */
     SHTAYGER_ADONAI_MALACH(intArrayOf(0, 2, 4, 5, 7, 9, 10), null, ScaleFamily.JEWISH, 0),
     /** Magen Avot */
-    SHTAYGER_MAGEN_AVOT(intArrayOf(0, 2, 3, 5, 7, 8, 10), null, ScaleFamily.JEWISH, 2);
+    SHTAYGER_MAGEN_AVOT(intArrayOf(0, 2, 3, 5, 7, 8, 10), null, ScaleFamily.JEWISH, 2),
+
+    // ---- More maqamat (appended; names stay stable). Cents here are the 24-tone approximation used for
+    // display; the sounding tuning comes from model/MaqamContent.kt per school (docs/MAQAMAT.md).
+    /** Husseini: D E¼♭ F G A B¼♭ C, descending with B-flat (Bayati on D, Bayati/Rast on A and G) */
+    MAQAM_HUSSEINI(intArrayOf(0, 2, 3, 5, 7, 9, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 2,
+        descIntervals = intArrayOf(0, 2, 3, 5, 7, 8, 10), descCents = floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f)),
+    /** Muhayyar: Bayati whose sayr starts on the octave; Rast on G going up, Nahawand on G coming down */
+    MAQAM_MUHAYYAR(intArrayOf(0, 2, 3, 5, 7, 9, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 2,
+        descIntervals = intArrayOf(0, 2, 3, 5, 7, 8, 10), descCents = floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f)),
+    /** Shadd Araban: Hijaz Kar on G (G Ab B C D Eb F#) */
+    MAQAM_SHADD_ARABAN(intArrayOf(0, 1, 4, 5, 7, 8, 11), null, ScaleFamily.MAQAM, 7),
+    /** Farahfaza: Nahawand on G; descending with the Kurd upper jins */
+    MAQAM_FARAHFAZA(intArrayOf(0, 2, 3, 5, 7, 8, 11), null, ScaleFamily.MAQAM, 7, descIntervals = intArrayOf(0, 2, 3, 5, 7, 8, 10)),
+    /** Bastanikar (Basta Nigar): B¼♭ C D E¼♭ F G♭ A B♭ — Sikah, then Saba on D; no octave of the tonic */
+    MAQAM_BASTANIKAR(intArrayOf(0, 1, 3, 5, 6, 7, 10, 11), floatArrayOf(-50f, 0f, 0f, -50f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 11),
+    /** Iraq: B¼♭ C D E¼♭ F G A (Sikah, Bayati on D, Rast on G) */
+    MAQAM_IRAQ(intArrayOf(0, 1, 3, 5, 6, 8, 10), floatArrayOf(-50f, 0f, 0f, -50f, 0f, 0f, 0f), ScaleFamily.MAQAM, 11),
+    /** Awj Iraq: B¼♭ C D E♭ F♯ G A♯ (Sikah, Hijaz on D), sung from the octave down */
+    MAQAM_AWJ_IRAQ(intArrayOf(0, 1, 3, 4, 7, 8, 11), floatArrayOf(-50f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 11),
+    /** Mustaar: E¼♭ F♯ G A B♭ C D (jins Mustaar, Nahawand on G) */
+    MAQAM_MUSTAAR(intArrayOf(0, 2, 3, 5, 6, 8, 10), floatArrayOf(-50f, 0f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 4),
+    /** Bayati Shuri: D E¼♭ F G A♭ B C (Bayati, Hijaz on G) */
+    MAQAM_BAYATI_SHURI(intArrayOf(0, 2, 3, 5, 6, 9, 10), floatArrayOf(0f, -50f, 0f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 2),
+    /** Nairuz: C D E¼♭ F G A¼♭ B♭ (Rast, Bayati on G) */
+    MAQAM_NAIRUZ(intArrayOf(0, 2, 4, 5, 7, 9, 10), floatArrayOf(0f, 0f, -50f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 0),
+    /** Mahur: C D E¼♭ F G A B (Rast, Upper Ajam on G) */
+    MAQAM_MAHUR(intArrayOf(0, 2, 4, 5, 7, 9, 11), floatArrayOf(0f, 0f, -50f, 0f, 0f, 0f, 0f), ScaleFamily.MAQAM, 0),
+    /** Zanjaran: C D♭ E F G A B♭ (Hijaz, Ajam on F) */
+    MAQAM_ZANJARAN(intArrayOf(0, 1, 4, 5, 7, 9, 10), null, ScaleFamily.MAQAM, 0),
+    /** Shawq Afza: C D E F G A♭ B (Ajam, Hijaz on G) */
+    MAQAM_SHAWQ_AFZA(intArrayOf(0, 2, 4, 5, 7, 8, 11), null, ScaleFamily.MAQAM, 0),
+    /** Ushaq Masri: D E F G A B¼♭ C (Nahawand, Bayati on A) */
+    MAQAM_USHAQ_MASRI(intArrayOf(0, 2, 3, 5, 7, 9, 10), floatArrayOf(0f, 0f, 0f, 0f, 0f, -50f, 0f), ScaleFamily.MAQAM, 2),
+    /** Saba Zamzam: D E♭ F G♭ A B♭ C */
+    MAQAM_SABA_ZAMZAM(intArrayOf(0, 1, 3, 4, 7, 8, 10), null, ScaleFamily.MAQAM, 2),
+    /** Athar Kurd: C D♭ E♭ F♯ G A♭ B */
+    MAQAM_ATHAR_KURD(intArrayOf(0, 1, 3, 6, 7, 8, 11), null, ScaleFamily.MAQAM, 0);
 
     val isMaqam get() = family == ScaleFamily.MAQAM
     val hasQuarterTones get() = cents?.any { it != 0f } == true
@@ -180,7 +221,8 @@ fun centsMark(cents: Float): String = when {
     cents <= -25f -> "¼♭"
     cents >= 75f -> "♯"
     cents >= 25f -> "¼♯"
-    cents != 0f -> String.format("%+.0f¢", cents)
+    // comma-sized deviations (a Pythagorean whole tone is 3.9 c above equal temperament) are not accidentals
+    kotlin.math.abs(cents) >= 10f -> String.format("%+.0f¢", cents)
     else -> ""
 }
 

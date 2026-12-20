@@ -1,5 +1,6 @@
 package studio.nigun.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -452,9 +453,22 @@ private fun MasterPanel(vm: StudioViewModel, p: Project, meters: LiveMeters) {
     }
     // ---- buses
     MxCard(stringResource(R.string.mx_bus_a)) {
+        // the space: measured rooms (convolution), a plate, or the original reverb
+        val space = studio.nigun.audio.ReverbSpace.of(p.master(MasterParam.BUS_A_TYPE))
+        Text(stringResource(R.string.sp_space), color = C.text2, style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            studio.nigun.audio.ReverbSpace.entries.forEach { sp ->
+                StudioButton(Modifier.heightIn(min = 44.dp).testTag("mx.space.${sp.name}"), label = stringResource(sp.labelRes), active = sp == space) {
+                    vm.setMaster(MasterParam.BUS_A_TYPE, sp.id.toFloat())
+                }
+            }
+        }
+        Text(stringResource(space.descRes), color = C.text2, style = MaterialTheme.typography.bodySmall)
         Row {
             MKnob(vm, p, MasterParam.BUS_A_SIZE, R.string.fx_size) { fmtPct(it) }
             MKnob(vm, p, MasterParam.BUS_A_DAMP, R.string.fx_damp) { fmtPct(it) }
+            MKnob(vm, p, MasterParam.BUS_A_PREDELAY, R.string.sp_predelay) { String.format("%.0f ms", it) }
+            MKnob(vm, p, MasterParam.BUS_A_WIDTH, R.string.sp_width) { fmtPct(it) }
         }
     }
     MxCard(stringResource(R.string.mx_bus_b)) {

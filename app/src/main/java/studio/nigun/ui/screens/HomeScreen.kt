@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -80,6 +81,10 @@ fun HomeScreen(vm: StudioViewModel) {
         // wordmark + theme switch
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = C.text, maxLines = 1)
+            var searching by remember { mutableStateOf(false) }
+            StudioButton(Modifier.size(52.dp).testTag("home.search"), glyph = Glyph.ZOOM_IN, description = stringResource(R.string.sr_search)) { searching = true }
+            if (searching) studio.nigun.ui.search.SearchSheet(vm) { searching = false }
+            Spacer(Modifier.width(6.dp))
             val dark = C.isDark
             StudioButton(glyph = if (dark) Glyph.SUN else Glyph.MOON,
                 description = stringResource(if (dark) R.string.home_theme_light else R.string.home_theme_dark)) { vm.setTheme(if (dark) "light" else "dark") }
@@ -227,6 +232,7 @@ private fun QuickTiles(vm: StudioViewModel, columns: Int) {
     data class Tile(val glyph: Glyph, val title: Int, val desc: Int, val action: () -> Unit, val accent: Color)
     val micGate = rememberMicGate(vm)
     val tiles = listOf(
+        Tile(Glyph.SONG, R.string.home_wizard, R.string.home_wizard_sub, { vm.navigate(Screen.SONGWIZARD) }, C.brass),
         Tile(Glyph.DRUMS, R.string.home_rhythms, R.string.home_rhythms_desc, { vm.openRhythms() }, C.copper),
         Tile(Glyph.WAVE, R.string.home_tuning, R.string.home_tuning_desc, { vm.navigate(Screen.TUNING) }, C.sage),
         Tile(Glyph.SPARK, R.string.home_compose, R.string.home_compose_desc, { vm.navigate(Screen.COMPOSE) }, C.brass),

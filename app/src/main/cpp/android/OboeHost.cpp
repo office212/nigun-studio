@@ -1,4 +1,5 @@
 #include "OboeHost.h"
+#include <oboe/OboeExtensions.h>
 #include <android/log.h>
 #include <time.h>
 #include <thread>
@@ -69,6 +70,11 @@ bool OboeHost::openStreams() {
         if (in_) { in_->close(); in_.reset(); }
         return false;
     }
+    // Lowest latency the device offers: AAudio, PerformanceMode::LowLatency + SharingMode::Exclusive (the
+    // MMAP path straight to the DSP where the device supports it), float, 48 kHz, one burst per callback.
+    // The CPU performance hint (ADPF, Android 12+) lets the governor boost the audio thread's core
+    // before a heavy callback instead of after an underrun.
+    out_->setPerformanceHintEnabled(true);
     const int burst = out_->getFramesPerBurst();
     if (bufferBursts_ > 0) {
         out_->setBufferSizeInFrames(burst * bufferBursts_);
@@ -78,9 +84,9 @@ bool OboeHost::openStreams() {
         out_->setBufferSizeInFrames(burst * 2);
         tuner_.reset(new oboe::LatencyTuner(*out_));
     }
-    LOGI("output: %s %s rate %d burst %d buffer %d", out_->getAudioApi() == oboe::AudioApi::AAudio ? "AAudio" : "OpenSL",
-         out_->getSharingMode() == oboe::SharingMode::Exclusive ? "exclusive" : "shared", out_->getSampleRate(), burst,
-         out_->getBufferSizeInFrames());
+    LOGI("output: %s %s%s rate %d burst %d buffer %d", out_->getAudioApi() == oboe::AudioApi::AAudio ? "AAudio" : "OpenSL",
+         out_->getSharingMode() == oboe::SharingMode::Exclusive ? "exclusive" : "shared",
+         oboe::OboeExtensions::isMMapUsed(out_.get()) ? " mmap" : "", out_->getSampleRate(), burst, out_->getBufferSizeInFrames());
 
     inputDrain_ = 0;
     if (in_) {
@@ -109,6 +115,8 @@ void OboeHost::closeStreams() {
 
 oboe::DataCallbackResult OboeHost::onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) {
     const int64_t t0 = nowNanos();
+    // workload hint: as many voices as last time (a sudden chord then boosts the core one callback early)
+    if (lastVoices_ > 0) stream->reportWorkload(lastVoices_);
     float* out = static_cast<float*>(audioData);
     const float* input = nullptr;
     int done = 0;
@@ -139,10 +147,17 @@ oboe::DataCallbackResult OboeHost::onAudioReady(oboe::AudioStream* stream, void*
         done += n;
     }
     if (tuner_) tuner_->tune();
+    lastVoices_ = engine_->renderer().activeVoiceCount();
+    const int64_t t1 = nowNanos();
     const double period = (double)numFrames / kSampleRate * 1e9;
-    float load = (float)((nowNanos() - t0) / period);
+    float load = (float)((t1 - t0) / period);
     cpuLoad_.store(0.9f * cpuLoad_.load(std::memory_order_relaxed) + 0.1f * load, std::memory_order_relaxed);
-    (void)stream;
+    peakAcc_ = std::max(peakAcc_, load);
+    if (t1 - peakWindowStart_ > 1000000000LL) {
+        cpuPeak_.store(peakAcc_, std::memory_order_relaxed);
+        peakAcc_ = 0.f;
+        peakWindowStart_ = t1;
+    }
     return oboe::DataCallbackResult::Continue;
 }
 
@@ -181,6 +196,9 @@ OboeHost::Info OboeHost::info() {
     i.exclusive = out_->getSharingMode() == oboe::SharingMode::Exclusive ? 1.f : 0.f;
     i.aaudio = out_->getAudioApi() == oboe::AudioApi::AAudio ? 1.f : 0.f;
     i.cpuLoad = cpuLoad_.load();
+    i.cpuPeak = std::max(cpuPeak_.load(), peakAcc_);
+    i.mmap = oboe::OboeExtensions::isMMapUsed(out_.get()) ? 1.f : 0.f;
+    i.perfHint = out_->isPerformanceHintEnabled() ? 1.f : 0.f;
     if (in_) {
         auto il = in_->calculateLatencyMillis();
         i.inputLatencyMs = il ? (float)il.value() : -1.f;

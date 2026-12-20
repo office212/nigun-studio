@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mod_title">מעבר מקאם</string>
+    <string name="mod_now">עכשיו: %1$s</string>
+    <string name="mod_hint">הלהקה ממשיכה לנגן ועוברת בקו התיבה הבא, עם רבעי הטונים של המקאם החדש.</string>
+    <string name="mod_return">חזרה ל%1$s</string>
+    <string name="mod_waiting">עוברים ל%1$s בתיבה הבאה…</string>
+    <string name="mod_taqsim_hint">תקסים חופשי: הדרון עוקב אחריך ועובר מיד.</string>
+    <string name="layers_title">קישוטים</string>
+    <string name="layers_hint">הדלק או כבה שכבה; הלהקה והסקוונסר מנגנים אותה.</string>
+    <string name="wiz_form_title">צורה</string>
+    <string name="wiz_form_song">שיר</string>
+</resources>

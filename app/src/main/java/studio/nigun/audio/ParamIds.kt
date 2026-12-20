@@ -104,7 +104,9 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     ROT_FAST(0.0f, 0.0f, 1.0f),
     ROT_MIX(1.0f, 0.0f, 1.0f),
     /** Sample pack of a sampled instrument or drum kit (SampleSetIds); 0 = none. */
-    SMP_SET(0.0f, 0.0f, 31.0f);
+    SMP_SET(0.0f, 0.0f, 31.0f),
+    /** Sampled pianos (packs with dampers): sympathetic resonance of the open strings with the sustain pedal down. */
+    SYMPATHY(0.3f, 0.0f, 1.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)
@@ -132,7 +134,14 @@ enum class MasterParam(val def: Float, val min: Float, val max: Float) {
     BUS_B_FEEDBACK(0.4f, 0.0f, 0.95f),
     MONITOR_ON(0.0f, 0.0f, 1.0f),
     MONITOR_GAIN(1.0f, 0.0f, 2.0f),
-    INPUT_GAIN_DB(0.0f, -24.0f, 24.0f);
+    INPUT_GAIN_DB(0.0f, -24.0f, 24.0f),
+    /** Reverb send's space: see [ReverbSpace] (0 classic algorithmic, 1-4 measured spaces, 5 plate). */
+    BUS_A_TYPE(2.0f, 0.0f, 5.0f),
+    /** Reverb pre-delay, ms (convolution spaces; 5.3 ms is the convolution's own block latency). */
+    BUS_A_PREDELAY(12.0f, 0.0f, 120.0f),
+    BUS_A_WIDTH(1.0f, 0.0f, 1.5f),
+    /** Output profile, set by AudioController from the output device: 0 headphones/external, 1 phone speaker. */
+    OUTPUT_PROFILE(0.0f, 0.0f, 1.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)

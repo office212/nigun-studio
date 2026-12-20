@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mod_title">Change maqam</string>
+    <string name="mod_now">Now: %1$s</string>
+    <string name="mod_hint">The band keeps playing and moves on the next bar line, with the new maqam\'s quarter tones.</string>
+    <string name="mod_return">back to %1$s</string>
+    <string name="mod_waiting">Moving to %1$s on the next bar…</string>
+    <string name="mod_taqsim_hint">Free taqsim: the drone follows you and moves at once.</string>
+    <string name="layers_title">Ornaments</string>
+    <string name="layers_hint">Switch a layer on or off; the band and the step sequencer play it.</string>
+    <string name="wiz_form_title">Form</string>
+    <string name="wiz_form_song">Song</string>
+</resources>

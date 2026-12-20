@@ -13,6 +13,8 @@ internal fun RhythmCollector.arabic() {
 
     r("maqsum", "Maqsum", "מקסום", ar, "4/4", 16, 100, 75..140, translit = "Maqsum", arabic = "مقسوم",
         aliases = listOf("maksoum", "maqsoum", "wahda saghira", "duyek"), regions = egypt + levant, structure = "D T - T D - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/maqsum.php, notation image checked 2026-12)")
+        darbukaLayers()
         a(*dt("D . T . . . T . D . . . T . . ."))
         b(*dt("D . T . k . T . D . k . T . t k"))             // walking maqsum
         c(*dt("D . S . t k S . D . t k S . t k"))             // with slaps
@@ -23,6 +25,8 @@ internal fun RhythmCollector.arabic() {
     }
     r("baladi", "Baladi (Masmoudi Saghir)", "בלדי (מסמודי סע'יר)", ar, "4/4", 16, 96, 70..130, translit = "Baladi", arabic = "بلدي",
         aliases = listOf("beledi", "masmoudi saghir", "masmudi saghir", "little masmoudi", "מסמודי"), regions = egypt, structure = "D D - T D - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/baladi.php, notation image checked 2026-12); Masmoudi Saghir = Baladi per Hossam Ramzy, Rhythms of the Middle East (darbuka method)")
+        darbukaLayers()
         a(*dt("D . D . . . T . D . . . T . . ."))
         b(*dt("D . D . t k T . D . t k T . t k"))
         c(*dt("D k D . t k t k D . t k T . t k"))
@@ -31,6 +35,8 @@ internal fun RhythmCollector.arabic() {
     }
     r("saidi", "Saidi", "סעידי", ar, "4/4", 16, 104, 80..130, translit = "Sa'idi", arabic = "صعيدي",
         aliases = listOf("saiidi", "sahidi", "tahtib"), regions = listOf("Upper Egypt"), structure = "D T - D D - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/saidi.php, notation image checked 2026-12)")
+        darbukaLayers(riq = "")
         a(*dt("D . T . . . D . D . . . T . . ."))
         b(*dt("D . T . t k D . D . t k T . t k"))
         c(*dt("D k S . k k D D D . t k S . t k"))
@@ -39,12 +45,16 @@ internal fun RhythmCollector.arabic() {
     }
     r("wahda", "Wahda", "וחדה", ar, "4/4", 16, 80, 55..110, translit = "Wahda", arabic = "وحدة",
         aliases = listOf("wahda tawila", "wahded tawila", "wihda"), regions = egypt, structure = "D - - T - - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/wahda.php, notation image checked 2026-12)")
+        darbukaLayers()
         a(*dt("D . . . . . T . . . . . T . . ."))
         b(*dt("D . t k t k T . t k t k T . . ."))
         c(*dt("D . . k t . T . . k t . T . k ."))
     }
     r("wahda_w_nuss", "Wahda w-Nuss (Sombati)", "וחדה ו-נוס (סומבטי)", ar, "4/4", 16, 76, 55..110, translit = "Wahda wa Nuss", arabic = "وحدة ونص",
         aliases = listOf("sombati", "sonbati", "wahde u nas", "dar e noss"), regions = egypt + levant, structure = "D - - T - - T - D - - - T - - -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/wahda_w_nuss.php) [notation image not re-checked]")
+        darbukaLayers()
         a(*dt("D . . T . . T . D . . . T . . ."))
         b(*dt("D . k T . k T . D . D k T . . ."))
         c(*dt("D . k T . k T . D . k k T . k k"))
@@ -52,11 +62,15 @@ internal fun RhythmCollector.arabic() {
     }
     r("wahda_kabira", "Wahda Kabira", "וחדה כבירה", ar, "8/4", 32, 70, 50..100, translit = "Wahda Kabira", arabic = "وحدة كبيرة",
         aliases = listOf("wahda kebira", "wahda el kevira"), regions = egypt, structure = "D - - T - - T - | D - - - T - - - (quarters: D . T . T D . T .)") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/wahda_kabira.php, notation image checked 2026-12)")
+        darbukaLayers(riq = "B", roll = "B")
         a(*dt("D . . . . . T . . . . . T . . . D . . . . . . . T . . . . . . ."))
         b(*dt("D . t k t . T . t k t . T . k . D . t k t k t . T . t k t . t k"))
     }
     r("masmoudi_kabir", "Masmoudi Kabir", "מסמודי כביר", ar, "8/4", 32, 80, 55..110, translit = "Masmudi Kabir", arabic = "مصمودي كبير",
         aliases = listOf("masmudi kabir", "big masmoudi", "masmoudi"), regions = egypt, structure = "D D - T D - T T (quarters)") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/masmudi_kabir.php, notation image checked 2026-12)")
+        darbukaLayers()
         a(*dt("D . . . D . . . . . . . T . . . D . . . . . . . T . . . T . . ."))
         b(*dt("D . . . D . . . t . k . T . k . D . . . t . t . T . . . T . k ."))
         c(*dt("D . . . D . . . t k t k T . . . D . t k t k t . T k t k T . t k"))
@@ -68,6 +82,8 @@ internal fun RhythmCollector.arabic() {
     }
     r("malfuf", "Malfuf", "מלפוף", ar, "2/4", 8, 140, 110..190, translit = "Malfuf", arabic = "ملفوف",
         aliases = listOf("malfouf", "laff", "leff", "baladi malfuf"), regions = egypt, structure = "D - - T - - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/malfuf.php, notation image checked 2026-12)")
+        darbukaLayers(tekka = "D")
         a(*dt("D . . T . . T ."))
         b(*dt("D . k T . k T ."))
         c(*dt("D k t K t k T k"))
@@ -76,6 +92,8 @@ internal fun RhythmCollector.arabic() {
     }
     r("ayoub", "Ayoub", "איוב", ar, "2/4", 8, 120, 90..190, translit = "Ayyub", arabic = "أيوب",
         aliases = listOf("ayyub", "ayub", "zar", "zaar"), regions = egypt + levant, structure = "D - - k D - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/ayyub.php, notation image checked 2026-12)")
+        darbukaLayers(tekka = "D")
         a(*dt("D . . k D . T ."))
         b(*dt("D . k k D . t ."))
         c(*dt("D k t k D . S ."))
@@ -110,7 +128,9 @@ internal fun RhythmCollector.arabic() {
         c(*dt("D . . . T T T T"))
     }
     r("samai_darij", "Sama'i Darij (Arabic waltz)", "סמאעי דארג' (ואלס ערבי)", ar, "3/4", 12, 120, 90..170, translit = "Sama'i Darij",
-        arabic = "سماعي دارج", aliases = listOf("darij", "daraj", "vals", "valz"), regions = egypt + levant, structure = "D - T - T -") {
+        arabic = "سماعي دارج", aliases = listOf("darij", "daraj", "vals", "valz"), regions = egypt + levant, structure = "D T T") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/samai_darij.php, notation image checked 2026-12)")
+        darbukaLayers()
         a(*dt("D . . . T . . . T . . ."))
         b(*dt("D . k . T . k . T . k ."))
         c(*dt("D . . k T . k . T . k ."))
@@ -118,18 +138,23 @@ internal fun RhythmCollector.arabic() {
     r("samai_thaqil", "Sama'i Thaqil", "סמאעי ת'קיל", ar, "10/8", 20, 120, 80..150, translit = "Sama'i Thaqil", arabic = "سماعي ثقيل",
         aliases = listOf("samai thakil", "heavy samai", "aksak semai"), regions = egypt + levant + listOf("Turkey"),
         structure = "D - - T - D D T - -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/samai_thaqil.php, notation image checked 2026-12)")
+        darbukaLayers(roll = "")
         a(*dt("D . . . . . T . . . D . D . T . . . . ."))
         b(*dt("D . . . . . T . . . D . D . T . . . . k"))
         c(*dt("D . t k t k T . t k D . D . T . t k t k"))
     }
     r("dawr_hindi", "Dawr Hindi", "דאוור הינדי", ar, "7/8", 14, 110, 80..150, translit = "Dawr Hindi", arabic = "دور هندي",
         aliases = listOf("devr-i hindi", "dawr indi"), regions = egypt + levant + listOf("Turkey"), structure = "D T T D - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/dawr_hindi.php) [notation image not re-checked]")
+        darbukaLayers()
         a(*dt("D . T . T . D . . . T . . ."))
         b(*dt("D . T k T . D . t k T . t k"))
         c(*riq("D . T , T , D , k , T , k ,"), RQ to "x.o.o.x.o.o.o.")
     }
     r("jurjina", "Jurjina", "ג'ורג'ינה", ar, "10/8", 20, 130, 100..180, translit = "Jurjina", arabic = "جورجينا",
         aliases = listOf("jurjuna", "curcuna", "gurgina", "10/16"), regions = listOf("Iraq", "Turkey", "Armenia"), structure = "D - T T - D - T - -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/jurjina.php) [notation image not re-checked]")
         a(*dt("D . . . T . T . . . D . . . T . . . . ."))
         b(*dt("D . . . T . T . . . D . T . T . . . T ."))
         c(*dt("D . k . T . T . k . D . k . T . k . t ."))
@@ -151,6 +176,8 @@ internal fun RhythmCollector.arabic() {
     }
     r("nawari", "Nawari (Dabke)", "נוארי (דבקה)", ar, "4/4", 16, 116, 90..150, translit = "Nawari", arabic = "نواري",
         aliases = listOf("dabke", "dabka", "debka", "דבקה", "دبكة"), regions = levant + listOf("Lebanon"), structure = "T D - T D - T -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/nawari.php, notation image checked 2026-12) (Levantine folk music and dabke line dances)")
+        darbukaLayers(); layer(Ornaments.claps("CD"))
         a(*dt("T . D . . . T . D . . . T . . ."))
         b(*dt("T . D . t k T . D . t k t . t k"))
         c(*dt("S . D . t k S . D . t k S . t k"))
@@ -158,9 +185,41 @@ internal fun RhythmCollector.arabic() {
     }
     r("zaffa", "Zaffa", "זפה", ar, "4/4", 16, 100, 80..124, translit = "Zaffa", arabic = "زفة", aliases = listOf("zeffa", "el zaffa", "wedding procession"),
         regions = egypt, structure = "D - T k T - T - D - T - T - - -") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/zaffa.php, notation image checked 2026-12)")
+        darbukaLayers(sagat = "CD")
         a(*dt("D . T k T . T . D . T . T . . ."))
         b(*dt("D . D . D . t . t k t k t . t ."))
         c(*dt("D t t . t . t . D . t . t . . ."), SGO to "x-o-x-o-x-o-x-o-")
+    }
+    // ---- weddings. The skeletons are MaqamWorld's (Nawari for the dabke line, Zaffa for the procession);
+    // the orchestration (tabl doubling the doums, claps, sagat, the tabl's tak pickups) is the app's own
+    // arrangement of what wedding bands play [not from a written source].
+    r("dabke_wedding", "Dabke (Levantine wedding)", "דבקה (חתונה לבנטינית)", ar, "4/4", 16, 126, 104..150, translit = "Dabke", arabic = "دبكة",
+        aliases = listOf("dabka", "debka", "dabkeh", "shamaliyya", "dal'ona", "dalouna", "דבקה", "דבקה חתונה", "levant wedding"),
+        regions = levant + listOf("Lebanon", "Palestine", "Syria", "Jordan"), structure = "T D - T D - T -") {
+        source("Nawari skeleton per MaqamWorld (maqamworld.com/en/iqaa/nawari.php: 'Levantine folk music and dabke line dances'); tabl/darbuka/claps orchestration: the app's own [not from a written source]")
+        a(*dt("T . D . . . T . D . . . T . . ."), *tabl("- . D . . . - . D . . . - . t t"))
+        b(*dt("T . D . . k T . D . . k T . . k"), *tabl("t . D . . . t . D . . . t . t t"))
+        c(*dt("T . D . t k T . D . t k T . t k"), *tabl("t . D . . . t . D . t . t . t t"))
+        d(*dt("S . D k t k S . D k t k S k t k"), *tabl("t t D . t . t t D . t t t . t t"))
+        fill(*dt("T . D . T k T k T k T k S . S ."), *tabl("D . D . D . D . D t D t D . D ."))
+        fill2(*dt("D . . . D . . . D . D . D k D k"), *tabl("D . . . D . . . D . D . D . D ."))
+        intro(*tabl("D . . . D . . . D . D . D t t t"))
+        end(*dt("T . D . . . T . D . T . D . . ."), *tabl("t . D . . . t . D . t . D . . ."))
+        darbukaLayers(tekka = "D", riq = "", roll = "D")
+        layer(Ornaments.claps("BCD"))
+    }
+    r("zaffa_wedding", "Zaffa (wedding procession)", "זפה (תהלוכת חתונה)", ar, "4/4", 16, 104, 88..124, translit = "Zaffa", arabic = "زفة",
+        aliases = listOf("zeffa", "zaffet el arousa", "wedding zaffa", "זפה חתונה"), regions = egypt + levant,
+        structure = "D - T k T - T - D - T - T - - -") {
+        source("Zaffa skeleton per MaqamWorld (maqamworld.com/en/iqaa/zaffa.php, notation image checked 2026-12); tabl and sagat orchestration: the app's own [not from a written source]")
+        a(*dt("D . T k T . T . D . T . T . . ."), *tabl("D . . . . . . . D . . . . . . ."), SGO to "x-------x-------")
+        b(*dt("D . T k T . T . D . T k T . t k"), *tabl("D . . . t . . . D . . . t . . ."))
+        c(*dt("D . T k T k T k D . T k T . t k"), *tabl("D . . . t . t . D . . . t . t ."), SGO to "x---------------")
+        d(*dt("D k T k T k T k D k T k T k S k"), *tabl("D . t . t . t . D . t . t . t t"), SGO to "x-------x-------")
+        fill(*dt("D . T k T k T k D . D . S . S ."), *tabl("D . . . . . . . D . D . D . D ."))
+        darbukaLayers(tekka = "D", riq = "", roll = "", sagat = "BCD")
+        layer(Ornaments.claps("CD"))
     }
     r("hachaa", "Hacha'a", "האצ'אע", ar, "4/4", 16, 110, 90..140, translit = "Hacha'", arabic = "هچع", aliases = listOf("hachaa", "hacha"),
         regions = listOf("Iraq"), structure = "D - T T T - T T") {

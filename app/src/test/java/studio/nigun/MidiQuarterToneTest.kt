@@ -36,18 +36,25 @@ class MidiQuarterToneTest {
         val p = DemoProject.build(false).copy(keyRoot = 0, scale = ScaleType.MAQAM_RAST)
         val out = ByteArrayOutputStream().also { ProjectIo.writeMidi(p, it) }.toByteArray()
         val ev = parse(out)
+        val tuning = p.tuning()
+        // bends are set (per channel, in each track's own order) before the notes that need them
         val bendOf = HashMap<Int, Int>()
-        ev.filter { it.status and 0xF0 == 0xE0 }.forEach { bendOf[it.status and 0x0F] = it.d1 or (it.d2 shl 7) }
-        val ons = ev.filter { it.status and 0xF0 == 0x90 && it.d2 > 0 && (it.status and 0x0F) != 9 }
-        assertTrue("the demo has notes", ons.isNotEmpty())
-        var checked = 0
-        for (on in ons) {
-            val ch = on.status and 0x0F
-            val expected = if (Math.floorMod(on.d1, 12) == 4 || Math.floorMod(on.d1, 12) == 11) 8192 - 2048 else 8192
-            assertEquals("note ${on.d1} on channel ${ch + 1}", expected, bendOf[ch])
-            if (expected != 8192) checked++
+        var checked = 0; var notes = 0
+        for (e in ev) {
+            val ch = e.status and 0x0F
+            if (e.status and 0xF0 == 0xE0) bendOf[ch] = e.d1 or (e.d2 shl 7)
+            if (e.status and 0xF0 == 0x90 && e.d2 > 0 && ch != 9) {
+                val cents = tuning[Math.floorMod(e.d1, 12)]
+                val expected = Math.round(8192 + cents / 200f * 8192f)
+                assertEquals("note ${e.d1} on channel ${ch + 1}", expected, bendOf[ch])
+                notes++
+                if (Math.floorMod(e.d1, 12) == 4 || Math.floorMod(e.d1, 12) == 11) checked++
+            }
         }
+        assertTrue("the demo has notes", notes > 0)
         assertTrue("some E/B half-flats were exported ($checked)", checked > 0)
+        // E half-flat is MaqamWorld's 354.6 c over C (-45.4 c), not a rounded quarter tone
+        assertEquals(8192 - 1860, Math.round(8192 + tuning[4] / 200f * 8192f))
         // every channel sets its bend range to 2 semitones (RPN 0, data entry 2)
         val rangeSet = ev.filter { it.status and 0xF0 == 0xB0 && it.d1 == 6 && it.d2 == 2 }.map { it.status and 0x0F }.toSet()
         assertTrue(bendOf.keys.all { it in rangeSet })

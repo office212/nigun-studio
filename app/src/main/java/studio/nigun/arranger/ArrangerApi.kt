@@ -24,6 +24,11 @@ object ArrangerApi {
     const val CMD_LINK_TRANSPORT = 8 // start the song transport at tick (a | b << 31) together with the band: immediately if the band starts now, otherwise on its next bar line (recording)
     const val CMD_TEMPO_FOLLOW = 9   // reserved
     const val CMD_SCALE = 10         // a: key root pitch class, b: scale mask (bit i = root + i); maqam styles snap the band into it
+    const val CMD_MODULATE = 11      // a: new key root, b: new scale mask; takes the staged tuning and chord with it; lands on the next bar line (at once when not running / rubato)
+    const val CMD_STAGE = 12         // a: 0..11 pitch class, b: cents x 100 of the next modulation's tuning; a = 12: b = packed chord the band takes with the modulation
+    const val CMD_TUNE_CLEAR = 13    // the project's tuning was changed by hand: drop a modulation's tuning
+    /** offline arranging only (nativeArrangeOffline): a = the song's BPM, for the band's human timing */
+    const val CMD_OFFLINE_TEMPO = 100
     const val CHORD_RELEASED = -2
 
     // nativeArrState(out: IntArray(16))
@@ -37,4 +42,5 @@ object ArrangerApi {
     const val ST_CHORD = 7           // packed chord as in CMD_CHORD or -1
     const val ST_VARIATION = 8       // current main variation 0..3
     const val ST_TRANSPORT_LINKED = 9 // 1 while a CMD_LINK_TRANSPORT is pending
+    const val ST_MODULATIONS = 10    // modulations landed since the engine started (counter)
 }

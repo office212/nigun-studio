@@ -5,6 +5,7 @@
 #include <memory>
 #include "Arranger.h"
 #include "Common.h"
+#include "Convolver.h"
 #include "Effects.h"
 #include "Instrument.h"
 #include "Song.h"
@@ -123,7 +124,16 @@ public:
     float scope[kScopeSize];
     std::atomic<uint32_t> scopeWrite{0};
     int activeVoiceCount() const;
+    // The instrument of a slot (tests and statistics; read-only use from other threads is approximate).
+    const Instrument* instrument(int slot) const {
+        TrackState* ts = (slot >= 0 && slot < kMaxTracks) ? trackPtr_[slot].load(std::memory_order_acquire) : nullptr;
+        return ts ? &ts->inst : nullptr;
+    }
+    // Voice-stealing statistics summed over all tracks: steals, steals in an attack, hard steals, stand-in notes.
+    void voiceStats(uint32_t out[4]) const;
     Arranger& arranger() { return arranger_; }
+    // the tuning the instruments play with: a modulation's (until the project catches up), else the song's
+    const float* currentTuning() const { const float* o = arranger_.tuningOverride(); return o ? o : (song_ ? song_->tuningCents : nullptr); }
     double samplesPerTick() const;
 
 private:
@@ -135,6 +145,8 @@ private:
     void renderRegions(TrackState& ts, const TrackData& td, const Segment& seg, float* L, float* R);
     void metronome(const Segment* segs, int nseg, float* L, float* R);
     void relocateCursors(double tick);
+    void reverbBus(int n);
+    void outputProfile(int n);
 
     ParamStore* params_;
     SamplePool* pool_;
@@ -154,8 +166,22 @@ private:
     // metronome synth
     float clickPh_ = 0.f, clickEnv_ = 0.f, clickFreq_ = 1000.f;
     // buses and master
-    Reverb busA_;
+    Reverb busA_;            // the classic algorithmic space (and the fallback while a measured one loads)
+    Convolver conv_;         // measured / generated spaces
+    std::vector<float> preMem_;
+    DelayBuf pre_;
+    Smoother preSm_;
+    Biquad convHp_, damp_[2];
+    float dampFor_ = -100.f;
+    int busAMode_ = -1;      // space now sounding (0 classic, >0 convolution)
+    float busAFade_ = 1.f;   // de-click ramp around a space change (output)
+    float busAInFade_ = 1.f; // and of the input of a reverb that was cleared
+    float cIn_[kMaxBlock], cL_[kMaxBlock], cR_[kMaxBlock];
     Delay busB_;
+    // output profile (0 headphones/external, 1 phone speaker), cross-faded
+    float profPos_ = 0.f;
+    Biquad spkHp_[2][2], spkSideHp_, spkPres_[2];
+    bool profPrimed_ = false;
     Eq4 masterEq_;
     Compressor masterComp_;
     Saturation masterSat_;

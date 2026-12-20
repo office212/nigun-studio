@@ -40,7 +40,7 @@ fun tabOf(s: Screen): Screen = when (s) {
     Screen.PLAY, Screen.SOUND, Screen.AIR, Screen.CAMERA_DIAG -> Screen.PLAY
     Screen.RECORD, Screen.CALIBRATION -> Screen.RECORD
     Screen.ARRANGE, Screen.EDIT, Screen.MIX, Screen.FX, Screen.EXPORT, Screen.PROJECTS -> Screen.ARRANGE
-    Screen.HOME, Screen.COMPOSE, Screen.TUNING, Screen.SETTINGS, Screen.ABOUT, Screen.MORE -> Screen.HOME
+    Screen.HOME, Screen.COMPOSE, Screen.TUNING, Screen.MAQAM, Screen.SETTINGS, Screen.ABOUT, Screen.MORE, Screen.SONGWIZARD -> Screen.HOME
 }
 /** Screens that show the song transport (play/stop/record of the timeline). */
 private fun showsTransport(s: Screen) = s !in setOf(Screen.PERFORM, Screen.HOME, Screen.SETTINGS, Screen.ABOUT, Screen.CAMERA_DIAG)
@@ -87,8 +87,10 @@ private fun ScreenContent(vm: StudioViewModel, s: Screen) {
     when (s) {
         Screen.PERFORM -> studio.nigun.ui.perform.PerformScreen(vm)
         Screen.RECORD -> RecordScreen(vm)
+        Screen.SONGWIZARD -> studio.nigun.ui.wizard.SongWizardScreen(vm)
         Screen.HOME -> HomeScreen(vm)
         Screen.TUNING -> TuningScreen(vm)
+        Screen.MAQAM -> studio.nigun.ui.screens.MaqamScreen(vm)
         Screen.ARRANGE -> ArrangeScreen(vm)
         Screen.EDIT -> EditScreen(vm)
         Screen.PLAY -> PlayScreen(vm)

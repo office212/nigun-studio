@@ -1,5 +1,6 @@
 package studio.nigun.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import android.Manifest
 import android.app.LocaleManager
 import android.content.Context
@@ -135,6 +136,22 @@ private fun AudioCard(vm: StudioViewModel, p: studio.nigun.model.Project?) {
         }
         Text(stringResource(R.string.st_buffer_desc), color = C.text2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
 
+        // sound for the phone's speaker or for headphones: automatic by what is connected, or fixed
+        SectionTitle(stringResource(R.string.op_profile))
+        val profile = vm.audio.outputProfile.collectAsState().value
+        val active = vm.audio.activeProfile.collectAsState().value
+        Segmented(listOf(studio.nigun.audio.OutputProfile.AUTO to stringResource(R.string.op_auto),
+            studio.nigun.audio.OutputProfile.SPEAKER to stringResource(R.string.op_speaker),
+            studio.nigun.audio.OutputProfile.HEADPHONES to stringResource(R.string.op_headphones)), profile, Modifier.fillMaxWidth().testTag("st.profile")) {
+            vm.audio.setOutputProfile(it)
+        }
+        Text(stringResource(when (profile) {
+            studio.nigun.audio.OutputProfile.AUTO -> R.string.op_auto_desc
+            studio.nigun.audio.OutputProfile.SPEAKER -> R.string.op_speaker_desc
+            studio.nigun.audio.OutputProfile.HEADPHONES -> R.string.op_headphones_desc
+        }), color = C.text2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        InfoRow(stringResource(R.string.op_now), stringResource(if (active == studio.nigun.audio.OutputProfile.SPEAKER) R.string.op_speaker else R.string.op_headphones))
+
         SectionTitle(stringResource(R.string.st_stream))
         val ms = { frames: Int -> if (info.sampleRate > 0) String.format("%.1f ms", frames * 1000f / info.sampleRate) else "—" }
         InfoRow(stringResource(R.string.st_state), stringResource(if (info.running) R.string.st_running else R.string.st_stopped))
@@ -155,7 +172,13 @@ private fun AudioCard(vm: StudioViewModel, p: studio.nigun.model.Project?) {
         }
         InfoRow(stringResource(R.string.st_xruns), info.xruns.toString(), warn = info.xruns > 0)
         InfoRow(stringResource(R.string.st_cpu), String.format("%.0f%%", info.cpuLoad * 100), warn = info.cpuLoad > 0.8f)
+        InfoRow(stringResource(R.string.st_cpu_peak), String.format("%.0f%%", info.cpuPeak * 100), warn = info.cpuPeak > 0.9f)
+        if (info.running && info.aaudio) InfoRow(stringResource(R.string.st_mmap), stringResource(if (info.mmap) R.string.st_yes else R.string.st_no))
         InfoRow(stringResource(R.string.st_voices), info.voices.toString())
+        InfoRow(stringResource(R.string.st_voices_stolen), info.voicesStolen.toString())
+        InfoRow(stringResource(R.string.st_sample_mem), stringResource(R.string.st_sample_mem_value, info.samplePcmMb,
+            if (info.sampleRamMb >= 0f) info.sampleRamMb else 0f, if (info.appRamMb >= 0f) info.appRamMb else 0f))
+        Text(stringResource(R.string.st_load_desc), color = C.text2, style = MaterialTheme.typography.bodySmall)
         InfoRow(stringResource(R.string.st_output), info.outputName.ifEmpty { "—" })
         if (vm.audio.isBluetoothOutput()) Text(stringResource(R.string.bt_latency_warning, 200), color = C.warn, style = MaterialTheme.typography.bodySmall)
 

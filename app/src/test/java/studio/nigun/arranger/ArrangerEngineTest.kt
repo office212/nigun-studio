@@ -75,6 +75,9 @@ class ArrangerEngineTest {
     @Test fun bandFollowsTheLeftHand() {
         arr.selectStyle(testStyle())
         h.idle()
+        // Round 4: band parts send to the shared reverb (BandMix); the drums' reverb tail would ring on
+        // after they are muted below and be measured as "bass". This test is about the parts themselves.
+        for (i in 0 until 3) NativeEngine.nativeSetTrackParam(slot(i), TrackParam.SEND_A.id, 0f)
         assertEquals(120f, h.project.tempo, 0f)   // the style's tempo while the band is stopped
         arr.start(intro = false)
         h.render(1.0)

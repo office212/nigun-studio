@@ -8,6 +8,20 @@ package studio.nigun.rhythm
  */
 class RhythmBuilder internal constructor() {
     internal val parts = ArrayList<RhythmPart>()
+    internal val layers = ArrayList<OrnamentLayer>()
+    /** layers derived from the skeleton (Ornaments), computed once the parts are written */
+    internal val derived = ArrayList<(RhythmPart, Int, Int, Int) -> OrnamentLayer>()
+    internal var source: String? = null
+    /** where the skeleton comes from (shown with the rhythm, checked by SkeletonSourcesTest) */
+    fun source(s: String) { source = s }
+    /** A hand-written ornament layer; [on] = the MAIN labels that play it by default, e.g. "BCD". */
+    fun layer(id: String, en: String, he: String, on: String, vararg l: Pair<Int, String>) {
+        val m = LinkedHashMap<Int, String>()
+        for ((n, s) in l) { val clean = s.filter { it != ' ' && it != '|' }; m[n] = m[n]?.let { merge(it, clean) } ?: clean }
+        layers += OrnamentLayer(id, en, he, m, on.map { it.toString() }.toSet())
+    }
+    /** A layer derived from the A part by [Ornaments] (f gets A, steps per bar, beats, beat unit). */
+    fun layer(f: (RhythmPart, Int, Int, Int) -> OrnamentLayer) { derived += f }
     private fun add(kind: PartKind, label: String, l: Array<out Pair<Int, String>>) {
         val m = LinkedHashMap<Int, String>()
         for ((n, s) in l) {
@@ -53,8 +67,23 @@ class RhythmCollector {
             require(n in 0..127)
         }
         require(list.none { it.id == id }) { "duplicate id $id" }
+        val a = b.parts.first { it.kind == PartKind.MAIN }
+        val layers = b.layers + b.derived.map { it(a, steps, num, den) }
+        require(layers.map { it.id }.distinct().size == layers.size) { "$id: duplicate layer ids" }
+        for (ly in layers) for ((n, s) in ly.lines) {
+            require(s.isNotEmpty() && s.all { it in "Xxo.-" } && (s.length % steps == 0 || steps % s.length == 0)) { "$id layer ${ly.id} note $n: bad line '$s'" }
+        }
+        // the variations play their default layers; the bare part stays as the base the switches start from
+        val parts = b.parts.map { p ->
+            if (p.kind != PartKind.MAIN || layers.none { p.label in it.defaultOn }) p
+            else {
+                var l = p.lines
+                for (ly in layers) if (p.label in ly.defaultOn) l = OrnamentLayer.overlay(l, ly)
+                p.copy(lines = l, base = p.lines, layerIds = layers.filter { p.label in it.defaultOn }.map { it.id }.toSet())
+            }
+        }
         val raw = Rhythm(id, en, he, style, num, den, steps, tempo, range.first, range.last, swing, kit, translit, arabic,
-            aliases, regions, structure, b.parts.toList())
+            aliases, regions, structure, parts, layers, b.source)
         list += Autogen.complete(raw)
     }
 

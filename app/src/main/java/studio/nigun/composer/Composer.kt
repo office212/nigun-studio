@@ -12,6 +12,13 @@ import studio.nigun.model.Note
 import studio.nigun.model.PPQ
 import studio.nigun.model.ScaleType
 import studio.nigun.model.diatonicChord
+import studio.nigun.model.MaqamInfo
+import studio.nigun.model.Maqamat
+import studio.nigun.model.emphasisDegrees
+import studio.nigun.model.ghammazDegree
+import studio.nigun.model.passingDegrees
+import studio.nigun.model.pitch
+import studio.nigun.model.sayrStations
 
 /**
  * Rule-based composition assistant. It runs entirely on the phone and is deterministic for a
@@ -276,7 +283,9 @@ object Composer {
     private fun maqamOstinato(r: Random, meta: ComposerMeta, sec: SectionPlan): List<Note> {
         val sc = meta.scale; val key = meta.keyRoot
         val tonic = sc.degreeToPitch(key, 0, 48)
-        val ghammaz = sc.degreeToPitch(key, if (sc == ScaleType.MAQAM_SABA || sc == ScaleType.MAQAM_SIKAH) 2 else 4, 48)
+        // the maqam's own ghammaz (where its upper jins starts: G in Rast, F in Saba, G in Sikah)
+        val gh = Maqamat.forScale(sc)?.let { Maqamat.ghammazDegree(it) } ?: if (sc == ScaleType.MAQAM_SABA || sc == ScaleType.MAQAM_SIKAH) 2 else 4
+        val ghammaz = sc.degreeToPitch(key, gh, 48).let { if (it - tonic > 7) it - 12 else it }
         val out = ArrayList<Note>()
         val soft = sec.name == "intro" || sec.name == "outro" || meta.settings.mood == Mood.CALM
         val figure = listOf(0L to tonic, PPQ * 3L / 4 to tonic + 12, PPQ * 3L / 2 to ghammaz, PPQ * 2L to tonic,
@@ -431,6 +440,7 @@ object Composer {
 
     private fun melodyPart(r: Random, meta: ComposerMeta, sec: SectionPlan): List<Note> {
         val g = meta.settings.genre
+        if (g == Genre.ARABIC) Maqamat.forScale(meta.scale)?.let { return maqamMelody(r, meta, sec, it) }
         val scale = meta.scale
         val key = meta.keyRoot
         if (sec.name == "intro") return emptyList()
@@ -506,6 +516,97 @@ object Composer {
         }
         if (g.swing > 0f) return NoteOps.swing(out, PPQ / 2L, g.swing)
         return out
+    }
+
+    /**
+     * A maqam melody that follows the sayr: each two-bar phrase heads for the next station of the path
+     * (tonic, an emphasised degree of the lower jins, the ghammaz, the upper jins or the octave, and back
+     * down), moving mostly by step; strong beats land on emphasised degrees, passing degrees only on weak
+     * ones; a step up takes the ascending form and a step down the descending one (Rast's B half-flat up,
+     * B-flat down), as the project's Descent choice allows. The verse often opens with one of the maqam's
+     * characteristic phrases; the section closes on the tonic.
+     */
+    private fun maqamMelody(r: Random, meta: ComposerMeta, sec: SectionPlan, m: MaqamInfo): List<Note> {
+        if (sec.name == "intro") return emptyList()
+        val key = meta.keyRoot
+        val chorus = sec.name == "chorus"
+        val n = m.ascending.size
+        val gh = Maqamat.ghammazDegree(m)
+        val emph = Maqamat.emphasisDegrees(m).toSet()
+        val passing = Maqamat.passingDegrees(m).toSet()
+        val t0 = Maqamat.pitch(m, key, 0, 60)
+        val base = (if (t0 > 66) t0 - 12 else t0) - Math.floorMod(key, 12)
+        fun formDesc(down: Boolean) = when (meta.settings.descent) { Descent.ASCENDING -> false; Descent.DESCENDING -> true; Descent.AUTO -> down }
+        fun pitchOf(d: Int, down: Boolean) = Maqamat.pitch(m, key, d, base, formDesc(down))
+        fun isEmph(d: Int) = Math.floorMod(d, n) in emph
+        fun isPassing(d: Int) = Math.floorMod(d, n) in passing
+        val phrases = (sec.bars / 2).coerceAtLeast(1)
+        val stations = Maqamat.sayrStations(m, phrases + 1, r).let { st ->
+            // the chorus lives higher: around the ghammaz and the upper jins, back to the tonic at the end
+            if (chorus) st.mapIndexed { i, d -> if (i in 1 until st.size - 1) maxOf(d, gh) + if (r.nextFloat() < 0.4f) 1 else 0 else d } else st
+        }
+        val durations = listOf(PPQ / 4L, PPQ / 2L, PPQ.toLong(), PPQ * 3L / 2, PPQ / 4L, PPQ / 2L)
+        fun motif(): List<Pair<Long, Long>> {
+            val out = ArrayList<Pair<Long, Long>>()
+            var t = if (r.nextFloat() < 0.4f) PPQ / 2L else 0L
+            val end = BAR * 2 - PPQ
+            while (t < end) {
+                val d = durations[r.nextInt(durations.size)].coerceAtMost(end - t)
+                if (r.nextFloat() < (if (chorus) 0.12f else 0.2f)) { t += d; continue }
+                out += t to d; t += d
+            }
+            return out
+        }
+        val a = motif(); val b = motif()
+        val form = listOf(a, a, b, a)
+        val out = ArrayList<Note>()
+        var deg = stations.first()
+        var prevPitch = pitchOf(deg, false)
+        for (ph in 0 until phrases) {
+            val target = stations.getOrElse(ph + 1) { 0 }
+            val phStart = ph * BAR * 2
+            // the verse opens with a characteristic phrase of the maqam
+            if (ph == 0 && !chorus && m.phrases.isNotEmpty() && r.nextFloat() < 0.7f) {
+                val cp = m.phrases[r.nextInt(m.phrases.size)]
+                var t = 0L; var prevD = cp.degrees.first()
+                for ((i, d) in cp.degrees.withIndex()) {
+                    val len = (cp.beats.getOrElse(i) { 0.5f } * PPQ).toLong().coerceAtLeast(PPQ / 4L)
+                    if (t + len > BAR * 2) break
+                    val p = pitchOf(d, d < prevD)
+                    out += Note(p, phStart + t, (len * 0.92f).toLong(), if (t % PPQ == 0L) 0.8f else 0.68f)
+                    prevD = d; prevPitch = p; deg = d; t += len
+                }
+                continue
+            }
+            val rhythm = form[ph % form.size]
+            rhythm.forEachIndexed { idx, (st, len) ->
+                val left = rhythm.size - idx
+                val strong = st % PPQ == 0L
+                var next = when {
+                    left == 1 -> target
+                    deg == target -> deg + if (r.nextBoolean()) 1 else -1                       // turn around the station
+                    abs(target - deg) >= left && r.nextFloat() < 0.5f -> deg + Integer.signum(target - deg) * 2
+                    else -> deg + Integer.signum(target - deg)
+                }
+                // strong beats and long notes rest on emphasised degrees, never on passing ones
+                if (left > 1 && (strong || len >= PPQ) && isPassing(next)) next += Integer.signum(target - next).let { if (it == 0) 1 else it }
+                if (left > 1 && strong && !isEmph(next) && r.nextFloat() < 0.35f) {
+                    val near = (next - 1..next + 1).firstOrNull { isEmph(it) && !isPassing(it) }
+                    if (near != null) next = near
+                }
+                next = next.coerceIn(-3, n + if (chorus) 4 else 2)
+                val p = pitchOf(next, next < deg)
+                val vel = (if (strong) 0.82f else 0.68f) + r.nextFloat() * 0.08f
+                out += Note(p, phStart + st, (len * 0.92f).toLong().coerceAtLeast(60), vel)
+                deg = next; prevPitch = p
+            }
+        }
+        if (out.isNotEmpty()) {
+            val last = out.last()
+            val tonicPitch = pitchOf(0, false).let { if (last.pitch - it > 9) it + 12 else it }
+            out[out.size - 1] = last.copy(pitch = tonicPitch)
+        }
+        return ornament(r, out.sortedBy { it.start }, meta, 0.28f)
     }
 
     /**

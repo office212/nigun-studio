@@ -108,9 +108,26 @@ data class Project(
      * differently (Rast, Nahawand). Missing in older projects, which load as AUTO.
      */
     val descent: Descent = Descent.AUTO,
+    /**
+     * Whose intonation the maqam is played in (Levantine, Egyptian, Iraqi, Turkish): they tune the neutral
+     * degrees differently (docs/MAQAMAT.md). Missing in older projects, which load as LEVANTINE.
+     */
+    val school: TuningSchool = TuningSchool.LEVANTINE,
+    /**
+     * The player's own fine tuning per maqam (by maqam id): 12 offsets in cents by semitone above the
+     * tonic, added to the maqam's tuning in the chosen school. Kept per maqam, so switching maqam and
+     * back keeps it. Qanun mandals write here too. Missing in older projects (= none).
+     */
+    val maqamOffsets: Map<String, List<Float>> = emptyMap(),
 ) {
-    /** Effective tuning (cents per pitch class) the engine plays with. */
-    fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray() ?: scale.tuningCents(keyRoot)
+    /**
+     * Effective tuning (cents per pitch class) the engine plays with: the hand-set table if any, else the
+     * maqam's tuning in the project's school (both forms; see [MaqamTuning.table]) plus the player's offsets,
+     * else the scale's own (24-tone) offsets.
+     */
+    fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray()
+        ?: Maqamat.forScale(scale)?.let { m -> MaqamTuning.table(m, keyRoot, school, descent, maqamOffsets[m.id]) }
+        ?: scale.tuningCents(keyRoot)
     val beatTicks: Long get() = PPQ * 4L / timeSigDen
     val barTicks: Long get() = beatTicks * timeSigNum
     fun master(p: MasterParam): Float = when (p) {

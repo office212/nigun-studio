@@ -6,6 +6,8 @@ internal fun RhythmCollector.turkish() {
     r("ciftetelli", "Chiftetelli", "צ'יפטטלי", tr, "8/4", 32, 80, 55..120, translit = "Çiftetelli",
         aliases = listOf("chiftitelli", "tsifteteli", "ciftetelli", "sheftetilli", "wahda kabira"), regions = listOf("Turkey", "Greece"),
         structure = "D - - T - - T - | D - D - T - - - (eighths)") {
+        source("A = the 3+3+2 reduction of the Turkish usul tables; MaqamWorld (maqamworld.com/en/iqaa/ciftetelli.php, checked 2026-12) writes the fuller first half D-TT-TT- which the library plays as B; Turkish usul tables (TRT / standard makam theory texts)")
+        darbukaLayers(ka = "CD")
         // A is the clean skeleton (one soft ka on the empty last beat, as players breathe into the
         // repeat); the busier forms come after it (musician review: chiftetelli clean by default)
         a(*dt("D . . . . . T . . . . . T . . . D . . . D . . . T . . . k . . ."))     // bare Greek/Turkish skeleton
@@ -15,6 +17,8 @@ internal fun RhythmCollector.turkish() {
     }
     r("aqsaq", "Aksak 9/8", "אקסאק 9/8", tr, "9/8", 18, 120, 90..170, translit = "Aksak", arabic = "أقصاق",
         aliases = listOf("aqsaq", "aksak"), regions = listOf("Turkey"), structure = "D - T - D - T - T") {
+        source("MaqamWorld iqa' page (maqamworld.com/en/iqaa/aqsaq.php) [notation image not re-checked]; Turkish usul tables (TRT / standard makam theory texts)")
+        darbukaLayers(riq = "B", roll = "B")
         a(*dt("D . . . T . . . D . . . T . . . T ."))
         b(*dt("D . t k T . t k D . t k T . t k T ."))
     }
@@ -38,6 +42,7 @@ internal fun RhythmCollector.turkish() {
     }
     r("laz", "Laz 7/8", "לאז 7/8", tr, "7/8", 14, 120, 90..160, translit = "Laz", aliases = listOf("laz bar", "2+2+3"),
         regions = listOf("Black Sea", "Greece"), structure = "D - D - T - -") {
+        source("Black Sea / Greek dance method books (Laz 7/8, 2+2+3) [no single source checked]")
         a(*dt("D . . . D . . . T . . . . ."))
         b(*dt("D . k . D . k . T . k . t ."))
         c(*dt("D . k . T . k . D . k . t ."))

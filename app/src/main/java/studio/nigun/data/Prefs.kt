@@ -29,6 +29,14 @@ class Prefs(context: Context) {
     var recQuantize: Float get() = sp.getFloat("rec.quantize", 0f); set(v) = sp.edit().putFloat("rec.quantize", v).apply()
     /** record only inside the loop region (punch in at its start, out at its end) */
     var punch: Boolean get() = sp.getBoolean("rec.punch", false); set(v) = sp.edit().putBoolean("rec.punch", v).apply()
+    var performScene: String? get() = sp.getString("perform.scene", null); set(v) = sp.edit().putString("perform.scene", v).apply()
+    /** ornament-layer switches per rhythm (rhythm/RhythmLayers, JSON) */
+    var rhythmLayers: String? get() = sp.getString("rhythm.layers", null); set(v) = sp.edit().putString("rhythm.layers", v).apply()
+    var userScenes: String? get() = sp.getString("scenes.user", null); set(v) = sp.edit().putString("scenes.user", v).apply()
+    /** The player's saved maqam tunings (JSON list of studio.nigun.MaqamTuningPreset). */
+    var maqamPresets: String? get() = sp.getString("maqam.presets", null); set(v) = sp.edit().putString("maqam.presets", v).apply()
+    var lastScreen: String? get() = sp.getString("ui.lastScreen", null); set(v) = sp.edit().putString("ui.lastScreen", v).apply()
+    var recentPresets: List<String> get() = (sp.getString("presets.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("presets.recent", v.distinct().take(8).joinToString(",")).apply()
     var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
     var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()
     var recentStyles: List<String> get() = (sp.getString("styles.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("styles.recent", v.take(12).joinToString(",")).apply()
@@ -36,4 +44,6 @@ class Prefs(context: Context) {
     fun instrumentView(key: String): String? = sp.getString("view.$key", null)
     fun setInstrumentView(key: String, v: String) = sp.edit().putString("view.$key", v).apply()
     var midiFollowsSelection: Boolean get() = sp.getBoolean("midiFollow", true); set(v) = sp.edit().putBoolean("midiFollow", v).apply()
+    /** Output profile choice (audio/OutputProfile): "AUTO", "SPEAKER" or "HEADPHONES". */
+    var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }

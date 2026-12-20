@@ -31,7 +31,7 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PERFORM, RECORD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS }
+enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -96,6 +96,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 audio.start(false)
                 if (last != null) openProject(last) else navigate(Screen.PROJECTS, clear = true)
+                // back where you were: the same tab (the Play screen keeps its instrument and style itself)
+                val was = prefs.lastScreen?.let { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
+                if (last != null && was != null && was != Screen.PROJECTS) tab(studio.nigun.ui.tabOf(was))
+                viewModelScope.launch { _ui.collect { u -> if (u.screen != Screen.PROJECTS) prefs.lastScreen = u.screen.name } }
             }
         }
     }
@@ -384,6 +388,18 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** The rhythm library browser. */
     fun openRhythms() = navigate(Screen.RHYTHMS)
 
+    /** The guided song: builds it as a new project, opens it, and returns its id (null if the style is missing). */
+    fun buildGuidedSong(plan: studio.nigun.ui.wizard.SongPlan, suggestMelody: Boolean, melodyPresetId: String): String? {
+        val h = _ui.value.hebrew
+        val style = studio.nigun.arranger.StyleLibrary.byId(plan.styleId) ?: return null
+        val name = app().getString(R.string.wiz_song_name, if (h) style.nameHe else style.nameEn)
+        val r = studio.nigun.ui.wizard.SongBuilder.build(plan, name, h, melodyPresetId, suggestMelody) ?: return null
+        repo.save(r.project); refreshProjects(); openProject(r.project.id)
+        r.melodyTrackId?.let { id -> _ui.update { it.copy(selectedTrackId = id) } }
+        _ui.update { it.copy(screen = Screen.SONGWIZARD) }   // stay in the wizard for listen / play over / export
+        return r.project.id
+    }
+
     /** Saves a drum clip as one of the player's own rhythms (library, Play screen band). */
     fun saveMyRhythm(trackId: String, clipId: String, name: String) {
         val p = _project.value ?: return
@@ -417,27 +433,44 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun previewScale(on: Boolean) {
         val p = _project.value ?: return
-        if (!on) {
+        if (!on) { previewNotes(null); return }
+        val step = PPQ / 2L
+        // a maqam goes up in its ascending form and comes down in its descending one (Rast: B half-flat up, B-flat down)
+        val seq = p.maqam?.let { studio.nigun.model.Maqamat.scaleRun(it, p.keyRoot, 60) } ?: run {
+            val iv = p.scale.intervals
+            val up = (0..iv.size).map { k -> p.scale.degreeToPitch(p.keyRoot, k, 48 + 12) }
+            up + up.reversed().drop(1)
+        }
+        previewNotes(seq.mapIndexed { i, n -> Note(n, i * step, step - 40, 0.8f) })
+    }
+
+    /**
+     * Plays [notes] (ticks from 0) in a loop on the selected melodic track's sound, through the engine, in the
+     * project's tuning, without changing the saved project; null stops. Used by the scale and phrase buttons.
+     * [transform] changes what the engine plays for the preview only (e.g. another maqam's tuning).
+     */
+    fun previewNotes(notes: List<Note>?, loop: Boolean = true, transform: ((Project) -> Project)? = null) {
+        val p = _project.value ?: return
+        if (notes == null || notes.isEmpty()) {
+            if (!_scalePreview.value) return
             audio.overlay = null; audio.resync(); audio.stopTransport(); audio.seek(previewReturnTick)
             _scalePreview.value = false
             return
         }
+        if (_scalePreview.value) { audio.overlay = null; audio.stopTransport() }
         val src = selectedTrack?.takeIf { it.type == TrackType.INSTRUMENT } ?: p.tracks.firstOrNull { it.type == TrackType.INSTRUMENT }
         val slot = p.freeSlot() ?: return
-        val step = PPQ / 2L
-        val iv = p.scale.intervals
-        val up = (0..iv.size).map { k -> p.scale.degreeToPitch(p.keyRoot, k, 48 + 12) }
-        val seq = up + up.reversed().drop(1)
-        val notes = seq.mapIndexed { i, n -> Note(n, i * step, step - 40, 0.8f) }
-        val length = ((seq.size * step + p.barTicks - 1) / p.barTicks) * p.barTicks
-        val start = p.playhead
+        val end = notes.maxOf { it.end }
+        val length = ((end + PPQ / 2 + p.barTicks - 1) / p.barTicks) * p.barTicks
+        val start = if (_scalePreview.value) previewReturnTick else p.playhead
         previewReturnTick = start
         val preset = Presets.byId(src?.presetId) ?: Presets.byId("wind.ney") ?: Presets.defaultInstrument
-        audio.overlay = { proj ->
+        audio.overlay = { src0 ->
+            val proj = transform?.invoke(src0) ?: src0
             val t = Track(id = "scale-preview", name = "preview", type = TrackType.INSTRUMENT, slot = slot, presetId = preset.id,
                 params = preset.toParamMap() + (TrackParam.TUNED.name to 1f),
                 clips = listOf(Clip("scale-preview-clip", ClipKind.MIDI, start, length, notes = notes)))
-            proj.copy(tracks = proj.tracks.map { it.withParam(TrackParam.MUTE, 1f) } + t, loopEnabled = true, loopStart = start, loopEnd = start + length)
+            proj.copy(tracks = proj.tracks.map { it.withParam(TrackParam.MUTE, 1f) } + t, loopEnabled = loop, loopStart = start, loopEnd = start + length)
         }
         audio.resync()
         if (!audio.isRunning) audio.start()
@@ -642,7 +675,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val notes = buildNotes(ev, end)
             if (notes.isEmpty()) return@mapNotNull null
             val preset = Presets.byId(part.presetId) ?: Presets.defaultInstrument
-            BandTake(preset, if (h) part.nameHe else part.nameEn, mapOf(TrackParam.VOLUME_DB to part.volumeDb, TrackParam.PAN to part.pan), clipOf(notes))
+            BandTake(preset, if (h) part.nameHe else part.nameEn, studio.nigun.arranger.BandMix.partMix(style, part), clipOf(notes))
         }.also { bandEvents.clear() }
     }
 
@@ -651,7 +684,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val notes = buildNotes(liveEvents, end).also { liveEvents.clear() }
         if (notes.isEmpty()) return emptyList()
         val preset = Presets.byId(perform.melodyPresetId) ?: Presets.defaultInstrument
-        return listOf(BandTake(preset, preset.name(_ui.value.hebrew), emptyMap(), clipOf(notes)))
+        return listOf(BandTake(preset, preset.name(_ui.value.hebrew), mapOf(TrackParam.SEND_A to studio.nigun.arranger.BandMix.MELODY_SEND_A), clipOf(notes)))
     }
 
     private fun buildNotes(ev: List<Triple<Long, Int, Float>>, end: Long): List<Note> {
@@ -688,7 +721,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             val rel = "audio/proc-${System.currentTimeMillis()}.wav"
             val out = File(repo.dir(p.id), rel)
             val ok = if (op == 0) NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f)
-            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scale.mask(), amount, 25f, p.tuning())
+            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scaleMask(), amount, 25f, p.tuning())
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 _busy.value = false
                 if (!ok) { toast(R.string.msg_record_failed); return@withContext }

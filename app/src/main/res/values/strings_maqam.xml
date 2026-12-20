@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mq_title">Maqam</string>
+    <string name="mq_search_hint">Search a maqam: Rast, راست, ראסט…</string>
+    <string name="mq_none">No maqam by that name</string>
+    <string name="mq_use">Play my song in this maqam</string>
+    <string name="mq_in_song">Your song is in this maqam</string>
+    <string name="mq_lower">Lower jins</string>
+    <string name="mq_upper">Upper jins</string>
+    <string name="mq_on">%1$s on %2$s</string>
+    <string name="mq_ghammaz">Ghammaz</string>
+    <string name="mq_emphasis">Rest here</string>
+    <string name="mq_passing">Pass over</string>
+    <string name="mq_keyboard">On the keyboard</string>
+    <string name="mq_neck">On the oud neck (tonic to octave, no frets)</string>
+    <string name="mq_neck_up">going up</string>
+    <string name="mq_neck_down">coming down</string>
+    <string name="mq_sayr">The path (sayr)</string>
+    <string name="mq_play_scale">Play the scale</string>
+    <string name="mq_play_phrase">Phrase %1$d</string>
+    <string name="mq_stop">Stop</string>
+    <string name="mq_school">Tuning school</string>
+    <string name="mq_school_hint">They tune the neutral notes differently. Egyptian and Iraqi values are less certain (see the sources).</string>
+    <string name="mq_fine">Tune by ear</string>
+    <string name="mq_fine_hint">Move a degree a few cents up or down. Saved with the song; save it as your own tuning to use again.</string>
+    <string name="mq_save_as">Save my tuning</string>
+    <string name="mq_preset_hint">Name, e.g. My Rast</string>
+    <string name="mq_my_tunings">My tunings</string>
+    <string name="mq_reset">Back to the school\'s tuning</string>
+    <string name="mq_modulations">Moves to (tap to switch)</string>
+    <string name="mq_source">Source</string>
+    <string name="mq_descends">Comes down differently</string>
+    <string name="mq_learn">Learn this maqam</string>
+    <string name="mq_all">All maqamat</string>
+    <string name="mq_mandals">Mandals</string>
+    <string name="mq_mandal_up">Raise %1$s</string>
+    <string name="mq_mandal_down">Lower %1$s</string>
+    <string name="sr_maqam">Maqam</string>
+</resources>

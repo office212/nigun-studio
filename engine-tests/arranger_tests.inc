@@ -5,9 +5,9 @@
 namespace arr {
 struct N { int tick, len, note; float vel; };
 struct Sec { int kind, index, bars; std::vector<std::vector<N>> parts; };
-struct Part { int role, low, high; };
+struct Part { int role, low, high; int lag = 0; };
 struct Style {
-    int num = 4, den = 4; bool follow = true, rubato = false;
+    int num = 4, den = 4; bool follow = true, rubato = false; int feel = 0;
     std::vector<Part> parts; std::vector<Sec> secs;
 };
 template <typename T> void put(std::vector<uint8_t>& b, T v) { uint8_t t[sizeof(T)]; std::memcpy(t, &v, sizeof(T)); b.insert(b.end(), t, t + sizeof(T)); }
@@ -15,8 +15,8 @@ static std::vector<uint8_t> encode(const Style& s) {
     std::vector<uint8_t> b;
     put<uint32_t>(b, 0x5954534Eu); put<uint32_t>(b, 1);
     put<uint16_t>(b, (uint16_t)s.num); put<uint16_t>(b, (uint16_t)s.den);
-    put<uint8_t>(b, (uint8_t)((s.follow ? 1 : 0) | (s.rubato ? 2 : 0))); put<uint8_t>(b, (uint8_t)s.parts.size()); put<uint8_t>(b, (uint8_t)s.secs.size()); put<uint8_t>(b, 0);
-    for (auto& p : s.parts) { put<uint8_t>(b, (uint8_t)p.role); put<uint8_t>(b, (uint8_t)p.low); put<uint8_t>(b, (uint8_t)p.high); put<uint8_t>(b, 0); }
+    put<uint8_t>(b, (uint8_t)((s.follow ? 1 : 0) | (s.rubato ? 2 : 0))); put<uint8_t>(b, (uint8_t)s.parts.size()); put<uint8_t>(b, (uint8_t)s.secs.size()); put<uint8_t>(b, (uint8_t)s.feel);
+    for (auto& p : s.parts) { put<uint8_t>(b, (uint8_t)p.role); put<uint8_t>(b, (uint8_t)p.low); put<uint8_t>(b, (uint8_t)p.high); put<uint8_t>(b, (uint8_t)p.lag); }
     for (auto& sc : s.secs) {
         put<uint8_t>(b, (uint8_t)sc.kind); put<uint8_t>(b, (uint8_t)sc.index); put<uint16_t>(b, (uint16_t)sc.bars);
         for (size_t i = 0; i < s.parts.size(); ++i) {
@@ -455,6 +455,11 @@ TEST(arranger_does_not_allocate_and_fits_cpu) {
         for (int k = 0; k < sc.bars * 8; ++k) ph2.push_back({k * 480, 400, 76 + (k % 3), 0.5f});
         sc.parts.push_back(arp); sc.parts.push_back(ph1); sc.parts.push_back(ph2);
     }
+    // three more alternates of every main (the engine mixes one per part each cycle) and human feel on
+    s.feel = 100;
+    const size_t nsec = s.secs.size();
+    for (size_t k = 0; k < nsec; ++k) if (s.secs[k].kind == SEC_MAIN)
+        for (int a = 1; a <= 3; ++a) { Sec c = s.secs[k]; for (size_t p = 1; p < c.parts.size(); ++p) for (auto& n : c.parts[p]) n.note += a % 2; s.secs.push_back(c); }
     auto blob = encode(s);
     CHECK(eng.setStyle(blob.data(), blob.size(), &err), "%s", err.c_str());
     const int kinds[8] = {KIND_DRUMS, KIND_ANALOG, KIND_PIANO, KIND_BOWED, KIND_FREEREED, KIND_PLUCK, KIND_REED, KIND_LUTE};
@@ -513,4 +518,218 @@ TEST(arranger_style_blob_rejects_garbage) {
     }
     std::unique_ptr<ArrStyle> ok(ArrStyle::parse(b.data(), b.size(), &err));
     CHECK(ok && ok->parts.size() == 5 && ok->sections.size() == 11, "full style parses");
+}
+
+// ------------------------------------------------------------------------------------------------
+// Alternates, humanisation and modulation
+
+namespace arr {
+// a style with 3 alternates of main A: every part plays its alternate's number as its note (drums
+// 50/51/52 on each beat, bass 36/37/38 per bar, phrase 72/73/74 per bar)
+static Style alternates(int feel = 0) {
+    Style s; s.feel = feel;
+    s.parts = {{ROLE_DRUMS, 0, 127}, {ROLE_BASS, 24, 60}, {ROLE_PHRASE, 60, 90}};
+    for (int a = 0; a < 3; ++a) {
+        Sec sc{SEC_MAIN, 0, 2, {}};
+        sc.parts.push_back(beats(2, 50 + a));
+        sc.parts.push_back({{0, 1800, 36 + a, 0.8f}, {3840, 1800, 36 + a, 0.8f}});
+        sc.parts.push_back({{0, 900, 72 + a, 0.7f}, {1920, 900, 72 + a, 0.7f}, {3840, 900, 72 + a, 0.7f}, {5760, 900, 72 + a, 0.7f}});
+        s.secs.push_back(sc);
+    }
+    return s;
+}
+}  // namespace arr
+
+TEST(arranger_alternates_vary_each_part_independently) {
+    using namespace arr;
+    std::unique_ptr<ArrStyle> st(parse(alternates()));
+    CHECK(st && st->alts[0].size() == 3, "3 alternates of main A");
+    auto run = [&](std::vector<std::vector<int>>& per) {
+        Driver d; d.a.setStyle(st.get());
+        d.a.command(ARR_CHORD, packChord(0, ROOT_T), 0);
+        d.a.command(ARR_START, 0, 0);
+        const int64_t block = 2 * 96000;   // one main = 2 bars
+        d.to(30 * block);
+        per.assign(3, {});
+        for (int p = 0; p < 3; ++p) for (auto& e : d.on(p)) {
+            int64_t blk = e.frame / block;
+            if ((int64_t)per[p].size() <= blk) per[p].resize((size_t)blk + 1, -1);
+            int base = p == 0 ? 50 : p == 1 ? 36 : 72;
+            per[p][(size_t)blk] = e.note - base;
+        }
+    };
+    std::vector<std::vector<int>> a, b;
+    run(a); run(b);
+    CHECK(a == b, "the same choices every time (live and offline agree)");
+    int repeats = 0, allSame = 0, blocks = 0;
+    int used[3][3] = {{0}};
+    for (size_t k = 0; k + 1 < a[0].size(); ++k) {
+        ++blocks;
+        bool same = true;
+        for (int p = 0; p < 3; ++p) {
+            if (a[p][k] == a[p][k + 1]) ++repeats;
+            if (a[p][k] >= 0) used[p][a[p][k]]++;
+            same &= k > 0 && a[p][k] == a[p][k - 1];
+        }
+        if (same) ++allSame;
+    }
+    CHECK(repeats == 0, "%d times a part played the same alternate twice in a row", repeats);
+    bool differ = false;
+    for (size_t k = 0; k < a[0].size(); ++k) differ |= a[0][k] != a[1][k] || a[1][k] != a[2][k];
+    CHECK(differ, "parts choose independently");
+    for (int p = 0; p < 3; ++p) for (int x = 0; x < 3; ++x) CHECK(used[p][x] >= 4, "part %d alternate %d used %d times", p, x, used[p][x]);
+    std::printf("    %d main cycles: no part repeats its alternate back to back; uses per alternate (drums) %d/%d/%d\n", blocks, used[0][0], used[0][1], used[0][2]);
+}
+
+TEST(arranger_humanised_timing_within_limits) {
+    using namespace arr;
+    Style s = alternates(100);
+    s.parts[2].lag = 0x80 | 12;    // the phrase sits 12 ms behind
+    std::unique_ptr<ArrStyle> st(parse(s));
+    Driver d; d.a.setStyle(st.get());
+    d.a.command(ARR_CHORD, packChord(0, ROOT_T), 0);
+    d.a.command(ARR_START, 0, 0);
+    d.to(16 * 96000);
+    // grid: drums on every beat (24000 frames), bass every bar, phrase every half bar; frames are 1/48 ms
+    double sum[3] = {0, 0, 0}, mn[3] = {1e9, 1e9, 1e9}, mx[3] = {-1e9, -1e9, -1e9}; int n[3] = {0, 0, 0};
+    std::set<int> vels;
+    for (int p = 0; p < 3; ++p) {
+        const int64_t grid = p == 0 ? 24000 : p == 1 ? 96000 : 48000;
+        for (auto& e : d.on(p)) {
+            int64_t g = (e.frame + grid / 2) / grid * grid;
+            double ms = (double)(e.frame - g) / 48.0;
+            sum[p] += ms; mn[p] = std::min(mn[p], ms); mx[p] = std::max(mx[p], ms); ++n[p];
+        }
+    }
+    for (int p = 0; p < 3; ++p) {
+        CHECK(n[p] > 10, "part %d notes", p);
+        CHECK(mn[p] >= 0.0 && mx[p] <= 25.0, "part %d within 0..25 ms of the grid (%.2f..%.2f)", p, mn[p], mx[p]);
+        CHECK(mx[p] - mn[p] > 1.0, "part %d varies (%.2f..%.2f ms)", p, mn[p], mx[p]);
+        std::printf("    part %d: %d notes, %.1f..%.1f ms behind the grid, mean %.1f ms\n", p, n[p], mn[p], mx[p], sum[p] / n[p]);
+    }
+    CHECK(sum[0] / n[0] < sum[1] / n[1] && sum[1] / n[1] < sum[2] / n[2], "drums lead, bass behind them, the phrase further behind");
+    // feel 0 = exactly on the grid
+    std::unique_ptr<ArrStyle> st0(parse(alternates(0)));
+    Driver d0; d0.a.setStyle(st0.get());
+    d0.a.command(ARR_CHORD, packChord(0, ROOT_T), 0);
+    d0.a.command(ARR_START, 0, 0);
+    d0.to(4 * 96000);
+    int off = 0;
+    for (auto& e : d0.on(0)) if (e.frame % 24000 != 0) ++off;
+    CHECK(off == 0, "no feel: %d drum hits off the grid", off);
+}
+
+TEST(arranger_modulation_lands_on_the_bar_without_stopping) {
+    using namespace arr;
+    // a maqam style (phrase on written E every beat); Nahawand-like C D Eb F G Ab B -> Rast on C at the next bar:
+    // E (half-flat, -50 cents) from the bar line on, the band never stops
+    Style s; s.follow = false;
+    s.parts = {{ROLE_DRUMS, 0, 127}, {ROLE_PHRASE, 48, 90}};
+    std::vector<N> ph; for (int k = 0; k < 4; ++k) ph.push_back({k * 960, 800, 64, 0.8f});
+    s.secs.push_back({SEC_MAIN, 0, 1, {beats(1, 38), ph}});
+    std::unique_ptr<ArrStyle> st(parse(s));
+    Driver d; d.a.setStyle(st.get());
+    const int nahawand = (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 11);
+    const int rast = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 10) | (1 << 11);
+    d.a.command(ARR_SCALE, 0, nahawand);
+    d.a.command(ARR_CHORD, packChord(0, ROOT_T), 0);
+    d.a.command(ARR_START, 0, 0);
+    const int64_t bar = 96000;
+    d.to(bar + 30000);                                    // bar 1, beat 2.25
+    for (int pc = 0; pc < 12; ++pc) d.a.command(ARR_STAGE, pc, (pc == 4 || pc == 11) ? -5000 : 0);
+    d.a.command(ARR_STAGE, 12, packChord(0, ROOT_T));
+    d.a.command(ARR_MODULATE, 0, rast);
+    d.to(bar + 30001);
+    CHECK(d.a.tuningOverride() == nullptr, "nothing changes before the bar line");
+    CHECK(d.a.framesUntilModulation(25.0) == (int)(2 * bar - (bar + 30001)), "the cut lands on the bar (%d frames)", d.a.framesUntilModulation(25.0));
+    d.to(2 * bar - 1);
+    CHECK(d.a.state(AST_MODULATIONS) == 0, "not yet");
+    d.to(2 * bar + 1);
+    CHECK(d.a.state(AST_MODULATIONS) == 1, "landed on the bar line");
+    const float* t = d.a.tuningOverride();
+    CHECK(t && std::fabs(t[4] + 50.f) < 0.01f && std::fabs(t[11] + 50.f) < 0.01f, "the new tuning (E, B half-flat)");
+    d.to(4 * bar);
+    // phrase notes: Eb (63) in bars 0-1, E (64) from bar 2; drums on every beat throughout
+    int before = 0, after = 0, wrong = 0;
+    for (auto& e : d.on(1)) { if (e.frame < 2 * bar) { before++; wrong += e.note % 12 != 3; } else { after++; wrong += e.note % 12 != 4; } }
+    CHECK(before == 8 && after == 8 && wrong == 0, "Eb before the bar, E after (%d/%d, %d wrong)", before, after, wrong);
+    auto drums = d.on(0);
+    CHECK(drums.size() == 16, "the band never stopped (%zu beats)", drums.size());
+    for (size_t i = 0; i < drums.size(); ++i) CHECK(drums[i].frame == (int64_t)i * 24000, "beat %zu on time", i);
+    CHECK(d.a.state(AST_RUNNING) == ARS_RUNNING, "still running");
+    // the project catching up keeps it; a key chosen by hand ends the override
+    d.a.command(ARR_SCALE, 0, rast); d.to(4 * bar + 10);
+    CHECK(d.a.tuningOverride() != nullptr, "the same key coming back keeps the tuning");
+    d.a.command(ARR_SCALE, 2, rast); d.to(4 * bar + 20);
+    CHECK(d.a.tuningOverride() == nullptr, "another key ends it");
+}
+
+TEST(arranger_modulation_audio_pitch_at_the_bar) {
+    using namespace arr;
+    // through the whole engine: the phrase holds written E; Nahawand (E-flat, 12-TET) -> Rast (E half-flat)
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    eng.setStreamRunning(true);
+    eng.setMasterParam(MP_TEMPO, 120.f);
+    Song song; song.finalize();
+    auto sb = song.serialize(); std::string err;
+    eng.commitSong(sb.data(), sb.size(), &err);
+    Style s; s.follow = false;
+    s.parts = {{ROLE_PHRASE, 48, 84}};
+    s.secs.push_back({SEC_MAIN, 0, 1, {{{0, 3800, 64, 0.8f}}}});
+    auto blob = encode(s);
+    CHECK(eng.setStyle(blob.data(), blob.size(), &err), "%s", err.c_str());
+    for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(56, i, trackParamInfo(i).def);
+    eng.setTrackParam(56, TP_KIND, (float)KIND_ANALOG);
+    eng.setTrackParam(56, TP_OSC1_WAVE, 0.f); eng.setTrackParam(56, TP_CUTOFF, 18000.f);
+    const int nahawand = (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 11);
+    const int rast = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 10) | (1 << 11);
+    eng.arrangerCommand(ARR_SCALE, 0, nahawand);
+    eng.arrangerCommand(ARR_CHORD, packChord(0, ROOT_T), 0);
+    eng.arrangerCommand(ARR_START, 0, 0);
+    std::vector<float> out, L(240), R(240);
+    auto renderTo = [&](size_t frames) { while (out.size() < frames) { eng.audioCallback(L.data(), R.data(), 240, nullptr); out.insert(out.end(), L.begin(), L.end()); } };
+    auto freq = [&](size_t a, size_t b) {
+        double first = -1, last = -1; int count = 0;
+        for (size_t i = a + 1; i < b; ++i)
+            if (out[i - 1] < 0 && out[i] >= 0) { double t = (double)(i - 1) + out[i - 1] / (out[i - 1] - out[i]); if (first < 0) first = t; else ++count; last = t; }
+        return count > 0 ? count * (double)kSampleRate / (last - first) : 0.0;
+    };
+    const size_t bar = 96000;
+    renderTo(bar + 40000);
+    for (int pc = 0; pc < 12; ++pc) eng.arrangerCommand(ARR_STAGE, pc, (pc == 4 || pc == 11) ? -5000 : 0);
+    eng.arrangerCommand(ARR_MODULATE, 0, rast);
+    renderTo(3 * bar);
+    double hzBefore = freq(bar + 10000, bar + 90000);
+    double hzAfter = freq(2 * bar + 10000, 2 * bar + 90000);
+    double cb = 1200 * std::log2(hzBefore / 311.127), ca = 1200 * std::log2(hzAfter / (329.6276 * std::pow(2.0, -50.0 / 1200.0)));
+    std::printf("    before the bar: %.3f Hz (E-flat %+.2f c); after: %.3f Hz (E half-flat %+.2f c)\n", hzBefore, cb, hzAfter, ca);
+    CHECK(std::fabs(cb) < 0.5, "E-flat before the modulation (%.2f c)", cb);
+    CHECK(std::fabs(ca) < 0.5, "E half-flat after it (%.2f c)", ca);
+    // continuous: no 20 ms window around the bar line is silent
+    int silent = 0;
+    for (size_t f = 2 * bar - 4800; f + 960 < 2 * bar + 4800; f += 480) if (rms(out, f, f + 960) < 1e-3) ++silent;
+    CHECK(silent == 0, "%d silent windows around the bar line", silent);
+}
+
+TEST(arranger_modulation_in_rubato_restrikes_the_drone) {
+    using namespace arr;
+    Style s; s.rubato = true; s.follow = false;
+    s.parts = {{ROLE_PAD, 36, 72}};
+    s.secs.push_back({SEC_MAIN, 0, 1, {{{0, 3840, 48, 0.6f}, {0, 3840, 55, 0.6f}}}});
+    std::unique_ptr<ArrStyle> st(parse(s));
+    Driver d; d.a.setStyle(st.get());
+    const int bayati = (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10);
+    d.a.command(ARR_SCALE, 2, bayati);
+    d.a.command(ARR_CHORD, packChord(2, ROOT_T), 0);
+    d.a.command(ARR_START, 0, 0);
+    d.to(48000);
+    std::vector<int> first; for (auto& e : d.ev) if (e.on) first.push_back(e.note % 12);
+    CHECK(first.size() == 2 && first[0] == 2 && first[1] == 9, "drone on D and A");
+    size_t mark = d.ev.size();
+    d.a.command(ARR_STAGE, 12, packChord(7, ROOT_T));                 // to the ghammaz region: G
+    d.a.command(ARR_MODULATE, 2, bayati);
+    d.to(48000 + 300);
+    std::vector<int> now; for (size_t i = mark; i < d.ev.size(); ++i) if (d.ev[i].on) now.push_back(d.ev[i].note % 12);
+    CHECK(now.size() == 2 && now[0] == 7 && now[1] == 2, "drone moved at once to G and D (%zu notes)", now.size());
+    CHECK(d.a.state(AST_RUNNING) == ARS_RUBATO, "still in free time");
 }

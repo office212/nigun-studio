@@ -20,15 +20,34 @@ import studio.nigun.rhythm.Style
 internal object StyleContent {
     const val DEFAULT_ID = "pop.8beat"
 
-    fun build(): List<BandStyle> = Oriental.all() + Jewish.all() + Western.all()
+    fun build(): List<BandStyle> = Oriental.all() + TakhtStyles.all() + Jewish.all() + Western.all()
 
     fun rhythmStyleId(r: Rhythm): String = "rhythm." + r.id
 
     fun fromRhythm(r: Rhythm): BandStyle = Derived.band(r)
 
+    /** [s] built again (its rhythm now read through RhythmLayers). */
+    fun rebuild(s: BandStyle): BandStyle? {
+        switches.set(true)
+        try { return rebuildNow(s) } finally { switches.set(false) }
+    }
+
+    private fun rebuildNow(s: BandStyle): BandStyle? = when {
+        s.id.startsWith("rhythm.") -> RhythmLibrary.byId(s.rhythmId)?.let { Derived.band(studio.nigun.rhythm.RhythmLayers.apply(it)) }
+        TakhtStyles.dynamic(s.id) != null -> TakhtStyles.dynamic(s.id)
+        else -> build().firstOrNull { it.id == s.id }
+    }
+
     // ------------------------------------------------------------ shared helpers
 
-    fun rhythm(id: String): Rhythm = RhythmLibrary.byId(id) ?: error("no rhythm $id")
+    /** true while [rebuild] runs: only then do the player's layer switches shape the drums (the library itself stays as written) */
+    private val switches = ThreadLocal.withInitial { false }
+
+    /** The rhythm as written, or with the player's ornament-layer switches (RhythmLayers) inside [rebuild]. */
+    fun rhythm(id: String): Rhythm {
+        val r = RhythmLibrary.byId(id) ?: error("no rhythm $id")
+        return if (switches.get()) studio.nigun.rhythm.RhythmLayers.apply(r) else r
+    }
 
     fun drums(id: String, preset: String? = null, order: List<String>? = null, en: String = "Drums", he: String = "תופים", db: Float = 0f): RhythmDrums {
         val r = rhythm(id)

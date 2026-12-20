@@ -29,7 +29,9 @@ kept while the app runs; only the packs a project uses take memory.
 Drum kits are hybrid: a kit with the percussion pack plays the recorded strokes it has and
 synthesises the rest, so every rhythm and step-sequencer row still plays. The **kick, ride, riq,
 daf, bendir, mazhar, tabl, poyk** and the darbuka roll stay synthesised: VCSL has no recording of
-them (its bass drums are orchestral).
+them (its bass drums are orchestral). The synthesised Arabic strokes (modal models calibrated
+against the VCSL darbuka and frame drums, left and right hands, rolls that last as long as their note,
+levels matched to the recorded strokes) are described and measured in [PERCUSSION.md](PERCUSSION.md).
 
 **Oud, qanun and ney stay synthesised.** No multisampled oud, qanun or ney with a licence that could
 be verified at the source (CC0, or CC BY with clear attribution) was reachable from here, and
@@ -131,3 +133,116 @@ level (the louder one usually seems "better" for that reason alone).
   the first notes after choosing a sampled preset are ever missed.
 - Memory with every pack loaded (about 103 MB if a project uses all five).
 - The in-app credits line for the piano (CC BY 3.0 requires it; the text is in THIRD_PARTY_ASSETS.md).
+
+## Round 4: the sound chain (reverb spaces, effects, master, output profiles, style balance)
+
+Everything below is measured by tests (engine tests `engine-tests/fx_tests.inc`, JVM tests
+`OutputProfileTest`, `StyleLevelTest`, `MixHeadroomTest`). Nobody here has listened to it.
+
+### Reverb: measured spaces by convolution
+
+The reverb send (bus A) now plays a real room's impulse response instead of only the algorithmic
+FDN. Space is a master setting (`MasterParam.BUS_A_TYPE`, `audio/ReverbSpace.kt`), default **small
+hall**:
+
+| Space | Source (all CC BY 4.0, see THIRD_PARTY_ASSETS.md) | T30 | Kernel memory |
+|---|---|---|---|
+| 0 Classic | the original 8-line FDN (also plays while a space loads) | ~3.3 s at the default size | none |
+| 1 Room | meeting room "Spirit", TU Berlin, KEMAR dummy head | 0.57 s | 0.6 MB |
+| 2 Small hall (default) | Brahmssaal, Detmold University of Music (120 seats), dummy head | 1.29 s | 1.2 MB |
+| 3 Wedding hall | Konzerthaus Detmold (600 seats, 4600 m3), dummy head, two stage sources | 1.52 s | 1.5 MB |
+| 4 Synagogue (stone sanctuary) | St. Nicholas Chapel, Aachen Cathedral, B-format decoded to stereo, decay shortened 4.6 -> 2.8 s | 2.37 s | 2.2 MB |
+| 5 Plate | generated in code (four bands of decaying noise, dense from the first ms) | 1.84 s | 2.0 MB |
+
+Honest labels: no measured wedding hall or synagogue with a verifiable free licence was found; the
+wedding hall is a concert hall of that size and the synagogue a stone chapel. The responses were
+processed by `scripts/ir/build_irs.py` (resampled, trimmed, noise floor replaced by a continuation of
+each octave band's measured decay, unit energy); 2.7 MB of float WAV in the APK.
+
+The engine (`engine/Convolver.*`): the send is summed to mono, low-cut at 120 Hz (the reverb never
+muddies the bass), pre-delayed (`BUS_A_PREDELAY`, default 12 ms), convolved with the stereo
+response by a two-level partitioned FFT convolution (256-sample head blocks; 2048-sample tail blocks
+whose work is spread evenly over eight callbacks, so no callback carries a burst), then damped (high
+shelf at 4.5 kHz from `BUS_A_DAMP`; 0.45 = as measured) and widened (`BUS_A_WIDTH`). `BUS_A_SIZE`
+below 0.7 shortens the decay (an exponential envelope over the partitions) without re-computing
+anything. Measured:
+
+- correctness: an impulse in gives the response out within 3.6e-7 (one 256-sample block late, which
+  the pre-delay absorbs); random input matches direct convolution within 2e-7 relative at every
+  partition seam (256, 2048, the head/tail seam at 4096);
+- level: every space's wet signal is within 0.1 dB of the classic reverb's for the same send (pink
+  noise), so choosing a space never jumps; tail L/R correlation 0.02-0.44 (stereo, not mono);
+- size: the stone space at size 0.2 decays in 1.1 s instead of 2.7 s;
+- no allocation in the audio callback, with the band, the convolution, both recordings and switching
+  spaces; a space change is click-free: the old space ramps down (S-curve, 20 ms), the convolver takes
+  the new response at its next tail boundary while silent, the new space ramps up; the largest
+  high-frequency transient across four space changes and two profile switches is within 5.4 dB of a
+  steady tone's own (78 dB below the tone).
+
+### Effects without noises
+
+| Effect | Fix | Measured before -> after |
+|---|---|---|
+| Distortion | 4x oversampled (97-tap Kaiser FIRs, latency 24 samples, dry path delayed to match) | aliasing on a 3.1 kHz sine 19.7 -> 53.5 dB below the harmonics |
+| Saturation | 4x oversampled | 31.4 -> 52.9 dB |
+| Compressor make-up | glides (20 ms) | zipper noise while the knob moves -37.1 -> -94.4 dB |
+| Distortion mix / drive | glide | -50.4 -> -103.1 dB |
+| Saturation drive / mix | glide | -49.0 -> -85.4 dB |
+| Chorus depth / mix | glide; cubic interpolation of the modulated reads | -38.7 -> -91.0 dB |
+| Delay mix / feedback | glide; repeats filtered in the loop (high-pass 120 Hz added to the 6.5 kHz low-pass) | -37.4 -> -92.1 dB |
+| Reverb (insert) mix | glide | -38.9 -> -95.6 dB |
+| Rotary mix | glide | -43.7 -> -99.8 dB |
+| EQ | gain, frequency and Q glide, filters re-computed every 32 samples while moving | -60.5 -> -70.0 dB |
+
+(Zipper noise: energy above 6 kHz, relative to the output, of a 150 Hz sine while the knob jumps
+between 0.1 and 0.9 every 4 blocks; the sine has nothing up there.) Silence in gives silence out for
+every effect after loud material: -240 dBFS (exact zero) for all but the delay (-176 dBFS) and the
+classic reverb (-138 dBFS) after 10 s.
+
+### Master
+
+- **EQ**: the user's shelves plus two fixed, gentle moves: -1 dB at 300 Hz (Q 0.8: a band's parts
+  pile up there) and +1 dB of air at 14 kHz (a wide bell).
+- **Glue compressor**: unchanged (threshold -12 dB, ratio 1.5, 25/250 ms, automatic make-up).
+- **True-peak limiter at -1 dBTP**, rebuilt: the input is band-limited to 20 kHz (8th-order; what lies
+  above makes peaks between samples unpredictable), the needed gain is estimated 8x oversampled and
+  held at its minimum over the 3 ms lookahead, then averaged over the same window, so the gain reaches
+  every peak's need exactly when the delayed peak passes (a guarantee), in a smooth ramp; release
+  stays program-dependent (60-300 ms). On hot material driven +3 to +18 dB (noise, 11 kHz sine, fs/4
+  sine at 45 degrees, square wave, drum clicks, Nyquist pattern) the output's true peak measured by an
+  independent 16x reference is -1.03 to -3.85 dBTP: never over. The previous limiter, measured the same
+  way on the same six: +0.38, -0.98, -0.83, -0.77, -0.08 and -1.00 dBTP (over the ceiling in five).
+  Cost 4 ms per second of audio.
+- **Output profiles** (`MasterParam.OUTPUT_PROFILE`, chosen by `AudioController` from the output
+  device): the phone's speaker gets a 4th-order high-pass at 165 Hz, a mono low end (side high-passed
+  at 220 Hz), +1.5 dB at 3 kHz and +2 dB into the limiter; headphones, USB, Bluetooth and every other
+  external output get the mix untouched. Measured on the demo song: 16.9 dB less energy at 40-120 Hz
+  at -0.3 dB overall level. Switching is a 60 ms S-curve cross-fade (click-free, see above); exports
+  never use the speaker profile.
+
+### Band and styles at one loudness
+
+`StyleLevelTest` plays every style's Main A over a held C major chord through the real stack (with
+the master's compressor and limiter bypassed, so the measurement is linear) and measures BS.1770
+loudness. Before: the 25 named styles spread **-5.5 to +7.9 LU** around their median (jazz swing at
+-23.0 LUFS, bossa nova at -9.6 LUFS: 13.4 LU apart), all 295 styles (with the 270 rhythm bands) **-8.3
+to +14.3 LU**; only 87 of 295 were within +-1.5 LU. Now a per-style gain (`arranger/StyleLevels.kt`,
+generated: run the test with `NIGUN_WRITE_STYLE_LEVELS=1`) brings all 295 to the named styles' median,
+-17.6 LUFS: measured spread **-1.0 to +0.1 LU** (294 within +-0.5 LU; the one at -1.0 LU, the jazz
+ballad ride band, needs more boost than the mixer's +6 dB fader allows). Between styles the
+measurement clears the reverb tails and selects Main A explicitly, so it does not depend on what
+played before. The check runs the 25 named
+styles and every 9th rhythm band against +-1.5 LU. Instruments were already balanced (PresetLevels,
+-20 LUFS +-0.3), so changing instrument or style no longer jumps.
+
+The band now also plays in one room: every part sends to the reverb space by role (drums 0.08, bass
+0.02, chords 0.14, pad 0.22, phrases 0.18, the Play screen's instrument 0.16; `arranger/BandMix.kt`);
+the presets' own insert reverbs stay. A recorded take's tracks get the same volume (with the style
+gain), pan and send, so the recording sounds like what was heard.
+
+### What waits for the phone
+
+- Listening to the five spaces against the classic reverb, on the speaker and in headphones.
+- The speaker profile on the S25 Ultra's own speakers (does 165 Hz suit them? the corner is one
+  constant, `spkHp_` in Renderer.cpp).
+- CPU on the phone (`docs/PERFORMANCE.md`: measured here on the host only).

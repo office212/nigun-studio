@@ -26,7 +26,10 @@ object NativeEngine {
     external fun nativeStart(withInput: Boolean, bufferBursts: Int, deviceId: Int): Boolean
     external fun nativeStop()
     external fun nativeIsRunning(): Boolean
-    /** [rate, burst, bufferFrames, latencyMs, xruns, inputOpen, exclusive, aaudio, cpuLoad, inputLatencyMs, voices] */
+    /**
+     * [rate, burst, bufferFrames, latencyMs, xruns, inputOpen, exclusive, aaudio, cpuLoad, inputLatencyMs, voices,
+     *  mmap, cpuPeak, perfHint, voicesStolen, stolenInAttack, cutShort, standInNotes, packsLoading, samplePcmMB]
+     */
     external fun nativeStreamInfo(): FloatArray
 
     /** Returns null on success, otherwise the parse error. */
@@ -87,6 +90,8 @@ object NativeEngine {
     external fun nativeArrCommand(cmd: Int, a: Int, b: Int)
     /** Fills ArrangerApi.ST_* (size 16). */
     external fun nativeArrState(out: IntArray)
+    /** The band arranged offline over a command timeline: 5 longs per event (tick, part, note, on, velocity x 1000). */
+    external fun nativeArrangeOffline(style: ByteArray, ticks: LongArray, cmds: IntArray, endTick: Long): LongArray?
     /** Allocates engine state for a slot that is not a song track (live slot 55). */
     external fun nativeEnsureSlot(slot: Int): Boolean
     /** Sample packs (assets/samples): where they come from, and their loading. Ids: SampleSetIds. */
@@ -97,4 +102,26 @@ object NativeEngine {
     /** 0 not loaded, 1 loading, 2 loaded, -1 failed. */
     external fun nativeSampleSetState(id: Int): Int
     external fun nativeSampleSetBytes(): Long
+
+    // ---- sample pack memory (engine/SampleSet.h): decoded-PCM cache, preloading, trimming
+    /** Decoded PCM cache on internal storage (mmap'ed); buildTag: a new build decodes again. Empty dir = heap only. */
+    external fun nativeSetSampleCache(dir: String?, buildTag: String?)
+    /** Heap budget for packs decoded without the cache. */
+    external fun nativeSetSampleBudget(bytes: Long)
+    /** Low-priority background loads, bit = pack id. */
+    external fun nativePreloadSampleSets(mask: Int)
+    /** Fills states[32] (0 not loaded, 1 loading, 2 loaded, -1 failed) and progress[32] (0..1) of every pack id. */
+    external fun nativeSampleSetStates(states: IntArray, progress: FloatArray)
+    /** True when the pack was decoded into the cache before (its next load is instant). */
+    external fun nativeSampleSetCached(id: Int): Boolean
+    /** [PCM bytes of loaded packs, of which in the heap, bytes in RAM for this process now]. Reads /proc: call off the UI thread. */
+    external fun nativeSampleMemory(): LongArray
+    /** ComponentCallbacks2.onTrimMemory: unloads unused packs, drops cold parts of the ones in use. Returns bytes released. */
+    external fun nativeTrimMemory(level: Int): Long
+    /** Packs (bit = id) the tracks use now. */
+    external fun nativeSamplePacksInUse(): Int
+    /** Reverb spaces (MasterParam.BUS_A_TYPE, see ReverbSpace): blocking load, state (0 none, 1 loading, 2 ready, -1 failed), memory. */
+    external fun nativeLoadSpace(id: Int): Boolean
+    external fun nativeSpaceState(id: Int): Int
+    external fun nativeSpaceBytes(): Long
 }

@@ -28,10 +28,12 @@ object DrumKits {
         DrumRow(84, "Darbuka doum", "דרבוקה דום"), DrumRow(85, "Darbuka tek", "דרבוקה טק"), DrumRow(86, "Darbuka ka", "דרבוקה קה"),
         DrumRow(87, "Darbuka slap", "דרבוקה סלאפ"), DrumRow(107, "Darbuka roll", "דרבוקה טרר"), DrumRow(108, "Darbuka pop", "דרבוקה פופ"),
         DrumRow(111, "Doholla doum", "דוחולה דום"), DrumRow(96, "Riq doum", "ריק דום"), DrumRow(97, "Riq tak", "ריק טק"),
-        DrumRow(88, "Riq jingles", "ריק צלצולים"), DrumRow(98, "Daf doum", "דף דום"), DrumRow(99, "Daf tak", "דף טק"),
+        DrumRow(88, "Riq jingles", "ריק צלצולים"), DrumRow(116, "Riq tik", "ריק טיק"), DrumRow(117, "Riq shake", "ריק ניעור"),
+        DrumRow(98, "Daf doum", "דף דום"), DrumRow(99, "Daf tak", "דף טק"),
         DrumRow(100, "Daf shake", "דף ניעור"), DrumRow(101, "Bendir doum", "בנדיר דום"), DrumRow(102, "Bendir tak", "בנדיר טק"),
         DrumRow(103, "Mazhar doum", "מזהר דום"), DrumRow(104, "Mazhar jingles", "מזהר צלצולים"), DrumRow(112, "Tabl doum", "תבל דום"),
-        DrumRow(113, "Tabl tak", "תבל טק"), DrumRow(105, "Sagat open", "צאגאת פתוח"), DrumRow(106, "Sagat closed", "צאגאת סגור"),
+        DrumRow(113, "Tabl tak", "תבל טק"), DrumRow(114, "Katem doum", "קתם דום"), DrumRow(115, "Katem tak", "קתם טק"),
+        DrumRow(105, "Sagat open", "צאגאת פתוח"), DrumRow(106, "Sagat closed", "צאגאת סגור"),
     )
     /** Hasidic / klezmer wedding band: kit, poyk and its cymbal, splashy crash. */
     val weddingRows = listOf(

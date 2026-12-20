@@ -20,3 +20,11 @@ M(BUS_B_FEEDBACK, 0.4f, 0.0f, 0.95f)
 M(MONITOR_ON, 0.0f, 0.0f, 1.0f)
 M(MONITOR_GAIN, 1.0f, 0.0f, 2.0f)
 M(INPUT_GAIN_DB, 0.0f, -24.0f, 24.0f)
+// Round 4: the reverb send's space (0 classic algorithmic, 1 room, 2 small hall, 3 wedding hall,
+// 4 stone sanctuary, 5 plate; 1-4 measured responses, 5 generated), its pre-delay (ms) and stereo width
+M(BUS_A_TYPE, 2.0f, 0.0f, 5.0f)
+M(BUS_A_PREDELAY, 12.0f, 0.0f, 120.0f)
+M(BUS_A_WIDTH, 1.0f, 0.0f, 1.5f)
+// Output profile chosen by AudioController from the output device: 0 headphones / external (flat),
+// 1 the phone's own speaker (bass kept out of the small drivers, mono low end, presence, louder)
+M(OUTPUT_PROFILE, 0.0f, 0.0f, 1.0f)

@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithTag
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -116,6 +118,50 @@ class PerformFlowTest {
         report("taps from cold start to melody over the rhythm: 2 (Start, a key)")
     }
 
+    @Test fun coldStartToBandInOneSceneTap() {
+        open()
+        assertEquals(Screen.PERFORM, h.vm.ui.value.screen)
+        for (id in listOf("scene.hasidic", "scene.rast", "scene.dabke")) {
+            val sc = "scene.$id"
+            rule.onNodeWithTag(sc).performClick(); rule.waitForIdle()
+            val a = h.render(1.5).first
+            arr.refreshState()   // the UI's state polling is off in tests
+            val first = a.indexOfFirst { kotlin.math.abs(it) > 0.01f }
+            report(String.format("%s: band %s, first sound %.0f ms after the tap, rms %.4f, tempo %.0f, preset %s",
+                sc, arr.ui.value.running, first * 1000.0 / 48000, rms(a), h.project.tempo, h.vm.perform.melodyPresetId))
+            assertTrue("$sc: the band plays after one tap", arr.ui.value.running != 0 && rms(a) > 0.003)
+            assertTrue("$sc: sound within one beat", first in 0..(48000 * 60 / h.project.tempo).toInt())
+            snap("scene-" + id.removePrefix("scene."))  // the chip tag is "scene." + the scene id
+            rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()   // stop before the next scene
+            h.render(0.5)
+        }
+    }
+
+    @Test fun modulateFromThePlayScreenWithoutStopping() {
+        open()
+        rule.onNodeWithTag("scene.scene.takht").performClick(); rule.waitForIdle()
+        h.render(1.0)
+        arr.refreshState(); rule.waitForIdle()
+        assertTrue("the takht plays", arr.ui.value.running != 0)
+        val from = h.vm.perform.currentMaqam()?.id
+        val to = h.vm.perform.modulationSuggestions().first().id
+        report("takht in $from, suggestions " + h.vm.perform.modulationSuggestions().joinToString { it.id })
+        rule.onNodeWithTag("pf.modulate").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("mod.to.$to").performClick(); rule.waitForIdle()
+        report("modulating to " + h.vm.perform.modulatingTo)
+        // two bars at the scene tempo: the band lands on the next bar line and never goes silent
+        val a = h.render(2 * 4 * 60.0 / h.project.tempo + 0.2).first
+        rule.waitForIdle()
+        arr.refreshState()
+        val silent = longestSilenceMs(a)
+        report(String.format("longest silence across the modulation %d ms; scale now %s on %d", silent, h.vm.project.value?.scale, h.vm.project.value?.keyRoot))
+        assertTrue("the band keeps playing", arr.ui.value.running != 0)
+        assertTrue("no gap at the bar line", silent <= 20)
+        assertEquals("the project follows the band into the new maqam", to, h.vm.perform.currentMaqam()?.id)
+        snap("modulated")
+        rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
+    }
+
     @Test fun sectionsChangeOnTheBeatWithoutAGap() {
         open()
         h.vm.prefs.onboardingDone = true
@@ -124,7 +170,12 @@ class PerformFlowTest {
         val parts = ArrayList<FloatArray>()
         parts += h.render(2.0).first
         for (tag in listOf("pf.varB", "pf.fill", "pf.varC", "pf.break", "pf.varD", "pf.fill")) {
-            rule.onNodeWithTag(tag).performClick(); rule.waitForIdle()
+            if (tag == "pf.break") {
+                // Break lives in the More drawer: open it, press Break, close it (as a player would)
+                rule.onNodeWithTag("pf.more").performClick(); rule.waitForIdle()
+                rule.onNodeWithTag(tag).performClick(); rule.waitForIdle()
+                if (rule.onAllNodesWithTag("pf.drawer.scrim").fetchSemanticsNodes().isNotEmpty()) { rule.onNodeWithTag("pf.drawer.scrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, 4f)) }; rule.waitForIdle() }
+            } else { rule.onNodeWithTag(tag).performClick(); rule.waitForIdle() }
             parts += h.render(2.3).first
             arr.refreshState(); report("$tag -> ${arr.ui.value.section} ${arr.ui.value.sectionIndex} (variation ${"ABCD"[arr.ui.value.variation]})")
         }
@@ -247,7 +298,9 @@ class PerformFlowTest {
         var measured = 0
         for (t in p.tracks.drop(before)) {
             if (t.type == studio.nigun.model.TrackType.DRUMS) continue
-            for ((pc, name, expected, natural) in listOf(Quad(4, "E", 329.63 * 2.0.pow(-0.5 / 12), 329.63), Quad(11, "B", 493.88 * 2.0.pow(-0.5 / 12), 493.88))) {
+            // the half-flats as the project tunes them (MaqamWorld's E 354.6 c over C and B 361.6 c over G), not 24-tone -50
+            val tun = p.tuning()
+            for ((pc, name, expected, natural) in listOf(Quad(4, "E", 329.63 * 2.0.pow(tun[4] / 1200.0), 329.63), Quad(11, "B", 493.88 * 2.0.pow(tun[11] / 1200.0), 493.88))) {
                 val notes = t.clips.flatMap { c -> c.notes.filter { Math.floorMod(it.pitch, 12) == pc }.map { n -> n.copy(start = n.start + c.start) } }
                 if (notes.isEmpty()) continue
                 // one octave of the note, alone, through the export renderer

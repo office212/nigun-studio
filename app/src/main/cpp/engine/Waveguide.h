@@ -53,6 +53,51 @@ struct DcBlock {
     void reset() { x1 = y1 = 0.f; }
 };
 
+// The body and the open strings of a string instrument, shared by every voice of a track (one oud
+// has one soundboard and one set of open courses, however many notes ring on it). The voices of the
+// plucked, hammered and bowed models write their bridge signal into inL/inR; modelPost() drives the
+// sympathetic strings with it and radiates string + sympathetic strings through a modal body (up to
+// kModes resonances: the Helmholtz air mode, the plate and skin modes), heard by two microphone
+// positions (the modes weigh differently left and right, as on a real instrument recorded in stereo).
+struct ModelPost {
+    static constexpr int kModes = 14, kSymp = 8, kSympLen = 2048;
+    float inL[kMaxBlock] = {0}, inR[kMaxBlock] = {0};
+    bool pending = false;        // voices wrote into inL/inR this block
+    bool active = false;         // body or sympathetic strings still ringing
+    int key = -1;                // kind * 16 + variant the coefficients were built for
+    int nModes = 0, nSymp = 0;
+    Biquad mode[kModes];
+    float gL[kModes] = {0}, gR[kModes] = {0};
+    float dry = 1.f;
+    OnePole toneL, toneR;
+    DcBlock dcL{0.9995f, 0.f, 0.f}, dcR{0.9995f, 0.f, 0.f};   // the jawari's one-sided buzz must not leave an offset
+    // sympathetic strings
+    float symBuf[kSymp][kSympLen] = {{0}};
+    int symW[kSymp] = {0};
+    float symD[kSymp] = {0}, symG[kSymp] = {0}, symA[kSymp] = {0}, symY[kSymp] = {0};
+    float symHz[kSymp] = {0};    // nominal pitch of each open string (before the maqam tuning)
+    float symCoup = 0.f, symOut = 0.f;
+    // the plate's dense high modes: a short allpass diffusion per microphone (the bridge force reaches
+    // the air through the wood, not as a bare pulse train)
+    static constexpr int kAp = 4, kApLen = 128;
+    float apBuf[2][kAp][kApLen] = {{{0}}};
+    int apW = 0;
+    float energy = 0.f;
+    // the plectrum's direction alternates on quick successions of strokes (risha down-up)
+    int64_t clock = 0, lastStroke = -1000000;
+    int strokeDir = 0;
+    void reset() {
+        std::memset(inL, 0, sizeof(inL)); std::memset(inR, 0, sizeof(inR));
+        std::memset(symBuf, 0, sizeof(symBuf));
+        std::memset(apBuf, 0, sizeof(apBuf)); apW = 0;
+        for (int k = 0; k < kModes; ++k) mode[k].reset();
+        for (int s = 0; s < kSymp; ++s) { symY[s] = 0.f; symW[s] = 0; }
+        toneL.y = toneR.y = 0.f;
+        dcL.R = dcR.R = 0.9995f; dcL.reset(); dcR.reset();
+        pending = active = false; energy = 0.f; clock = 0; lastStroke = -1000000; strokeDir = 0;
+    }
+};
+
 // Pipe organ rank timbres, as mip-mapped single-cycle tables (one per octave, harmonics limited
 // below Nyquist). Built once, off the audio thread (Instrument's constructor touches them).
 enum PipeTimbre { PIPE_PRINCIPAL = 0, PIPE_STOPPED = 1, PIPE_OPEN_FLUTE = 2, PIPE_REED = 3, PIPE_STRING = 4, PIPE_TIMBRES = 5 };

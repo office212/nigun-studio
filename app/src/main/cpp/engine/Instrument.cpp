@@ -10,6 +10,12 @@ const float kFmRatios[16] = {0.5f, 1.f, 1.5f, 2.f, 2.5f, 3.f, 3.5f, 4.f, 5.f, 6.
 const float kVowelF[5][3] = {{800, 1150, 2900}, {400, 1600, 2700}, {350, 1700, 2700}, {450, 800, 2830}, {325, 700, 2530}};
 const float kVowelG[5][3] = {{1.f, 0.5f, 0.025f}, {1.f, 0.2f, 0.1f}, {1.f, 0.1f, 0.1f}, {1.f, 0.3f, 0.01f}, {1.f, 0.15f, 0.01f}};
 constexpr int kControl = 16;
+// Voice stealing: beyond kPolyphony sounding voices the quietest is faded out (equal power) over
+// kStealFade while the new note takes one of the spare slots (kMaxVoices - kPolyphony: 32 fades can
+// overlap); voices in their first kAttackGuard seconds go last.
+constexpr float kStealFade = 0.006f;
+constexpr float kAttackGuard = 0.05f;
+constexpr int kModelPolyphony = kModelVoices - 6;
 
 inline float hermite(const float* d, int64_t n, double pos) {
     int64_t i = (int64_t)pos;
@@ -26,37 +32,114 @@ inline float hermite(const float* d, int64_t n, double pos) {
 }  // namespace
 
 Instrument::Instrument() {
-    ksPool_ = new float[(size_t)kMaxVoices * kKsMax]();
-    wgPool_ = new float[(size_t)kMaxVoices * 3 * kWgAux]();
-    for (int i = 0; i < kMaxVoices; ++i) {
+    // the physical models' delay lines exist for the first kModelVoices voices only (allocVoice keeps
+    // model notes there); the others play samples and synthesis
+    ksPool_ = new float[(size_t)kModelVoices * kKsMax]();
+    wgPool_ = new float[(size_t)kModelVoices * 3 * kWgAux]();
+    for (int i = 0; i < kModelVoices; ++i) {
         Voice& v = voices_[i];
         v.ks = ksPool_ + (size_t)i * kKsMax;
         v.dl[0].init(v.ks, kKsMax);
         for (int k = 0; k < 3; ++k) v.dl[k + 1].init(wgPool_ + ((size_t)i * 3 + k) * kWgAux, kWgAux);
     }
+    resoBuf_ = new float[(size_t)kResoStrings * kResoLen]();
+    for (auto& q : resoQuiet_) q = true;
+    std::memset(lastRr_, 0xff, sizeof lastRr_);
     (void)pipeTables();   // build the organ pipe tables here, never on the audio thread
     (void)SampleSetBank::instance();   // likewise the sample bank singleton
 }
 
-Instrument::~Instrument() { delete[] ksPool_; delete[] wgPool_; }
+Instrument::~Instrument() {
+    for (auto& v : voices_) dropSampled(v);
+    delete[] ksPool_; delete[] wgPool_; delete[] resoBuf_;
+}
 
-int Instrument::activeVoices() const {
+int Instrument::countVoices() const {
     int c = 0;
     for (auto& v : voices_) c += v.active ? 1 : 0;
     return c;
 }
 
-Voice* Instrument::allocVoice(int note) {
+// ---------------------------------------------------------------- voice allocation and stealing
+void Instrument::dropSampled(Voice& v) {
+    SampleSetBank& bank = SampleSetBank::instance();
+    if (v.msStream >= 0) { bank.streamClose(v.msStream); v.msStream = -1; }
+    if (v.msStream2 >= 0) { bank.streamClose(v.msStream2); v.msStream2 = -1; }
+    if (v.msSet) { v.msSet->voices.fetch_sub(1, std::memory_order_acq_rel); v.msSet = nullptr; }
+    v.ms = v.ms2 = nullptr;
+    v.msFallback = false;
+}
+
+void Instrument::endVoice(Voice& v) {
+    v.active = false; v.held = false; v.sustained = false;
+    v.fadeTotal = v.fadeLeft = 0;
+    v.amp.kill();
+    v.drum.active = false;
+    dropSampled(v);
+}
+
+void Instrument::beginFade(Voice& v, float seconds) {
+    const int len = std::max(1, (int)(seconds * kSampleRate));
+    v.held = false; v.sustained = false;
+    if (v.fadeTotal > 0) {
+        // already fading: only ever shorten, keeping the current gain (left/total) continuous
+        if (v.fadeLeft <= len) return;
+        v.fadeTotal = std::max(1, (int)((int64_t)len * v.fadeTotal / v.fadeLeft));
+        v.fadeLeft = len;
+        return;
+    }
+    v.fadeTotal = v.fadeLeft = len;
+}
+
+Voice* Instrument::pickVictim(int limit) {
+    // released voices first, then pedal-sustained, then held; the quietest of a class first, then the oldest;
+    // a voice still in its attack only when nothing else is left
     Voice* best = nullptr;
-    for (auto& v : voices_) if (!v.active) return &v;
-    // steal: prefer the oldest voice already in release, then the oldest overall
-    for (auto& v : voices_)
-        if (!v.held && (!best || v.age < best->age)) best = &v;
-    if (!best) for (auto& v : voices_) if (!best || v.age < best->age) best = &v;
-    (void)note;
+    float bestScore = 1e30f;
+    for (int i = 0; i < limit; ++i) {
+        Voice& v = voices_[i];
+        if (!v.active || v.fadeTotal > 0) continue;
+        int cls = (!v.held && !v.sustained) ? 0 : (v.sustained ? 1 : 2);
+        if (v.time < kAttackGuard) cls += 3;
+        const float age = (float)std::min<uint32_t>(ageCounter_ - v.age, 1000u);
+        const float score = (float)cls * 100.f + std::min(v.level, 8.f) * 10.f - age * 0.001f;
+        if (score < bestScore) { bestScore = score; best = &v; }
+    }
     return best;
 }
 
+Voice* Instrument::allocVoice(int kind) {
+    const bool model = isModelKind(kind);
+    const int limit = model ? kModelVoices : kMaxVoices;
+    const int poly = model ? kModelPolyphony : kPolyphony;
+    Voice* freeV = nullptr;
+    int sounding = 0;
+    for (int i = 0; i < kMaxVoices; ++i) {
+        Voice& v = voices_[i];
+        if (!v.active) { if (!freeV && i < limit) freeV = &v; }
+        else if (v.fadeTotal == 0) ++sounding;
+    }
+    if (!freeV || sounding >= poly) {
+        if (Voice* victim = pickVictim(limit)) {
+            ++stats_.steals;
+            if (victim->time < kAttackGuard) ++stats_.attackSteals;
+            beginFade(*victim, kStealFade);
+        }
+    }
+    if (freeV) return freeV;
+    // every slot busy, fading voices included: cut the fade that is closest to its end
+    Voice* best = nullptr;
+    for (int i = 0; i < limit; ++i) {
+        Voice& v = voices_[i];
+        if (v.fadeTotal > 0 && (!best || v.fadeLeft < best->fadeLeft)) best = &v;
+    }
+    if (!best) best = &voices_[0];
+    ++stats_.hardSteals;
+    endVoice(*best);
+    return best;
+}
+
+// ---------------------------------------------------------------- notes
 void Instrument::noteOn(int note, float vel, bool live, const float* p, const SampleBuffer* smp, const TrackData* td) {
     note = std::max(0, std::min(127, note));
     vel = clampf(vel, 0.f, 1.f);
@@ -70,14 +153,17 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
         if (sid > 0) {
             SampleSetBank& bank = SampleSetBank::instance();
             if (const SampleSet* set = bank.get(sid)) {
-                if (const SampleZone* z = set->find(note, (int)(vel * 127.f + 0.5f), rr_[note]++)) {
-                    const int group = z->choke >= 0 ? z->choke : spec.choke;
+                ZonePick pk[2];
+                const int np = set->select(note, (int)(vel * 127.f + 0.5f), TRIG_ATTACK, rng_.next(), lastRr_, pk);
+                if (np > 0) {
+                    const int group = pk[0].z->choke >= 0 ? pk[0].z->choke : spec.choke;
                     if (group >= 0) chokeGroup(group, nullptr);
-                    Voice* v = allocVoice(note);
+                    Voice* v = allocVoice(KIND_SAMPLED);
                     v->note = note; v->vel = vel; v->live = live; v->held = false; v->sustained = false;
                     v->age = ++ageCounter_;
                     v->rng = Rng(rng_.next());
-                    if (startSampled(*v, *set, *z, note, vel, p, true, spec.pan)) v->msChoke = (int8_t)group;
+                    if (startSampled(*v, *set, pk, np, note, vel, p, true, spec.pan, START_ATTACK)) { v->msChoke = (int8_t)group; v->msSetId = sid; }
+                    else endVoice(*v);
                     return;
                 }
             } else {
@@ -85,31 +171,62 @@ void Instrument::noteOn(int note, float vel, bool live, const float* p, const Sa
             }
         }
         if (spec.choke >= 0) chokeGroup(spec.choke, nullptr);
-        Voice* v = allocVoice(note);
-        v->kind = KIND_DRUMS; v->note = note; v->vel = vel; v->live = live; v->held = false;
-        v->age = ++ageCounter_; v->active = true;
-        v->drum.trigger(spec, vel, rng_.next());
+        const int hand = pickHand(note, spec);
+        Voice* v = allocVoice(KIND_DRUMS);
+        dropSampled(*v);
+        v->kind = KIND_DRUMS; v->note = note; v->vel = vel; v->live = live; v->held = false; v->sustained = false;
+        v->age = ++ageCounter_; v->active = true; v->time = 0.f; v->fadeTotal = v->fadeLeft = 0; v->level = vel;
+        v->drum.trigger(spec, vel, rng_.next(), hand);
+        v->held = v->drum.isHeld();   // rolls and shakes last until their note-off
         return;
     }
     if (p[TP_MONO] > 0.5f) {
         // Monophonic with legato: keep a stack of held notes so releasing returns to the previous one.
         if (monoCount_ < 16) monoStack_[monoCount_++] = note;
+        if (kind == KIND_SAMPLED) { monoSampledOn(note, vel, live, p, smp, td); return; }
         Voice& v = voices_[0];
-        bool legato = v.active && v.held && v.kind == kind;
+        bool legato = v.active && v.held && v.kind == kind && v.fadeTotal == 0;
         for (int i = 1; i < kMaxVoices; ++i) if (voices_[i].active) voices_[i].amp.gate(false);
         startVoice(v, note, vel, live, p, smp, td, !legato);
         return;
     }
+    if (kind == KIND_SAMPLED) {
+        // The same key struck again: the note it is playing gives way over 60 ms (the hammer stops the
+        // string it strikes), and the new note gets its own voice: no restart of a sounding sample, no click.
+        for (auto& x : voices_)
+            if (x.active && x.kind == KIND_SAMPLED && x.note == note && x.live == live && x.fadeTotal == 0 && !x.msOneShot)
+                beginFade(x, 0.06f);
+        Voice* v = allocVoice(kind);
+        startVoice(*v, note, vel, live, p, smp, td, true);
+        return;
+    }
     Voice* v = nullptr;
     for (auto& x : voices_)  // same key retriggers its own voice (no stacked duplicates)
-        if (x.active && x.note == note && x.live == live && x.kind == kind) { v = &x; break; }
-    if (!v) v = allocVoice(note);
+        if (x.active && x.note == note && x.live == live && x.kind == kind && x.fadeTotal == 0) { v = &x; break; }
+    if (!v) v = allocVoice(kind);
     startVoice(*v, note, vel, live, p, smp, td, true);
+}
+
+// A player alternates hands in fast passages: an edge stroke that follows the same hand's stroke on
+// the same instrument within 160 ms is played by the other hand. Doums and slaps keep their own hand.
+int Instrument::pickHand(int note, const DrumSpec& spec) {
+    const int fam = drumHandFamily(note);
+    if (fam < 0) return HAND_NATURAL;
+    int hand = spec.naturalHand;
+    const bool fast = handPrev_[fam] >= 0 && drumClock_ - handLast_[fam] < (int64_t)(0.16f * kSampleRate);
+    if (drumStrokeAlternates(note) && fast && handPrev_[fam] == hand) hand = 1 - hand;
+    handPrev_[fam] = (int8_t)hand;
+    handLast_[fam] = drumClock_;
+    return hand;
 }
 
 void Instrument::startVoice(Voice& v, int note, float vel, bool live, const float* p, const SampleBuffer* smp,
                             const TrackData* td, bool retrigger) {
     const int kind = (int)p[TP_KIND];
+    if (retrigger || !v.active) {
+        if (v.msSet || v.ms || v.msFallback) dropSampled(v);
+        if (v.fadeTotal > 0) { v.active = false; v.fadeTotal = v.fadeLeft = 0; }
+    }
     const bool wasActive = v.active;
     v.kind = kind; v.note = note; v.vel = vel; v.live = live; v.held = true; v.sustained = false;
     v.age = ++ageCounter_;
@@ -220,9 +337,18 @@ void Instrument::startVoice(Voice& v, int note, float vel, bool live, const floa
             const int sid = (int)(p[TP_SMP_SET] + 0.5f);
             SampleSetBank& bank = SampleSetBank::instance();
             const SampleSet* set = bank.get(sid);
-            const SampleZone* z = set ? set->find(note, (int)(vel * 127.f + 0.5f), rr_[note]++) : nullptr;
-            if (!set) bank.request(sid);
-            if (!z || !startSampled(v, *set, *z, note, vel, p, false, 0.f)) { v.active = false; v.held = false; return; }
+            if (!set) {
+                // the pack is still loading: a light synthesised stand-in plays now, and hands over to
+                // the recording as soon as it is there (render())
+                bank.request(sid);
+                if (sid <= 0 || samplePackFallback(sid) == FALLBACK_NONE) { endVoice(v); return; }
+                startFallback(v, sid, note, vel, p);
+                break;
+            }
+            ZonePick pk[2];
+            const int np = set->select(lookupKey(note, p), (int)(vel * 127.f + 0.5f), TRIG_ATTACK, rng_.next(), lastRr_, pk);
+            if (np == 0 || !startSampled(v, *set, pk, np, note, vel, p, false, 0.f, START_ATTACK)) { endVoice(v); return; }
+            v.msSetId = sid;
             break;
         }
         default:
@@ -240,73 +366,23 @@ void Instrument::chokeGroup(int group, const Voice* except) {
     }
 }
 
-bool Instrument::startSampled(Voice& v, const SampleSet& set, const SampleZone& z, int note, float vel, const float* p,
-                              bool drum, float pan) {
-    const SampleData& sd = set.samples[z.sample];
-    if (sd.frames < 8) return false;
-    v.kind = KIND_SAMPLED;
-    v.active = true;
-    v.time = 0.f;
-    v.ms = &sd;
-    v.msPos = 0.0;
-    v.msRate = sd.rateRatio;
-    v.msOneShot = drum || (z.flags & ZONE_ONESHOT);
-    v.msUndamped = !drum && (z.flags & ZONE_UNDAMPED);
-    v.msFixed = drum;
-    v.msChoke = z.choke;
-    v.msEnv = 1.f;
-    // velocity inside the zone's layer: from the level of the layer below up to this layer's own level
-    const int v127 = (int)(vel * 127.f + 0.5f);
-    const float span = (float)std::max(1, (int)z.hiVel - (int)z.loVel);
-    const float t = clampf((float)(v127 - (int)z.loVel) / span, 0.f, 1.f);
-    float g = z.velGainLo + (1.f - z.velGainLo) * t;
-    const float vs = clampf(p[TP_VEL_SENS], 0.f, 1.f);
-    g = 1.f - vs * (1.f - g);
-    // hit-to-hit variation: a little level and pitch scatter, as no two strokes are the same
-    const float human = drum ? 0.35f : clampf(p[TP_K4], 0.f, 1.f);
-    g *= dbToGain(v.rng.bi() * 0.8f * human);
-    const float detune = v.rng.bi() * 3.f * human;   // cents
-    g *= z.gain * set.gain;
-    float decayTau = z.decay > 0.f ? z.decay : 0.f;
-    if (drum) {
-        float tune = (p[TP_K2] - 0.5f) * 24.f + (float)(note - z.root) - z.tuneCents * 0.01f + detune * 0.01f;
-        v.msFixedInc = sd.rateRatio * std::exp2(tune / 12.f);
-        float decayMul = expMap(p[TP_K3], 0.3f, 3.f);
-        if (decayMul < 0.9f) decayTau = decayTau > 0.f ? std::min(decayTau, 1.2f * decayMul) : 1.2f * decayMul;
-        pan = clampf(pan + z.pan, -1.f, 1.f);
-        v.amp.set(0.0003f, 1.f, 1.f, 0.03f);
-        v.amp.value = 0.f;
-        v.amp.gate(true);
-        v.logFreq = v.logTarget = std::log2(midiToHz((float)note));
-    } else {
-        v.msRootLog = std::log2(midiToHz((float)z.root + z.tuneCents * 0.01f - detune * 0.01f));
-        pan = clampf((note - 64) / 40.f * p[TP_K2] + z.pan, -1.f, 1.f);
-        v.amp.set(std::max(0.0008f, p[TP_AMP_A]), p[TP_AMP_D], p[TP_AMP_S], std::max(0.02f, p[TP_AMP_R]));
-        v.amp.value = 0.f;
-        v.amp.gate(true);
-        v.fL.reset(); v.fR.reset();
-    }
-    v.msEnvCoef = decayTau > 0.f ? std::exp(-1.f / (decayTau * kSampleRate)) : 1.f;
-    if (sd.channels == 2) {
-        // stereo recording: keep its image, the pan only balances it
-        v.msGainL = g * std::min(1.f, 1.f - pan); v.msGainR = g * std::min(1.f, 1.f + pan);
-    } else {
-        v.msGainL = g * std::sqrt(0.5f * (1.f - pan)) * 1.41421356f;
-        v.msGainR = g * std::sqrt(0.5f * (1.f + pan)) * 1.41421356f;
-    }
-    return true;
-}
-
 void Instrument::noteOff(int note, bool live, const float* p) {
-    if (p[TP_MONO] > 0.5f && (int)p[TP_KIND] != KIND_DRUMS) {
+    const int kind = (int)p[TP_KIND];
+    if (p[TP_MONO] > 0.5f && kind != KIND_DRUMS) {
         // remove from stack; glide back to the previous held note if any
         int w = 0;
         for (int i = 0; i < monoCount_; ++i) if (monoStack_[i] != note) monoStack_[w++] = monoStack_[i];
         monoCount_ = w;
-        Voice& v = voices_[0];
-        if (!v.active || v.note != note) return;
+        Voice& v = voices_[kind == KIND_SAMPLED ? monoVoice_ : 0];
+        if (!v.active || v.note != note || v.fadeTotal > 0) return;
         if (monoCount_ > 0) {
             int prev = monoStack_[monoCount_ - 1];
+            if (v.kind == KIND_SAMPLED) {
+                const float glide = p[TP_GLIDE] > 0.001f ? p[TP_GLIDE] : 0.04f;
+                Voice* nv = handOver(v, prev, v.vel, p, clampf(glide * 1.5f, 0.035f, 0.2f), glide, true);
+                if (nv && nv != &v) { monoVoice_ = (int)(nv - voices_); ++stats_.legatoTransitions; }
+                return;
+            }
             v.note = prev;
             v.logTarget = std::log2(midiToHz(tunedPitch(prev, p)));
             if (p[TP_GLIDE] <= 0.001f) v.logFreq = v.logTarget;
@@ -314,7 +390,7 @@ void Instrument::noteOff(int note, bool live, const float* p) {
         }
         if (sustain_) { v.sustained = true; v.held = false; return; }
         v.held = false;
-        if (v.kind == KIND_SAMPLED && (v.msOneShot || v.msUndamped)) return;
+        if (v.kind == KIND_SAMPLED) { if (!v.msOneShot && !v.msUndamped) releaseSampled(v, p); return; }
         if (isModelKind(v.kind)) releaseModel(v);
         else { v.amp.gate(false); v.flt.gate(false); }
         return;
@@ -322,9 +398,10 @@ void Instrument::noteOff(int note, bool live, const float* p) {
     for (auto& v : voices_) {
         if (!v.active || v.note != note || v.live != live || !v.held) continue;
         v.held = false;
-        if (v.kind == KIND_DRUMS || (v.kind == KIND_SAMPLED && v.msOneShot)) continue;   // drums are one-shots
+        if (v.kind == KIND_DRUMS) { v.drum.release(); continue; }   // one-shots; a roll stops rolling
+        if (v.kind == KIND_SAMPLED && v.msOneShot) continue;   // drums are one-shots
         if (sustain_) { v.sustained = true; continue; }
-        if (v.kind == KIND_SAMPLED && v.msUndamped) continue;   // no damper: rings out
+        if (v.kind == KIND_SAMPLED) { if (!v.msUndamped) releaseSampled(v, p); continue; }   // no damper: rings out
         if (isModelKind(v.kind)) { releaseModel(v); continue; }
         v.amp.gate(false); v.flt.gate(false);
         if (v.kind == KIND_PIANO)
@@ -332,13 +409,20 @@ void Instrument::noteOff(int note, bool live, const float* p) {
     }
 }
 
-void Instrument::setSustain(bool on) {
+void Instrument::setSustain(bool on, const float* p) {
+    const bool was = sustain_;
     sustain_ = on;
+    // the pedal's own noise (pedal-down / pedal-up zones of the pack), when there are any
+    if (p && on != was && (int)p[TP_KIND] == KIND_SAMPLED) {
+        const int sid = (int)(p[TP_SMP_SET] + 0.5f);
+        const SampleSet* set = SampleSetBank::instance().get(sid);
+        if (set && set->hasPedal) triggerAux(*set, sid, 60, 0.7f, on ? TRIG_PEDAL_DOWN : TRIG_PEDAL_UP, 0.f, true, p);
+    }
     if (on) return;
     for (auto& v : voices_) {
         if (v.active && v.sustained) {
             v.sustained = false;
-            if (v.kind == KIND_SAMPLED && (v.msOneShot || v.msUndamped)) continue;
+            if (v.kind == KIND_SAMPLED) { if (!v.msOneShot && !v.msUndamped) releaseSampled(v, p); continue; }
             if (isModelKind(v.kind)) { releaseModel(v); continue; }
             v.amp.gate(false); v.flt.gate(false);
             if (v.kind == KIND_PIANO)
@@ -351,7 +435,8 @@ void Instrument::releaseAll(bool sequencedOnly) {
     for (auto& v : voices_) {
         if (!v.active || (sequencedOnly && v.live)) continue;
         v.held = false; v.sustained = false;
-        if (v.kind == KIND_DRUMS || (v.kind == KIND_SAMPLED && v.msOneShot)) continue;
+        if (v.kind == KIND_DRUMS) { v.drum.release(); continue; }
+        if (v.kind == KIND_SAMPLED && v.msOneShot) continue;
         if (isModelKind(v.kind)) {
             // a stop/seek must silence ringing strings too
             if (!sequencedOnly || !v.live) { bool u = v.undamped; v.undamped = false; releaseModel(v); v.undamped = u; }
@@ -365,26 +450,87 @@ void Instrument::releaseAll(bool sequencedOnly) {
 }
 
 void Instrument::killAll() {
-    for (auto& v : voices_) { v.active = false; v.amp.kill(); v.flt.kill(); v.drum.active = false; }
+    for (auto& v : voices_) { endVoice(v); v.flt.kill(); v.drum.active = false; }
+    activeCount_ = 0;
+    drumClock_ = 0;
+    for (int i = 0; i < 8; ++i) { handLast_[i] = 0; handPrev_[i] = -1; }
     monoCount_ = 0;
+    monoVoice_ = 0;
     rng_ = Rng(12345);   // a DSP reset makes the next render reproducible (noise, plucks, breath)
     std::memset(erBuf_, 0, sizeof(erBuf_)); erW_ = 0; erLp_ = 0.f; erActive_ = false;
-    std::memset(rr_, 0, sizeof(rr_));
+    std::memset(lastRr_, 0xff, sizeof(lastRr_));
+    std::memset(resoBuf_, 0, sizeof(float) * (size_t)kResoStrings * kResoLen);
+    std::memset(resoLp_, 0, sizeof resoLp_); std::memset(resoSend_, 0, sizeof resoSend_); std::memset(resoG_, 0, sizeof resoG_);
+    resoW_ = 0; resoEnergy_ = 0.f;
+    for (auto& q : resoQuiet_) q = true;
+    resoQuietCount_ = kResoStrings;
+    fallbackActive_ = false;
+    post_.reset();
 }
 
 void Instrument::render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod) {
+    drumClock_ += n;
     std::memset(tmpL_, 0, sizeof(float) * n);
     std::memset(tmpR_, 0, sizeof(float) * n);
+    const int kindNow = (int)p[TP_KIND];
+    // stand-in notes whose pack has finished loading hand over to the recording (80 ms crossfade)
+    if (fallbackActive_) {
+        bool any = false;
+        for (int i = 0; i < kMaxVoices; ++i) {
+            Voice& v = voices_[i];
+            if (!v.active || !v.msFallback) continue;
+            any = true;
+            if (v.fadeTotal > 0 || !(v.held || v.sustained) || kindNow != KIND_SAMPLED) continue;
+            if (!SampleSetBank::instance().get(v.msSetId)) continue;
+            Voice* nv = handOver(v, v.note, v.vel, p, 0.08f, 0.f, true);
+            if (nv && nv != &v) { ++stats_.upgrades; if (monoVoice_ == i) monoVoice_ = (int)(nv - voices_); }
+        }
+        fallbackActive_ = any;
+    }
+    const float dtBlock = (float)n / kSampleRate;
+    int alive = 0;
     for (auto& v : voices_) {
         if (!v.active) continue;
-        if (v.kind == KIND_DRUMS) { v.active = v.drum.render(tmpL_, tmpR_, n); continue; }
-        renderVoice(v, tmpL_, tmpR_, n, p, smp, bend, mod);
+        ++alive;
+        float* oL = tmpL_;
+        float* oR = tmpR_;
+        if (v.fadeTotal > 0) {   // fading out (stolen, legato hand-over): render aside, then apply the fade
+            std::memset(fadeL_, 0, sizeof(float) * n);
+            std::memset(fadeR_, 0, sizeof(float) * n);
+            oL = fadeL_; oR = fadeR_;
+        }
+        if (v.kind == KIND_DRUMS) {
+            v.active = v.drum.render(oL, oR, n);
+            v.time += dtBlock;
+            v.level *= 0.85f;
+        } else {
+            renderVoice(v, oL, oR, n, p, smp, bend, mod);
+            if (v.kind != KIND_SAMPLED) v.level = isModelKind(v.kind) ? v.tailE : v.amp.value;
+        }
+        if (oL == fadeL_) {
+            const float inv = 1.f / (float)v.fadeTotal;
+            int k = 0;
+            for (; k < n && v.fadeLeft > 0; ++k, --v.fadeLeft) {
+                const float g = sin01((float)v.fadeLeft * inv * 0.25f);   // cos quarter: equal power
+                tmpL_[k] += fadeL_[k] * g; tmpR_[k] += fadeR_[k] * g;
+            }
+            if (v.fadeLeft <= 0) endVoice(v);
+        } else if (!v.active && v.msSet) {
+            dropSampled(v);
+        }
+        if (!v.active) --alive;
     }
+    activeCount_ = alive;
+    // sympathetic strings of a sampled piano (pedal down)
+    if (kindNow == KIND_SAMPLED && p[TP_SYMPATHY] > 0.001f) {
+        const SampleSet* set = SampleSetBank::instance().get((int)(p[TP_SMP_SET] + 0.5f));
+        if (set && ((set->flags & PACK_DAMPERS) || set->hasUndamped)) sympathetic(tmpL_, tmpR_, n, p, set);
+    }
+    modelPost(tmpL_, tmpR_, n, p);   // string models: shared body and sympathetic strings (PhysicalModels.cpp)
     // The room of a multisampled instrument: three early reflections per side from a darkened mono
     // sum, delayed 6-25 ms. It gives mono recordings width and a body without a reverb tail.
     // Physical models get the same small room by default: their voices are mono, and a dry mono
     // string or flute in the middle of the mix is what made them sound cheap.
-    const int kindNow = (int)p[TP_KIND];
     float er = 0.f;
     switch (kindNow) {
         case KIND_SAMPLED: er = clampf(p[TP_K3], 0.f, 1.f); break;
@@ -629,11 +775,12 @@ void Instrument::renderVoice(Voice& v, float* L, float* R, int n, const float* p
     }
 }
 
+// ================================================================ multisampled voices
 namespace {
 // 4-point Hermite read of 16-bit PCM at a fractional frame. Past the loop end it continues from the
 // loop start (the pack crossfades the loop so the seam is smooth); past the last frame it reads 0.
 struct PcmReader {
-    const int16_t* d; int ch; int64_t frames, ls, le;
+    const int16_t* d = nullptr; int ch = 1; int64_t frames = 0, ls = 0, le = 0;
     inline float at(int64_t k, int c) const {
         if (le > ls && k >= le) k = ls + (k - le) % (le - ls);
         if (k < 0 || k >= frames) return 0.f;
@@ -642,20 +789,275 @@ struct PcmReader {
     inline float read(double pos, int c) const {
         const int64_t i = (int64_t)pos;
         const float f = (float)(pos - (double)i);
-        const float xm1 = at(i - 1, c), x0 = at(i, c), x1 = at(i + 1, c), x2 = at(i + 2, c);
+        float xm1, x0, x1, x2;
+        if (i >= 1 && i + 2 < (le > ls ? le : frames)) {   // away from the loop seam and the ends: direct
+            const int16_t* q = d + (i - 1) * ch + c;
+            xm1 = (float)q[0]; x0 = (float)q[ch]; x1 = (float)q[2 * ch]; x2 = (float)q[3 * ch];
+        } else {
+            xm1 = at(i - 1, c); x0 = at(i, c); x1 = at(i + 1, c); x2 = at(i + 2, c);
+        }
         const float cc = (x1 - xm1) * 0.5f, vv = x0 - x1, w = cc + vv, a = w + vv + (x2 - x0) * 0.5f, b = w + a;
         return (((a * f - b) * f + cc) * f + x0) * (1.f / 32768.f);
     }
 };
+constexpr float kEndFadeFrames = 192.f;   // a one-shot that the pack did not fade fades over its last 4 ms
 }  // namespace
 
+int Instrument::lookupKey(int note, const float* p) const {
+    // the zone whose root is nearest the TUNED pitch: a quarter-tone E half-flat that sits closer to
+    // D# than to E is played from the D# recording, shifted less
+    if (p[TP_TUNED] <= 0.5f) return note;
+    return std::max(0, std::min(127, (int)std::lround(tunedPitch(note, p))));
+}
+
+bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk, int np, int note, float vel, const float* p,
+                              bool drum, float pan, StartMode mode) {
+    const SampleZone& z0 = *pk[0].z;
+    const SampleData& sa = set.samples[z0.sample];
+    if (sa.frames < 8) return false;
+    dropSampled(v);
+    SampleSetBank& bank = SampleSetBank::instance();
+    v.kind = KIND_SAMPLED;
+    v.active = true;
+    v.time = 0.f;
+    v.fadeTotal = v.fadeLeft = 0;
+    v.msSet = &set;
+    set.voices.fetch_add(1, std::memory_order_acq_rel);
+    set.lastUse.store(bank.clock(), std::memory_order_relaxed);
+    v.ms = &sa;
+    v.ms2 = (np > 1 && set.samples[pk[1].z->sample].frames >= 8) ? &set.samples[pk[1].z->sample] : nullptr;
+    v.msOneShot = drum || (z0.flags & ZONE_ONESHOT) || mode == START_AUX;
+    v.msUndamped = !drum && (z0.flags & ZONE_UNDAMPED);
+    v.msFixed = drum || (z0.flags & ZONE_FIXED_PITCH);
+    v.msFallback = false;
+    v.msChoke = z0.choke;
+    v.msEnv = 1.f;
+    v.msFadeIn = 1.f; v.msFadeInInc = 0.f;
+    v.msGlide = 0.f;
+    const int v127 = (int)(vel * 127.f + 0.5f);
+    v.msVel127 = (uint8_t)v127;
+    // hit-to-hit variation: level, pitch, tone and start point move a little, as no two strokes are
+    // the same. Drums always vary (a 16th-note hi-hat from one recording is the sound of a machine);
+    // melodic instruments by K4.
+    const float human = drum ? 0.6f : clampf(p[TP_K4], 0.f, 1.f);
+    const float gVar = dbToGain(v.rng.bi() * 1.5f * human);
+    const float detune = v.rng.bi() * (drum ? 10.f : 4.f) * human;   // cents
+    v.msTilt = v.rng.bi() * 0.25f * human;
+    v.msTiltL = v.msTiltR = 0.f;
+    const float vs = clampf(p[TP_VEL_SENS], 0.f, 1.f);
+    float gl[2], gr[2];
+    float level = 0.f;
+    for (int k = 0; k < (v.ms2 ? 2 : 1); ++k) {
+        const SampleZone& z = *pk[k].z;
+        const SampleData& sd = set.samples[z.sample];
+        // velocity inside the layer: from velGainLo at the bottom of its own range up to 1 at the top
+        // (inside a crossfade the curve continues past the layer's own range, so that the two layers'
+        // levels meet on one line instead of each staying flat)
+        const float span = (float)std::max(1, (int)z.curveHi - (int)z.curveLo);
+        const float tr = (float)(v127 - (int)z.curveLo) / span;
+        const bool inZone = v127 >= z.loVel && v127 <= z.hiVel;
+        const float t = inZone ? clampf(tr, -0.6f, 1.6f) : clampf(tr, 0.f, 1.f);
+        float g = std::max(0.02f, z.velGainLo + (1.f - z.velGainLo) * t);
+        g = 1.f - vs * (1.f - g);
+        g *= gVar * z.gain * set.gain * pk[k].w;
+        float pk2 = drum ? clampf(pan + z.pan, -1.f, 1.f) : clampf((note - 64) / 40.f * p[TP_K2] + z.pan, -1.f, 1.f);
+        if (sd.channels == 2) { gl[k] = g * std::min(1.f, 1.f - pk2); gr[k] = g * std::min(1.f, 1.f + pk2); }   // keep a stereo image
+        else { gl[k] = g * std::sqrt(0.5f * (1.f - pk2)) * 1.41421356f; gr[k] = g * std::sqrt(0.5f * (1.f + pk2)) * 1.41421356f; }
+        level += g;
+        const float rate = sd.rateRatio;
+        float inc = 1.f, rootLog = 0.f;
+        if (drum) inc = rate * std::exp2(((p[TP_K2] - 0.5f) * 24.f + (float)(note - z.root) - z.tuneCents * 0.01f + detune * 0.01f) / 12.f);
+        else if (v.msFixed) inc = rate * std::exp2((-z.tuneCents * 0.01f + detune * 0.01f) / 12.f);
+        else rootLog = std::log2(midiToHz((float)z.root + z.tuneCents * 0.01f - detune * 0.01f));
+        if (k == 0) { v.msGainL = gl[0]; v.msGainR = gr[0]; v.msRate = rate; v.msFixedInc = inc; v.msRootLog = rootLog; }
+        else { v.ms2GainL = gl[1]; v.ms2GainR = gr[1]; v.msRate2 = rate; v.msFixedInc2 = inc; v.msRootLog2 = rootLog; }
+    }
+    v.level = level * 0.3f;
+    // start point
+    int64_t off = 0;
+    if (mode == START_LEGATO) {
+        // a legato hand-over enters the new recording past its attack
+        if (z0.legatoOffset) off = z0.legatoOffset;
+        else if (sa.loopEnd > sa.loopStart) off = std::min<int64_t>(sa.loopStart, (int64_t)(0.09f * kSampleRate * sa.rateRatio));
+        else off = std::min<int64_t>((int64_t)(0.06f * kSampleRate * sa.rateRatio), sa.frames / 4);
+    } else {
+        off = z0.offset;
+        if (z0.offsetRand) off += (int64_t)(v.rng.next() % (z0.offsetRand + 1));
+        if (v.msOneShot && human > 0.f) off += (int64_t)(v.rng.uni() * 0.0005f * kSampleRate * human);
+    }
+    off = std::max<int64_t>(0, std::min<int64_t>(off, sa.frames - 8));
+    // each layer starts at its own phase alignment (SampleZone::alignOffset: a few ms; negative = later)
+    v.msPos = (double)(off + z0.alignOffset);
+    if (v.ms2) {
+        const SampleZone& z1 = *pk[1].z;
+        const int64_t off1 = off - (int64_t)z0.offset + (int64_t)z1.offset;
+        v.msPos2 = (double)std::min<int64_t>(off1 + z1.alignOffset, v.ms2->frames - 8);
+    }
+    // pitch
+    if (drum) {
+        v.logFreq = v.logTarget = std::log2(midiToHz((float)note));
+    } else {
+        v.logTarget = std::log2(midiToHz(tunedPitch(note, p)));
+        v.logFreq = v.logTarget;
+    }
+    // envelope and natural release: low notes ring a little longer after the key is let go
+    float decayTau = z0.decay > 0.f ? z0.decay : 0.f;
+    if (drum) {
+        float decayMul = expMap(p[TP_K3], 0.3f, 3.f);
+        if (decayMul < 0.9f) decayTau = decayTau > 0.f ? std::min(decayTau, 1.2f * decayMul) : 1.2f * decayMul;
+        v.amp.set(0.0003f, 1.f, 1.f, 0.03f);
+    } else if (mode == START_AUX) {
+        v.amp.set(0.0005f, 1.f, 1.f, 0.05f);
+    } else {
+        const float keyScale = clampf(std::exp2((60.f - (float)note) / 36.f), 0.75f, 1.5f);
+        const float rel = z0.releaseTime > 0.f ? z0.releaseTime : std::max(0.02f, p[TP_AMP_R]) * keyScale;
+        v.amp.set(std::max(0.0008f, p[TP_AMP_A]), p[TP_AMP_D], p[TP_AMP_S], rel);
+    }
+    v.amp.value = 0.f;
+    v.amp.gate(true);
+    v.fL.reset(); v.fR.reset();
+    v.msEnvCoef = decayTau > 0.f ? std::exp(-1.f / (decayTau * kSampleRate)) : 1.f;
+    // the prefetch thread follows the voice through a mapped recording
+    v.msStream = bank.streamOpen(sa, std::max<int64_t>(0, (int64_t)v.msPos));
+    v.msStream2 = v.ms2 ? bank.streamOpen(*v.ms2, std::max<int64_t>(0, (int64_t)v.msPos2)) : -1;
+    return true;
+}
+
+void Instrument::startFallback(Voice& v, int sid, int note, float vel, const float* p) {
+    dropSampled(v);
+    v.kind = KIND_SAMPLED;
+    v.active = true;
+    v.msFallback = true;
+    v.msSetId = sid;
+    v.time = 0.f;
+    v.fadeTotal = v.fadeLeft = 0;
+    v.msOneShot = v.msUndamped = v.msFixed = false;
+    v.msFadeIn = 1.f; v.msFadeInInc = 0.f; v.msGlide = 0.f; v.msEnv = 1.f; v.msEnvCoef = 1.f;
+    v.msVel127 = (uint8_t)(vel * 127.f + 0.5f);
+    for (int h = 0; h < 6; ++h) v.ph[h] = 0.f;
+    v.logTarget = v.logFreq = std::log2(midiToHz(tunedPitch(note, p)));
+    if (samplePackFallback(sid) == FALLBACK_STRUCK) v.amp.set(0.002f, 1.f, 1.f, std::max(0.05f, p[TP_AMP_R]));
+    else v.amp.set(std::max(0.01f, p[TP_AMP_A]), p[TP_AMP_D], p[TP_AMP_S], std::max(0.05f, p[TP_AMP_R]));
+    v.amp.value = 0.f;
+    v.amp.gate(true);
+    v.fL.reset(); v.fR.reset();
+    v.level = vel * 0.3f;
+    fallbackActive_ = true;
+    ++stats_.fallbackNotes;
+}
+
+void Instrument::releaseSampled(Voice& v, const float* p) {
+    v.amp.gate(false);
+    if (!p || v.msFallback || v.msOneShot || !v.msSet || !v.msSet->hasRelease) return;
+    triggerAux(*v.msSet, v.msSetId, v.note, v.vel, TRIG_RELEASE, v.time, v.live, p);
+}
+
+void Instrument::triggerAux(const SampleSet& set, int sid, int note, float vel, uint8_t trigger, float heldSeconds, bool live,
+                            const float* p) {
+    ZonePick pk[2];
+    const int key = trigger == TRIG_RELEASE ? lookupKey(note, p) : note;
+    const int np = set.select(key, (int)(vel * 127.f + 0.5f), trigger, rng_.next(), nullptr, pk);
+    if (np == 0) return;
+    // release noise is quieter after a long note (rtDecay dB per second held)
+    const float att = pk[0].z->rtDecay > 0.f ? dbToGain(-pk[0].z->rtDecay * heldSeconds) : 1.f;
+    if (att < 0.01f) return;
+    Voice* nv = allocVoice(KIND_SAMPLED);
+    nv->note = note; nv->vel = vel; nv->live = live; nv->held = false; nv->sustained = false;
+    nv->age = ++ageCounter_;
+    nv->rng = Rng(rng_.next());
+    if (!startSampled(*nv, set, pk, np, note, vel, p, false, 0.f, START_AUX)) { endVoice(*nv); return; }
+    nv->msSetId = sid;
+    nv->msGainL *= att; nv->msGainR *= att; nv->ms2GainL *= att; nv->ms2GainR *= att;
+    ++stats_.releaseSamples;
+}
+
+Voice* Instrument::handOver(Voice& from, int note, float vel, const float* p, float xf, float glide, bool legatoStart) {
+    const float target = std::log2(midiToHz(tunedPitch(note, p)));
+    auto glideOnly = [&]() -> Voice* {
+        from.note = note; from.logTarget = target; from.msGlide = glide > 0.f ? glide : 0.001f;
+        return &from;
+    };
+    const int sid = from.msSetId;
+    const SampleSet* set = SampleSetBank::instance().get(sid);
+    if (!set) return glideOnly();   // a stand-in voice while the pack loads: it glides
+    ZonePick pk[2];
+    const int v127 = (int)(vel * 127.f + 0.5f);
+    int np = (legatoStart && set->hasLegato) ? set->select(lookupKey(note, p), v127, TRIG_LEGATO, rng_.next(), nullptr, pk) : 0;
+    const bool recorded = np > 0;   // a recorded legato onset plays from its start
+    if (!np) np = set->select(lookupKey(note, p), v127, TRIG_ATTACK, rng_.next(), lastRr_, pk);
+    if (!np) return glideOnly();
+    Voice* nv = allocVoice(KIND_SAMPLED);
+    if (nv == &from) return glideOnly();
+    nv->note = note; nv->vel = vel; nv->live = from.live; nv->held = from.held; nv->sustained = from.sustained;
+    nv->age = ++ageCounter_;
+    nv->rng = Rng(rng_.next());
+    if (!startSampled(*nv, *set, pk, np, note, vel, p, false, 0.f, recorded ? START_ATTACK : START_LEGATO)) { endVoice(*nv); return glideOnly(); }
+    nv->msSetId = sid;
+    // continuity: the new recording starts at the old note's pitch and both glide to the new one; the
+    // envelope, the vibrato phase and its fade-in carry on (no new attack, no vibrato restart)
+    nv->logFreq = from.logFreq; nv->logTarget = target; nv->msGlide = glide;
+    from.logTarget = target; from.msGlide = glide > 0.f ? glide : 0.001f;
+    from.note = note;
+    if (!recorded) {
+        nv->amp.value = from.amp.value;
+        nv->amp.stage = from.amp.stage == Adsr::Idle ? Adsr::Sustain : from.amp.stage;
+    }
+    nv->time = from.time; nv->lfoPh = from.lfoPh;
+    nv->msFadeIn = 0.f; nv->msFadeInInc = 1.f / std::max(1.f, xf * kSampleRate);
+    beginFade(from, xf);
+    return nv;
+}
+
+void Instrument::monoSampledOn(int note, float vel, bool live, const float* p, const SampleBuffer* smp, const TrackData* td) {
+    Voice& cur = voices_[monoVoice_];
+    const bool legato = cur.active && cur.held && cur.kind == KIND_SAMPLED && cur.fadeTotal == 0;
+    if (legato) {
+        // legato: the new note's recording takes over from the sounding one without a new attack
+        const float glide = p[TP_GLIDE] > 0.001f ? p[TP_GLIDE] : 0.04f;
+        Voice* nv = handOver(cur, note, vel, p, clampf(glide * 1.5f, 0.035f, 0.2f), glide, true);
+        if (nv && nv != &cur) { monoVoice_ = (int)(nv - voices_); ++stats_.legatoTransitions; }
+        return;
+    }
+    // a detached note: the previous one keeps its natural release; portamento from it when GLIDE is set
+    const bool porta = cur.active && cur.kind == KIND_SAMPLED && p[TP_GLIDE] > 0.001f;
+    const float from = cur.logFreq;
+    Voice* v = allocVoice(KIND_SAMPLED);
+    startVoice(*v, note, vel, live, p, smp, td, true);
+    if (v->active) {
+        monoVoice_ = (int)(v - voices_);
+        if (porta) v->logFreq = from;
+    }
+}
+
+float Instrument::sampledPitch(Voice& v, const float* p, float bend, int m) {
+    const float gt = v.msGlide > 0.f ? v.msGlide : p[TP_GLIDE];
+    if (gt > 0.001f) v.logFreq += (v.logTarget - v.logFreq) * (1.f - std::exp(-(float)m / (gt * 0.35f * kSampleRate)));
+    else v.logFreq = v.logTarget;
+    float vib = 0.f;
+    const float depth = p[TP_LFO_PITCH];
+    if (depth > 0.001f) {
+        // vibrato that grows in: nothing for the first half of LFO_DELAY, then a smooth rise over about
+        // LFO_DELAY; the rate settles from slightly slower, as a player's does
+        const float d = p[TP_LFO_DELAY];
+        float amt = 1.f;
+        if (d > 0.001f) { const float x = clampf((v.time - 0.5f * d) / std::max(0.12f, d), 0.f, 1.f); amt = x * x * (3.f - 2.f * x); }
+        vib = sin01(v.lfoPh) * amt * depth / 1200.f;
+        v.lfoPh += p[TP_LFO_RATE] * (0.88f + 0.12f * amt) * (float)m / kSampleRate;
+        if (v.lfoPh >= 1.f) v.lfoPh -= 1.f;
+    }
+    return v.logFreq + bend / 12.f + vib;
+}
+
 void Instrument::renderSampled(Voice& v, float* L, float* R, int n, const float* p, float bend) {
-    const SampleData& sd = *v.ms;
-    const PcmReader rd{sd.pcm.data(), sd.channels, sd.frames, sd.loopStart, sd.loopEnd};
-    const bool looped = sd.loopEnd > sd.loopStart;
-    const double loopLen = (double)(sd.loopEnd - sd.loopStart);
+    if (v.msFallback) { renderFallback(v, L, R, n, p, bend); return; }
+    const SampleData& sa = *v.ms;
+    const SampleData* sb = v.ms2;
+    const PcmReader ra{sa.data(), sa.channels, sa.frames, sa.loopStart, sa.loopEnd};
+    PcmReader rb;
+    if (sb) rb = PcmReader{sb->data(), sb->channels, sb->frames, sb->loopStart, sb->loopEnd};
+    const bool loopA = sa.loopEnd > sa.loopStart, loopB = sb && sb->loopEnd > sb->loopStart;
+    const double lenA = (double)(sa.loopEnd - sa.loopStart), lenB = sb ? (double)(sb->loopEnd - sb->loopStart) : 0.0;
     const float dtS = 1.f / kSampleRate;
-    const float glideCoef = p[TP_GLIDE] > 0.001f ? 1.f - std::exp(-(float)kControl / (p[TP_GLIDE] * 0.35f * kSampleRate)) : 1.f;
     // tone: velocity darkens soft notes (K1), CUTOFF is the overall tone
     float cutoff = p[TP_CUTOFF];
     if (!v.msFixed && p[TP_K1] > 0.001f) cutoff = std::min(cutoff, 18000.f * std::exp2(-p[TP_K1] * 4.f * (1.f - v.vel)));
@@ -665,39 +1067,163 @@ void Instrument::renderSampled(Voice& v, float* L, float* R, int n, const float*
         v.fL.set(cutoff, std::min(p[TP_RESONANCE], 0.5f));
         v.fR.a1 = v.fL.a1; v.fR.a2 = v.fL.a2; v.fR.a3 = v.fL.a3; v.fR.g = v.fL.g; v.fR.k = v.fL.k;
     }
-    const float lfoDepth = p[TP_LFO_PITCH];
+    const float tiltC = 0.279f;   // one-pole low-pass at 2.5 kHz: the tilt pivots there
+    const bool tilt = v.msTilt != 0.f;
+    bool aliveA = v.msPos < (double)(sa.frames - 1);
+    bool aliveB = sb && v.msPos2 < (double)(sb->frames - 1);
+    float pk = 0.f;
     for (int i0 = 0; i0 < n; i0 += kControl) {
         const int m = std::min(kControl, n - i0);
-        double inc;
+        double incA, incB = 0.0;
         if (v.msFixed) {
-            inc = v.msFixedInc;
+            incA = v.msFixedInc; incB = v.msFixedInc2;
         } else {
-            v.logFreq += (v.logTarget - v.logFreq) * glideCoef;
-            float lfo = 0.f;
-            if (lfoDepth > 0.001f) {
-                const float fade = p[TP_LFO_DELAY] > 0.001f ? clampf(v.time / p[TP_LFO_DELAY], 0.f, 1.f) : 1.f;
-                lfo = sin01(v.lfoPh) * fade;
-                v.lfoPh += p[TP_LFO_RATE] * m * dtS; if (v.lfoPh >= 1.f) v.lfoPh -= 1.f;
-            }
-            inc = (double)v.msRate * std::exp2((double)(v.logFreq + bend / 12.f + lfo * lfoDepth / 1200.f - v.msRootLog));
+            const float lf = sampledPitch(v, p, bend, m);
+            incA = (double)v.msRate * std::exp2((double)(lf - v.msRootLog));
+            if (sb) incB = (double)v.msRate2 * std::exp2((double)(lf - v.msRootLog2));
         }
         for (int k = 0; k < m; ++k) {
             const int i = i0 + k;
-            if (looped && v.msPos >= (double)sd.loopEnd) v.msPos -= loopLen;
-            if (v.msPos >= (double)(sd.frames - 1)) { v.amp.kill(); break; }
-            float sL, sR;
-            if (sd.channels == 2) { sL = rd.read(v.msPos, 0); sR = rd.read(v.msPos, 1); }
-            else { sL = sR = rd.read(v.msPos, 0); }
-            v.msPos += inc;
+            float aL = 0.f, aR = 0.f, bL = 0.f, bR = 0.f;
+            if (aliveA) {
+                if (loopA && v.msPos >= (double)sa.loopEnd) v.msPos -= lenA;
+                if (v.msPos >= (double)(sa.frames - 1)) aliveA = false;
+                else {
+                    if (sa.channels == 2) { aL = ra.read(v.msPos, 0); aR = ra.read(v.msPos, 1); }
+                    else { aL = aR = ra.read(v.msPos, 0); }
+                    if (!loopA) { const float e = (float)((double)(sa.frames - 1) - v.msPos) * (1.f / kEndFadeFrames); if (e < 1.f) { aL *= e; aR *= e; } }
+                    v.msPos += incA;
+                }
+            }
+            if (aliveB) {
+                if (loopB && v.msPos2 >= (double)sb->loopEnd) v.msPos2 -= lenB;
+                if (v.msPos2 >= (double)(sb->frames - 1)) aliveB = false;
+                else {
+                    if (sb->channels == 2) { bL = rb.read(v.msPos2, 0); bR = rb.read(v.msPos2, 1); }
+                    else { bL = bR = rb.read(v.msPos2, 0); }
+                    if (!loopB) { const float e = (float)((double)(sb->frames - 1) - v.msPos2) * (1.f / kEndFadeFrames); if (e < 1.f) { bL *= e; bR *= e; } }
+                    v.msPos2 += incB;
+                }
+            }
+            if (!aliveA && !aliveB) { endVoice(v); return; }
+            float sL = aL * v.msGainL + bL * v.ms2GainL, sR = aR * v.msGainR + bR * v.ms2GainR;
+            if (tilt) {
+                v.msTiltL += tiltC * (sL - v.msTiltL); v.msTiltR += tiltC * (sR - v.msTiltR);
+                sL += v.msTilt * (sL - v.msTiltL); sR += v.msTilt * (sR - v.msTiltR);
+            }
             if (filtered) { sL = v.fL.process(sL, fmode); sR = v.fR.process(sR, fmode); }
             v.msEnv *= v.msEnvCoef;
-            const float a = v.amp.next() * v.msEnv * 0.32f;
-            L[i] += sL * a * v.msGainL;
-            R[i] += sR * a * v.msGainR;
+            float a = v.amp.next() * v.msEnv * 0.32f;
+            if (v.msFadeIn < 1.f) { v.msFadeIn = std::min(1.f, v.msFadeIn + v.msFadeInInc); a *= sin01(v.msFadeIn * 0.25f); }
+            sL *= a; sR *= a;
+            L[i] += sL; R[i] += sR;
+            pk = std::max(pk, std::fabs(sL) + std::fabs(sR));
         }
         v.time += m * dtS;
-        if (!v.amp.active() || v.msEnv < 1e-4f) { v.active = false; v.held = false; return; }
+        if (!v.amp.active() || v.msEnv < 1e-4f) { endVoice(v); return; }
     }
+    SampleSetBank& bank = SampleSetBank::instance();
+    bank.streamPos(v.msStream, (int64_t)v.msPos);
+    bank.streamPos(v.msStream2, (int64_t)v.msPos2);
+    v.level = std::max(pk * 2.f, v.level * 0.8f);
+}
+
+void Instrument::renderFallback(Voice& v, float* L, float* R, int n, const float* p, float bend) {
+    // A light stand-in while the pack loads: a few harmonics, decaying like a struck string or held
+    // like a bowed/blown one. It follows the same pitch, glide, vibrato and envelope as the samples.
+    const bool struck = samplePackFallback(v.msSetId) == FALLBACK_STRUCK;
+    const float dtS = 1.f / kSampleRate;
+    const float vs = clampf(p[TP_VEL_SENS], 0.f, 1.f);
+    const float velG = (1.f - vs) + vs * std::pow(v.vel, 1.4f);
+    float pk = 0.f;
+    for (int i0 = 0; i0 < n; i0 += kControl) {
+        const int m = std::min(kControl, n - i0);
+        const float f = std::exp2(sampledPitch(v, p, bend, m));
+        float amp[6], inc[6];
+        int H = 0;
+        for (int h = 1; h <= 6; ++h) {
+            const float fh = f * (float)h;
+            if (fh > 12000.f) break;
+            amp[H] = struck ? std::pow((float)h, -1.3f) * std::exp(-v.time * (0.9f + 0.9f * h)) : (h == 1 ? 1.f : 0.6f / (float)h);
+            inc[H] = fh * dtS;
+            ++H;
+        }
+        for (int k = 0; k < m; ++k) {
+            float s = 0.f;
+            for (int h = 0; h < H; ++h) { s += sin01(v.ph[h]) * amp[h]; v.ph[h] += inc[h]; if (v.ph[h] >= 1.f) v.ph[h] -= 1.f; }
+            float a = v.amp.next() * 0.32f * 0.35f * velG;
+            if (v.msFadeIn < 1.f) { v.msFadeIn = std::min(1.f, v.msFadeIn + v.msFadeInInc); a *= sin01(v.msFadeIn * 0.25f); }
+            const float o = s * a;
+            L[i0 + k] += o; R[i0 + k] += o;
+            pk = std::max(pk, 2.f * std::fabs(o));
+        }
+        v.time += m * dtS;
+        if (!v.amp.active() || (struck && v.time > 6.f)) { endVoice(v); return; }
+    }
+    v.level = std::max(pk * 2.f, v.level * 0.8f);
+}
+
+void Instrument::sympathetic(float* L, float* R, int n, const float* p, const SampleSet* set) {
+    // Open strings of a piano ring with what is played while the sustain pedal holds the dampers off:
+    // one comb (a string: delay line at its period, a damping low-pass, a loop gain for its decay) per
+    // note A1..G#5, tuned to the track's tuning (maqam quarter tones included). Strings whose own note
+    // is sounding take no input (that string is already in the recording). With the pedal up the
+    // dampers stop them within ~0.1 s, and the bank costs nothing once it is quiet.
+    // Level: a string driven at its exact pitch settles at -20 dB x SYMPATHY/0.3 of its input, so a
+    // played note's partials leave a halo some 25-35 dB under the note in the strings that share them.
+    (void)set;
+    const float amount = clampf(p[TP_SYMPATHY], 0.f, 1.f);
+    const bool pedal = sustain_;
+    if (!pedal && resoQuietCount_ == kResoStrings) return;
+    bool sounding[kResoStrings] = {false};
+    for (auto& v : voices_) {
+        if (!v.active || v.fadeTotal > 0 || v.kind != KIND_SAMPLED || v.msOneShot) continue;
+        const int s = v.note - kResoFirst;
+        if (s >= 0 && s < kResoStrings) sounding[s] = true;
+    }
+    constexpr int mask = kResoLen - 1;
+    const float lpA = 0.55f;
+    const float lpDelay = (1.f - lpA) / lpA;   // the damping filter's own delay at low frequencies
+    float x[kMaxBlock], oL[kMaxBlock], oR[kMaxBlock];
+    for (int i = 0; i < n; ++i) { x[i] = 0.5f * (L[i] + R[i]); oL[i] = oR[i] = 0.f; }
+    float e = 0.f;
+    for (int s = 0; s < kResoStrings; ++s) {
+        const int note = kResoFirst + s;
+        const float t60u = clampf(4.f * std::exp2(-(float)(note - 45) / 24.f), 1.2f, 6.f);
+        const float d = clampf((float)kSampleRate / midiToHz(tunedPitch(note, p)) - lpDelay, 2.f, (float)kResoLen - 3.f);
+        const float gU = std::pow(10.f, -3.f * d / ((float)kSampleRate * t60u));
+        const float gT = pedal ? gU : std::pow(10.f, -3.f * d / ((float)kSampleRate * 0.08f));
+        const float sendT = (pedal && !sounding[s]) ? amount * (1.f - gU) * 0.4f : 0.f;
+        if (sendT == 0.f && resoSend_[s] == 0.f && resoQuiet_[s]) { resoG_[s] = gT; continue; }   // silent: nothing to compute
+        if (resoQuiet_[s]) { resoQuiet_[s] = false; --resoQuietCount_; }
+        const int di = (int)d;
+        const float fr = d - (float)di;
+        float* buf = resoBuf_ + s * kResoLen;
+        float g = resoG_[s], send = resoSend_[s], lp = resoLp_[s];
+        const float gInc = (gT - g) / (float)n, sInc = (sendT - send) / (float)n;
+        float* o = (s & 1) ? oR : oL;
+        int w = resoW_;
+        float es = 0.f;
+        for (int i = 0; i < n; ++i) {
+            // read d samples back (linear interpolation between d+1 and d)
+            const float y = buf[(w - di) & mask] * (1.f - fr) + buf[(w - di - 1) & mask] * fr;
+            lp += lpA * (y - lp);
+            g += gInc; send += sInc;
+            buf[w] = x[i] * send + g * lp;
+            o[i] += lp;
+            es += std::fabs(lp);
+            w = (w + 1) & mask;
+        }
+        resoG_[s] = gT; resoSend_[s] = sendT; resoLp_[s] = lp;
+        if (es < 1e-7f * n && sendT == 0.f) {
+            std::memset(buf, 0, sizeof(float) * kResoLen); resoLp_[s] = 0.f;
+            resoQuiet_[s] = true; ++resoQuietCount_;
+        }
+        e += es;
+    }
+    resoW_ = (resoW_ + n) & mask;
+    for (int i = 0; i < n; ++i) { L[i] += oL[i] + 0.35f * oR[i]; R[i] += oR[i] + 0.35f * oL[i]; }
+    resoEnergy_ = e / (float)n;
 }
 
 }  // namespace nigun
