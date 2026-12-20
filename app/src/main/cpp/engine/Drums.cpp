@@ -190,7 +190,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
         case 41: case 43: case 45: case 47: case 48: case 50: {  // toms low -> high
             static const float base[] = {82, 98, 110, 131, 147, 175};
             int idx = note == 41 ? 0 : note == 43 ? 1 : note == 45 ? 2 : note == 47 ? 3 : note == 48 ? 4 : 5;
-            const float tk = jazz ? 1.25f : rock ? 0.9f : wedding ? 1.12f : 1.f;
+            const float tk = jazz ? 1.32f : rock ? 0.9f : wedding ? 1.12f : 1.f;
             const float td = jazz ? 1.4f : rock ? 1.35f : wedding ? 0.7f : 1.f;
             if (ac) { membrane(base[idx] * tk, 0.45f * td, 0.5f, 0.03f, 1.5f, 0.3f); noise(0.15f, 0.04f, 1800, 0.7f, 2); s.clickAmp = 0.2f; }
             else { membrane(base[idx] * 0.9f, 0.5f, 1.3f, 0.06f, 1.0f, 0.f); s.clickAmp = 0.15f; }
@@ -219,7 +219,7 @@ void makeDrumSpec(int note, int kit, float tune, float decayMul, float tone, flo
             s.gain = 0.5f; s.pan = note == 57 ? 0.45f : -0.35f;
             break;
         case 51: case 59:  // ride
-            metal(0.5f, jazz ? 2.8f : 1.8f, jazz ? 1.28f : 1.35f, 6000); noise(0.18f, 0.9f, 9000, 0.6f, 1);
+            metal(0.5f, jazz ? 3.4f : 1.8f, jazz ? 1.18f : 1.35f, 6000); noise(0.18f, 0.9f, 9000, 0.6f, 1);
             s.modes[0] = {2650.f * tr, 1.2f * decayMul, 0.12f}; s.gain = 0.45f; s.pan = 0.4f;
             break;
         case 53:  // ride bell
