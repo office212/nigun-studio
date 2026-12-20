@@ -147,7 +147,7 @@ class StyleLibraryTest {
 
     @Test fun everyRhythmGetsABand() {
         val all = RhythmLibrary.all
-        assertEquals(270, all.size)
+        assertEquals(272, all.size)
         for (r in all) {
             val s = StyleLibrary.forRhythm(r)
             assertEquals(r.id, s.rhythmId)
