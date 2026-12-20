@@ -297,6 +297,8 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // no two bow strokes alike: speed and weight vary a little
             v.excG[0] = 1.f + 0.06f * v.rng.bi();
             v.excG[1] = 1.f + 0.06f * v.rng.bi();
+            // more bow weight and speed: sharper slip corners, a brighter string
+            v.tone.setCutoff(expMap(vel, 2200.f, 14000.f));
             // intonation listener (see renderModel): fresh crossing history, the learned correction stays
             v.ph[2] = 0.f; v.ph[3] = 0.f; v.ph[4] = -1.f;
             if (!wasActive) v.ph[5] = 0.f;
@@ -326,7 +328,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.chiffF.set(std::min(10000.f, f0 * 3.5f), 0.6f);
             // the ney rises into the note (a little differently each time)
             v.scoop = -p[TP_K6] * 1.5f * (1.f + 0.2f * v.rng.bi());
-            v.tone.setCutoff(expMap(p[TP_K4], 2500.f, 12000.f));
+            v.tone.setCutoff(expMap(p[TP_K4], 2500.f, 12000.f) * (0.6f + 0.8f * vel));   // a stronger breath is brighter
             v.body[1].setLowpass(7000.f, 0.6f);
             v.lp[2].a = std::exp(-kTwoPi * 9.f / kSampleRate);    // slow turbulence of the air stream
             v.lp[3].a = 0.35f;                                      // losses of the bore seen by the breath noise
@@ -387,7 +389,8 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             P.strokeDir = dir; P.lastStroke = P.clock;
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
-            const float hard = clampf(p[TP_K2] * (0.3f + 0.7f * vel) * (dir ? 0.85f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
+            // a harder stroke releases the string faster (brighter) and from further aside (louder)
+            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.85f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -402,7 +405,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             }
             beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (1.f + 0.15f * v.rng.bi()), 0.04f, 0.45f);
             v.pickD = beta;
-            v.riseLen = expMap(1.f - hard, 0.00018f, 0.002f) * kSampleRate;
+            v.riseLen = expMap(1.f - hard, 0.00015f, 0.003f) * kSampleRate;
             // lines: every string of the course; with two polarizations when there are lines to spare
             // (vertical: coupled to the top, louder, shorter; horizontal: weaker, rings longer)
             int str[4], pol[4], L = 0;
@@ -666,7 +669,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float nv = dv * bowTable(dv, sl) * c;
                     v.dl[0].write(bridgeRefl + nv);
                     v.dl[1].write(nutRefl + nv);
-                    out[k] = (bridgeOut + rosin * hair * e * c * maxVel * 3.f) * gain * kBowedOut[v.variant];
+                    out[k] = v.tone.process(bridgeOut + rosin * hair * e * c * maxVel * 3.f) * gain * kBowedOut[v.variant];
                     // intonation listener: upward zero crossings of the string's fundamental
                     const float yl = v.fR.process(bridgeOut, 2);
                     v.ph[3] += 1.f;
@@ -755,7 +758,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 if (v.dlLen[2] < 0.f) v.dlLen[2] = Dn;
                 float d0 = v.dlLen[0], d1 = v.dlLen[1], d2 = v.dlLen[2];
                 const float dd0 = (Db - d0) * invM, dd1 = (Dj - d1) * invM, dd2 = (Dn - d2) * invM;
-                const float maxP = (0.85f + 0.3f * p[TP_K2] + 0.15f * v.vel) * v.excG[0];
+                const float maxP = (0.78f + 0.3f * p[TP_K2] + 0.3f * v.vel) * v.excG[0];
                 const float noise = (0.04f + 0.4f * p[TP_K3]) * (reg == 1 ? 1.4f : 1.f) * v.excG[1];
                 const float endRefl = 0.45f + 0.25f * p[TP_K7];
                 // the audible air: a ney is played with much more of it than an orchestral flute
