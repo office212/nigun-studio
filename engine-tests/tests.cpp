@@ -996,6 +996,7 @@ TEST(models_stay_stable_under_random_settings) {
 
 // ---------------------------------------------------------------- multisample instrument (SampleSet.h)
 static const char* kAssets = FIXTURE_DIR "/../../app/src/main/assets";
+#include "percussion_tests.inc"
 
 // Frequency by linear-interpolated rising zero crossings over a window (sub-cent on clean tones).
 static double zeroCrossHz(const std::vector<float>& x, size_t a, size_t b) {

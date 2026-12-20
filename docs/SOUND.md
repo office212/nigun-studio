@@ -29,7 +29,9 @@ kept while the app runs; only the packs a project uses take memory.
 Drum kits are hybrid: a kit with the percussion pack plays the recorded strokes it has and
 synthesises the rest, so every rhythm and step-sequencer row still plays. The **kick, ride, riq,
 daf, bendir, mazhar, tabl, poyk** and the darbuka roll stay synthesised: VCSL has no recording of
-them (its bass drums are orchestral).
+them (its bass drums are orchestral). The synthesised Arabic strokes (modal models calibrated
+against the VCSL darbuka and frame drums, left and right hands, rolls that last as long as their note,
+levels matched to the recorded strokes) are described and measured in [PERCUSSION.md](PERCUSSION.md).
 
 **Oud, qanun and ney stay synthesised.** No multisampled oud, qanun or ney with a licence that could
 be verified at the source (CC0, or CC BY with clear attribution) was reachable from here, and

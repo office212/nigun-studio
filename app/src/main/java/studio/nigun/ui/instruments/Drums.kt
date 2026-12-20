@@ -320,6 +320,8 @@ object FrameDrums {
     val daf = FrameSpec(98, 99, 100, Jingles.RINGS, Mat.cedar, Mat.goatSkin, false, skinFrac = 0.9f)
     val bendir = FrameSpec(101, 102, null, Jingles.NONE, Mat.maple, Mat.goatSkin, false, snares = true, skinFrac = 0.9f, sizeFrac = 0.95f)
     val mazhar = FrameSpec(103, 104, 104, Jingles.BIG_ZILS, Mat.mahogany, Mat.goatSkin, false, skinFrac = 0.78f)
+    /** katem: a deep frame drum without jingles or snares (preset perc.katem, drawn on the bendir's stage) */
+    val katem = FrameSpec(114, 115, null, Jingles.NONE, Mat.walnut, Mat.goatSkin, false, skinFrac = 0.92f)
 
     fun of(id: String) = when (id) {
         "riq" -> riq; "daf" -> daf; "bendir" -> bendir; else -> mazhar
@@ -345,7 +347,7 @@ object FrameDrums {
 
 @Composable
 fun FrameDrumView(pc: Player, id: String, modifier: Modifier = Modifier) {
-    val spec = FrameDrums.of(id)
+    val spec = if (pc.track?.presetId == "perc.katem") FrameDrums.katem else FrameDrums.of(id)
     var box by remember { mutableStateOf(Size(1f, 1f)) }
     val held = remember { HashMap<Long, Int>() }
     val lastShake = remember { longArrayOf(0L) }
@@ -653,7 +655,8 @@ object PercussionPads {
     fun of(id: String): List<PadSound> = when (id) {
         "darbuka" -> listOf(PadSound(84, R.string.play_doum), PadSound(85, R.string.play_tek), PadSound(86, R.string.play_ka),
             PadSound(87, R.string.play_slap), PadSound(108, R.string.play_pop), PadSound(107, R.string.play_roll))
-        "riq" -> listOf(PadSound(96, R.string.play_doum), PadSound(97, R.string.play_tak), PadSound(88, R.string.play_jingle))
+        "riq" -> listOf(PadSound(96, R.string.play_doum), PadSound(97, R.string.play_tak), PadSound(88, R.string.play_jingle),
+            PadSound(116, R.string.play_tik), PadSound(117, R.string.play_shake))
         "daf" -> listOf(PadSound(98, R.string.play_doum), PadSound(99, R.string.play_tak), PadSound(100, R.string.play_jingle))
         "bendir" -> listOf(PadSound(101, R.string.play_doum), PadSound(102, R.string.play_tak))
         "mazhar" -> listOf(PadSound(103, R.string.play_doum), PadSound(104, R.string.play_jingle))
