@@ -27,7 +27,15 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import studio.nigun.model.Chord
+import studio.nigun.model.baseTuning
+import studio.nigun.stepMandal
 import studio.nigun.model.diatonicChord
 import studio.nigun.ui.components.StudioButton
 import studio.nigun.ui.theme.C
@@ -608,6 +616,61 @@ class BoardGeo(val box: Size, val style: BoardStyle, val count: Int) {
 
 @Composable
 fun StringBoardView(pc: Player, style: BoardStyle, modifier: Modifier = Modifier) {
+    if (style == BoardStyle.QANUN) {
+        Column(modifier) {
+            MandalRow(pc)
+            BoardCanvas(pc, style, Modifier.weight(1f))
+        }
+    } else BoardCanvas(pc, style, modifier)
+}
+
+/**
+ * The qanun's mandals: one lever per course group (pitch class of the maqam, tonic first). A tap on the
+ * upper / lower half flips it one stop up / down (quarter tones for the Arabic schools, Holdrian commas for
+ * the Turkish; the maqam's own tuning of the course is always one of the stops), while playing: the
+ * project's tuning changes at once and the next notes struck sound at the new pitch. The dots show the
+ * stops, the lit one is where the lever is.
+ */
+@Composable
+fun MandalRow(pc: Player) {
+    val p = pc.project
+    val m = studio.nigun.model.Maqamat.forScale(p.scale)
+    val semis = m?.let { (it.ascending.map { d -> d.semi } + (it.descending?.map { d -> d.semi } ?: emptyList())).distinct().sorted() }
+        ?: p.scale.intervals.toList()
+    val tuning = p.tuning()
+    val base = p.baseTuning()
+    val upDesc = androidx.compose.ui.res.stringResource(studio.nigun.R.string.mq_mandal_up, "")
+    val downDesc = androidx.compose.ui.res.stringResource(studio.nigun.R.string.mq_mandal_down, "")
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF2A1A0E)).padding(horizontal = 6.dp, vertical = 3.dp).testTag("qanun.mandals"),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (semi in semis) {
+            val k = Math.floorMod(p.keyRoot + semi, 12)
+            val cents = tuning[k]
+            val stops = studio.nigun.model.Mandals.positions(p.school, base[k])
+            val at = stops.indexOfFirst { abs(it - cents) < 0.5f }
+            val name = studio.nigun.model.NOTE_NAMES_SHARP[k] + studio.nigun.model.centsMark(cents)
+            Column(Modifier.width(54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFFE8C068), Color(0xFF9A6A2A)))), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(22.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { pc.vm.stepMandal(k, 1) }
+                    .semantics { contentDescription = upDesc + name }.testTag("mandal.up.$k"), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("▲", color = Color(0xFF2A1A0E), fontSize = 11.sp)
+                }
+                Text(name, color = Color(0xFF1A0E06), fontSize = 12.sp, maxLines = 1, modifier = Modifier.testTag("mandal.label.$k"))
+                Text(String.format("%+.0f¢", cents), color = Color(0xFF3A2414), fontSize = 10.sp, maxLines = 1)
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    stops.forEachIndexed { i, _ -> Box(Modifier.size(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (i == at) Color(0xFF2A1A0E) else Color(0x552A1A0E))) }
+                }
+                Box(Modifier.fillMaxWidth().height(22.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { pc.vm.stepMandal(k, -1) }
+                    .semantics { contentDescription = downDesc + name }.testTag("mandal.down.$k"), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("▼", color = Color(0xFF2A1A0E), fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardCanvas(pc: Player, style: BoardStyle, modifier: Modifier = Modifier) {
     var box by remember { mutableStateOf(Size(1f, 1f)) }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val held = remember { HashMap<Long, Int>() }                 // pointer -> sounding note

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mq_title">מקאם</string>
+    <string name="mq_search_hint">חיפוש מקאם: ראסט, راست, Rast…</string>
+    <string name="mq_none">אין מקאם בשם הזה</string>
+    <string name="mq_use">לנגן את השיר שלי במקאם הזה</string>
+    <string name="mq_in_song">השיר שלך במקאם הזה</string>
+    <string name="mq_lower">ג\'נס תחתון</string>
+    <string name="mq_upper">ג\'נס עליון</string>
+    <string name="mq_on">%1$s על %2$s</string>
+    <string name="mq_ghammaz">ע\'מז</string>
+    <string name="mq_emphasis">לעצור כאן</string>
+    <string name="mq_passing">לעבור הלאה</string>
+    <string name="mq_keyboard">על המקלדת</string>
+    <string name="mq_neck">על צוואר העוד (מהטוניקה לאוקטבה, בלי שריגים)</string>
+    <string name="mq_neck_up">בעלייה</string>
+    <string name="mq_neck_down">בירידה</string>
+    <string name="mq_sayr">המסלול (סייר)</string>
+    <string name="mq_play_scale">לנגן את הסולם</string>
+    <string name="mq_play_phrase">משפט %1$d</string>
+    <string name="mq_stop">עצור</string>
+    <string name="mq_school">אסכולת כיוון</string>
+    <string name="mq_school_hint">הן מכוונות את התווים הניטרליים אחרת. הערכים המצריים והעיראקיים פחות ודאיים (ראו מקורות).</string>
+    <string name="mq_fine">כיוון לפי האוזן</string>
+    <string name="mq_fine_hint">להזיז דרגה כמה סנטים למעלה או למטה. נשמר עם השיר; אפשר לשמור ככיוון שלך ולהשתמש בו שוב.</string>
+    <string name="mq_save_as">לשמור את הכיוון שלי</string>
+    <string name="mq_preset_hint">שם, למשל הראסט שלי</string>
+    <string name="mq_my_tunings">הכיוונים שלי</string>
+    <string name="mq_reset">חזרה לכיוון של האסכולה</string>
+    <string name="mq_modulations">עובר אל (לחיצה מחליפה)</string>
+    <string name="mq_source">מקור</string>
+    <string name="mq_descends">יורד אחרת</string>
+    <string name="mq_learn">ללמוד את המקאם</string>
+    <string name="mq_all">כל המקאמים</string>
+    <string name="mq_mandals">מנדלים</string>
+    <string name="mq_mandal_up">להגביה %1$s</string>
+    <string name="mq_mandal_down">להנמיך %1$s</string>
+    <string name="sr_maqam">מקאם</string>
+</resources>

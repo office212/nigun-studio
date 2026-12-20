@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import studio.nigun.R
 import studio.nigun.model.withDescent
 import studio.nigun.StudioViewModel
+import studio.nigun.resetMaqamOffsets
+import studio.nigun.setMandal
 import studio.nigun.model.*
 import studio.nigun.ui.components.*
 import studio.nigun.ui.scaleName
@@ -63,18 +65,40 @@ fun TuningScreen(vm: StudioViewModel) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.panel).border(1.dp, C.rim, RoundedCornerShape(18.dp)).padding(14.dp)) {
                 Text(NOTE_NAMES_SHARP[p.keyRoot] + centsMark(tuning[p.keyRoot]) + " " + scaleName(p.scale), style = MaterialTheme.typography.headlineSmall, color = C.text)
                 Text(degreeNames(p.scale, p.keyRoot, tuning).joinToString("  "), style = NumberStyle.copy(fontSize = 18.sp), color = C.brass)
-                if (p.customCents != null) Pill(stringResource(R.string.tuning_custom_on), C.warn, Modifier.padding(top = 4.dp))
+                if (p.customCents != null || (p.maqam != null && p.maqamOffsets[p.maqam!!.id] != null)) Pill(stringResource(R.string.tuning_custom_on), C.warn, Modifier.padding(top = 4.dp))
+                if (p.maqam != null) Text((if (vm.ui.value.hebrew) p.school.he else p.school.en), color = C.text2, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(10.dp))
                 CentsRuler(p.scale, p.keyRoot, tuning)
                 Spacer(Modifier.height(10.dp))
-                StudioButton(glyph = if (previewing) Glyph.STOP else Glyph.PLAY, label = stringResource(if (previewing) R.string.tuning_stop else R.string.tuning_play_scale),
-                    active = previewing, activeColor = C.sage) { vm.previewScale(!previewing) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StudioButton(glyph = if (previewing) Glyph.STOP else Glyph.PLAY, label = stringResource(if (previewing) R.string.tuning_stop else R.string.tuning_play_scale),
+                        active = previewing, activeColor = C.sage) { vm.previewScale(!previewing) }
+                    if (p.maqam != null) StudioButton(Modifier.testTag("tuning.learn"), label = stringResource(R.string.mq_learn)) { MaqamFocus.id = null; vm.navigate(studio.nigun.Screen.MAQAM) }
+                }
             }
             SectionTitle(stringResource(R.string.scale))
             Segmented(listOf(ScaleFamily.MAQAM to stringResource(R.string.tuning_family_maqam), ScaleFamily.JEWISH to stringResource(R.string.tuning_family_jewish),
                 ScaleFamily.WESTERN to stringResource(R.string.tuning_family_western)), family) { family = it }
             Spacer(Modifier.height(8.dp))
-            val list = ScaleType.entries.filter { it.family == family }
+            // maqamat: search by Hebrew, Arabic or English name (and other spellings), grouped by family
+            var query by remember { mutableStateOf("") }
+            if (family == ScaleFamily.MAQAM) {
+                Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.text.BasicTextField(query, { query = it }, Modifier.weight(1f).testTag("tuning.search"), singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.brass),
+                        decorationBox = { inner -> if (query.isEmpty()) Text(stringResource(R.string.mq_search_hint), color = C.text2); inner() })
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            val groups: List<Pair<String, List<ScaleType>>> = if (family == ScaleFamily.MAQAM) {
+                val found = MaqamSearch.search(query)
+                if (query.isNotBlank()) listOf("" to found.map { it.scale })
+                else found.groupBy { it.family }.entries.sortedBy { (k, _) -> listOf("Rast", "Bayati", "Hijaz", "Saba", "Nahawand", "Kurd", "Ajam", "Sikah", "Nikriz").indexOf(k).let { if (it < 0) 99 else it } }
+                    .map { (k, v) -> k to v.map { it.scale } }
+            } else listOf("" to ScaleType.entries.filter { it.family == family })
+            groups.forEach { (groupName, list) ->
+            if (groupName.isNotEmpty()) Text(Maqamat.jins.firstOrNull { it.nameEn == groupName }?.let { if (vm.ui.value.hebrew) it.nameHe else it.nameEn } ?: groupName,
+                color = C.brass, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
             FlowRowCompat(list.size, minCell = 170.dp) { i ->
                 val s = list[i]
                 val on = s == p.scale
@@ -91,9 +115,11 @@ fun TuningScreen(vm: StudioViewModel) {
                         .padding(10.dp),
                 ) {
                     Text(scaleName(s), color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 2)
-                    Text(degreeNames(s, root, s.tuningCents(root)).joinToString(" "), color = if (s.hasQuarterTones) C.brass else C.text2,
+                    val shown = if (s.isMaqam) p.copy(scale = s, keyRoot = root, customCents = null).tuning() else s.tuningCents(root)
+                    Text(degreeNames(s, root, shown).joinToString(" "), color = if (s.hasQuarterTones) C.brass else C.text2,
                         style = MaterialTheme.typography.bodySmall, maxLines = 2)
                 }
+            }
             }
             SectionTitle(stringResource(R.string.tuning_tonic))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -122,15 +148,16 @@ fun TuningScreen(vm: StudioViewModel) {
                     "${d + 1} · " + NOTE_NAMES_SHARP[pc] + centsMark(tuning[pc]), tuning[pc], -100f, 100f,
                     format = { String.format("%+.0f¢", it) }, onStart = vm::beginGesture, onEnd = vm::endGesture,
                 ) { v ->
-                    // detents at quarter tones and equal temperament make exact values easy to hit
-                    val snapped = listOf(-50f, 0f, 50f).firstOrNull { kotlin.math.abs(it - v) < 4f } ?: Math.round(v).toFloat()
-                    val next = tuning.copyOf(); next[pc] = snapped
-                    vm.setCustomCents(next.toList())
+                    // detents at the maqam's own tuning (school), quarter tones and equal temperament make exact values easy to hit
+                    val home = p.baseTuning()[pc]
+                    val snapped = listOf(home, -50f, 0f, 50f).firstOrNull { kotlin.math.abs(it - v) < 4f } ?: Math.round(v).toFloat()
+                    if (p.maqam != null && p.customCents == null) vm.setMandal(pc, snapped)   // kept per maqam, as the player's offsets
+                    else { val next = tuning.copyOf(); next[pc] = snapped; vm.setCustomCents(next.toList()) }
                 }
             }
-            if (p.customCents != null) {
+            if (p.customCents != null || (p.maqam != null && p.maqamOffsets[p.maqam!!.id] != null)) {
                 Spacer(Modifier.height(6.dp))
-                StudioButton(label = stringResource(R.string.tuning_reset)) { vm.setCustomCents(null) }
+                StudioButton(label = stringResource(R.string.tuning_reset)) { vm.setCustomCents(null); vm.resetMaqamOffsets() }
             }
             Spacer(Modifier.height(24.dp))
         }

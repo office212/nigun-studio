@@ -46,7 +46,7 @@ class ComposerTest {
             assertEquals("traditional tonic", c.meta.scale.defaultRoot, c.meta.keyRoot)
             val p = ProjectFactory.fromComposition(Project(id = "x", name = "x"), c, false, true)
             assertEquals("project plays in the maqam's tuning", c.meta.scale, p.scale)
-            if (c.meta.scale.hasQuarterTones) assertTrue(p.tuning().any { it == -50f })
+            if (c.meta.scale.hasQuarterTones) assertTrue(p.tuning().any { it <= -25f })
             val mel = p.tracks.first { t -> t.clips.any { it.role == "melody" } }.clips.flatMap { it.notes }
             assertTrue("ornaments: short grace or trill notes present", mel.count { it.length <= PPQ / 4 } >= 2)
             val drums = p.tracks.first { t -> t.clips.any { it.role == "drums" } }.clips.flatMap { it.notes }
@@ -55,7 +55,8 @@ class ComposerTest {
         // a chosen maqam is respected, e.g. Rast with its quarter-flat E and B
         val rast = Composer.compose(ComposeSettings(Genre.ARABIC, Mood.HAPPY, 92, Structure.LOOP, scale = ScaleType.MAQAM_RAST), seed = 3)
         val p = ProjectFactory.fromComposition(Project(id = "x", name = "x"), rast, false, true)
-        assertEquals(-50f, p.tuning()[4]); assertEquals(-50f, p.tuning()[11])
+        // MaqamWorld's E and B half-flat (354.6 c over C, 361.6 c over G), not rounded quarter tones
+        assertEquals(-45.4f, p.tuning()[4], 0.1f); assertEquals(-36.4f, p.tuning()[11], 0.1f)
         val h = Composer.compose(ComposeSettings(Genre.HASIDIC, Mood.HAPPY, 140, Structure.SHORT), seed = 5)
         assertEquals(ScaleType.SHTAYGER_AHAVA_RABBAH, h.meta.scale)
     }
