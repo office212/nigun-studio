@@ -80,6 +80,23 @@ struct Voice {
     float vibPh = 0;
     float relMute = 0.985f;              // loop gain factor applied when the note is released
     bool undamped = false;               // strings ring on after note-off (santur)
+    // ---- articulation of the plucked, hammered, bowed and blown models (PhysicalModels.cpp)
+    float excG[4] = {0, 0, 0, 0};        // share of the stroke each line receives (course strings, polarizations)
+    float excOff[4] = {0, 0, 0, 0};      // when the stroke reaches each line (samples): course flam, micro timing
+    float pickD = 0.f;                   // pluck position: the reflected half of the stroke arrives this much later
+    float riseLen = 1.f;                 // stroke rise time (samples): plectrum hardness
+    float contact = 0.f, contactG = 1.f, contactF = 1.f; // plectrum/mallet contact on a ringing string: samples left, gain now, gain reached
+    float damp = 1.f, dampTarget = 1.f;  // loop gain factor per pass (a damping finger lowers it after note-off)
+    float noteT = 0.f;                   // seconds since the last articulation (stroke, bow change, legato step)
+    float prevTarget = 0.f;              // logTarget seen by the last block (detects legato steps)
+    float slideFrom = 0.f, slideT = 1.f, slideLen = 0.f;   // S-shaped slide between legato notes
+    float panL = 1.f, panR = 1.f;        // per-voice position (qanun and santur courses spread left to right)
+    float vibDrift = 0.f, vibDepth = 1.f; // vibrato rate and depth wander (no two cycles alike)
+    float breath = 0.f;                  // breath noise envelope of the flutes (outlasts the tone)
+    float bowC = 1.f;                    // bow contact (the bow lifts off at note-off and the string rings free)
+    float relNoise = 0.f;                // finger damping noise after note-off
+    float puff = 0.f;                    // legato articulation transient (flutes, reeds)
+    int lines = 0;                       // waveguide lines in use
 };
 
 class Instrument {
@@ -110,6 +127,8 @@ private:
     void startModel(Voice& v, int note, float vel, const float* p, float f0, bool wasActive);
     void renderModel(Voice& v, float* L, float* R, int n, const float* p, float bend, float mod);
     void releaseModel(Voice& v);
+    // shared body, sympathetic strings and radiation of the string models (PhysicalModels.cpp)
+    void modelPost(float* L, float* R, int n, const float* p);
     // multisample voices (KIND_SAMPLED and sampled drum hits)
     void renderSampled(Voice& v, float* L, float* R, int n, const float* p, float bend);
     bool startSampled(Voice& v, const SampleSet& set, const SampleZone& z, int note, float vel, const float* p, bool drum, float pan);
@@ -131,6 +150,7 @@ private:
     int erW_ = 0;
     float erLp_ = 0.f;
     bool erActive_ = false;
+    ModelPost post_;                     // the instrument body and its open strings, shared by all voices
 };
 
 }  // namespace nigun
