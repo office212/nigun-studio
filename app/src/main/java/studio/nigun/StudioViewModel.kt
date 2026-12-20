@@ -96,6 +96,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 audio.start(false)
                 if (last != null) openProject(last) else navigate(Screen.PROJECTS, clear = true)
+                // back where you were: the same tab (the Play screen keeps its instrument and style itself)
+                val was = prefs.lastScreen?.let { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
+                if (last != null && was != null && was != Screen.PROJECTS) tab(studio.nigun.ui.tabOf(was))
+                viewModelScope.launch { _ui.collect { u -> if (u.screen != Screen.PROJECTS) prefs.lastScreen = u.screen.name } }
             }
         }
     }
