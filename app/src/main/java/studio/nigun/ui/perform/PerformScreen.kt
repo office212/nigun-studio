@@ -80,7 +80,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     val pc = remember { Player(vm, sink ?: PerformSink(vm), haptics) }
     pc.project = p
     pc.track = null
-    val window = remember { KeyWindow(firstNote = if (landscape) 36 else 48) }
+    val window = vm.perform.window
     var picker by remember { mutableStateOf<Picker?>(null) }
     var settingSplit by remember { mutableStateOf(false) }
     val style = StyleLibrary.byId(arr.styleId)

@@ -20,6 +20,11 @@ class PerformController(private val vm: StudioViewModel) {
     var melodyPresetId by mutableStateOf(vm.prefs.performPreset ?: "piano.grand")
         private set
 
+    /** where the Play screen's keyboard is on the 88 keys (kept while you visit other screens) */
+    val window = KeyWindow(firstNote = 36)
+    val windowForTests: KeyWindow? get() = window
+    fun revealForTests(note: Int) = window.reveal(note)
+
     fun ensureReady() {
         if (!vm.audio.isRunning) vm.audio.start()
         val a = vm.arranger
