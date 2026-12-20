@@ -71,3 +71,17 @@ and light, and fails on any cut-off text.
 | Mix | Same, plus a **reverb space** picker (room, small hall, wedding hall, synagogue (stone chapel), plate, classic) with pre-delay and width | Projects saved before round 4 now open with the small hall instead of the old algorithmic reverb; "Classic" brings the old one back |
 | Settings | Same, plus **sound for** speaker / headphones / automatic, the audio thread's peak load, MMAP, voices faded to make room, and memory of the instrument recordings | |
 | Last screen | The app reopens on the tab you were on | |
+
+## Round 5: v0.1.16 → this version
+
+Nothing was removed. Changes per place:
+
+| In v0.1.16 | In round 5 |
+|---|---|
+| Play screen, one layout stretched for both orientations | Landscape has its own layout (keyboard over most of the screen, thin control strip, quarter-tone row, chord buttons on the left); portrait keeps its structure with the new rows; true full screen in landscape; rotation keeps the music playing |
+| Left-hand chords on the keyboard (default) | Chord buttons are the default; left-hand chords (full / one finger) unchanged and selectable; an install that used them keeps them |
+| — | Quarter-tone buttons, marked quarter-tone keys, maqam keyboard, 24-tone keyboard, bend range |
+| — | Chord track (Studio → Arrange: chord names on the ruler, an editor, play the band again from it) |
+| Tab rail always visible | In landscape Play it opens from a "Screens" button (overlay); everywhere else unchanged |
+| Settings | Adds the touch curve (Light / Normal / Firm) |
+| Styles and rhythms | Same ids, same names (takht now spelled טאח'ת); they sound different now (see CHANGELOG) |
