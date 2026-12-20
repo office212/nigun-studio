@@ -1223,6 +1223,41 @@ TEST(bundled_sample_packs_play) {
     CHECK(mapped >= 30, "percussion pack maps %d keys", mapped);
 }
 
+TEST(tonewheel_organ_every_key_sounds) {
+    // All 61 keys of a C2-C7 organ manual: in tune on the 8' drawbar, and with full registration no
+    // key drops out or jumps in level (foldback of the top wheels keeps the treble present).
+    std::vector<double> lv;
+    double worstCents = 0;
+    for (int note = 36; note <= 96; ++note) {
+        for (int full = 0; full < 2; ++full) {
+            ParamStore ps; SamplePool pool;
+            setDefaults(ps, 0, KIND_ORGAN);
+            for (int k = 0; k < 9; ++k) ps.track[0][TP_K1 + k].store(full ? 1.f : (k == 2 ? 1.f : 0.f));
+            ps.track[0][TP_AMP_A].store(0.002f); ps.track[0][TP_AMP_S].store(1.f); ps.track[0][TP_AMP_R].store(0.05f);
+            ps.track[0][TP_NOISE_LEVEL].store(0.f); ps.track[0][TP_SUB_LEVEL].store(0.f); ps.track[0][TP_OSC2_LEVEL].store(0.f);
+            ps.track[0][TP_VEL_SENS].store(0.f); ps.track[0][TP_CUTOFF].store(18000.f);
+            Song s = makeSong({noteTrack(0, KIND_ORGAN, {{0, 960, note, 0.8f}})});
+            auto r = offline(s, ps, pool, 960, 0.f);
+            if (!full) {
+                double hz = zeroCrossHz(r.L, 4800, 4800 + 14400);
+                double c = 1200 * std::log2(hz / (440.0 * std::pow(2.0, (note - 69) / 12.0)));
+                worstCents = std::max(worstCents, std::fabs(c));
+                CHECK(std::fabs(c) < 2.0, "organ key %d 8' pitch %.2f Hz (%.1f cents)", note, hz, c);
+            } else {
+                lv.push_back(db(rms(r.L, 4800, 19200)));
+            }
+        }
+    }
+    std::vector<double> sorted = lv; std::sort(sorted.begin(), sorted.end());
+    const double med = sorted[sorted.size() / 2];
+    double lo = 1e9, hi = -1e9;
+    for (size_t i = 0; i < lv.size(); ++i) {
+        lo = std::min(lo, lv[i] - med); hi = std::max(hi, lv[i] - med);
+        CHECK(std::fabs(lv[i] - med) < 6.0, "organ key %d full registration %.1f dB from the median", (int)(36 + i), lv[i] - med);
+    }
+    std::printf("    61 keys: worst 8' pitch error %.2f cents; full-registration level spread %+.1f .. %+.1f dB\n", worstCents, lo, hi);
+}
+
 int main(int argc, char** argv) {
     std::string only = argc > 1 ? argv[1] : "";
     for (auto& t : registry()) {

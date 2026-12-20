@@ -382,7 +382,17 @@ void Instrument::render(float* L, float* R, int n, const float* p, const SampleB
     }
     // The room of a multisampled instrument: three early reflections per side from a darkened mono
     // sum, delayed 6-25 ms. It gives mono recordings width and a body without a reverb tail.
-    const float er = (int)p[TP_KIND] == KIND_SAMPLED ? clampf(p[TP_K3], 0.f, 1.f) : 0.f;
+    // Physical models get the same small room by default: their voices are mono, and a dry mono
+    // string or flute in the middle of the mix is what made them sound cheap.
+    const int kindNow = (int)p[TP_KIND];
+    float er = 0.f;
+    switch (kindNow) {
+        case KIND_SAMPLED: er = clampf(p[TP_K3], 0.f, 1.f); break;
+        case KIND_LUTE: case KIND_HAMMERED: case KIND_PLUCK: er = 0.3f; break;
+        case KIND_BOWED: case KIND_FLUTE: er = 0.28f; break;
+        case KIND_REED: case KIND_BRASS: case KIND_FREEREED: er = 0.2f; break;
+        default: break;
+    }
     if (er > 0.001f || erActive_) {
         static const int tapL[3] = {331, 587, 1013}, tapR[3] = {419, 761, 1201};
         static const float tapG[3] = {0.42f, 0.3f, 0.2f};
