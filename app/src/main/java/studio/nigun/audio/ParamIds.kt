@@ -104,7 +104,9 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     ROT_FAST(0.0f, 0.0f, 1.0f),
     ROT_MIX(1.0f, 0.0f, 1.0f),
     /** Sample pack of a sampled instrument or drum kit (SampleSetIds); 0 = none. */
-    SMP_SET(0.0f, 0.0f, 31.0f);
+    SMP_SET(0.0f, 0.0f, 31.0f),
+    /** Sampled pianos (packs with dampers): sympathetic resonance of the open strings with the sustain pedal down. */
+    SYMPATHY(0.3f, 0.0f, 1.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)

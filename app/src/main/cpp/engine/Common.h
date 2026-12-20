@@ -12,7 +12,9 @@ namespace nigun {
 constexpr int kSampleRate = 48000;     // engine always runs at 48 kHz (Oboe resamples if needed)
 constexpr int kPPQ = 960;              // ticks per quarter note
 constexpr int kMaxTracks = 64;
-constexpr int kMaxVoices = 32;         // per track
+constexpr int kMaxVoices = 96;         // voice slots per track: kPolyphony sounding + room for stolen voices to fade out
+constexpr int kPolyphony = 64;         // sounding voices per track before the quietest is stolen (Instrument::allocVoice)
+constexpr int kModelVoices = 32;       // slots for the physical models (their delay lines are allocated per voice)
 constexpr int kMaxBlock = 256;         // internal render slice; callbacks are split into slices
 constexpr int kMaxSamples = 256;       // sample pool slots
 constexpr float kPi = 3.14159265358979f;

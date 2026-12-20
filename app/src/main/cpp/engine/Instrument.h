@@ -46,16 +46,28 @@ struct Voice {
     float fmtGain[3] = {1, 0.5f, 0.1f};
     // sampler
     double sPos = 0, sRate = 1; int64_t sStart = 0, sEnd = 0; bool sLoop = false;
-    // multisample (KIND_SAMPLED, and sampled hits of a drum kit)
+    // voice management (all kinds)
+    int fadeLeft = 0, fadeTotal = 0;     // fade-out in progress (stolen voice, legato hand-over): ends at 0
+    float level = 0.f;                   // recent output level (voice stealing takes the quietest)
+    // multisample (KIND_SAMPLED, and sampled hits of a drum kit). Two layers play together inside a
+    // velocity crossfade; a voice holds a reference on its SampleSet (msSet) while it plays.
+    const SampleSet* msSet = nullptr;
+    int msSetId = 0;
     const SampleData* ms = nullptr;
-    double msPos = 0.0;
-    float msRootLog = 0.f;               // log2 of the frequency the sample plays at its own rate
-    float msRate = 1.f;                  // file rate / engine rate
-    float msFixedInc = 1.f;              // drums: fixed playback increment (no pitch tracking)
-    float msGainL = 0.f, msGainR = 0.f;  // zone gain x velocity layer x pan
+    const SampleData* ms2 = nullptr;
+    double msPos = 0.0, msPos2 = 0.0;
+    float msRootLog = 0.f, msRootLog2 = 0.f;   // log2 of the frequency each layer plays at its own rate
+    float msRate = 1.f, msRate2 = 1.f;         // file rate / engine rate
+    float msFixedInc = 1.f, msFixedInc2 = 1.f; // fixed-pitch layers (drums, noises): playback increment
+    float msGainL = 0.f, msGainR = 0.f, ms2GainL = 0.f, ms2GainR = 0.f;   // zone gain x velocity x crossfade x pan
     float msEnv = 1.f, msEnvCoef = 1.f;  // extra exponential decay (short drum settings, chokes)
+    float msTilt = 0.f, msTiltL = 0.f, msTiltR = 0.f;   // per-note tone variation (tilt around 2.5 kHz)
+    float msFadeIn = 1.f, msFadeInInc = 0.f;            // equal-power fade-in (legato hand-over, fallback upgrade)
+    float msGlide = 0.f;                 // glide time of a legato transition (s); 0 = the track's GLIDE
+    int16_t msStream = -1, msStream2 = -1;   // prefetch registry slots (mapped samples)
     int8_t msChoke = -1;
-    bool msOneShot = false, msFixed = false, msUndamped = false;
+    uint8_t msVel127 = 0;
+    bool msOneShot = false, msFixed = false, msUndamped = false, msFallback = false;
     // drums
     DrumVoice drum;
     // ---- physical models (bowed, reed, flute, brass, hammered, lute; pluck uses dl[0] over ks)
@@ -91,7 +103,8 @@ public:
 
     void noteOn(int note, float vel, bool live, const float* p, const SampleBuffer* smp, const TrackData* td);
     void noteOff(int note, bool live, const float* p);
-    void setSustain(bool on);
+    // p (optional) lets the pedal play the pack's pedal noises and the release samples of the notes it lets go.
+    void setSustain(bool on, const float* p = nullptr);
     void releaseAll(bool sequencedOnly);
     void killAll();
     void render(float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float expr, float mod);
@@ -101,8 +114,23 @@ public:
     /** Fractional MIDI pitch of a note after tuning (when the track's TUNED switch is on). */
     float tunedPitch(int note, const float* p) const { return p[TP_TUNED] > 0.5f ? (float)note + tuning_[note % 12] * 0.01f : (float)note; }
 
+    struct Stats {
+        uint32_t steals = 0;         // voices faded out to make room (6 ms equal-power fade)
+        uint32_t attackSteals = 0;   // of which still in their first 50 ms (only when nothing else could go)
+        uint32_t hardSteals = 0;     // no slot even for a fade: a fading voice was cut short
+        uint32_t fallbackNotes = 0;  // notes played by the stand-in while their pack was loading
+        uint32_t upgrades = 0;       // held stand-in notes handed over to the recording once it loaded
+        uint32_t legatoTransitions = 0, releaseSamples = 0;
+    };
+    const Stats& stats() const { return stats_; }
+    void resetStats() { stats_ = Stats(); }
+
 private:
-    Voice* allocVoice(int note);
+    Voice* allocVoice(int kind);
+    Voice* pickVictim(int limit);
+    void beginFade(Voice& v, float seconds);
+    void endVoice(Voice& v);
+    void dropSampled(Voice& v);
     void startVoice(Voice& v, int note, float vel, bool live, const float* p, const SampleBuffer* smp,
                     const TrackData* td, bool retrigger);
     void renderVoice(Voice& v, float* L, float* R, int n, const float* p, const SampleBuffer* smp, float bend, float mod);
@@ -111,9 +139,21 @@ private:
     void renderModel(Voice& v, float* L, float* R, int n, const float* p, float bend, float mod);
     void releaseModel(Voice& v);
     // multisample voices (KIND_SAMPLED and sampled drum hits)
+    enum StartMode { START_ATTACK = 0, START_LEGATO = 1, START_AUX = 2 };
     void renderSampled(Voice& v, float* L, float* R, int n, const float* p, float bend);
-    bool startSampled(Voice& v, const SampleSet& set, const SampleZone& z, int note, float vel, const float* p, bool drum, float pan);
+    void renderFallback(Voice& v, float* L, float* R, int n, const float* p, float bend);
+    float sampledPitch(Voice& v, const float* p, float bend, int m);
+    bool startSampled(Voice& v, const SampleSet& set, const ZonePick* picks, int npicks, int note, float vel, const float* p,
+                      bool drum, float pan, StartMode mode);
+    void startFallback(Voice& v, int sid, int note, float vel, const float* p);
+    int lookupKey(int note, const float* p) const;
+    void releaseSampled(Voice& v, const float* p);
+    void triggerAux(const SampleSet& set, int sid, int note, float vel, uint8_t trigger, float heldSeconds, bool live, const float* p);
+    // legato and the stand-in's upgrade: a new voice takes over from `from` (crossfade xf seconds, glide seconds)
+    Voice* handOver(Voice& from, int note, float vel, const float* p, float xf, float glide, bool legatoStart);
+    void monoSampledOn(int note, float vel, bool live, const float* p, const SampleBuffer* smp, const TrackData* td);
     void chokeGroup(int group, const Voice* except);
+    void sympathetic(float* L, float* R, int n, const float* p, const SampleSet* set);
 
     Voice voices_[kMaxVoices];
     float* ksPool_ = nullptr;
@@ -121,16 +161,28 @@ private:
     uint32_t ageCounter_ = 0;
     bool sustain_ = false;
     int monoStack_[16]; int monoCount_ = 0;
+    int monoVoice_ = 0;                  // the voice of a mono track (sampled legato hands it over)
     Rng rng_{12345};
     float tuning_[12] = {0};
     float tmpL_[kMaxBlock], tmpR_[kMaxBlock];
-    uint8_t rr_[128] = {0};              // round-robin counter per key
+    float fadeL_[kMaxBlock], fadeR_[kMaxBlock];   // a fading voice renders here first
+    uint8_t lastRr_[128];                // last round robin per key (no immediate repeats)
+    Stats stats_;
+    bool fallbackActive_ = false;
     // a small room around multisampled instruments: a few early reflections (decorrelates mono samples)
     static constexpr int kErSize = 2048;
     float erBuf_[kErSize] = {0};
     int erW_ = 0;
     float erLp_ = 0.f;
     bool erActive_ = false;
+    // sympathetic strings (sampled pianos): one comb resonator per open string, A1..G#5
+    static constexpr int kResoStrings = 48, kResoFirst = 33, kResoLen = 1024;
+    float* resoBuf_ = nullptr;
+    int resoW_ = 0;
+    float resoLp_[kResoStrings] = {0}, resoSend_[kResoStrings] = {0}, resoG_[kResoStrings] = {0};
+    float resoEnergy_ = 0.f;
+    bool resoQuiet_[kResoStrings];       // string silent and its delay line cleared
+    int resoQuietCount_ = kResoStrings;
 };
 
 }  // namespace nigun

@@ -79,7 +79,7 @@ void Engine::setTrackParam(int slot, int id, float v) {
     const auto& inf = trackParamInfo(id);
     params_.track[slot][id].store(clampf(v, inf.min, inf.max), std::memory_order_relaxed);
     // a track that uses a sample pack starts loading it now, before its first note
-    if (id == TP_SMP_SET && v >= 0.5f) SampleSetBank::instance().requestAsync((int)(v + 0.5f));
+    if (id == TP_SMP_SET && v >= 0.5f) SampleSetBank::instance().requestAsync((int)(v + 0.5f), true);
 }
 float Engine::trackParam(int slot, int id) const {
     if (slot < 0 || slot >= kMaxTracks || id < 0 || id >= TP_COUNT) return 0.f;
@@ -307,6 +307,7 @@ void Engine::audioCallback(float* L, float* R, int frames, const float* input) {
     position_.store(renderer_.positionTick(), std::memory_order_relaxed);
     playing_.store(renderer_.playing(), std::memory_order_relaxed);
     callbacks_.fetch_add(1, std::memory_order_acq_rel);
+    SampleSetBank::instance().audioTick();
 }
 
 }  // namespace nigun

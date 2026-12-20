@@ -123,6 +123,13 @@ public:
     float scope[kScopeSize];
     std::atomic<uint32_t> scopeWrite{0};
     int activeVoiceCount() const;
+    // The instrument of a slot (tests and statistics; read-only use from other threads is approximate).
+    const Instrument* instrument(int slot) const {
+        TrackState* ts = (slot >= 0 && slot < kMaxTracks) ? trackPtr_[slot].load(std::memory_order_acquire) : nullptr;
+        return ts ? &ts->inst : nullptr;
+    }
+    // Voice-stealing statistics summed over all tracks: steals, steals in an attack, hard steals, stand-in notes.
+    void voiceStats(uint32_t out[4]) const;
     Arranger& arranger() { return arranger_; }
     double samplesPerTick() const;
 
