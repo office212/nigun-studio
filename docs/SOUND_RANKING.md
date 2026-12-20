@@ -272,3 +272,162 @@ masked share down without the band pumping.
 - **Velocity on the phone:** the contact size is normalised per phone from the touches seen; the
   simulated spread assumes light taps use the lower third of that range. Check the Light / Normal /
   Firm choice by hand.
+
+---
+
+# Round 6: the weaknesses round 5 wrote down
+
+Round 5 ended with: the oud is the weakest instrument, the ney's 2nd partial is ~30 dB under its 1st
+where real neys have 10-20 dB, and in the dabke the player's melody sits under the band. Then the
+Arabic violin and the kamancheh. As before, **nobody here can listen**: every number below is a
+measurement made by the app's own engine (render_spec, the host build of the same C++), and every
+"before" is v0.1.19 (a0fb241) measured the same way, today, with the same tools.
+
+## R6.1 Raw material, searched once more
+
+No new oud, ney or kamancheh multisample with a clean licence exists in the archives searched
+(Freesound, Zenodo, CompMusic Dunya, Internet Archive, Europeana / BnF, Library of Congress); the
+candidates and why each was rejected are in [SAMPLE_SOURCES.md](SAMPLE_SOURCES.md) section 8 (a
+Yamaha-Motif ROM re-upload, a "CC BY" dataset cut from commercial Persian albums, BnF 78 rpm sides
+whose own terms restrict commercial reuse, NC-ND datasets). So no recorded oud pack this round: the
+models were fitted to the recordings round 5 found (measurement only, not bundled).
+
+One correction to the measuring tool first: `scripts/oriental/fit.py` read some ney notes an octave
+low (YIN locks on the octave below when the 2nd partial is strong); the spectrum now decides. Round 5's
+numbers were measured without it, so the "before" column below is re-measured, not copied.
+
+## R6.2 Fits to reference recordings, before (v0.1.19) -> after
+
+Spectrum = 1/3-octave long-term spectrum, RMS difference after removing the mean (dB); partials =
+partials 2-6 relative to the 1st, RMS difference (dB); decay = mean |log2| of the T60 ratio per octave
+band (0 = equal). Lower is closer in every column.
+
+| Model | Reference (licence; use) | Spectrum dB | Partials dB | Decay |
+|---|---|---|---|---|
+| world.oud | Fez ud, Freesound 162410 (CC BY 4.0) | 5.38 -> **4.78** | 6.96 -> **4.21** | 0.32 -> **0.22** |
+| oud.turkish | Istanbul oud, Freesound 115399 (CC BY 4.0) | 5.71 -> **4.18** | 4.31 -> **3.15** | 0.37 -> 0.36 |
+| world.oud | "Oud open Strings", Wikimedia (CC BY-SA; measurement only) | 8.58 -> **7.19** | 20.2 -> **17.6** | 0.66 -> **0.42** |
+| wind.ney | four recorded neys (Freesound 115398 CC BY 4.0; 440815-7 CC0), mean | 9.38 -> **8.86** | 10.76 -> **4.53** | |
+| wind.ney | the app's recorded ney (ney.recorded), same notes | 8.42 -> 8.86 | 13.8 -> **6.6** | |
+| ney.turkish | the app's recorded ney | 7.32 -> **6.85** | 12.7 -> **6.4** | |
+| violin.arabic | the app's recorded violin (str.violin), same notes | 5.62 -> 5.70 | 5.56 -> 5.46 | |
+| violin.arabic.tarab | the app's recorded violin | 7.41 -> **5.84** | 6.98 -> **3.86** | |
+| kamancheh | yaylı tanbur, Freesound 115401 (CC BY 4.0; proxy) | 6.55 -> **5.82** | 9.48 -> **6.48** | |
+| kamancheh | Moroccan rebab, Freesound 338238 (CC0; proxy) | 8.58 -> **7.77** | 7.13 -> **5.74** | |
+| kamancheh | Turkish kemençe, Freesound 194700 (CC BY 4.0; proxy) | 9.44 -> **8.38** | 12.2 -> 12.6 | |
+
+**What changed** (`PhysicalModels.cpp`; every change passed the full engine suite, 4657 checks):
+
+1. **Oud body** (the body table's mode levels, the share of the string's own sound and the radiation
+   lowpass, plus the string's T60) fitted by a coordinate search against the Fez and Istanbul ouds
+   (the Wikimedia open strings at a third of the weight): air mode 91 Hz and the 250-280 Hz cluster
+   down, 138 Hz up, the plate modes 440-1250 Hz down, dry share 0.22 -> 0.44, radiation lowpass
+   7.5 -> 12 kHz, T60 1.9 -> 2.4 s. The search also raised the 305 Hz mode; together with the 331 Hz
+   one it made an anti-resonance at 320 Hz and E4 half-flat spoke at its octave (engine test
+   `oriental_quarter_tones_exact_in_steady_state`: +1200 c), so that mode was put back (the scan of
+   every key 45-79: 2nd minus 1st partial at most +13 dB, median -2.5 dB, as v0.1.19). The Turkish ud's
+   sustain knob 0.5 -> 0.4 keeps its fitted decay.
+2. **Ney: what is radiated** (flute model, on the ney presets and the kawala through K9 = 1; the
+   Western flutes have no reference recording and keep K9 = 0, their round-5 sound). The bore loop
+   sustains odd partials (the half-period jet works against the even ones): a stopped pipe's
+   spectrum. Changing the loop moves the pitch (tried: jet ratio 0.4 is +56 c, other settings jump
+   register), so the change is in the radiated sound only: a one-pole lowpass that follows the pitch
+   (1.8 f at a medium breath, higher for a harder one) and an even-partial term (the square of that tone
+   around its own mean, normalised by its own level). The bore, the jet, the pitch and the
+   player's-ear listener are untouched: pitch of ten held notes D4-C6 without vibrato 0.0 c before and
+   after; `QuarterToneHandsTest` (ney mean pitch within +-3 c of the table from a tap on the screen)
+   passes.
+3. **Arabic violin body** (12 mode levels) fitted against the recorded violin for violin.arabic and
+   violin.arabic.tarab together: A0 262 Hz and B1+ 505 Hz down (1.3 -> 0.78), 440 Hz down, 380, 3100 and
+   4200 Hz up. The tarab preset moved most; the plain preset stayed where it was (5.6 -> 5.7 dB).
+4. **Kamancheh body** (levels, dry share, lowpass) fitted against three bowed proxies with its
+   frequencies kept (round 5's fitted frequencies made D3 and A3 speak at their 2nd/3rd partials; this
+   one passes `physical_models_play_in_tune`).
+5. **Re-articulation without a step** (all blown and bowed models): a note re-struck at another
+   velocity jumped to its new level on one sample, and the ney's breath pressure and jet gain jumped with
+   it. Both now glide (8 ms / 20 ms). This was a real small click in v0.1.19, hidden in the engine test
+   by the ney's brighter tone; the smoother tone of change 2 exposed it (24 clicks in the tremolo
+   phrase), and it is gone (0).
+
+## R6.3 The ney's partials
+
+Partials 2-6 relative to the 1st (dB), median over the notes of each recording / of the model playing
+the same notes:
+
+| | 2nd | 3rd | 4th | 5th | 6th |
+|---|---|---|---|---|---|
+| Istanbul ney (115398) | -11.8 | -27.0 | -34.9 | -42.9 | -36.6 |
+| avnonsen ney 440815 | -18.6 | -24.6 | -27.0 | -29.8 | -32.7 |
+| avnonsen ney 440816 | -15.5 | -25.8 | -31.4 | -34.3 | -35.0 |
+| avnonsen ney 440817 | -20.1 | -22.1 | -29.3 | -32.0 | -34.7 |
+| wind.ney v0.1.19 (on 115398's notes) | **-30.5** | -14.6 | -37.3 | -24.7 | -43.0 |
+| wind.ney now (on 115398's notes) | **-13.2** | -20.1 | -26.3 | -33.6 | -36.9 |
+| wind.ney now, ten held notes D4-C6, velocity 0.15 / 0.75 / 1.0 | -13.5 / -13.1 / -12.8 | -24.7 / -17.1 / -17.6 | | | |
+
+The 2nd partial is where the real neys are. The 3rd is still 3-8 dB stronger than theirs on held loud
+notes (it was 10 dB too strong); a softer breath is darker, as on the instrument.
+
+## R6.4 The player in front of the band, every scene
+
+Measured by `SceneBalanceTest` (new): every built-in band scene loaded as one tap on the Play screen
+loads it, the same 16-beat melody in the scene's scale on its instrument (velocity 0.82 on the beat,
+0.68 between, as round 5's passages), the band's Main A under it; the band alone, the melody alone and
+both, through the whole app with the master's compressor and limiter off; BS.1770 loudness. Masking
+(`scripts/demos/scenebalance.py`): in 100 ms frames and third-octaves 200 Hz-5 kHz where the melody
+is near its loudest, the share in which the band is louder than the melody.
+
+| Scene | Melody minus band (LU), v0.1.19 -> now | Melody's spectrum where the band is louder |
+|---|---|---|
+| Hasidic wedding (clarinet) | +3.5 -> **+3.5** | 2.7 % -> 2.7 % |
+| Slow nigun (violin) | +7.1 -> **+7.1** | 1.4 % -> 1.4 % |
+| Mizrahi in Rast (tarab violin) | -0.7 -> **+3.5** | 23.6 % -> 8.3 % |
+| Dabke (mizmar) | +0.9 -> **+3.6** | 10.4 % -> 5.7 % |
+| Classical takht (tarab violin) | 0.0 -> **+3.5** | 20.9 % -> 5.1 % |
+| Oud taqsim (drone) | +2.1 -> **+4.0** | 38.5 % -> 19.2 % |
+| Qanun taqsim (drone) | +3.8 -> **+3.8** | 30.0 % -> 30.0 % |
+| Levantine wedding (mizmar) | +0.4 -> **+3.1** | 20.3 % -> 9.6 % |
+| Sama'i (tarab violin) | +0.1 -> **+3.9** | 12.3 % -> 4.6 % |
+| Muwashshah (ney) | +3.0 -> **+2.9** | 2.4 % -> 4.7 % |
+| Modern Mizrahi (lead) | +1.7 -> **+2.7** | 4.9 % -> 3.5 % |
+| Pop (tine EP) | -0.3 -> **+2.7** | 6.9 % -> 4.6 % |
+| Jazz (alto sax) | +0.8 -> **+2.8** | 2.8 % -> 1.8 % |
+
+(The dabke is +0.9 LU here where round 5 measured -2.5 LU: a different melody, played on the Play
+screen's own path, over the style as it is now. Round 5's passages are in the A/B files.)
+
+**What changed:** the scenes' own balance (`Scenes.kt`), nothing else: melody fader +2 dB in Rast,
+dabke, takht, Levantine wedding, sama'i, pop and jazz, +1 dB in modern Mizrahi and the oud taqsim;
+drums 1 dB down in dabke, Levantine wedding, Rast and pop; the band (non-drum parts) 1 dB down in Rast,
+takht, sama'i and pop. The band's loudness
+(BS.1770, master off) moved by 0 to -1.0 LU: dabke -17.1 -> -17.8, Rast -17.7 -> -18.7, takht -17.3 ->
+-17.9 LUFS. The whole scene, as heard (master chain on), plays 0 to 1.4 LU louder (dabke -11.0 ->
+-9.7 LUFS, Rast -12.8 -> -11.4); its limiter peaks at -1.1 dBTP before and after. No style gain, preset
+level or rhythm content changed for it (StyleLevelTest and
+StyleDistinctnessTest pass unchanged). The test is a gate: every band scene must keep the player at
+least 2 LU in front.
+
+**Left:** the two taqsim scenes: their band is a sustained drone in the instrument's own register, and a
+plucked note's tail falls under it (19 / 30 % of cells); that is how a taqsim over a drone sounds, and
+the melody is 4 LU above it. Known and not changed: the melody fader on the Play screen goes to +6 dB,
+but the instrument already plays 3 dB above its fader and the mixer stops at +6, so the top 3 dB of
+that fader do nothing (a scene at +3 sits exactly there). It belongs to the Play screen.
+
+## R6.5 Ranking now, weakest first
+
+| Rank | Instrument | Why it is here (measured) | Round 6 |
+|---|---|---|---|
+| 1 | **Kamancheh** | still no recording of the instrument; three proxies 5.8 / 7.8 / 8.4 dB off | body fitted to the proxies |
+| 2 | **Qanun model** | 7.9 dB off the recorded kanun, partials 12 dB (round 5) | not changed (the recorded qanun is the alternative) |
+| 3 | **Ney model** | spectrum 8.9 dB off four (home and studio) recordings; partials 4.5 dB; 3rd partial still a few dB strong | 2nd partial fixed |
+| 4 | **Buzuq, saz** | 7.6 / 8.6 dB off a Turkish tanbur (round 5) | not changed |
+| 5 | **Rebab, mizmar, duduk** | no reference recording | not changed |
+| 6 | **Arabic violin** | 5.7 / 5.8 dB off a recorded violin; a soft and a hard bow 11 dB apart where the recorded violin spans 20 dB | body fitted |
+| 7 | **Oud** | 4.2-4.8 dB off two real ouds, partials 3.2-4.2 dB | body fitted |
+| 8 | Kawala, santur, bouzouki, Arabic cello, voice, harp ... | as round 5 | kawala: the ney's radiation |
+| 9+ | recorded instruments | as round 5 | |
+
+## R6.6 A/B files
+
+`docs/audio/r6-ab/` (index in [AB.md](AB.md)): round 5's passages, every side brought to -18 LUFS,
+four versions: v0.1.12, v0.1.16, **v0.1.19** (round 5's release) and **after** (this round). Rendered by
+`scripts/demos/render_ab_r6.sh` (round 5's script with an output-directory argument and the v0.1.19 side).

@@ -26,7 +26,8 @@ import studio.nigun.ui.perform.Scenes
  * (perform.keyDown, velocity 0.82 on the beat and 0.68 between, as round 5's band passages), and the
  * band plays its Main A under it. Three takes per scene through the whole app stack, the master's
  * compressor and limiter bypassed so the parts add up: the band alone, the melody alone (the band
- * running but muted), and both. Loudness: BS.1770 (gated) of each take.
+ * running but muted), and both (this one with the master chain on, as it is heard). Loudness: BS.1770
+ * (gated) of each take.
  *
  * Gate: melody minus band >= [MIN_FRONT_LU] in every scene. The takes are written to
  * app/build/scene-balance/ for scripts/demos/scenebalance.py (masking: where in the melody's own
@@ -95,7 +96,7 @@ class SceneBalanceTest {
         studio.nigun.instruments.SampleSetIds.all.forEach { NativeEngine.nativeLoadSampleSet(it) }
         val out = File(generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "app/src/main/java").exists() }, "app/build/scene-balance")
         out.mkdirs()
-        val report = StringBuilder("  scene                    melody-band  melody   band    mix (LUFS, master off)\n")
+        val report = StringBuilder("  scene                    melody-band  melody   band  (LUFS, master off)   mix (LUFS, master on)\n")
         val fails = ArrayList<String>()
         for (sc in Scenes.builtIn.filter { it.styleId != null }) {
             perform.applyScene(sc)
@@ -114,13 +115,18 @@ class SceneBalanceTest {
             val keys = (0 until 8).map { d -> base + steps[d % steps.size] + 12 * (d / steps.size) }
             muteMelody(true); val band = take(sc.tempo, keys, play = true); muteMelody(false)
             muteBand(true); val mel = take(sc.tempo, keys, play = true); muteBand(false)
+            // the mix as it is heard: the master chain on (its compressor and limiter)
+            h.vm.setMaster(MasterParam.MASTERING_ON, 1f); h.vm.setMaster(MasterParam.LIMITER_ON, 1f); h.idle()
             val mix = take(sc.tempo, keys, play = true)
+            h.vm.setMaster(MasterParam.MASTERING_ON, 0f); h.vm.setMaster(MasterParam.LIMITER_ON, 0f); h.idle()
             val lb = StyleLevelTest.lufs(band.first, band.second)
             val lm = StyleLevelTest.lufs(mel.first, mel.second)
             val lx = StyleLevelTest.lufs(mix.first, mix.second)
             report.append(String.format("  %-24s %+6.1f LU  %6.1f  %6.1f  %6.1f\n", sc.id, lm - lb, lm, lb, lx))
             if (lm - lb < MIN_FRONT_LU) fails += "${sc.id}: melody ${"%+.1f".format(lm - lb)} LU over the band"
-            for ((tag, a) in listOf("band" to band, "mel" to mel, "mix" to mix)) writeWav(File(out, "${sc.id}_$tag.wav"), a.first, a.second)
+            // (the takes with the master off are written 6 dB down: they can peak over full scale)
+            for ((tag, a) in listOf("band" to band, "mel" to mel)) writeWav(File(out, "${sc.id}_$tag.wav"), a.first, a.second, 0.5f)
+            writeWav(File(out, "${sc.id}_mix.wav"), mix.first, mix.second, 1f)
             perform.endTaqsim()
             arr.stop(ending = false)
             h.idle(); h.render(0.3)
@@ -132,14 +138,14 @@ class SceneBalanceTest {
         assertTrue(fails.joinToString("\n"), fails.isEmpty())
     }
 
-    private fun writeWav(f: File, l: FloatArray, r: FloatArray) {
+    private fun writeWav(f: File, l: FloatArray, r: FloatArray, gain: Float) {
         val n = l.size
         val o = java.io.DataOutputStream(java.io.BufferedOutputStream(f.outputStream()))
         fun i32(v: Int) { o.write(v and 255); o.write((v shr 8) and 255); o.write((v shr 16) and 255); o.write((v shr 24) and 255) }
         fun i16(v: Int) { o.write(v and 255); o.write((v shr 8) and 255) }
         o.writeBytes("RIFF"); i32(36 + n * 4); o.writeBytes("WAVEfmt "); i32(16); i16(1); i16(2); i32(48000); i32(48000 * 4); i16(4); i16(16)
         o.writeBytes("data"); i32(n * 4)
-        for (i in 0 until n) { i16((l[i].coerceIn(-1f, 1f) * 32767).toInt()); i16((r[i].coerceIn(-1f, 1f) * 32767).toInt()) }
+        for (i in 0 until n) { i16((l[i] * gain).coerceIn(-1f, 1f).times(32767).toInt()); i16((r[i] * gain).coerceIn(-1f, 1f).times(32767).toInt()) }
         o.close()
     }
 }

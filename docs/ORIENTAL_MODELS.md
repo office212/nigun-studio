@@ -6,6 +6,16 @@ mechanics where they were weakest, and measured every change. **Nobody here can 
 below is a measurement or a design decision with its reason; whether it now *sounds* like an oud is
 for the ears, with the before/after files at the end.
 
+## Round 6 (summary; details and numbers in [SOUND_RANKING.md](SOUND_RANKING.md), "Round 6")
+
+The oud's body (mode levels, direct share, radiation lowpass, string T60), the Arabic violin's and
+the kamancheh's body levels were fitted by a coordinate search against the reference recordings
+(oud: Fez and Istanbul ouds, long-term spectrum 5.4 / 5.7 -> 4.8 / 4.2 dB off; tarab violin against the
+recorded violin 7.4 -> 5.8 dB; kamancheh against three bowed proxies 6.6-9.4 -> 5.8-8.4 dB). The ney
+(and the kawala, K9 = 1) radiates its tone through a pitch-following lowpass with an even-partial term,
+fitted to four recorded neys, without touching the bore loop or the pitch. Blown and bowed notes
+re-struck at another velocity glide to the new level (it stepped on one sample).
+
 ## Round 5 (summary; details and numbers in [SOUND_RANKING.md](SOUND_RANKING.md) section 3)
 
 The models were measured against reference recordings this round (a real oud's body taps, two real
@@ -329,7 +339,11 @@ also carried a DC offset of 0.10 of full scale (now 0).
   in the steady state they are in
   tune. Velocity changes the Arabic violin's brightness only modestly (x1.08).
 - The ney's harmonic spectrum (weak even partials) is kept from round 3 and may be too "stopped pipe"
-  for a ney; its breath level is a choice (NHR ≈ -30 dB), not a measured value.
+  for a ney; its breath level is a choice (NHR ≈ -30 dB), not a measured value. **Round 6:** the
+  radiated partials were fitted to four recorded neys (2nd partial ~31 -> ~13 dB under the 1st; the
+  neys 12-20 dB; partials 2-6 10.8 -> 4.5 dB RMS off; [SOUND_RANKING.md](SOUND_RANKING.md) round 6);
+  the 3rd partial is still a few dB stronger than theirs on loud held notes, and the breath level is
+  still a choice.
 - Qanun and santur are now wide in stereo (L/R correlation 0.3-0.7 on the phrases; a mono sum is
   ~2 dB quieter than a fully correlated one), no phase cancellation measured, but check on the
   phone's speakers.

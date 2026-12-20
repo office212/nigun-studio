@@ -1,5 +1,30 @@
 # A/B listening files
 
+## Round 6: four versions, and the scenes' balance
+
+`docs/audio/r6-ab/`: round 5's passages again (R4DemoSpec's piano, strings, drums and four band
+passages; OrientalDemoSpec's oud, qanun, ney, Arabic violin, kamancheh, santur and buzuq phrases),
+every side at -18 LUFS as in round 5, with a fourth side:
+
+- `v0112`, `v0116`: as round 5;
+- `v0119`: release v0.1.19 (a0fb241, round 5 merged), presets frozen in
+  `scripts/demos/specs/r4-v0119.spec` and `oriental-v0119.spec`;
+- `after`: this round (oud, ney, Arabic violin and kamancheh changed; docs/SOUND_RANKING.md, round 6).
+
+One command: `scripts/demos/render_ab_r6.sh` (round 5's script with the output directory as an
+argument and `WITH_V0119=1`). Measurements of every file in `docs/audio/r6-ab/levels.md` (every side
+at -18.0 LUFS except the drums at -19.2; clicks: 0 on every `after` and `v0119` file).
+
+The band passages use the demo's own mix, not a scene's, so the dabke passage sounds the same in
+v0119 and after: the scenes' new balance is in **`docs/audio/r6-ab/scenes/`**:
+`scene-<dabke|rast|takht|levant_wedding|samai|pop>-<v0119|after>.mp3`, SceneBalanceTest's "mix" take
+(the scene loaded as one tap loads it, the same melody on its instrument, the master chain on), the two
+sides matched to -18 LUFS so that only the balance differs (`scenes/levels.md`).
+
+Listen for: the oud (a fuller low end, a longer ring, less 1-2 kHz box), the ney (a stronger octave
+partial: less hollow, more "ney"), the tarab violin and the kamancheh (body), and in the scenes the
+melody in front of the band.
+
 ## Round 5: loudness-matched, three versions
 
 Round 4's files below differ in loudness between the sides (up to 4 LU), and a louder file tends to
