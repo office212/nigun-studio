@@ -191,7 +191,7 @@ private fun FineTune(vm: StudioViewModel, p: Project, m: MaqamInfo, he: Boolean)
 
 @Composable
 private fun Legend() {
-    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Pill(stringResource(R.string.mq_lower), C.brass); Pill(stringResource(R.string.mq_upper), C.sage)
         Pill("◎ " + stringResource(R.string.mq_ghammaz), C.copper); Pill("● " + stringResource(R.string.mq_emphasis), C.text); Pill("○ " + stringResource(R.string.mq_passing), C.text2)
     }

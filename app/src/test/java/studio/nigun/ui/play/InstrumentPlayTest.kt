@@ -200,9 +200,12 @@ class InstrumentPlayTest {
         rule.onNodeWithTag("stage.keys").performTouchInput { down(e4) }
         rule.onNodeWithTag("orn.TRILL").performTouchInput { down(1, center) }
         rule.waitForIdle()
-        assertEquals(1.5f, sink.trills.last(), 1e-4f)          // E¼♭ -> F is three quarter tones
+        // E¼♭ -> F is about three quarter tones: 1.434 semitones in MaqamWorld's Rast (E 354.6 c, F 498.0 c over C)
+        val t = h.project.tuning()
+        assertEquals(1f + (t[5] - t[4]) / 100f, sink.trills.last(), 1e-4f)
+        assertEquals(1.434f, sink.trills.last(), 0.01f)
         val x = h.render(1.0, block = 96).first
-        val e = 329.63 * Math.pow(2.0, -50.0 / 1200); val f = 349.23
+        val e = 329.63 * Math.pow(2.0, t[4] / 1200.0); val f = 349.23 * Math.pow(2.0, t[5] / 1200.0)
         var eWins = 0; var fWins = 0
         var i = 4800
         while (i + 1440 <= x.size) {
@@ -272,12 +275,15 @@ class InstrumentPlayTest {
         }
         rule.waitForIdle()
         val n = sink.notes().last()
-        val pitch = n + (if (n % 12 == 4) -0.5f else 0f) + sink.bends.last()
-        assertEquals("oud plays E half-flat over C2: ${sink.ons} ${sink.bends}", 36 + 3.5f, pitch, 0.02f)
+        // the sounding pitch: the key's tuning (MaqamWorld's E half-flat, -45.4 c in Rast) plus the bend
+        val t = h.project.tuning()
+        fun tuned(k: Int) = k + t[Math.floorMod(k, 12)] / 100f
+        val pitch = tuned(n) + sink.bends.last()
+        assertEquals("oud plays E half-flat over C2: ${sink.ons} ${sink.bends}", tuned(40), pitch, 0.02f)
         // lifting the finger while the string rings glides it back to the open C (a pull-off)
         rule.onNodeWithTag("stage.oud").performTouchInput { up(0) }
         rule.waitForIdle()
-        assertEquals(36f, 40 - 0.5f + sink.bends.last(), 0.02f)
+        assertEquals(tuned(36), tuned(40) + sink.bends.last(), 0.02f)
 
         // violin: finger and bow; bow speed drives expression, lifting the bow stops the note
         id = "violin"; rule.waitForIdle()

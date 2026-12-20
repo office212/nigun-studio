@@ -247,7 +247,9 @@ class PerformFlowTest {
         var measured = 0
         for (t in p.tracks.drop(before)) {
             if (t.type == studio.nigun.model.TrackType.DRUMS) continue
-            for ((pc, name, expected, natural) in listOf(Quad(4, "E", 329.63 * 2.0.pow(-0.5 / 12), 329.63), Quad(11, "B", 493.88 * 2.0.pow(-0.5 / 12), 493.88))) {
+            // the half-flats as the project tunes them (MaqamWorld's E 354.6 c over C and B 361.6 c over G), not 24-tone -50
+            val tun = p.tuning()
+            for ((pc, name, expected, natural) in listOf(Quad(4, "E", 329.63 * 2.0.pow(tun[4] / 1200.0), 329.63), Quad(11, "B", 493.88 * 2.0.pow(tun[11] / 1200.0), 493.88))) {
                 val notes = t.clips.flatMap { c -> c.notes.filter { Math.floorMod(it.pitch, 12) == pc }.map { n -> n.copy(start = n.start + c.start) } }
                 if (notes.isEmpty()) continue
                 // one octave of the note, alone, through the export renderer

@@ -34,7 +34,7 @@ import studio.nigun.ui.theme.NigunTheme
 object AppScreens {
     val screens = listOf(Screen.PERFORM, Screen.RECORD, Screen.HOME, Screen.ARRANGE, Screen.EDIT, Screen.PLAY, Screen.MIX, Screen.FX, Screen.SOUND,
         Screen.TUNING, Screen.RHYTHMS, Screen.COMPOSE, Screen.EXPORT, Screen.MORE, Screen.SETTINGS, Screen.ABOUT,
-        Screen.PROJECTS, Screen.CAMERA_DIAG)
+        Screen.PROJECTS, Screen.CAMERA_DIAG, Screen.MAQAM)
 
     fun check(rule: ComposeContentTestRule, tag: String) {
         LiveUi.enabled = false
