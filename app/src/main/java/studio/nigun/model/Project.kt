@@ -103,6 +103,11 @@ data class Project(
     val composer: studio.nigun.composer.ComposerMeta? = null,
     /** Hand-tuned cents per pitch class (C..B). When set it replaces the scale's own tuning. */
     val customCents: List<Float>? = null,
+    /**
+     * Ascending / descending / both (auto by melodic direction) form of a maqam that descends
+     * differently (Rast, Nahawand). Missing in older projects, which load as AUTO.
+     */
+    val descent: Descent = Descent.AUTO,
 ) {
     /** Effective tuning (cents per pitch class) the engine plays with. */
     fun tuning(): FloatArray = customCents?.takeIf { it.size == 12 }?.toFloatArray() ?: scale.tuningCents(keyRoot)
@@ -123,6 +128,20 @@ data class Project(
 
     companion object { const val FORMAT_VERSION = 1 }
 }
+
+/**
+ * The descent choice of the project, for the UI toggle (no ViewModel needed):
+ * `vm.edit { it.withDescent(Descent.DESCENDING) }`. The composer reads it through
+ * [studio.nigun.composer.ComposeSettings.descent] (`settings.copy(descent = project.descent)`), the
+ * arranger snaps maqam phrases into [scaleMask].
+ */
+fun Project.withDescent(mode: Descent): Project = copy(descent = mode)
+
+/** Keys of the project's scale relative to [Project.keyRoot] (bit per semitone) in the form(s) its descent choice allows. */
+fun Project.scaleMask(): Int = scale.mask(descent)
+
+/** True when [pitch] belongs to the project's scale in the allowed form(s). */
+fun Project.inScale(pitch: Int): Boolean = scale.contains(keyRoot, pitch, descent)
 
 fun newId(): String = java.util.UUID.randomUUID().toString().substring(0, 12)
 

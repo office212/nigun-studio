@@ -45,4 +45,9 @@
     <string name="st_theme_dark">Dark studio</string>
     <string name="st_theme_light">Light studio</string>
     <string name="st_theme_system">Follow the phone</string>
+    <string name="descent_title">Descent of the maqam</string>
+    <string name="descent_hint">Rast comes down with B-flat, Nahawand with A-flat &amp; B-flat (Kurd). Choose which form the composer and the band use.</string>
+    <string name="descent_ascending">Ascending form</string>
+    <string name="descent_descending">Descending form</string>
+    <string name="descent_auto">Both (by melodic direction)</string>
 </resources>

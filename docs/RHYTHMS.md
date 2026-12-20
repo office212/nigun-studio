@@ -33,7 +33,7 @@ Each rhythm's main groove is reduced to its onsets per drum role (low: kick/doum
 
 A stricter, tempo-invariant check (each period stretched to the same length) finds 7 pairs that are the same pattern at another speed: wahda = malfuf x speed, wahda_w_nuss = wahda_kabira x speed, fox = irish_reel x speed, wahda_saghira = sofyan x speed, pop = zydeco x speed, pop_68_ballad = slow_blues x speed, gnawa = blues_shuffle x speed. They are kept: at a given tempo they are different grooves, as half-time and double-time feels are.
 
-Nearest-neighbour distance (onsets) per rhythm: 2: 102, 3: 52, 4: 37, 5: 22, 6: 14, 7: 8, 8+: 35.
+Nearest-neighbour distance (onsets) per rhythm: 2: 104, 3: 50, 4: 37, 5: 22, 6: 14, 7: 8, 8+: 35.
 
 ## Oriental rhythms (Arabic, Turkish/Greek/Balkan, Mizrahi)
 
@@ -44,7 +44,7 @@ Nearest-neighbour distance (onsets) per rhythm: 2: 102, 3: 52, 4: 37, 5: 22, 6: 
 | Saidi (Sa'idi) | סעידי | صعيدي | 4/4 | 80–130 | `D T - D D - T -` | A/B/C/D | maqsum (2) |
 | Wahda | וחדה | وحدة | 4/4 | 55–110 | `D - - T - - T -` | A/B/C | maqsum (2) |
 | Wahda w-Nuss (Sombati) (Wahda wa Nuss) | וחדה ו-נוס (סומבטי) | وحدة ونص | 4/4 | 55–110 | `D - - T - - T - D - - - T - - -` | A/B/C/D | maqsum (2) |
-| Wahda Kabira | וחדה כבירה | وحدة كبيرة | 8/4 | 50–100 | `D - - T - - T - \| D - - - T - - - (quarters: D . T . T D . T .)` | A/B | wahda (3) |
+| Wahda Kabira | וחדה כבירה | وحدة كبيرة | 8/4 | 50–100 | `D - - T - - T - \| D - - - T - - - (quarters: D . T . T D . T .)` | A/B | ciftetelli (2) |
 | Masmoudi Kabir (Masmudi Kabir) | מסמודי כביר | مصمودي كبير | 8/4 | 55–110 | `D D - T D - T T (quarters)` | A/B/C | sofyan (2) |
 | Masmoudi (3-doum, walking) (Masmudi Mashi) | מסמודי הולך (3 דום) |  | 8/4 | 60–110 | `D D D - T - - - (quarters)` | A/B | masmoudi_kabir (4) |
 | Malfuf | מלפוף | ملفوف | 2/4 | 110–190 | `D - - T - - T -` | A/B/C/D | wahda_saghira (2) |
@@ -85,7 +85,7 @@ Nearest-neighbour distance (onsets) per rhythm: 2: 102, 3: 52, 4: 37, 5: 22, 6: 
 | Awfar Masri | אופר מצרי | أوفر | 19/4 | 110–190 | `D - D - \| - - T - \| T - D - \| D T - \| T - - - (quarters)` | A/B | fox (38) |
 | Mudawwar Masri | מודוואר מצרי | مدور مصري | 12/4 | 100–170 | `T - D - T - D D D - T - (quarters)` | A/B | sofyan (8) |
 | Nawakht Hindi | נוואח'ת הינדי | نوخت هندي | 16/4 | 110–190 | `D D D - T D - T T D - T D - T T (quarters)` | A/B | masmoudi_kabir (8) |
-| Chiftetelli (Çiftetelli) | צ'יפטטלי |  | 8/4 | 55–120 | `D - - T - - T - \| D - D - T - - - (quarters)` | A/B/C/D | wahda_kabira (3) |
+| Chiftetelli (Çiftetelli) | צ'יפטטלי |  | 8/4 | 55–120 | `D - - T - - T - \| D - D - T - - - (eighths)` | A/B/C/D | wahda_kabira (2) |
 | Aksak 9/8 | אקסאק 9/8 | أقصاق | 9/8 | 90–170 | `D - T - D - T - T` | A/B | roman_havasi (4) |
 | Karsilama 9/8 (Karşılama) | קרשילמה 9/8 |  | 9/8 | 100–180 | `D - T - D - T T T` | A/B/C | aqsaq (5) |
 | Roman Havası 9/8 | רומן האוואסי 9/8 |  | 9/8 | 90–160 | `D - D - D - t t -` | A/B/C | aqsaq (4) |
