@@ -20,6 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -209,6 +210,8 @@ private fun AirStudio(vm: StudioViewModel) {
     LaunchedEffect(project?.keyRoot, project?.scale) {
         project?.let { controller.engine.key = MusicKey(it.keyRoot, it.scale) }
     }
+    val tuningKey = project?.tuning()?.toList()
+    LaunchedEffect(tuningKey) { controller.tuning.value = tuningKey?.toFloatArray() }
     val binder = remember(controller) {
         CameraBinder(ctx, owner, controller.analysisExecutor, controller.tracker.analyzer,
             frameCount = { controller.tracker.framesIn.get() }, onNewBinding = { controller.tracker.newBinding() })
@@ -227,6 +230,7 @@ private fun AirStudio(vm: StudioViewModel) {
                 CameraStatusOverlay(vm, controller, binder, status, Modifier.fillMaxSize())
             }
             StatusRow(controller, cfg)
+            ReadinessStrip(controller, cfg)
             Text(stringResource(R.string.air_privacy), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 color = C.text3, style = MaterialTheme.typography.labelSmall, maxLines = 2)
         }
@@ -268,10 +272,12 @@ private fun CameraFeed(controller: AirController, binder: CameraBinder, cfg: Air
 
     val snap by controller.snapshot.collectAsState()
     val aspect = snap?.aspect ?: if (landscape) 4f / 3f else 3f / 4f
+    val tuning = controller.tuning.collectAsState().value
+    val hebrew = LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.aspectRatio(aspect, matchHeightConstraintsFirst = true)) {
             AndroidView({ previewView }, Modifier.fillMaxSize())
-            Overlay(snap, Modifier.fillMaxSize())
+            Overlay(snap, Modifier.fillMaxSize()) { n -> airKeyName(n, tuning, hebrew) }
         }
     }
 }
@@ -357,7 +363,7 @@ private fun CalibrationGuide(s: AirSnapshot, modifier: Modifier) {
 private val handColors get() = listOf(C.brass, C.sage)
 
 @Composable
-private fun Overlay(snap: AirSnapshot?, modifier: Modifier) {
+internal fun Overlay(snap: AirSnapshot?, modifier: Modifier, keyName: (Int) -> String = { noteName(it) }) {
     val tm = rememberTextMeasurer()
     val padNames = listOf(
         stringResource(R.string.air_pad_kick), stringResource(R.string.air_pad_snare), stringResource(R.string.air_pad_hat),
@@ -366,7 +372,7 @@ private fun Overlay(snap: AirSnapshot?, modifier: Modifier) {
     Canvas(modifier) {
         val s = snap ?: return@Canvas
         when (val o = s.overlay) {
-            is KeysOverlay -> drawKeys(o)
+            is KeysOverlay -> drawKeys(o, tm, keyName)
             is PadsOverlay -> drawPads(o, tm, padNames)
             is GuitarOverlay -> drawGuitar(o, tm)
             is ThereminOverlay -> drawTheremin(o, tm)
@@ -400,7 +406,7 @@ private fun DrawScope.label(tm: TextMeasurer, text: String, x: Float, y: Float, 
     drawText(r, topLeft = tl)
 }
 
-private fun DrawScope.drawKeys(o: KeysOverlay) {
+private fun DrawScope.drawKeys(o: KeysOverlay, tm: TextMeasurer, keyName: (Int) -> String) {
     if (!o.calibrated) return
     val w = size.width; val h = size.height
     val p0 = Offset(o.x0 * w, o.y0 * h); val p1 = Offset(o.x1 * w, o.y1 * h)
@@ -424,7 +430,27 @@ private fun DrawScope.drawKeys(o: KeysOverlay) {
         drawPath(quad(k.u0, k.u1, blackH), if (k.on) C.brass else Color(0xDD101214))
     }
     drawLine(C.copper, p0, p1, 4f, StrokeCap.Round)
+    // the hit flash: a glow rising from the struck key that fades over 0.3 s
+    for (k in o.keys) {
+        val f = o.flashes[k.note] ?: continue
+        drawPath(quad(k.u0, k.u1, whiteH * (1f + 0.8f * f)), C.brass.copy(alpha = 0.55f * f))
+    }
+    // names (with the quarter-tone sign the project tuning gives that key: E½♭ in Rast) when they fit
+    val keyPx = len / o.keys.count { !it.black }.coerceAtLeast(1)
+    if (keyPx > 26f) for (k in o.keys) if (!k.black || o.keys.none { it.black }) {
+        val m = p0 + d * ((k.u0 + k.u1) / 2) + n * (whiteH * 0.35f)
+        label(tm, keyName(k.note), m.x, m.y, if (k.on) Color.White else OverlayText2, size = if (keyPx > 46f) 12 else 10)
+    }
+    // fingers the instrument counts as down: a ring; a filled dot when the finger holds a note
+    for (fd in o.down) {
+        val c = Offset(fd.x * w, fd.y * h)
+        if (fd.note >= 0) drawCircle(C.brass, 15f, c) else drawCircle(OverlayText, 15f, c, style = Stroke(3f))
+    }
 }
+
+/** Key name for the air keyboard with the project's quarter tones: "E4½♭" / "מי½♭". */
+internal fun airKeyName(note: Int, tuning: FloatArray?, hebrew: Boolean): String =
+    studio.nigun.model.QuarterTones.noteLabel(note, tuning?.getOrNull(Math.floorMod(note, 12)) ?: 0f, hebrew)
 
 private fun DrawScope.drawPads(o: PadsOverlay, tm: TextMeasurer, names: List<String>) {
     val w = size.width; val h = size.height
@@ -507,6 +533,75 @@ private fun StatusRow(controller: AirController, cfg: AirConfig) {
     }
 }
 
+/**
+ * Readiness at a glance: permission, camera, light (brightness and contrast), hand (with the detector's
+ * confidence), speed (fps and detection ms), keyboard placed; and for the keys, which fingers are down.
+ */
+@Composable
+private fun ReadinessStrip(controller: AirController, cfg: AirConfig) {
+    val diag by CameraDiag.state.collectAsState()
+    val lat by controller.latency.collectAsState()
+    val snap by controller.snapshot.collectAsState()
+    // the age checks inside need a clock; the diagnostics are republished a few times a second anyway
+    val now = remember(diag, lat, snap) { CameraDiag.clock() }
+    val items = AirReadiness.compute(diag, lat, snap, cfg.kind == AirKind.KEYS, now)
+    val tuning = controller.tuning.collectAsState().value
+    ReadinessView(items, if (cfg.kind == AirKind.KEYS) snap?.overlay as? KeysOverlay else null, tuning)
+}
+
+/** The readiness chips and, for the keys, the fingers that are down (stateless, so it can be shown from recorded data). */
+@Composable
+internal fun ReadinessView(items: List<ReadyItem>, keys: KeysOverlay?, tuning: FloatArray?) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp)
+        .semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (it in items) ReadyChip(it)
+    }
+    val o = keys
+    if (o != null && o.calibrated) {
+        val fingerNames = listOf(R.string.air_f_thumb, R.string.air_f_index, R.string.air_f_middle, R.string.air_f_ring, R.string.air_f_pinky).map { stringResource(it) }
+        val hebrew = LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
+        val playing = o.down.filter { it.note >= 0 }
+        val handFmt = listOf(stringResource(R.string.air_hand_n, 1), stringResource(R.string.air_hand_n, 2))
+        // the fingers holding a note by name; the others that are down (resting on the table) as a count
+        val resting = o.down.size - playing.size
+        val restText = if (resting > 0) stringResource(R.string.air_fingers_resting, resting) else ""
+        val text = if (o.down.isEmpty()) stringResource(R.string.air_fingers_none)
+        else if (playing.isEmpty()) stringResource(R.string.air_fingers_down, restText)
+        else stringResource(R.string.air_fingers_down, playing.joinToString(", ") { fd ->
+            handFmt[fd.slot % 2] + " " + fingerNames[fd.finger] + " (" + airKeyName(fd.note, tuning, hebrew) + ")"
+        } + if (resting > 0) " · $restText" else "")
+        Text(text, Modifier.fillMaxWidth().padding(horizontal = 12.dp), color = if (playing.isNotEmpty()) C.brass else C.text2,
+            style = MaterialTheme.typography.labelSmall, maxLines = 2)
+    }
+}
+
+@Composable
+private fun ReadyChip(it: ReadyItem) {
+    fun f0(v: Float) = String.format(Locale.US, "%.0f", v)
+    val text = when (it.check) {
+        ReadyCheck.PERMISSION -> stringResource(if (it.level == ReadyLevel.BAD) R.string.air_ready_perm_no else R.string.air_ready_perm)
+        ReadyCheck.CAMERA -> stringResource(when (it.level) { ReadyLevel.OK -> R.string.air_ready_cam_ok; ReadyLevel.BAD -> R.string.air_ready_cam_bad; else -> R.string.air_ready_cam_wait })
+        ReadyCheck.LIGHT -> if (it.lighting == null || it.lighting == Lighting.UNKNOWN) stringResource(R.string.air_ready_light_wait)
+            else stringResource(R.string.air_ready_light, stringResource(when (it.lighting) {
+                Lighting.GOOD -> R.string.air_light_good; Lighting.DIM -> R.string.air_light_dim; Lighting.DARK -> R.string.air_light_dark
+                Lighting.BLACK -> R.string.air_light_black; Lighting.BRIGHT -> R.string.air_light_bright; else -> R.string.air_light_flat
+            }), f0(it.a), f0(it.b))
+        ReadyCheck.HAND -> when (it.level) {
+            ReadyLevel.OK -> stringResource(R.string.air_ready_hand_yes, it.b.toInt(), Math.round(it.a * 100))
+            ReadyLevel.WAIT -> stringResource(R.string.air_ready_hand_wait)
+            else -> stringResource(R.string.air_ready_hand_no)
+        }
+        ReadyCheck.SPEED -> if (it.level == ReadyLevel.WAIT) stringResource(R.string.air_ready_speed_wait) else stringResource(R.string.air_ready_speed, f0(it.a), f0(it.b))
+        ReadyCheck.KEYBOARD -> stringResource(when (it.level) { ReadyLevel.OK -> R.string.air_ready_kb_ok; ReadyLevel.WARN -> R.string.air_ready_kb_default; ReadyLevel.WAIT -> R.string.air_ready_kb_wait; else -> R.string.air_ready_kb_no })
+    }
+    val col = when (it.level) { ReadyLevel.OK -> C.sage; ReadyLevel.WARN -> C.warn; ReadyLevel.BAD -> C.record; ReadyLevel.WAIT -> C.text3 }
+    Row(Modifier.clip(RoundedCornerShape(50)).background(C.surface3).padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(col))
+        Spacer(Modifier.width(5.dp))
+        Text(text, color = C.text, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- controls
 
 @Composable
@@ -566,6 +661,13 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
                 SectionTitle(stringResource(R.string.air_octaves))
                 Segmented(listOf(1 to "1", 2 to "2", 3 to "3"), cfg.octaves, Modifier.fillMaxWidth()) { o -> set { it.copy(octaves = o) } }
                 ToggleRow(stringResource(R.string.air_scale_keys), cfg.scaleKeys, sub = stringResource(R.string.air_scale_keys_sub, keyName)) { v -> set { it.copy(scaleKeys = v) } }
+                val offText = stringResource(R.string.air_predict_off)
+                val msFmt = stringResource(R.string.air_ms, "%s")
+                ValueSlider(stringResource(R.string.air_predict), cfg.predictMs, 0f, 40f,
+                    format = { if (it < 1f) offText else msFmt.replace("%s", String.format(Locale.US, "%.0f", it)) }) { v ->
+                    set { it.copy(predictMs = Math.round(v / 5f) * 5f) }
+                }
+                Text(stringResource(R.string.air_predict_sub), color = C.text3, style = MaterialTheme.typography.bodySmall)
             }
             AirKind.DRUMS -> {
                 SectionTitle(stringResource(R.string.air_pads))
@@ -620,8 +722,9 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
         ValueSlider(stringResource(R.string.air_smoothing), cfg.smoothing, 0f, 1f, format = { "${Math.round(it * 100)}%" }) { v -> set { it.copy(smoothing = v) } }
         ValueSlider(stringResource(R.string.air_confidence), cfg.confidence, 0.3f, 0.9f, format = { "${Math.round(it * 100)}%" }) { v -> set { it.copy(confidence = v) } }
 
-        LatencyPanel(vm, controller)
+        LatencyPanel(vm, controller, if (cfg.kind == AirKind.KEYS) cfg.predictMs else 0f)
         StudioButton(Modifier.fillMaxWidth().padding(top = 10.dp), glyph = Glyph.INFO, label = stringResource(R.string.air_diag_open)) { vm.navigate(Screen.CAMERA_DIAG) }
+        MotionRecorder(controller)
 
         Text(stringResource(R.string.air_record_hint), Modifier.padding(top = 10.dp), color = C.text2, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
@@ -629,7 +732,7 @@ private fun ControlPanel(vm: StudioViewModel, controller: AirController, cfg: Ai
 }
 
 @Composable
-private fun LatencyPanel(vm: StudioViewModel, controller: AirController) {
+private fun LatencyPanel(vm: StudioViewModel, controller: AirController, predictMs: Float) {
     val lat by controller.latency.collectAsState()
     val accel by controller.tracker.accel.collectAsState()
     val gpuAsked by CameraDiag.state.collectAsState().let { st -> derivedStateOf { st.value.gpuRequested } }
@@ -656,9 +759,48 @@ private fun LatencyPanel(vm: StudioViewModel, controller: AirController) {
         row(stringResource(R.string.air_detect), if (lat.frames > 0) stringResource(R.string.air_ms, ms(lat.detectMs)) else "–")
         row(stringResource(R.string.air_gesture), if (lat.frames > 0) stringResource(R.string.air_ms, String.format(Locale.US, "%.2f", lat.gestureMs)) else "–")
         row(stringResource(R.string.air_audio_out), if (info.latencyMs >= 0f) stringResource(R.string.air_ms, ms(info.latencyMs)) else stringResource(R.string.air_not_measured))
-        row(stringResource(R.string.air_total), if (lat.frames > 0) stringResource(R.string.air_ms, ms(lat.totalMs(info.latencyMs))) else "–", strong = true)
+        if (predictMs >= 1f) {
+            row(stringResource(R.string.air_total_raw), if (lat.frames > 0) stringResource(R.string.air_ms, ms(lat.totalMs(info.latencyMs))) else "–")
+            row(stringResource(R.string.air_predict), "−" + stringResource(R.string.air_ms, String.format(Locale.US, "%.0f", predictMs)))
+            row(stringResource(R.string.air_total), if (lat.frames > 0) stringResource(R.string.air_ms, ms(maxOf(0f, lat.totalMs(info.latencyMs) - predictMs))) else "–", strong = true)
+        } else row(stringResource(R.string.air_total), if (lat.frames > 0) stringResource(R.string.air_ms, ms(lat.totalMs(info.latencyMs))) else "–", strong = true)
         if (!clockOk) Text(stringResource(R.string.air_clock_unknown), color = C.warn, style = MaterialTheme.typography.bodySmall)
         if (bt) Text(stringResource(R.string.air_bt_warning), color = C.warn, style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.air_latency_note), color = C.text3, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/**
+ * Records ten seconds of what the hand model sees (landmarks only, no picture) and shares it as a text file, so a
+ * real session can be replayed in the tests (LandmarkLog) and a tracking problem can be reproduced exactly.
+ */
+@Composable
+private fun MotionRecorder(controller: AirController) {
+    val ctx = LocalContext.current
+    val recorded by controller.recorded.collectAsState()
+    val left by controller.recordingLeft.collectAsState()
+    var frames by remember { mutableIntStateOf(0) }
+    LaunchedEffect(left) { while (left > 0 && controller.recorder.recording) { frames = controller.recorder.size(); kotlinx.coroutines.delay(250) } }
+    SectionTitle(stringResource(R.string.air_motion_title))
+    Text(stringResource(R.string.air_motion_sub), color = C.text3, style = MaterialTheme.typography.bodySmall)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val busy = left > 0 && recorded == null
+        StudioButton(Modifier.weight(1f), glyph = Glyph.RECORD, active = busy,
+            label = if (busy) stringResource(R.string.air_motion_recording, frames) else stringResource(R.string.air_motion_record)) {
+            if (!busy) controller.startRecording(10) else controller.recorder.stop()
+        }
+        recorded?.let { text ->
+            StudioButton(Modifier.weight(1f), glyph = Glyph.SHARE, label = stringResource(R.string.air_motion_share, text.lines().count { l -> l.isNotBlank() && !l.startsWith("#") })) {
+                runCatching {
+                    val dir = java.io.File(ctx.cacheDir, "exports").apply { mkdirs() }
+                    val f = java.io.File(dir, "air-landmarks-${System.currentTimeMillis() / 1000}.txt").apply { writeText(text) }
+                    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    ctx.startActivity(Intent.createChooser(send, null))
+                }
+            }
+        }
     }
 }

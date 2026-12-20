@@ -39,9 +39,19 @@ class RateMeter {
  * Average brightness (0..255) of an RGBA_8888 frame, sampled on a coarse grid so it costs microseconds.
  * Used to tell "the camera delivers black frames" (privacy toggle, covered lens) from "no hand in view".
  */
-fun meanLuma(buf: java.nio.ByteBuffer, width: Int, height: Int, rowStride: Int, pixelStride: Int = 4, grid: Int = 24): Float {
-    if (width <= 0 || height <= 0) return 0f
-    var sum = 0L; var n = 0
+fun meanLuma(buf: java.nio.ByteBuffer, width: Int, height: Int, rowStride: Int, pixelStride: Int = 4, grid: Int = 24): Float =
+    lumaStats(buf, width, height, rowStride, pixelStride, grid).mean
+
+/** Brightness of a frame: [mean] 0..255 and [contrast], the standard deviation of the sampled luma (0..~128). */
+data class LumaStats(val mean: Float, val contrast: Float)
+
+/**
+ * Mean and spread of the luma on the same coarse grid as [meanLuma]. A low spread means a flat, washed-out or
+ * fogged picture in which the hand does not stand out from the background, even when the mean looks fine.
+ */
+fun lumaStats(buf: java.nio.ByteBuffer, width: Int, height: Int, rowStride: Int, pixelStride: Int = 4, grid: Int = 24): LumaStats {
+    if (width <= 0 || height <= 0) return LumaStats(0f, 0f)
+    var sum = 0L; var sq = 0L; var n = 0
     for (gy in 0 until grid) {
         val y = (gy * 2 + 1) * height / (grid * 2)
         for (gx in 0 until grid) {
@@ -51,9 +61,39 @@ fun meanLuma(buf: java.nio.ByteBuffer, width: Int, height: Int, rowStride: Int, 
             val r = buf.get(i).toInt() and 0xFF
             val g = buf.get(i + 1).toInt() and 0xFF
             val b = buf.get(i + 2).toInt() and 0xFF
-            sum += (r * 299 + g * 587 + b * 114) / 1000
+            val l = (r * 299 + g * 587 + b * 114) / 1000
+            sum += l; sq += l.toLong() * l
             n++
         }
     }
-    return if (n == 0) 0f else sum.toFloat() / n
+    if (n == 0) return LumaStats(0f, 0f)
+    val mean = sum.toDouble() / n
+    val v = (sq.toDouble() / n - mean * mean).coerceAtLeast(0.0)
+    return LumaStats(mean.toFloat(), Math.sqrt(v).toFloat())
+}
+
+/** How usable the light is for hand tracking, from [LumaStats]. */
+enum class Lighting { UNKNOWN, BLACK, DARK, DIM, GOOD, BRIGHT, FLAT }
+
+object LightingRules {
+    /** Below: the lens is covered or the privacy switch is on. Same as [DiagRules.BLACK_LUMA]. */
+    const val BLACK = 3f
+    /** Below: tracking mostly fails (MediaPipe loses fingers). Same as [DiagRules.DARK_LUMA]. */
+    const val DARK = 35f
+    /** Below: works, but fast moves blur (longer exposure); more light helps. */
+    const val DIM = 70f
+    /** Above: blown out, the hand's edges disappear. */
+    const val BRIGHT = 225f
+    /** Spread below this: a flat picture (backlight, fog, a hand against a same-coloured wall). */
+    const val FLAT_CONTRAST = 14f
+
+    fun assess(mean: Float, contrast: Float): Lighting = when {
+        mean < 0f -> Lighting.UNKNOWN
+        mean <= BLACK -> Lighting.BLACK
+        mean < DARK -> Lighting.DARK
+        mean > BRIGHT -> Lighting.BRIGHT
+        contrast in 0f..FLAT_CONTRAST -> Lighting.FLAT
+        mean < DIM -> Lighting.DIM
+        else -> Lighting.GOOD
+    }
 }

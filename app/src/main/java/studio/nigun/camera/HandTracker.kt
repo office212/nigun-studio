@@ -68,6 +68,7 @@ class HandTracker(
     @Volatile var lastResultAtMs = 0L; private set
     @Volatile var lastHandAtMs = 0L; private set
     @Volatile var luma = -1f; private set
+    @Volatile var contrast = -1f; private set
     @Volatile var hands = 0; private set
     @Volatile var bestScore = 0f; private set
     @Volatile var frameSize: String? = null; private set
@@ -218,7 +219,8 @@ class HandTracker(
         // brightness every 8th frame, from the raw RGBA plane (tells black frames from a dark room)
         if (n % 8 == 1L) runCatching {
             val p = image.planes[0]
-            luma = meanLuma(p.buffer, image.width, image.height, p.rowStride, p.pixelStride)
+            val st = lumaStats(p.buffer, image.width, image.height, p.rowStride, p.pixelStride)
+            luma = st.mean; contrast = st.contrast
         }
         val lm = landmarker
         if (lm == null || closed) { droppedNoModel.incrementAndGet(); image.close(); return }
@@ -313,7 +315,7 @@ class HandTracker(
                 framesIn = framesIn.get(), framesSent = framesSent.get(), results = results.get(),
                 droppedNoModel = droppedNoModel.get(), convertErrors = convertErrors.get(), detectErrors = detectErrors.get(),
                 inFps = inFps, resultFps = outFps, lastFrameAtMs = lastFrameAtMs, lastResultAtMs = lastResultAtMs,
-                lastHandAtMs = lastHandAtMs, luma = luma, hands = hands, bestScore = bestScore,
+                lastHandAtMs = lastHandAtMs, luma = luma, contrast = contrast, hands = hands, bestScore = bestScore,
                 frameSize = frameSize, rotation = rotation,
                 firstFrameAtMs = if (it.firstFrameAtMs == 0L && lastFrameAtMs > 0) lastFrameAtMs else it.firstFrameAtMs,
             )
@@ -321,7 +323,7 @@ class HandTracker(
     }
 
     /** New camera binding: frame counters start over so "first frame" means this binding. */
-    fun newBinding() { firstFrameReported = false; lastFrameAtMs = 0L; luma = -1f; hands = 0 }
+    fun newBinding() { firstFrameReported = false; lastFrameAtMs = 0L; luma = -1f; contrast = -1f; hands = 0 }
 
     fun close() {
         closed = true
