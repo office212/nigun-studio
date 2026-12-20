@@ -256,7 +256,58 @@ first Meatbass build that trusted a guessed offset was an octave high; this chec
 several reed ranks, the kanun's triple courses, the ney's vibrato) it is switched off for that pack and
 the reason is written in its build script.
 
-## 5. What the engine could use (material available, format support missing)
+## 5. Second loop (pack format 2): releases, crossfades, legato, more round robins
+
+With the sampler's format 2 (zone triggers, velocity crossfade ranges, rt_decay, legato offsets; see
+`docs/SAMPLER.md`) the packs were rebuilt with what the sources had but format 1 could not carry.
+percussion.nsp and darbuka_metal.nsp were left unchanged.
+
+| Pack | Change | On disk | Decoded |
+|---|---|---|---|
+| piano_grand | 12 velocity layers (was 8) with explicit crossfades; 53 release zones; 4 pedal-noise zones; PACK_DAMPERS | 22.9 MB | 246.5 MB (cap ~250) |
+| bass_electric | 4 round robins (was 3); decays kept to 5 s (was 3 s); 65 release zones (5 per note) | 9.0 MB | 101.3 MB |
+| bass_upright | 4 round robins (was 3) | 5.2 MB | 57.7 MB |
+| accordion | 17 release zones (valves and bellows) | 0.5 MB | 3.1 MB |
+| violin, cello, clarinet, trumpet, tenor and alto sax, accordion | measured legato offset per zone | unchanged | unchanged |
+
+**Why 12 piano layers, not 16:** 16 layers at the same tail lengths would decode to about 330 MB. The 4
+left out (v3, v5, v13, v15) are the narrowest velocity bands of the original mapping (2-3 velocity
+units each). Tails in the bass were shortened from 12 to 11 s, and the three softest layers fade 15 %
+sooner, to stay under 250 MB with the releases.
+
+**Legato offsets** (where a tied note enters the recording: after the level first reaches within 4 dB
+of the sustain, plus any overshoot right after it has settled, +20 ms; between 30 and 250 ms; before
+the loop). Median per pack: violin 193 ms, clarinet 165 ms, accordion 95 ms, cello 85 ms, trumpet
+70 ms, tenor sax 60 ms, alto sax 45 ms. The engine's automatic value was the loop start, at most 90 ms.
+A first version that also waited for any overshoot anywhere in the attack gave medians up to 1.7 s
+(late swells and vibrato counted as "attack"). It was replaced by this rule.
+
+**Proof through the engine** (`SamplePackV2Test`, results in [sample-packs-v2-engine.tsv](sample-packs-v2-engine.tsv)):
+
+| Check | Result |
+|---|---|
+| Piano release fires on note-off: level 0.35-0.8 s after note-off, held 0.4 s, against the same note held so long (4.6-6 s) that rtDecay silences the release | C4 -60.2 dB vs -166.3 dB; A2 -53.9 vs -102.4; G5 -37.8 vs -153.3 |
+| Bass release fires: 80-300 ms after note-off (20 ms note release), against the upright bass, which has no release zones | E2 -30.9 dB vs -127.7; E3 -21.8 vs -150.0 |
+| Accordion release fires, against the tenor sax | -29.2 dB vs -204.0 |
+| Piano velocity crossfade: one note at every velocity 1..127, largest level step between neighbours | C3 0.90 dB, C4 0.90 dB, C5 1.00 dB (with 6-unit overlaps the first build had 1.7-2.4 dB steps at the narrow layers; overlaps now up to 8 units) |
+| Legato skips the attack: in the first 60 ms the new note is at its sustain level (legato / detached, x the louder sustain) | violin 0.76 / 0.23, cello 0.88 / 0.57, clarinet 1.22 / 0.02, tenor sax 0.86 / 0.94, trumpet 0.86 / 0.51, alto sax 0.91 / 0.93, accordion 0.81 / 0.21 |
+| Clicks (2 ms high-frequency burst against the 100 ms around it; a click is +12 dB) | piano note-off and release -2.4 .. +1.7 dB; legato hand-overs +1.4 .. +5.8 dB |
+
+Two numbers in that table need a word:
+- The clarinet's legato start is 1.22 x the sustain. While the two recordings hand over they are at the
+  same pitch and partly correlated, so their equal-power sum can rise by up to about 2 dB. The test
+  allows 1.3 x.
+- The electric bass's release reads +14 dB on the click measure. That transient is the finger noise in
+  the recording itself: the raw Growlybass release files measure +4 to +24 dB by the same test at their
+  onset.
+
+Still not used: Salamander's harmV3 resonance group (the engine plays one release zone per note-off, so
+it would have needed mixing into the other two with a different decay), the cello's staccato and
+Muldjord's second kick (percussion unchanged by request), and recorded legato transitions (no source
+has them).
+
+## 6. What the engine could use (round 4 list; items 1-4 done in section 5)
+
 
 - **Release samples**: Salamander has 88 damper/hammer-release noises and string-resonance releases;
   Growlybass has release noises (5 RR per note); the FreePats accordion has a release sample per note.

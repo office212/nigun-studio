@@ -1,0 +1,19 @@
+release	piano.grand	60	0.35-0.8 s after note-off: held 0.4 s -60.2 dB; held 6.0 s (release silenced by rtDecay) -166.0 dB	click +1.7 dB
+release	piano.grand	45	0.35-0.8 s after note-off: held 0.4 s -53.9 dB; held 6.0 s (release silenced by rtDecay) -102.4 dB	click -0.6 dB
+release	piano.grand	79	0.35-0.8 s after note-off: held 0.4 s -37.8 dB; held 4.6 s (release silenced by rtDecay) -153.0 dB	click -2.4 dB
+release	bass.finger	40	80-300 ms after note-off (AMP_R 0.02 s) -30.8 dB (bass.upright, no release zones: -127.7 dB)	click +14.5 dB
+			(control's note-off: click -5.8 dB; the release noise is itself a finger or valve transient)
+release	bass.finger	52	80-300 ms after note-off (AMP_R 0.02 s) -21.7 dB (bass.upright, no release zones: -150.0 dB)	click +2.8 dB
+			(control's note-off: click -6.1 dB; the release noise is itself a finger or valve transient)
+release	wind.accordion	64	80-300 ms after note-off (AMP_R 0.02 s) -29.2 dB (wind.sax, no release zones: -219.7 dB)	click -0.7 dB
+			(control's note-off: click -2.8 dB; the release noise is itself a finger or valve transient)
+crossfade	piano.grand	48	largest level step between neighbouring velocities 0.90 dB (at 32); range -35.6 .. -14.4 dB
+crossfade	piano.grand	60	largest level step between neighbouring velocities 0.90 dB (at 32); range -37.1 .. -16.7 dB
+crossfade	piano.grand	72	largest level step between neighbouring velocities 1.00 dB (at 32); range -49.4 .. -22.3 dB
+legato	str.violin	64->67	first 60 ms peak / sustain: legato 0.76, detached 0.23	click +1.4 dB
+legato	str.cello.solo	48->50	first 60 ms peak / sustain: legato 0.88, detached 0.57	click +3.1 dB
+legato	wind.clarinet.sampled	62->65	first 60 ms peak / sustain: legato 1.22, detached 0.02	click +1.6 dB
+legato	wind.sax	55->57	first 60 ms peak / sustain: legato 0.86, detached 0.94	click +5.8 dB
+legato	wind.trumpet	64->67	first 60 ms peak / sustain: legato 0.86, detached 0.51	click +2.0 dB
+legato	wind.altosax	62->64	first 60 ms peak / sustain: legato 0.91, detached 0.93	click +1.8 dB
+legato	wind.accordion	60->62	first 60 ms peak / sustain: legato 0.81, detached 0.21	click +1.7 dB
