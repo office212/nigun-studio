@@ -124,6 +124,14 @@ internal class RhythmDrums(
 ) {
     val family: Autogen.Family = Autogen.family(rhythm)
     init { require(mains.size == 4) }
+    /**
+     * Fill per main: the rhythm's own hand-written fills (their last bar) take A and B where the
+     * library has them; the rest are written from their main by [DrumKit.fill].
+     */
+    val fills: List<RhythmPart> = run {
+        val hand = rhythm.parts(PartKind.FILL).filter { !it.generated }.map { DrumKit.lastBar(rhythm, it) }
+        (0..3).map { i -> hand.getOrNull(i)?.takeIf { i < 2 } ?: DrumKit.fill(rhythm, mains[i], i) }
+    }
 }
 
 internal object DrumKit {
@@ -248,6 +256,13 @@ internal object DrumKit {
         if (fam == Autogen.Family.DARBUKA && idx != 1) set(Dn.SLAP, spb - 1, 'X')
         if (fam == Autogen.Family.KLEZMER && idx >= 2) { set(Dn.POYK, spb - 1, 'X'); set(Dn.POYK_CYMBAL, spb - 1, 'x') }
         return RhythmPart(PartKind.FILL, "ABCD"[idx].toString(), g.filterValues { a -> a.any { it != '-' } }.mapValues { String(it.value) }, generated = true)
+    }
+
+    /** The last bar of a (possibly longer) part. */
+    fun lastBar(r: Rhythm, p: RhythmPart): RhythmPart {
+        val spb = r.stepsPerBar
+        val from = p.steps - spb
+        return p.copy(lines = p.lines.mapValues { it.value.substring(from) }.filterValues { l -> l.any { it != '-' } })
     }
 
     /** One bar: a hit on the downbeat, silence, and a two-stroke pickup into the next bar. */
@@ -511,7 +526,7 @@ internal object Assembler {
             SectionKind.MAIN -> DrumKit.notes(r, d.mains[s.index], ticks).filter { n ->
                 n.note != Dn.CRASH && n.note != Dn.CRASH2 || (s.index > 0 && n.tick < bar)
             }
-            SectionKind.FILL -> DrumKit.notes(r, DrumKit.fill(r, d.mains[s.index], s.index), ticks)
+            SectionKind.FILL -> DrumKit.notes(r, d.fills[s.index], ticks)
             SectionKind.BREAK -> DrumKit.notes(r, DrumKit.breakBar(r, d.mains[0]), ticks)
             SectionKind.INTRO -> {
                 val introBars = r.bars(d.intro)
