@@ -396,7 +396,7 @@ internal fun BendRange(vm: StudioViewModel, modifier: Modifier) {
 
 @Composable
 private fun <T> SmallSegments(options: List<Pair<T, String>>, selected: T, title: String, tag: String, modifier: Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.height(52.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor).padding(2.dp)
+    Row(modifier.height(52.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(2.dp)
         .semantics { contentDescription = title }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected

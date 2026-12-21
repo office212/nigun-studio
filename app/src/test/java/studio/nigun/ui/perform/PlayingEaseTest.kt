@@ -136,6 +136,13 @@ object PlayingEase {
         val released = rule.onNodeWithTag("pf.sustain").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
         say("sustain: slide off -> \"$latched\"; then a tap -> \"$released\"")
 
+        // the More drawer, where the rarely changed settings live (and the keyboard-layout switch in portrait outside a maqam)
+        rule.onNodeWithTag("pf.more").performClick(); rule.waitForIdle()
+        val layoutHint = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(studio.nigun.R.string.pf_layout_hint)
+        rule.onNodeWithTag("pf.drawer", useUnmergedTree = true).performScrollToNode(androidx.compose.ui.test.hasText(layoutHint)); rule.waitForIdle()
+        snap("dark-more")
+        androidx.test.espresso.Espresso.pressBackUnconditionally(); rule.waitForIdle()
+
         // ---------------------------------------------------------------- flows, counted click by click
         var taps = 0
         fun tap(t: String) { rule.onNodeWithTag(t).performClick(); rule.waitForIdle(); taps++ }
