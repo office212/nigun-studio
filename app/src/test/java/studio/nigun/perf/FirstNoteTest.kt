@@ -138,6 +138,7 @@ class FirstNoteTest {
             rows.count { it.firstBlock == 0 }, rows.count { it.firstBlock == 1 }, rows.count { it.firstBlock in 2..3 }, rows.size))
         println("second callback or later: " + rows.filter { it.firstBlock > 0 }.joinToString { "${it.id}${if (it.unloaded) " (unloaded)" else ""}: callback ${it.firstBlock} frame ${it.firstFrame}" })
         assertTrue("every preset sounds within 4 callbacks (8 ms) of being chosen:\n" + late.joinToString("\n"), late.isEmpty())
-        assertTrue("an unloaded recording sounds in the first or second callback (the stand-in)", rows.filter { it.unloaded }.all { it.firstBlock in 0..1 })
+        val slowUnloaded = rows.filter { it.unloaded && it.firstBlock !in 0..1 }
+        assertTrue("an unloaded recording sounds in the first or second callback (the stand-in):\n" + slowUnloaded.joinToString("\n"), slowUnloaded.isEmpty())
     }
 }
