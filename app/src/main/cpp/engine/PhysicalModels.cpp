@@ -337,6 +337,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // the brass models brighten): the radiation lowpass now follows the velocity, unchanged at
             // 0.8 (where the presets are levelled), an octave and a half lower at 0.3.
             v.tone.setCutoff(std::min(16000.f, kReedBody[v.variant].lpHz * clampf(std::exp2(3.5f * (vel - 0.8f)), 0.25f, 1.5f)));
+            // round 7: the clarinet's tone-hole lattice passes little above ~2 kHz; the model radiated its
+            // bore pressure through a 5.5 kHz lowpass only, and played the recorded clarinet's notes with
+            // 4 dB more 2-5 kHz than the recording (power 2-5 kHz re 200 Hz-2 kHz: -15.7 dB, recording
+            // -19.5 dB). A second pole at 2 kHz, fitted on the same notes: -19.9 dB; third-octave
+            // spectrum 8.2 -> 7.0 dB RMS from the recording.
+            v.lp[1].setCutoff(2000.f);
             float bright = clampf(p[TP_K5], 0.f, 1.f);
             v.lp[0].a = v.variant == 3 ? 0.55f - 0.25f * bright : 0.45f - 0.4f * bright;
             if (!wasActive) v.dlLen[0] = v.dlLen[1] = -1.f;
@@ -785,6 +791,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     float o = s * v.bodyDry;
                     for (int q = 0; q < 3; ++q) o += v.body[q].process(s) * v.bodyG[q];
                     if (drive > 1.f) o = fastTanh(o * drive) / std::sqrt(drive);
+                    if (vt == 0) o = v.lp[1].process(o);
                     out[k] = v.tone.process(o) * 0.9f;
                 }
                 v.dlLen[0] = D;
