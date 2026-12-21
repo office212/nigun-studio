@@ -335,8 +335,8 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // pp to ff the partials above ~1.5 kHz rise 15-20 dB more than the fundamental). The model's
             // breath moved its tone very little (soft-to-hard centroid ratio 0.88-0.97, where the flute and
             // the brass models brighten): the radiation lowpass now follows the velocity, unchanged at
-            // 0.8 (where the presets are levelled), an octave and a half lower at 0.3.
-            v.tone.setCutoff(std::min(16000.f, kReedBody[v.variant].lpHz * clampf(std::exp2(3.5f * (vel - 0.8f)), 0.25f, 1.5f)));
+            // 0.8 (where the presets are levelled), two octaves lower at 0.3.
+            v.tone.setCutoff(std::min(16000.f, kReedBody[v.variant].lpHz * clampf(std::exp2(4.5f * (vel - 0.8f)), 0.2f, 1.5f)));
             // round 7: the clarinet's tone-hole lattice passes little above ~2 kHz; the model radiated its
             // bore pressure through a 5.5 kHz lowpass only, and played the recorded clarinet's notes with
             // 4 dB more 2-5 kHz than the recording (power 2-5 kHz re 200 Hz-2 kHz: -15.7 dB, recording

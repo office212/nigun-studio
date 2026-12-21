@@ -1010,6 +1010,7 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
         const float pivot = clampf(2.5f * f0, 500.f, 3000.f);
         v.msDynC = 1.f - std::exp(-6.2831853f * pivot / kSampleRate);
         v.msDynK = dbToGain(dynDb) - 1.f;
+        v.msTilt = 0.f;   // the stroke's variation is in this shelf now (one filter per voice, as before)
     }
     // envelope and natural release: low notes ring a little longer after the key is let go
     float decayTau = z0.decay > 0.f ? z0.decay : 0.f;
