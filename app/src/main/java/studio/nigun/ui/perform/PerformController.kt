@@ -73,7 +73,11 @@ class PerformController(private val vm: StudioViewModel) {
     /** The bend the wheel sends for a throw of [wheel] (-1..1). */
     fun bendSemis(wheel: Float): Float = wheel.coerceIn(-1f, 1f) * bendRange
     /** Round 5: the chord buttons are shown (the default way to steer the band); hidden for full-keyboard playing. */
-    var chordPadShown by mutableStateOf(true)
+    private var chordPadState by mutableStateOf(vm.prefs.chordPadShown)
+    /** Kept across restarts (a player who plays full keyboard does not hide the buttons again on every start). */
+    var chordPadShown: Boolean
+        get() = chordPadState
+        set(v) { chordPadState = v; vm.prefs.chordPadShown = v }
     val windowForTests: KeyWindow? get() = window
     fun revealForTests(note: Int) = window.reveal(note)
 

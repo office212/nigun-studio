@@ -68,6 +68,8 @@ class Prefs(context: Context) {
     /** the Play screen keyboard follows the hand (moves when an edge key is played) */
     var keysFollow: Boolean get() = sp.getBoolean("perform.keysFollow", true); set(v) = sp.edit().putBoolean("perform.keysFollow", v).apply()
     /** sliding a finger along the keys glides on instruments that play one note at a time */
+    /** the Play screen's chord buttons shown (the default) or put away for a full-width keyboard */
+    var chordPadShown: Boolean get() = sp.getBoolean("perform.chordPad", true); set(v) = sp.edit().putBoolean("perform.chordPad", v).apply()
     var glide: Boolean get() = sp.getBoolean("perform.glide", true); set(v) = sp.edit().putBoolean("perform.glide", v).apply()
     var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }

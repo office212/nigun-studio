@@ -82,7 +82,7 @@ internal fun QuarterToneButtons(vm: StudioViewModel, modifier: Modifier) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 48.dp).height(52.dp).testTag("qt.row")
             .semantics { contentDescription = rowDesc }) {
-            val resetW = 44.dp
+            val resetW = 48.dp
             val whiteW = (maxWidth - resetW - 4.dp) / 7
             val naturals = intArrayOf(0, 2, 4, 5, 7, 9, 11)
             naturals.forEachIndexed { i, k ->
@@ -95,7 +95,7 @@ internal fun QuarterToneButtons(vm: StudioViewModel, modifier: Modifier) {
             for ((k, boundary) in sharps) {
                 val w = whiteW * 0.64f
                 QtKey(k, states[k], states[k] != QuarterTones.stateOf(base[k]), hebrew, black = true,
-                    Modifier.offset(x = whiteW * boundary - w / 2 - 1.dp).width(w).fillMaxHeight(0.54f),
+                    Modifier.offset(x = whiteW * boundary - w / 2 - 1.dp).width(w).fillMaxHeight(0.6f),
                     String.format(btnDesc, if (hebrew) QuarterTones.NAMES_HE[k] else QuarterTones.NAMES_EN[k], stateNames[states[k]] ?: "")) { vm.perform.cycleQuarterTone(k) }
             }
             Box(Modifier.align(Alignment.CenterEnd).width(resetW).fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.small)
@@ -396,7 +396,7 @@ internal fun BendRange(vm: StudioViewModel, modifier: Modifier) {
 
 @Composable
 private fun <T> SmallSegments(options: List<Pair<T, String>>, selected: T, title: String, tag: String, modifier: Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.height(40.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor).padding(3.dp)
+    Row(modifier.height(52.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor).padding(2.dp)
         .semantics { contentDescription = title }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected

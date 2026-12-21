@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing ease (docs/PLAYING_EASE.md) -->
+<resources>
+    <string name="pf_layout_hint">Piano, only the maqam\'s notes, or all 24 quarter tones. In portrait the switch is also on the Play screen while you play in a maqam.</string>
+    <string name="pf_sustain_desc">Sustain: hold it, or slide your finger off it to keep it on; tap again to let go</string>
+    <string name="pf_sustain_held">held</string>
+    <string name="pf_quick_recent">Recent and favourites</string>
+</resources>

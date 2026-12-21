@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- נוחות הנגינה (docs/PLAYING_EASE.md) -->
+<resources>
+    <string name="pf_layout_hint">פסנתר, רק תווי המקאם, או כל 24 רבעי הטונים. לאורך, המתג מופיע גם במסך הנגינה כשאתה מנגן במקאם.</string>
+    <string name="pf_sustain_desc">הדהוד: החזק, או החלק את האצבע החוצה כדי שיישאר; הקש שוב כדי לשחרר</string>
+    <string name="pf_sustain_held">נעול</string>
+    <string name="pf_quick_recent">אחרונים ומועדפים</string>
+</resources>
