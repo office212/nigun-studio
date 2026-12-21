@@ -795,6 +795,71 @@ TEST(arranger_follows_energy_and_drops_back_for_a_run) {
     (void)vel; (void)nb;
 }
 
+// Round 6 under load (docs/PERFORMANCE.md section 8): the listening band (energy following, answers,
+// the qanun's heterophony, the strings' echo, the oud's ornaments) with a player who plays phrases,
+// rests, runs and held notes: no allocation in the audio callback, and its cost per 96-frame callback.
+TEST(arranger_listening_band_does_not_allocate_96_frames) {
+    using namespace arr;
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    eng.setStreamRunning(true);
+    eng.setMasterParam(MP_TEMPO, 120.f);
+    Song song; song.finalize();
+    auto sb = song.serialize(); std::string err;
+    eng.commitSong(sb.data(), sb.size(), &err);
+    Style s = full();
+    // three listening phrase parts: FOLLOW (heterophony), ANSWER (echo), ORNAMENT
+    for (int l = 1; l <= 3; ++l) s.parts.push_back({ROLE_PHRASE, 55, 91, l << 5});
+    for (auto& sc : s.secs) for (int l = 0; l < 3; ++l) {
+        std::vector<N> v; for (int k = 0; k < sc.bars * 4; ++k) v.push_back({k * 960, 900, 67 + l * 2 + (k % 3), 0.5f});
+        sc.parts.push_back(v);
+    }
+    auto blob = encode(s);
+    CHECK(eng.setStyle(blob.data(), blob.size(), &err), "%s", err.c_str());
+    const int kinds[8] = {KIND_DRUMS, KIND_ANALOG, KIND_PIANO, KIND_FREEREED, KIND_BOWED, KIND_PLUCK, KIND_BOWED, KIND_LUTE};
+    for (int p = 0; p < 8; ++p) {
+        for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(56 + p, i, trackParamInfo(i).def);
+        eng.setTrackParam(56 + p, TP_KIND, (float)kinds[p]);
+        for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_REV_ON}) eng.setTrackParam(56 + p, fx, 1.f);
+        eng.setTrackParam(56 + p, TP_SEND_A, 0.2f);
+    }
+    eng.ensureSlot(kLiveSlot);
+    eng.setMidiRecording(true);
+    eng.arrangerCommand(ARR_FOLLOW, 3, 0);
+    eng.arrangerCommand(ARR_CHORD, packChord(2, MIN), 0);
+    eng.arrangerCommand(ARR_START, 1, 0);
+    const int B = 96;
+    std::vector<float> L(B), R(B);
+    for (int i = 0; i < 200; ++i) eng.audioCallback(L.data(), R.data(), B, nullptr);
+    const int calls = 48000 * 20 / B;   // 20 s
+    std::vector<double> us; us.reserve(calls);
+    gAllocs = 0; gCount = true;
+    int held = -1;
+    const int beat = 48000 / 2 / B;      // callbacks per beat at 120 BPM (250)
+    for (int i = 0; i < calls; ++i) {
+        // the player: a bar of eighths (a phrase), a bar of rest (the band answers), two bars of
+        // sixteenths (a run: the band steps up), a held note of a bar (ornaments), then again
+        const int barPos = i % (beat * 4 * 5), bar = barPos / (beat * 4), inBar = barPos % (beat * 4);
+        const int step = bar == 0 ? beat / 2 : (bar == 2 || bar == 3) ? beat / 4 : bar == 4 ? beat * 4 : 0;
+        if (step > 0 && inBar % step == 0) {
+            if (held >= 0) eng.live({LiveEvent::NoteOff, (uint8_t)kLiveSlot, (uint8_t)held, 0.f});
+            held = 62 + (i / step) % 7;
+            eng.live({LiveEvent::NoteOn, (uint8_t)kLiveSlot, (uint8_t)held, bar >= 2 ? 0.95f : 0.6f});
+        } else if (step == 0 && held >= 0) { eng.live({LiveEvent::NoteOff, (uint8_t)kLiveSlot, (uint8_t)held, 0.f}); held = -1; }
+        auto t0 = std::chrono::steady_clock::now();
+        eng.audioCallback(L.data(), R.data(), B, nullptr);
+        us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
+    }
+    gCount = false;
+    CHECK(gAllocs.load() == 0, "%ld allocations in the audio callback with the listening band", gAllocs.load());
+    int st[16]; eng.arrangerState(st, 16);
+    std::vector<double> sorted = us; std::sort(sorted.begin(), sorted.end());
+    double mean = 0; for (double v : us) mean += v; mean /= us.size();
+    std::printf("    8 parts (3 listening) + live slot, 96-frame callbacks (2000 us): mean %.0f us, p99 %.0f, max %.0f; answers %d, energy %.2f\n",
+                mean, sorted[sorted.size() * 99 / 100], sorted.back(), st[AST_ANSWERS], st[AST_ENERGY] / 1000.0);
+    CHECK(st[AST_ANSWERS] > 0, "the band answered phrases (%d)", st[AST_ANSWERS]);
+    eng.collectGarbage();
+}
+
 TEST(arranger_modulation_bridge_pivot_then_new_jins) {
     using namespace arr;
     Style s; s.follow = false;

@@ -34,11 +34,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestHighestRefreshRate()
+        StartupTrace.section("vm.create") { vm }
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycle)
         // the live (wedding) mode: the screen never turns off while it is open
         lifecycleScope.launch {
             vm.ui.map { it.screen == Screen.LIVE }.distinctUntilChanged().collect { live -> keepScreenOn(live) }
         }
+        traceFirstFrames()
         setContent {
             val ui by vm.ui.collectAsState()
             val dark = when (ui.theme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
@@ -47,6 +49,29 @@ class MainActivity : ComponentActivity() {
                 StudioApp(vm)
             }
         }
+    }
+
+    /**
+     * Startup milestones (StartupTrace, shown in Settings): the first frame drawn, then the first frame
+     * with the project on screen ("fully drawn", also reported to Android: `adb shell am start -W` and
+     * Play Console's startup vitals read it).
+     */
+    private fun traceFirstFrames() {
+        if (StartupTrace.fullyDrawnMs >= 0) return
+        val decor = window.decorView
+        val listener = object : android.view.ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                StartupTrace.markFirstFrame()
+                if (vm.project.value != null && StartupTrace.fullyDrawnMs < 0) {
+                    StartupTrace.markFullyDrawn()
+                    runCatching { reportFullyDrawn() }
+                    android.util.Log.i("Nigun", "startup: " + StartupTrace.report())
+                    val self = this
+                    decor.post { if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnDrawListener(self) }
+                }
+            }
+        }
+        decor.viewTreeObserver.addOnDrawListener(listener)
     }
 
     /** Foreground/background of the whole app (not of this activity: rotation and dialogs do not count). */

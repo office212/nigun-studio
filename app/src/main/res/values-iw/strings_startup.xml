@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- סבב 6: פתיחת האפליקציה, נמדדת בטלפון עצמו (StartupTrace; docs/PERFORMANCE.md סעיף 8). -->
+<resources>
+    <string name="st_startup">פתיחה</string>
+    <string name="st_startup_value">פריים ראשון %1$s · השיר על המסך %2$s · צליל מוכן %3$s · הקלטת הכלי %4$s</string>
+    <string name="st_startup_steps">נמדד מהרגע שאנדרואיד הפעיל את האפליקציה. השלבים האיטיים ב-thread הראשי: %1$s</string>
+</resources>

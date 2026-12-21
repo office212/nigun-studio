@@ -117,6 +117,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // installs the baseline profile (src/main/baseline-prof.txt + the libraries' own) on sideloaded installs;
+    // already pulled in by Compose at this version, declared so it stays (docs/PERFORMANCE.md section 8)
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
 
     implementation("com.google.oboe:oboe:1.9.3")
 

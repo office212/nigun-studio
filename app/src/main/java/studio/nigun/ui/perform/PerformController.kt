@@ -85,6 +85,9 @@ class PerformController(private val vm: StudioViewModel) {
             (StyleLibrary.byId(id) ?: StyleLibrary.all.firstOrNull())?.let { a.selectStyle(it.id) }
         }
         applyMelody()
+        // startup milestone (Settings): the Play screen instrument's own sound is ready (a recording mapped)
+        if (studio.nigun.StartupTrace.melodyReadyMs < 0)
+            vm.audio.watchStartupPack(Presets.byId(melodyPresetId)?.params?.get(studio.nigun.audio.TrackParam.SMP_SET)?.toInt() ?: 0)
     }
 
     fun setMelodyPreset(id: String) {

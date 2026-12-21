@@ -38,6 +38,17 @@ class KeysInstrument : AirInstrument {
     /** Downward speed (hand sizes per second) below which a press is ignored, and where velocity reaches 1. */
     var minSpeed = 1.2f
     var maxSpeed = 8f
+    /**
+     * Latency compensation: a finger already moving down fast enough is played when its depth, extrapolated
+     * [lookaheadMs] ahead at its current speed, reaches the press depth, instead of waiting for the frame in which
+     * it gets there. The camera, the hand model and the smoothing filter all add delay behind the real finger;
+     * this wins back up to one frame of it. 0 = off. Only an armed finger above the speed gate is predicted,
+     * so resting jitter and slow lowering still play nothing (GestureTest, AirPipelineTest).
+     */
+    @Volatile var lookaheadMs = 0f
+        set(v) { field = v.coerceIn(0f, 60f) }
+    /** How long a key glows after it is hit (visual feedback of the hit, separate from "held"). */
+    var flashNanos = 300_000_000L
 
     // Calibrated keyboard line (normalised image coordinates).
     var x0 = 0.1f; private set
@@ -79,6 +90,8 @@ class KeysInstrument : AirInstrument {
     }
     private val fingers = Array(2) { Array(5) { Finger() } }
     private val held = HashMap<Int, Int>()   // note -> count of fingers holding it
+    private val lastHit = HashMap<Int, Long>()   // note -> time of its last note-on
+    private var nowNanos = 0L
 
     override val calibProgress: Float
         get() = when (calibState) {
@@ -127,6 +140,8 @@ class KeysInstrument : AirInstrument {
     }
 
     override fun update(tNanos: Long, present: Array<TrackedHand?>, key: MusicKey, sink: NoteSink) {
+        nowNanos = tNanos
+        lastPresent = present
         if (calibState == CalibState.RUNNING) { accumulate(tNanos, present); return }
         if (!calibrated) return
         for (h in present) {
@@ -148,7 +163,8 @@ class KeysInstrument : AirInstrument {
                     }
                 } else if (depth < release) {
                     fg.armed = true
-                } else if (depth >= press) {
+                } else if (depth >= press || (fg.armed && lookaheadMs > 0f && speed >= minSpeed &&
+                        depth + speed * lookaheadMs / 1000f >= press)) {
                     fg.down = true
                     val s = maxOf(fg.peak, speed)
                     if (fg.armed && s >= minSpeed) {
@@ -156,6 +172,7 @@ class KeysInstrument : AirInstrument {
                         if (n >= 0) {
                             on(n, speedToVelocity(s, minSpeed, maxSpeed), sink)
                             fg.note = n
+                            lastHit[n] = tNanos
                         }
                     }
                     fg.armed = false
@@ -320,8 +337,31 @@ class KeysInstrument : AirInstrument {
 
     override fun releaseAll(sink: NoteSink) { onHandLost(0, sink); onHandLost(1, sink) }
 
+    /** Fingers that are down right now and the note each holds (-1 = down outside the keyboard or not struck). */
+    fun downFingers(present: Array<TrackedHand?>): List<FingerDown> {
+        val out = ArrayList<FingerDown>()
+        for (h in present) {
+            if (h == null) continue
+            for (f in 0..4) {
+                val fg = fingers[h.slot][f]
+                if (fg.down) out += FingerDown(h.slot, f, fg.note, h.x(Lm.TIPS[f]), h.y(Lm.TIPS[f]))
+            }
+        }
+        return out
+    }
+
+    private var lastPresent: Array<TrackedHand?> = arrayOfNulls(2)
+
     override fun overlay(tNanos: Long, key: MusicKey): AirOverlay {
         val on = held.keys
-        return KeysOverlay(calibrated, x0, y0, x1, y1, layout(key).map { if (it.note in on) it.copy(on = true) else it }, mode == Mode.AIR)
+        val t = maxOf(tNanos, nowNanos)
+        val flashes = HashMap<Int, Float>()
+        for ((n, at) in lastHit) {
+            val age = t - at
+            if (age in 0 until flashNanos) flashes[n] = 1f - age.toFloat() / flashNanos
+        }
+        val down = if (calibrated) downFingers(lastPresent) else emptyList()
+        return KeysOverlay(calibrated, x0, y0, x1, y1, layout(key).map { if (it.note in on) it.copy(on = true) else it }, mode == Mode.AIR,
+            down = down, flashes = flashes)
     }
 }

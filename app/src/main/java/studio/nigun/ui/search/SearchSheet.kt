@@ -105,6 +105,7 @@ object Search {
         Screen.CALIBRATION to R.string.more_calibration, Screen.SONGWIZARD to R.string.wiz_title, Screen.MAQAM to R.string.mq_title,
         Screen.HUM to R.string.hum_title,
         Screen.MY_INSTRUMENTS to R.string.mi_title,
+        Screen.EDIT to R.string.pen_draw_mode, Screen.CAMERA_DIAG to R.string.diag_title,
     )
 }
 

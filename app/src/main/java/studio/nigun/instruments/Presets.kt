@@ -546,7 +546,7 @@ object Presets {
         drums("drums.909", "Punch 909 Kit", "ערכת 909", KIT_909, COMP_ON to 1f, COMP_THRESH to -16f),
         drums("drums.lofi", "Lo-fi Kit", "ערכת לו-פיי", KIT_LOFI, FLT_ON to 1f, FLT_FX_CUTOFF to 7000f, SAT_ON to 1f, SAT_DRIVE to 0.4f),
         drums("drums.jazz", "Jazz Kit (brushes feel)", "ערכת ג'אז", KIT_JAZZ, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.18f),
-        drums("drums.rock", "Big Rock Kit", "ערכת רוק", KIT_ROCK, COMP_ON to 1f, COMP_THRESH to -20f, COMP_RATIO to 4f, REV_ON to 1f,
+        drums("drums.rock", "Big Rock Kit", "ערכת רוק", KIT_ROCK, COMP_ON to 1f, COMP_THRESH to -20f, COMP_RATIO to 4f, COMP_MAKEUP to 4f, REV_ON to 1f,
             REV_SIZE to 0.6f, REV_MIX to 0.2f, sampled = true),
         drums("drums.world", "Middle Eastern & World Percussion", "כלי הקשה מזרחיים ועולמיים", KIT_WORLD, REV_ON to 1f, REV_SIZE to 0.4f,
             REV_MIX to 0.15f, inst = InstrumentIds.PERCUSSION),

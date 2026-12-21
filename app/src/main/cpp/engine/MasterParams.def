@@ -28,3 +28,6 @@ M(BUS_A_WIDTH, 1.0f, 0.0f, 1.5f)
 // Output profile chosen by AudioController from the output device: 0 headphones / external (flat),
 // 1 the phone's own speaker (bass kept out of the small drivers, mono low end, presence, louder)
 M(OUTPUT_PROFILE, 0.0f, 0.0f, 1.0f)
+// Round 6: one-tap mastering's loudness target (integrated LUFS). Stored with the project; the engine
+// does not read it (the Master button computes the limiter drive for it offline).
+M(MST_TARGET_LUFS, -14.0f, -24.0f, -6.0f)

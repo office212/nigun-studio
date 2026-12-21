@@ -13,6 +13,7 @@ bool runOffline(const OfflineRequest& r, Sink&& sink) {
     params->master[MP_METRONOME_ON].store(0.f);
     params->master[MP_MONITOR_ON].store(0.f);
     params->master[MP_OUTPUT_PROFILE].store(0.f);   // an export is never made for the phone speaker
+    if (!r.limiter) params->master[MP_LIMITER_ON].store(0.f);
     auto ren = std::make_unique<Renderer>(params.get(), r.pool, false);
     for (auto& t : r.song->tracks) {
         ren->ensureTrack(t.slot);

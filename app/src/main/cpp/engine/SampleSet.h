@@ -124,6 +124,11 @@ struct SampleZone {
     // derived at load: frames this zone starts later (< 0) or further in (> 0) so that it is in phase with
     // its crossfade partners (a few ms at most)
     int32_t alignOffset = 0;
+    // derived at load: the level of the loudest velocity layer of this zone's keys relative to this
+    // zone's layer (1 for the top layer), from the layers' velGainLo chain (velGainLo of a layer is the
+    // level of the layer under it relative to it). Recorded drums take their level from the engine's
+    // velocity law and their timbre from the layer: this brings every layer to the top layer's level first.
+    float layerToTop = 1.f;
 };
 
 // A zone chosen for a note, with its crossfade weight (equal power).

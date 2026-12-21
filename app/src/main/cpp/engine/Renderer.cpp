@@ -23,6 +23,7 @@ void ParamStore::copyFrom(const ParamStore& o) {
 
 TrackState::TrackState() {
     volL.setTime(0.01f); volR.setTime(0.01f);
+    sendA.setTime(0.01f); sendB.setTime(0.01f);
     for (int i = 0; i < TP_COUNT; ++i) p[i] = trackParamInfo(i).def;
 }
 
@@ -350,14 +351,15 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         const float vol = audible ? dbToGain(p[TP_VOLUME_DB]) : 0.f;
         const float theta = (clampf(p[TP_PAN], -1.f, 1.f) + 1.f) * kPi * 0.25f;
         const float gl = vol * std::cos(theta) * 1.41421356f, gr = vol * std::sin(theta) * 1.41421356f;
-        if (!ts->primed) { ts->volL.reset(gl); ts->volR.reset(gr); ts->primed = true; }
-        float pkL = 0.f, pkR = 0.f;
         const float sa = p[TP_SEND_A], sb = p[TP_SEND_B];
+        if (!ts->primed) { ts->volL.reset(gl); ts->volR.reset(gr); ts->sendA.reset(sa); ts->sendB.reset(sb); ts->primed = true; }
+        float pkL = 0.f, pkR = 0.f;
         for (int i = 0; i < n; ++i) {
             float l = tL_[i] * ts->volL.next(gl), r = tR_[i] * ts->volR.next(gr);
+            const float ga = ts->sendA.next(sa), gb = ts->sendB.next(sb);
             mixL_[i] += l; mixR_[i] += r;
-            aL_[i] += l * sa; aR_[i] += r * sa;
-            bL_[i] += l * sb; bR_[i] += r * sb;
+            aL_[i] += l * ga; aR_[i] += r * ga;
+            bL_[i] += l * gb; bR_[i] += r * gb;
             pkL = std::max(pkL, std::fabs(l)); pkR = std::max(pkR, std::fabs(r));
         }
         if (pkL > trackMeters[s].peakL.load(std::memory_order_relaxed)) trackMeters[s].peakL.store(pkL, std::memory_order_relaxed);

@@ -332,7 +332,7 @@ private fun EqGraph(vm: StudioViewModel, t: Track, on: Boolean, selected: Int, o
 private fun AutomationCard(vm: StudioViewModel, t: Track) {
     MxCard(stringResource(R.string.automation)) {
         Text(stringResource(R.string.fx_automation_desc), color = C.text2, style = MaterialTheme.typography.bodySmall)
-        listOf(TrackParam.VOLUME_DB to R.string.auto_volume, TrackParam.PAN to R.string.auto_pan, TrackParam.FLT_FX_CUTOFF to R.string.auto_filter)
+        studio.nigun.edit.Automation.PARAMS.map { it to autoParamLabel(it) }
             .forEach { (param, label) ->
                 val lane = t.automation.firstOrNull { it.param == param.name }
                 val n = lane?.points?.size ?: 0

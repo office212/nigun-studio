@@ -66,9 +66,19 @@ interface AirInstrument {
 sealed interface AirOverlay
 
 data class KeySeg(val u0: Float, val u1: Float, val note: Int, val black: Boolean, val on: Boolean)
+/**
+ * A finger the keys instrument counts as down (pressed through its rest), with the note it struck, or -1 when it
+ * is down without playing (resting on the table after calibration, or pressed too slowly). [x], [y]: its tip.
+ */
+data class FingerDown(val slot: Int, val finger: Int, val note: Int, val x: Float, val y: Float)
+
 data class KeysOverlay(
     val calibrated: Boolean, val x0: Float, val y0: Float, val x1: Float, val y1: Float,
     val keys: List<KeySeg>, val air: Boolean,
+    /** Fingers down right now (diagnostics: which fingers the instrument thinks are pressed). */
+    val down: List<FingerDown> = emptyList(),
+    /** Notes struck in the last moment, 1 just hit fading to 0 (the hit flash, separate from "held"). */
+    val flashes: Map<Int, Float> = emptyMap(),
 ) : AirOverlay
 
 data class PadView(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val note: Int, val kind: Int, val flash: Float)

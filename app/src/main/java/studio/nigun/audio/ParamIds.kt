@@ -48,7 +48,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     GLIDE(0.0f, 0.0f, 1.0f),
     MONO(0.0f, 0.0f, 1.0f),
     VEL_SENS(0.7f, 0.0f, 1.0f),
-    GAIN(0.0f, -24.0f, 12.0f),
+    GAIN(0.0f, -24.0f, 15.0f),
     TUNED(1.0f, 0.0f, 1.0f),
     K1(0.5f, 0.0f, 1.0f),
     K2(0.5f, 0.0f, 1.0f),
@@ -141,7 +141,9 @@ enum class MasterParam(val def: Float, val min: Float, val max: Float) {
     BUS_A_PREDELAY(12.0f, 0.0f, 120.0f),
     BUS_A_WIDTH(1.0f, 0.0f, 1.5f),
     /** Output profile, set by AudioController from the output device: 0 headphones/external, 1 phone speaker. */
-    OUTPUT_PROFILE(0.0f, 0.0f, 1.0f);
+    OUTPUT_PROFILE(0.0f, 0.0f, 1.0f),
+    /** One-tap mastering's loudness target, integrated LUFS (the engine does not read it: the Master button does). */
+    MST_TARGET_LUFS(-14.0f, -24.0f, -6.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)
