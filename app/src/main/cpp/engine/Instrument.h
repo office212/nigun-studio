@@ -62,6 +62,9 @@ struct Voice {
     float msGainL = 0.f, msGainR = 0.f, ms2GainL = 0.f, ms2GainR = 0.f;   // zone gain x velocity x crossfade x pan
     float msEnv = 1.f, msEnvCoef = 1.f;  // extra exponential decay (short drum settings, chokes)
     float msTilt = 0.f, msTiltL = 0.f, msTiltR = 0.f;   // per-note tone variation (tilt around 2.5 kHz)
+    // round 7: the touch's tone (melodic packs): a shelf above a pivot that follows the note, its gain
+    // from the velocity (soft = darker) and the stroke's own variation (y = x + k (x - lowpass(x)))
+    float msDynK = 0.f, msDynC = 0.f, msDynL = 0.f, msDynR = 0.f;
     float msFadeIn = 1.f, msFadeInInc = 0.f;            // equal-power fade-in (legato hand-over, fallback upgrade)
     float msGlide = 0.f;                 // glide time of a legato transition (s); 0 = the track's GLIDE
     int16_t msStream = -1, msStream2 = -1;   // prefetch registry slots (mapped samples)

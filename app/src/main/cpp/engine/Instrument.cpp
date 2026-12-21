@@ -916,6 +916,7 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
     const float detune = v.rng.bi() * (drum ? 10.f : 4.f) * human;   // cents
     v.msTilt = v.rng.bi() * 0.25f * human;
     v.msTiltL = v.msTiltR = 0.f;
+    v.msDynK = 0.f; v.msDynL = v.msDynR = 0.f;
     const float vs = clampf(p[TP_VEL_SENS], 0.f, 1.f);
     float gl[2], gr[2];
     float level = 0.f;
@@ -991,6 +992,24 @@ bool Instrument::startSampled(Voice& v, const SampleSet& set, const ZonePick* pk
     } else {
         v.logTarget = std::log2(midiToHz(tunedPitch(note, p)));
         v.logFreq = v.logTarget;
+    }
+    // Round 7, the touch's tone (melodic packs, not fixed-pitch noises). A real string, reed or air
+    // column played softly has fewer upper partials, not only less level; one recorded dynamic (qanun,
+    // ney, accordion) had a soft touch exactly as bright as a hard one (centroid ratio 1.01-1.05, where
+    // the multi-layer recordings of piano, violin and cello measure 1.17-1.22). A shelf above ~2.5 x f0
+    // follows the velocity: K1 x 30 dB down at velocity 0.25, 0 dB at 0.8 (where the packs were levelled),
+    // up to K1 x 8 dB brighter at 1.0; a third of that where recorded layers already carry the timbre.
+    // Each stroke also moves the same shelf a little (K4: a hand never strikes twice alike; round 6
+    // measured 0.2 dB of variation between eight identical piano hits, recorded round robins 1.2-1.4 dB).
+    if (!drum && !v.msFixed && mode != START_AUX) {
+        const bool oneDyn = z0.loVel <= 1 && z0.hiVel >= 127;
+        const float depth = clampf(p[TP_K1], 0.f, 1.f) * (oneDyn ? 1.f : 0.35f);
+        float dynDb = vel < 0.8f ? -30.f * depth * (0.8f - vel) / 0.55f : 8.f * depth * (vel - 0.8f) / 0.2f;
+        dynDb = clampf(dynDb, -18.f, 3.f) + v.rng.bi() * 7.f * human;
+        const float f0 = std::exp2(v.logTarget);
+        const float pivot = clampf(2.5f * f0, 500.f, 3000.f);
+        v.msDynC = 1.f - std::exp(-6.2831853f * pivot / kSampleRate);
+        v.msDynK = dbToGain(dynDb) - 1.f;
     }
     // envelope and natural release: low notes ring a little longer after the key is let go
     float decayTau = z0.decay > 0.f ? z0.decay : 0.f;
@@ -1161,6 +1180,7 @@ void Instrument::renderSampled(Voice& v, float* L, float* R, int n, const float*
     }
     const float tiltC = 0.279f;   // one-pole low-pass at 2.5 kHz: the tilt pivots there
     const bool tilt = v.msTilt != 0.f;
+    const bool dyn = v.msDynK != 0.f;
     bool aliveA = v.msPos < (double)(sa.frames - 1);
     bool aliveB = sb && v.msPos2 < (double)(sb->frames - 1);
     float pk = 0.f;
@@ -1202,6 +1222,10 @@ void Instrument::renderSampled(Voice& v, float* L, float* R, int n, const float*
             if (tilt) {
                 v.msTiltL += tiltC * (sL - v.msTiltL); v.msTiltR += tiltC * (sR - v.msTiltR);
                 sL += v.msTilt * (sL - v.msTiltL); sR += v.msTilt * (sR - v.msTiltR);
+            }
+            if (dyn) {
+                v.msDynL += v.msDynC * (sL - v.msDynL); v.msDynR += v.msDynC * (sR - v.msDynR);
+                sL += v.msDynK * (sL - v.msDynL); sR += v.msDynK * (sR - v.msDynR);
             }
             if (filtered) { sL = v.fL.process(sL, fmode); sR = v.fR.process(sR, fmode); }
             v.msEnv *= v.msEnvCoef;

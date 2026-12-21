@@ -331,6 +331,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
         case KIND_REED: {
             v.variant = pick(p[TP_K1], 4);
             setBody(kReedBody[v.variant], 0.4f + 0.6f * p[TP_K6]);
+            // round 7: a reed blown softly radiates fewer upper partials (published clarinet spectra: from
+            // pp to ff the partials above ~1.5 kHz rise 15-20 dB more than the fundamental). The model's
+            // breath moved its tone very little (soft-to-hard centroid ratio 0.88-0.97, where the flute and
+            // the brass models brighten): the radiation lowpass now follows the velocity, unchanged at
+            // 0.8 (where the presets are levelled), an octave and a half lower at 0.3.
+            v.tone.setCutoff(std::min(16000.f, kReedBody[v.variant].lpHz * clampf(std::exp2(3.5f * (vel - 0.8f)), 0.25f, 1.5f)));
             float bright = clampf(p[TP_K5], 0.f, 1.f);
             v.lp[0].a = v.variant == 3 ? 0.55f - 0.25f * bright : 0.45f - 0.4f * bright;
             if (!wasActive) v.dlLen[0] = v.dlLen[1] = -1.f;
@@ -417,7 +423,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
             // a harder stroke releases the string faster (brighter) and from further aside (louder)
-            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
+            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * (1.f + 0.02f * v.rng.bi()), 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -431,7 +437,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 beta *= std::exp2((note - 60) / (12.f * d.lenOct));
             }
             // (an up-stroke catches the course from below, a little further along: darker)
-            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (dir ? 1.4f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.04f, 0.45f);
+            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (dir ? 1.4f : 1.f) * (1.f + 0.08f * v.rng.bi()), 0.04f, 0.45f);
             v.pickD = beta;
             v.riseLen = expMap(1.f - hard, 0.00015f, 0.003f) * kSampleRate;
             // lines: every string of the course; with two polarizations when there are lines to spare
@@ -442,7 +448,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.lines = L;
             const float theta = (dir ? 0.85f : 0.55f) + 0.3f * v.rng.bi();   // stroke angle: how much goes into each polarization
             const float micro = v.rng.uni() * 0.0025f * kSampleRate;         // micro timing of the whole stroke
-            const float flam = d.flamMs * 0.001f * kSampleRate * (0.7f + 0.6f * v.rng.uni());
+            const float flam = d.flamMs * 0.001f * kSampleRate * (0.9f + 0.2f * v.rng.uni());
             const float pitchVar = std::exp2(d.pitchVar * v.rng.bi() / 1200.f); // fretless: intonation varies a hair
             const float courseShare = 0.8f + 0.2f * v.rng.uni();               // the second string is caught a little less
             for (int s = 0; s < 4; ++s) { v.dlGain[s] = 0.f; v.excG[s] = 0.f; }
