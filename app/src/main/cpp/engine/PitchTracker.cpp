@@ -105,7 +105,9 @@ std::vector<PitchFrame> trackPitch(const float* x, int64_t n, int sampleRate, fl
                 float a = dn[(size_t)tau - 1], b = dn[(size_t)tau], c = dn[(size_t)tau + 1];
                 float den = a - 2 * b + c, t = (float)tau;
                 if (std::fabs(den) > 1e-9f) t += std::clamp(0.5f * (a - c) / den, -0.5f, 0.5f);
-                cs.push_back({kFs / t, b, 0.f});
+                const float f0 = kFs / t;
+                if (!(f0 > 0.f && f0 < 1e5f) || !(b == b)) continue;   // never a NaN or infinite candidate into the Viterbi pass
+                cs.push_back({f0, b, 0.f});
             }
         }
         if (cs.empty()) continue;
@@ -160,6 +162,7 @@ std::vector<PitchFrame> trackPitch(const float* x, int64_t n, int sampleRate, fl
                 if (prev[j] >= INF) continue;
                 bool vi = i < ns - 1, vj = j < pns - 1;
                 float t = vi && vj ? jumpCost(pc[j].f0, cs[i].f0) : (vi == vj ? 0.f : kSwitch);
+                if (!(t == t)) t = 50.f;   // a NaN transition is a very unlikely one, not a path that can never win or lose
                 float c = prev[j] + t;
                 if (c < best) { best = c; arg = (int)j; }
             }

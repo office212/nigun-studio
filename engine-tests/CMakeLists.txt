@@ -11,6 +11,10 @@ add_executable(engine_tests tests.cpp ${ENGINE_SOURCES})
 target_include_directories(engine_tests PRIVATE ${ENGINE_DIR})
 target_compile_definitions(engine_tests PRIVATE FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_options(engine_tests PRIVATE -O3 -ffast-math -Wall -Wno-unused-variable -Wno-unused-but-set-variable)
+# Offline analysis (pitch tracking, vocal PSOLA) is built with IEEE semantics: under -ffast-math the
+# compiler may assume no NaN/infinity ever occurs, and a newer GCC (the Ubuntu 26.04 CI image, Dec 2026)
+# used that in the pitch tracker's Viterbi pass so every frame came out unvoiced. Not on the audio thread.
+set_source_files_properties(${ENGINE_DIR}/PitchTracker.cpp ${ENGINE_DIR}/Vocal.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math")
 find_package(Threads REQUIRED)
 target_link_libraries(engine_tests PRIVATE Threads::Threads)
 enable_testing()
