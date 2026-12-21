@@ -134,7 +134,10 @@ std::vector<PitchFrame> trackPitch(const float* x, int64_t n, int sampleRate, fl
         // steps and slides are cheap; a jump of an octave (the classic YIN error) is not
         return 0.25f * std::min(semis, 4.f) + (semis > 4.f ? 0.9f * (semis - 4.f) : 0.f);
     };
-    const float INF = std::numeric_limits<float>::infinity();
+    // "unreachable": a large finite cost, not infinity. The engine is built with -ffast-math, which lets
+    // the compiler assume no value is ever infinite; GCC 15 (the CI image since Dec 2026) used that to
+    // drop the comparisons below, and every frame came out unvoiced. Clang happened to keep them.
+    const float INF = 1e30f;
     std::vector<std::vector<float>> cost((size_t)count);
     std::vector<std::vector<int>> back((size_t)count);
     for (int64_t f = 0; f < count; ++f) {
@@ -154,7 +157,7 @@ std::vector<PitchFrame> trackPitch(const float* x, int64_t n, int sampleRate, fl
         for (size_t i = 0; i < ns; ++i) {
             float best = INF; int arg = -1;
             for (size_t j = 0; j < pns; ++j) {
-                if (prev[j] == INF) continue;
+                if (prev[j] >= INF) continue;
                 bool vi = i < ns - 1, vj = j < pns - 1;
                 float t = vi && vj ? jumpCost(pc[j].f0, cs[i].f0) : (vi == vj ? 0.f : kSwitch);
                 float c = prev[j] + t;
