@@ -86,6 +86,22 @@ Nothing was removed. Changes per place:
 | Settings | Adds the touch curve (Light / Normal / Firm) |
 | Styles and rhythms | Same ids, same names (takht now spelled טאח'ת); they sound different now (see CHANGELOG) |
 
+## Round 6: v0.1.19 → this version
+
+Nothing was removed: `NothingRemovedTest` compares every preset, style, rhythm, maqam, scale and screen id
+with a list made on v0.1.19's code (all 608 present). New places:
+
+| In v0.1.19 | In round 6 |
+|---|---|
+| — | **Hum** (Home, search): hum or open a recording → song |
+| — | **My instruments** (Instruments, search): record → playable instrument |
+| — | **Live** (Home tile, Play → More): stage screen, setlists, memories |
+| Play screen | Adds the listen chip (accompanist), "band follows me" switch, glide switch, "More keys", octave strip, follow-hand scrolling |
+| Composer | Adds tradition forms (taqsim path, longa, sama'i, freylekhs, slow nigun) and "continue my phrase" |
+| Studio | Adds vocal correction and harmonies, clip zoom/split/nudge, automation lanes, one-tap mastering, pen draw |
+| Projects | Adds History (versions), Back up all, Import backup |
+| Settings | Adds the startup trace |
+
 ## Round 6: the camera and the S Pen as extra instruments
 
 | What | Where | Measured / tested |
