@@ -87,11 +87,11 @@ class StudioMixTest {
         return t.id
     }
 
-    private fun render(h: StudioHarness, name: String, master: Boolean = false, solo: Int = -1, tail: Float = 0f): Pair<FloatArray, FloatArray> {
+    private fun render(h: StudioHarness, name: String, master: Boolean = false, solo: Int = -1, tail: Float = 0f, bits: Int = 24): Pair<FloatArray, FloatArray> {
         h.vm.audio.flush()
         val f = File(h.app.cacheDir, "$name.wav")
         val p = h.project
-        assertTrue(NativeEngine.nativeRenderWav(SnapshotEncoder.encode(p), f.absolutePath, 0, p.contentEnd(), solo, master, tail, 24) > 0)
+        assertTrue(NativeEngine.nativeRenderWav(SnapshotEncoder.encode(p), f.absolutePath, 0, p.contentEnd(), solo, master, tail, bits) > 0)
         return readStereo(f)
     }
 
@@ -220,7 +220,11 @@ class StudioMixTest {
         waitFor(h) { Exporter.state.value !is ExportState.Running }
         val done = Exporter.state.value as? ExportState.Done ?: error("export: ${Exporter.state.value}")
         val stems = done.result.files.map { readStereo(it) }
-        val mix = render(h, "mix-nomaster", master = false, tail = Exporter.TAIL_SECONDS)
+        // the reference mix as 32-bit float: without the master chain (no limiter) the demo's bus sum
+        // peaks just over full scale (+0.8 dBFS on a few drum hits over the bass), which a 24-bit file
+        // clips while the stems, each under full scale, do not: that clipping, not the stems, made the
+        // difference (-58 dB). Summed in float, the stems are the mix to the stems' 24-bit resolution.
+        val mix = render(h, "mix-nomaster", master = false, tail = Exporter.TAIL_SECONDS, bits = 32)
         val lens = stems.map { it.first.size }.toSet()
         println("Stems: ${stems.size} files, lengths (frames) $lens, mix ${mix.first.size}")
         assertEquals(1, lens.size)
@@ -233,7 +237,7 @@ class StudioMixTest {
             err += (s - m) * (s - m); sig += m.toDouble() * m
         }
         val resid = 10 * log10(err / sig)
-        println(String.format("Stems summed vs the mix (master chain off): residual %.1f dB below the mix (24-bit files)", resid))
+        println(String.format("Stems summed vs the mix (master chain off): residual %.1f dB below the mix (24-bit stems, float mix)", resid))
         assertTrue("residual $resid dB", resid < -60)
 
         // MIDI: one track chunk per instrument / drum track (+ the conductor), quarter tones as pitch bend
