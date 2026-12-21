@@ -72,6 +72,13 @@ class LiveStageTest {
         // Back asks (a dialog), it does not leave the stage
         activity.onBackPressedDispatcher.onBackPressed(); idle()
         assertEquals("Back does not leave the live mode", Screen.LIVE, vm.ui.value.screen)
+        // Back again answers the question with "stay" (the question is drawn on the stage, not in a dialog window)
+        activity.onBackPressedDispatcher.onBackPressed(); idle()
+        assertEquals("still on the stage", Screen.LIVE, vm.ui.value.screen)
+        // and the next Back asks again rather than leaving
+        activity.onBackPressedDispatcher.onBackPressed(); idle()
+        assertEquals(Screen.LIVE, vm.ui.value.screen)
+        activity.onBackPressedDispatcher.onBackPressed(); idle()
 
         // a Bluetooth page turner: Page Down = next song (band stopped: at once)
         val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN)

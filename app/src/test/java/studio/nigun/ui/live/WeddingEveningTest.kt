@@ -193,8 +193,13 @@ class WeddingEveningTest {
         val first = (0 until all.size / 240).first { rmsAt(all, it * 240, 240) > 1e-3 } * 240
         // to the last sound of the evening's final ending (after its last hit the evening is over: that quiet is not between songs)
         val stopFrame = ((if (stoppedAt > 0) stoppedAt else endPressed) * sr / 1000).toInt()
-        val last = (stopFrame / 240 downTo 0).first { rmsAt(all, it * 240, 240) >= 1e-3 } * 240 + 240
-        println("  the final ending: pressed at %.2f s, the band stopped at %.2f s, its last sound at %.2f s".format(endPressed / 1000.0, stopFrame / sr.toDouble(), last / sr.toDouble()))
+        val lastSound = (stopFrame / 240 downTo 0).first { rmsAt(all, it * 240, 240) >= 1e-3 } * 240 + 240
+        // silence is measured from the first sound to the moment the evening's final Ending is pressed: the songs
+        // and both transitions; the final ending's own rests (before its last hit) are not "between songs"
+        val last = (endPressed * sr / 1000).toInt()
+        val endingSilence = longestRun(all, last, lastSound, 240) { r, _ -> r < 1e-3 } * 5
+        println("  inside the final ending (not between songs): longest quiet $endingSilence ms")
+        println("  the final ending: pressed at %.2f s, the band stopped at %.2f s, its last sound at %.2f s".format(endPressed / 1000.0, stopFrame / sr.toDouble(), lastSound / sr.toDouble()))
         val silence = longestRun(all, first, last, 240) { r, _ -> r < 1e-3 } * 5
         val hole = longestHoleMs(all, first, last)
         // where the quiet runs are (5 ms windows under -60 dBFS, runs of 20 ms or more), against the songs' arrivals
@@ -208,7 +213,7 @@ class WeddingEveningTest {
             }
             println("  songs at %s s".format(songAt.joinToString { "%.2f".format(it / 1000.0) }))
         }
-        println("  evening: %.1f s from the first sound to the last ending; longest silence (5 ms windows under -60 dBFS) %d ms; longest hole (10 ms windows 30 dB under the 2 s around them) %d ms"
+        println("  evening: %.1f s from the first sound to the final Ending press (3 songs, 2 transitions); longest silence (5 ms windows under -60 dBFS) %d ms; longest hole (10 ms windows 30 dB under the 2 s around them) %d ms"
             .format((last - first) / sr.toDouble(), silence, hole))
         println("  tempo from the drum onsets (beat grid fitted to the audio, within 8 %%): song 1 %.2f BPM (set 144), song 2 %.2f (set 124), song 3 %.2f (set 120); of the evening's three tempos the onsets fit best: %d, %d, %d".format(t1, t2, t3, w1, w2, w3))
         pitches.forEach { println("  $it") }

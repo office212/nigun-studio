@@ -62,6 +62,13 @@ class LiveScreenshotsTest {
         live.goTo(1); rule.waitForIdle()
         snap("$tag-live-rast")
         live.goTo(0); rule.waitForIdle()
+        // Back asks before leaving the stage; Stay keeps it
+        androidx.test.espresso.Espresso.pressBackUnconditionally(); rule.waitForIdle()
+        rule.onNodeWithTag("live.exit.question").fetchSemanticsNode()
+        assertTrue(h.vm.ui.value.screen == Screen.LIVE)
+        snap("$tag-exit-question")
+        rule.onNodeWithTag("live.exit.stay").performClick(); rule.waitForIdle()
+        assertTrue(h.vm.ui.value.screen == Screen.LIVE)
         rule.onNodeWithTag("live.setlist").performClick(); rule.waitForIdle()
         snap("$tag-setlist")
         androidx.test.espresso.Espresso.pressBackUnconditionally(); rule.waitForIdle()

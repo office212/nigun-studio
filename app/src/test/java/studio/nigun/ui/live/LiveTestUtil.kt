@@ -8,7 +8,7 @@ import studio.nigun.ui.StudioHarness
  * (AudioController.refreshLoading) that would outlive the test and keep later Compose tests from going idle.
  * Every live test ends by letting them finish, for every view model it made.
  */
-internal fun settlePacks(h: StudioHarness, vararg vms: StudioViewModel) {
+fun settlePacks(h: StudioHarness, vararg vms: StudioViewModel) {
     val until = System.currentTimeMillis() + 60_000
     while (System.currentTimeMillis() < until) {
         val busy = vms.any { it.audio.refreshLoading().busy }

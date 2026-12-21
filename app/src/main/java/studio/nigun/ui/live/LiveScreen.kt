@@ -90,8 +90,10 @@ fun LiveScreen(vm: StudioViewModel) {
         vm.perform.ensureReady()
         live.preloadAround()
     }
-    // the band's bar line drives the transitions: every frame
-    LaunchedEffect(Unit) { while (LiveUi.enabled) { withFrameNanos { }; live.tick() } }
+    // the band's bar line drives the transitions: every frame while the band plays or a song change waits
+    // (nothing to follow while it is stopped: no frame loop then)
+    val following = arr.running != 0 || live.goingTo != null
+    LaunchedEffect(following) { while (following && LiveUi.enabled) { withFrameNanos { }; live.tick() } }
     // a rotation swaps the keys under the fingers: let go of what they held (the band plays on)
     var lastOrientation by remember { mutableStateOf(landscape) }
     LaunchedEffect(landscape) { if (lastOrientation != landscape) { pc.releaseAll(); lastOrientation = landscape } }
@@ -104,12 +106,25 @@ fun LiveScreen(vm: StudioViewModel) {
 
     if (sheet) SetlistSheet(vm, ui.hebrew, landscape) { sheet = false }
     memoryMenu?.let { slot -> MemoryMenu(vm, slot) { memoryMenu = null } }
-    if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false }, containerColor = C.surface,
-        title = { Text(stringResource(R.string.live_exit_title), color = C.text) },
-        text = { Text(stringResource(R.string.live_exit_text), color = C.text2) },
-        confirmButton = { TextButton(onClick = { confirmExit = false; leave(vm) }, modifier = Modifier.testTag("live.exit.confirm")) { Text(stringResource(R.string.live_leave), color = C.record) } },
-        dismissButton = { TextButton(onClick = { confirmExit = false }) { Text(stringResource(R.string.live_stay), color = C.brass) } })
+    // the question is drawn on the stage itself (no separate dialog window): Back again, or Stay, keeps playing
+    if (confirmExit) ExitQuestion(onStay = { confirmExit = false }, onLeave = { confirmExit = false; leave(vm) })
     DisposableEffect(Unit) { onDispose { pc.releaseAll(); vm.arranger.panic() } }
+}
+
+@Composable
+private fun ExitQuestion(onStay: () -> Unit, onLeave: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onStay)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onStay).testTag("live.exit.question"), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(18.dp)).background(C.surface).clickable(enabled = false) {}.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.live_exit_title), color = C.text, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.live_exit_text), color = C.text2, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StudioButton(Modifier.weight(1f).heightIn(min = 56.dp).testTag("live.exit.stay"), label = stringResource(R.string.live_stay), active = true) { onStay() }
+                StudioButton(Modifier.weight(1f).heightIn(min = 56.dp).testTag("live.exit.confirm"), label = stringResource(R.string.live_leave)) { onLeave() }
+            }
+        }
+    }
 }
 
 private fun leave(vm: StudioViewModel) { if (!vm.back()) vm.tab(studio.nigun.Screen.PERFORM) }
