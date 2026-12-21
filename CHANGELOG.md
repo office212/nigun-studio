@@ -1,5 +1,17 @@
 # Changelog
 
+## Round 7: the instruments' sound
+
+Measured, not listened to (docs/SOUND_R7.md, `SoundQualityR7Test`, A/B at -18 LUFS in docs/audio/r7-ab/).
+No new features, no preset removed.
+- Recorded instruments with one dynamic (qanun, ney, accordion) and the string sections now sound darker
+  when touched softly (centroid ratio soft-to-hard 1.01-1.05 -> 1.19-1.25, as the multi-layer piano and
+  violin recordings measure); eight identical notes on a recording are no longer eight identical copies
+  (0.2 -> 0.4-0.95 dB between strokes, recorded round robins 1.2-1.4).
+- Oud and qanun models: identical strokes no longer jump in level (oud.turkish 2.7 -> 1.0 dB spread).
+- Clarinet models: upper mids where the recorded clarinet's are (-15.7 -> -19.9 dB, recording -19.5),
+  and a soft breath is darker (every reed model).
+
 ## Round 6: an oriental keyboard, a studio and an accompanist that listens
 
 Measured, not listened to; every claim below has a test or a file to hear (docs/audio/r6/). Nothing that
