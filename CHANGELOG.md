@@ -50,9 +50,20 @@ v0.1.19 (202 / 37 / 272 / 30 / 45 / 22, all present; 3 new screens).
 - **Safe projects:** autosave fallback chain, version history (History), crash recovery (.broken kept),
   backup / import of everything (never overwrites), newer project formats refused instead of damaged.
 
-### Test infrastructure
+### Test infrastructure and CI
 - Compose tests no longer hang when run after certain others in one JVM (a queued snapshot-apply message
   is drained after every test); the harness resets engine slots between tests.
+- The CI image moved to Ubuntu 26.04. Its compiler built the pitch tracker so that the Viterbi pass chose
+  "unvoiced" for every frame (`PitchTrackerJniTest` measured it there: candidates present, 1 of 2228 frames
+  voiced). The offline analysis code (pitch tracker, vocal PSOLA) is now built without -ffast-math and
+  never lets a NaN into the path search; on CI 1998 of 2228 frames voiced, as here. The phone's engine is
+  built by the NDK's clang, which was not affected.
+- `NothingRemovedTest`: every preset, style, rhythm, maqam, scale and screen id of v0.1.19 still exists.
+- Install over v0.1.19: the CI APK carries the same release certificate (SHA-256 398d4870…258f) and a
+  higher versionCode, and the project file saved on a device by round 5's app opens and saves in this
+  version without losing a field (`ProjectSafetyTest`). The emulator could not complete the physical
+  install tonight (its system process was killed by Android's watchdog every few minutes under software
+  emulation), so that step was not done on Android itself.
 
 ## Round 5: quarter tones in the hands, chord buttons, landscape, rhythms that sound like themselves
 
