@@ -23,10 +23,10 @@ const std::vector<OrientalPreset>& orientalPresets() {
                                    {TP_VEL_SENS, 0.4f}, {TP_MONO, 1.f}, {TP_GLIDE, 0.08f}}, 67},
         {"ney", KIND_FLUTE, {{TP_K1, 0.3f}, {TP_K2, 0.45f}, {TP_K3, 0.65f}, {TP_K4, 0.25f}, {TP_K5, 0.6f}, {TP_K6, 0.6f}, {TP_K7, 0.4f},
                              {TP_K8, 0.15f}, {TP_AMP_A, 0.07f}, {TP_AMP_S, 1.f}, {TP_AMP_R, 0.12f}, {TP_VEL_SENS, 0.4f},
-                             {TP_MONO, 1.f}, {TP_GLIDE, 0.035f}}, 67},
+                             {TP_MONO, 1.f}, {TP_GLIDE, 0.035f}, {TP_K9, 1.f}}, 67},   // (K9: the ney's measured radiation, round 6)
         {"kawala", KIND_FLUTE, {{TP_K1, 0.95f}, {TP_K2, 0.85f}, {TP_K3, 0.6f}, {TP_K4, 1.f}, {TP_K5, 0.85f}, {TP_K6, 0.25f}, {TP_K7, 0.9f},
                                 {TP_K8, 0.f}, {TP_AMP_A, 0.03f}, {TP_AMP_S, 1.f}, {TP_AMP_R, 0.12f}, {TP_VEL_SENS, 0.4f},
-                                {TP_MONO, 1.f}, {TP_GLIDE, 0.05f}}, 69},
+                                {TP_MONO, 1.f}, {TP_GLIDE, 0.05f}, {TP_K9, 1.f}}, 69},
     };
     return v;
 }

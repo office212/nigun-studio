@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_title">הופעה</string>
+    <string name="live_exit">יציאה</string>
+    <string name="live_exit_hint">החזק כדי לצאת ממצב הופעה</string>
+    <string name="live_exit_title">לצאת ממצב הופעה?</string>
+    <string name="live_exit_text">הלהקה תיעצר. רשימת השירים והמקום שלך בה נשמרים.</string>
+    <string name="live_stay">להישאר</string>
+    <string name="live_leave">לצאת</string>
+    <string name="live_now">עכשיו</string>
+    <string name="live_next_label">הבא</string>
+    <string name="live_next_song">לשיר הבא</string>
+    <string name="live_prev_song">לשיר הקודם</string>
+    <string name="live_end_of_list">סוף הרשימה</string>
+    <string name="live_going_bridge">גשר אל %1$s בתיבה הבאה</string>
+    <string name="live_going_fill">מילוי אל %1$s בתיבה הבאה</string>
+    <string name="live_going_ending">סיום, ואז הפתיח של %1$s</string>
+    <string name="live_setlist">רשימת שירים</string>
+    <string name="live_memory">זיכרון %1$d</string>
+    <string name="live_memory_empty">ריק: לחץ כדי לשמור את הצליל הנוכחי</string>
+    <string name="live_memory_hint">לחיצה מחזירה בלי לעצור את הלהקה; החזקה לשמירה, שינוי שם או מחיקה.</string>
+    <string name="live_store">לשמור כאן את הצליל הנוכחי</string>
+    <string name="live_clear">למחוק את הזיכרון</string>
+    <string name="live_rename">שינוי שם</string>
+    <string name="live_name">שם</string>
+    <string name="live_add_current">הוספת שיר: מה שמוגדר עכשיו</string>
+    <string name="live_add_scene">הוספת שיר מסצנה</string>
+    <string name="live_new_setlist">רשימה חדשה</string>
+    <string name="live_rename_setlist">שינוי שם הרשימה</string>
+    <string name="live_delete_setlist">מחיקת הרשימה</string>
+    <string name="live_delete_setlist_q">למחוק את הרשימה \"%1$s\"? השירים והזיכרונות שבה יימחקו איתה (הפרויקטים לא נפגעים).</string>
+    <string name="live_transition">איך הלהקה נכנסת לשיר</string>
+    <string name="live_tr_auto">אוטומטי: גשר דרון כשהמקאם או הסולם משתנים, אחרת מילוי</string>
+    <string name="live_tr_fill">מילוי ומעבר טמפו</string>
+    <string name="live_tr_ending">סיום ואז פתיח</string>
+    <string name="live_tr_auto_short">אוטומטי</string>
+    <string name="live_notes">הערות (סולם, טמפו, סימנים)</string>
+    <string name="live_volume_keys">מקשי העוצמה מחליפים שיר</string>
+    <string name="live_volume_keys_hint">למעלה = השיר הבא, למטה = הקודם. דפדפת בלוטות\' (Page Down, חצים) תמיד מחליפה שיר.</string>
+    <string name="live_move_up">להזיז למעלה</string>
+    <string name="live_move_down">להזיז למטה</string>
+    <string name="live_drag">גרור כדי לשנות סדר</string>
+    <string name="live_no_songs">אין עדיין שירים: הוסף שיר מסצנה או ממה שמוגדר עכשיו.</string>
+    <string name="live_song_n">שיר %1$d מתוך %2$d</string>
+    <string name="live_play_this">לעבור לשיר הזה</string>
+    <string name="live_battery">סוללה %1$d%%</string>
+    <string name="live_battery_low">סוללה %1$d%%: חבר למטען</string>
+    <string name="live_hot">הטלפון חם: תן לו אוויר</string>
+    <string name="live_edit_song">שיר</string>
+    <string name="home_live">מצב הופעה לחתונות</string>
+    <string name="home_live_desc">רשימת שירים, רישומי זיכרון ומעבר בין שירים בלי שקט</string>
+    <string name="pf_live">מצב הופעה</string>
+    <string name="pf_live_hint">מסך במה אחד לערב שלם: רשימת שירים, שמונה זיכרונות לשיר, כפתורים גדולים, והמסך נשאר דולק.</string>
+</resources>

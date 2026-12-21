@@ -257,4 +257,43 @@ class SamplePackTest {
         println("worst pitch error ${"%.1f".format(worst)} cents")
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
+
+    /**
+     * Round 6: recorded hand percussion and kit strokes follow the engine's velocity law (0.6 x VEL_SENS,
+     * Instrument.cpp startSampled): a light tap and a firm strike are far apart in level, as on the
+     * instrument, while the layers keep their timbre. Before, the level followed the recorded layers
+     * alone: the FreePats darbuka doum's two layers are 1.5 dB apart and a tap at velocity 0.31 was
+     * 3 dB under a strike at 1.0. Level: the loudest 10 ms in the first 300 ms of each hit, the mean
+     * over four hits (hits vary in level, round robins in detail).
+     */
+    @Test fun recordedDrumsHaveATouchRange() {
+        NativeEngine.nativeCreate()
+        for ((m, v) in listOf(MasterParam.MASTERING_ON to 0f, MasterParam.LIMITER_ON to 0f, MasterParam.METRONOME_ON to 0f,
+            MasterParam.TEMPO to 120f, MasterParam.MASTER_VOLUME_DB to 0f)) NativeEngine.nativeSetMasterParam(m.id, v)
+        for (id in listOf(SampleSetIds.PERCUSSION, SampleSetIds.DARBUKA_METAL)) NativeEngine.nativeLoadSampleSet(id)
+        val cases = linkedMapOf(
+            "perc.darbuka" to listOf(84, 85, 87), "perc.darbuka.egyptian" to listOf(84, 85), "perc.riq" to listOf(96, 97, 88),
+            "perc.bendir" to listOf(101, 102), "perc.tof" to listOf(89, 90), "perc.mazhar" to listOf(103, 104),
+            "drums.acoustic" to listOf(36, 38, 42, 45))
+        val report = StringBuilder("recorded drums, velocity 0.31 -> 1.0 (dB):\n")
+        val fails = ArrayList<String>()
+        for ((pid, keys) in cases) {
+            val p = Presets.byId(pid)!!
+            for (k in keys) {
+                fun level(vel: Float): Double {
+                    val x = render(p, (0 until 4).map { Note(k, it * 1920L, 240L, vel) }, 4.2)
+                    return (0 until 4).map { h ->
+                        var best = 0.0
+                        for (w in 0 until 30) best = max(best, rms(x, h * sr + w * 480, h * sr + (w + 1) * 480))
+                        20 * kotlin.math.log10(best + 1e-9)
+                    }.average()
+                }
+                val soft = level(0.31f); val hard = level(1.0f)
+                report.append(String.format("  %-22s %3d  soft %6.1f  hard %6.1f dBFS  range %5.1f dB\n", pid, k, soft, hard, hard - soft))
+                if (hard - soft < 11.0) fails += "$pid $k: ${"%.1f".format(hard - soft)} dB"
+            }
+        }
+        println(report)
+        assertTrue("strokes with less than 11 dB between a light tap and a firm strike:\n" + fails.joinToString("\n"), fails.isEmpty())
+    }
 }

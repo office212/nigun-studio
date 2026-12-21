@@ -83,7 +83,7 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
             p.tracks.filter { it.type != TrackType.AUDIO }.forEach { t ->
                 val sel = t.id == track?.id
                 Row(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).then(if (sel) Modifier.background(C.surface3) else Modifier.panel(12.dp))
+                    Modifier.heightIn(min = 48.dp).clip(studio.nigun.ui.theme.Shapes.medium).then(if (sel) Modifier.background(C.surface3) else Modifier.panel(studio.nigun.ui.theme.Dim.rMedium))
                         .clickable { vm.audio.allNotesOff(); vm.selectTrack(t.id) }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -136,7 +136,7 @@ fun scaleLabel(ctx: android.content.Context, p: Project): String {
     val s = p.scale
     val res = ctx.resources.getIdentifier("scale_${s.name}", "string", ctx.packageName)
     val name = if (res != 0) ctx.getString(res) else s.name.substringAfter("MAQAM_").substringAfter("SHTAYGER_").lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
-    return "$name · ${NOTE_NAMES_SHARP[Math.floorMod(p.keyRoot, 12)]}"
+    return studio.nigun.ui.theme.Names.withArabic(name, studio.nigun.model.Maqamat.forScale(s)?.nameAr) + " · ${NOTE_NAMES_SHARP[Math.floorMod(p.keyRoot, 12)]}"
 }
 
 /** One button per diatonic chord; hold to sound it, optional strum and seventh/sus/add9 colours. */
@@ -179,7 +179,7 @@ private fun ChordStrip(vm: StudioViewModel, p: Project, octave: Int, haptics: Ha
 fun HoldPad(label: String, modifier: Modifier, onDown: () -> Unit, onUp: () -> Unit) {
     var down by remember { mutableStateOf(false) }
     Box(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (down) C.brass else C.surface2).pointerInteropFilter { ev ->
+        modifier.clip(studio.nigun.ui.theme.Shapes.large).background(if (down) C.brass else C.surface2).pointerInteropFilter { ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { down = true; onDown() }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (down) onUp(); down = false }

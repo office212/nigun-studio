@@ -277,4 +277,36 @@
     <string name="scale_SHTAYGER_MI_SHEBERACH">Mi Sheberach</string>
     <string name="scale_SHTAYGER_ADONAI_MALACH">Adonai Malach</string>
     <string name="scale_SHTAYGER_MAGEN_AVOT">Magen Avot</string>
+    <!-- project safety: version history, backup and import -->
+    <string name="msg_open_newer">This project was saved by a newer version of Nigun Studio. Update the app to open it; nothing was changed.</string>
+    <string name="msg_project_recovered">The project file was damaged; it was restored from: %1$s. The damaged file was kept.</string>
+    <string name="recovered_from_backup">the last good save</string>
+    <string name="msg_version_restored">Version restored. The one it replaced is in the history.</string>
+    <string name="msg_backup_done">Backup saved (%1$s projects)</string>
+    <string name="msg_backup_failed">Backup failed: %1$s</string>
+    <string name="msg_import_done">Imported %1$s projects as new projects</string>
+    <string name="msg_import_failed">Import failed: %1$s</string>
+    <string name="import_copy_suffix"> (imported)</string>
+    <string name="versions">History</string>
+    <string name="versions_title">Versions of %1$s</string>
+    <string name="versions_empty">No versions yet. One is kept when you open a project, every hour while you edit, before big changes and when you leave the app.</string>
+    <string name="versions_policy">Kept: the last 20 versions and one a day for 30 days. Recordings are never deleted.</string>
+    <string name="version_meta">%1$d tracks · %2$d notes · %3$d audio clips · %4$d bars</string>
+    <string name="version_restore">Restore</string>
+    <string name="version_restore_confirm">Restore the version from %1$s? The current state is kept in the history, so you can go back.</string>
+    <string name="version_reason_opened">Opened</string>
+    <string name="version_reason_session">Session end</string>
+    <string name="version_reason_before_change">Before a big change</string>
+    <string name="version_reason_hourly">Automatic</string>
+    <string name="version_reason_before_restore">Before a restore</string>
+    <string name="version_reason_imported">Imported</string>
+    <string name="version_reason_manual">Saved by hand</string>
+    <string name="version_save_now">Keep this version</string>
+    <string name="backup_all">Back up all</string>
+    <string name="backup_project">Back up this project</string>
+    <string name="import_backup">Import backup</string>
+    <string name="pen_draw_mode">Pen draw</string>
+    <string name="pen_draw_hint">Draw a line with the pen: it becomes notes in the maqam (quarter tones included), pressure is velocity, a pause re-strikes. In a volume, pan or filter lane it draws a smooth curve. Two fingers still scroll and zoom.</string>
+    <string name="pen_draw_hint_finger">Draw a line: it becomes notes in the maqam (quarter tones included); a pause re-strikes. In a volume, pan or filter lane it draws a smooth curve. With an S Pen only the pen draws and pressure sets velocity.</string>
+    <string name="tap_tempo_button">TAP</string>
 </resources>

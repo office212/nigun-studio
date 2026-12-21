@@ -59,7 +59,7 @@ fun FirstRunGuide(vm: StudioViewModel, modifier: Modifier = Modifier) {
         GuideStep.RECORD -> R.string.guide_record; GuideStep.STOP -> R.string.guide_stop; GuideStep.DONE -> R.string.guide_done
     })
     Row(
-        modifier.fillMaxWidth().background(C.surface, RoundedCornerShape(14.dp)).border(2.dp, C.brass, RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().background(C.surface, studio.nigun.ui.theme.Shapes.large).border(2.dp, C.brass, studio.nigun.ui.theme.Shapes.large)
             .padding(horizontal = 12.dp, vertical = 8.dp).testTag("guide").semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {

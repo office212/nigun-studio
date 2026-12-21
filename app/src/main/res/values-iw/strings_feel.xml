@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- סבב 6: נגינה שמרגישה כמו כלי (גודל קלידים, מקלדת שעוקבת, גלישה). -->
+<resources>
+    <string name="pf_glide">גלישה</string>
+    <string name="pf_glide_desc">גלישה: מחליקים אצבע על הקלידים והצליל גולש מקליד לקליד</string>
+    <string name="pf_rail">גרור כדי להזיז את הקלידים; החלקה מהירה מזיזה אוקטבה</string>
+    <string name="pf_keys_title">קלידים</string>
+    <string name="pf_keys_hint">קלידים גדולים (כסנטימטר) קל לפגוע בהם; "יותר קלידים" מראה שלוש אוקטבות לרוחב המסך.</string>
+    <string name="pf_keys_comfort">קלידים גדולים</string>
+    <string name="pf_keys_three">יותר קלידים</string>
+    <string name="pf_keys_follow">המקלדת עוקבת אחרי היד</string>
+</resources>

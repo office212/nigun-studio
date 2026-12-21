@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ls_chip">האזנה</string>
+    <string name="ls_off">כבויה</string>
+    <string name="ls_waiting">נגן…</string>
+    <string name="ls_title">תקשיב לי</string>
+    <string name="ls_hint">כשאין להקה, האפליקציה שומעת את המלודיה שלך: המקאם או הסולם והטוניקה, הטמפו והמשפטים. כשהיא בטוחה היא מציעה להקה שמתאימה (או תקסים עם דרון וקאנון שעונה לך) ומתחילה אותה בתחילת התיבה הבאה שלך.</string>
+    <string name="ls_auto">להתחיל לבד</string>
+    <string name="ls_answers">הקאנון עונה לתקסים שלי</string>
+    <string name="ls_sounds_band">נשמע כמו %1$s על %2$s, %3$d BPM</string>
+    <string name="ls_start_band">להתחיל %1$s</string>
+    <string name="ls_sounds_taqsim">תקסים ב%1$s על %2$s</string>
+    <string name="ls_start_taqsim">דרון וקאנון</string>
+    <string name="ls_pending">מתחיל בתחילת התיבה הבאה שלך…</string>
+    <string name="ls_dismiss">לא עכשיו</string>
+</resources>

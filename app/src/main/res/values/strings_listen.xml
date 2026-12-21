@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ls_chip">Listen</string>
+    <string name="ls_off">off</string>
+    <string name="ls_waiting">play…</string>
+    <string name="ls_title">Listen to me</string>
+    <string name="ls_hint">While no band plays, the app hears your melody: the maqam or scale and its tonic, the tempo and your phrases. When it is sure it offers the band that fits (or a taqsim with a drone and a qanun that answers you) and starts it on your next bar line.</string>
+    <string name="ls_auto">Start by itself</string>
+    <string name="ls_answers">The qanun answers my taqsim</string>
+    <string name="ls_sounds_band">Sounds like %1$s on %2$s, %3$d BPM</string>
+    <string name="ls_start_band">Start %1$s</string>
+    <string name="ls_sounds_taqsim">A taqsim in %1$s on %2$s</string>
+    <string name="ls_start_taqsim">Drone and qanun</string>
+    <string name="ls_pending">Starting on your next bar line…</string>
+    <string name="ls_dismiss">Not now</string>
+</resources>

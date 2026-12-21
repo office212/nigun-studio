@@ -36,6 +36,16 @@ data class ArrangerUi(
     val transportLinked: Boolean = false,
     /** modulations the band has landed since the engine started (ArrangerApi.ST_MODULATIONS) */
     val modulations: Int = 0,
+    /** the band follows the player's energy and answers their phrases (a setting, on by default) */
+    val followEnergy: Boolean = true,
+    /** the player's energy as the band hears it, 0..1 (0.5 = neutral: the band as written) */
+    val energy: Float = 0.5f,
+    /** variations the band moved by itself (+1 = one up from the player's choice) */
+    val lift: Int = 0,
+    /** phrases the band has answered */
+    val answers: Int = 0,
+    /** a modulation's transition is playing */
+    val transition: Boolean = false,
 )
 
 /**
@@ -55,6 +65,8 @@ interface Arranger {
     fun breakBar()
     fun setSyncStart(on: Boolean)
     fun setAutoFill(on: Boolean)
+    /** "The band follows me": energy (dynamics, density, variation) and answers (fills, echoes) */
+    fun setFollowEnergy(on: Boolean) {}
     fun setChordMode(m: ChordMode)
     /** [remember] = false: for the moment only (a scene, the taqsim), the player's own choice stays saved */
     fun setChordMode(m: ChordMode, remember: Boolean) = setChordMode(m)
@@ -91,6 +103,7 @@ class NoArranger : Arranger {
     override fun breakBar() {}
     override fun setSyncStart(on: Boolean) { s.value = s.value.copy(syncStart = on) }
     override fun setAutoFill(on: Boolean) { s.value = s.value.copy(autoFill = on) }
+    override fun setFollowEnergy(on: Boolean) { s.value = s.value.copy(followEnergy = on) }
     override fun setChordMode(m: ChordMode) { s.value = s.value.copy(chordMode = m) }
     override fun padChord(c: Chord?) { s.value = s.value.copy(chord = c) }
     override fun setSplit(note: Int) { s.value = s.value.copy(split = note) }

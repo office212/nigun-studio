@@ -71,9 +71,16 @@ const PostDef kLutePost[6] = {
     // a broad air mode at 91 Hz, 138 Hz, the main top mode at 208 Hz (the strongest), a cluster
     // 250-330 Hz, plate modes 440-1050 Hz, and a fall of ~-12 dB per octave above 1 kHz.
     // Open courses (Arabic tuning) C2 F2 A2 D3 G3 C4 ring in sympathy.
-    {12, {{91, 6, 0.8f}, {138, 14, 0.8f}, {208, 20, 2.0f}, {2200, 3, 0.35f}, {278, 25, 1.0f}, {305, 22, 0.8f},
-          {331, 25, 0.6f}, {442, 28, 0.35f}, {557, 28, 0.3f}, {624, 28, 0.3f}, {885, 12, 0.7f}, {1250, 8, 0.4f}},
-     0.22f, 7500, 6, {36, 41, 45, 50, 55, 60}, 0.0015f, 1.6f, 1.f},
+    // Round 6: the modes' levels, the direct share and the radiation lowpass fitted (coordinate search,
+    // scripts/oriental/fit.py) against the Fez ud (Freesound 162410), the Istanbul oud (115399) and the
+    // open strings of a third (measurement only): the air mode and the 250-280 Hz cluster down, 138 and
+    // 305-331 Hz up, the plate modes 440-1250 Hz down, more of the string's own sound (dry 0.22 -> 0.44)
+    // and its highs (7.5 -> 12 kHz). The 305 Hz mode stays at 0.8: raised with the 331 Hz one, the two
+    // cancel between them and E4 half-flat (320 Hz) spoke at its octave (engine test).
+    // Long-term spectrum 5.4 / 5.7 / 8.6 -> 4.8 / 4.2 / 7.2 dB off.
+    {12, {{91, 6, 0.38f}, {138, 14, 1.02f}, {208, 20, 1.5f}, {2200, 3, 0.35f}, {278, 25, 0.48f}, {305, 22, 0.8f},
+          {331, 25, 0.75f}, {442, 28, 0.21f}, {557, 28, 0.18f}, {624, 28, 0.18f}, {885, 12, 0.7f}, {1250, 8, 0.19f}},
+     0.44f, 12000, 6, {36, 41, 45, 50, 55, 60}, 0.0015f, 1.6f, 1.f},
     // qanun: trapezoid spruce top (fixed-plate modes measured by Omeroglu 2020: 106, 187, 268, 359,
     // 431, 461, 555 Hz) and the skin panels under the bridge: light, tense and damped, they give the
     // bright, quickly decaying top. Open strings: the scale's own courses (mandals from the table).
@@ -114,16 +121,23 @@ const PostDef kBowedPost[5] = {
     {12, {{275, 15, 1.2f}, {400, 20, 0.6f}, {470, 20, 1.4f}, {540, 18, 1.3f}, {700, 15, 0.6f}, {850, 15, 0.5f},
           {1050, 12, 0.5f}, {1400, 10, 0.5f}, {2000, 6, 0.6f}, {2600, 3, 0.9f}, {3300, 4, 0.6f}, {4500, 3, 0.3f}},
      0.2f, 7500, 4, {55, 62, 69, 76}, 0.001f, 1.2f},
-    {12, {{262, 15, 1.3f}, {380, 20, 0.4f}, {440, 20, 0.8f}, {505, 18, 1.3f}, {660, 15, 0.6f}, {800, 15, 0.5f},
-          {980, 12, 0.5f}, {1300, 10, 0.5f}, {1850, 6, 0.6f}, {2350, 3, 0.8f}, {3100, 4, 0.5f}, {4200, 3, 0.25f}},
+    // (round 6: the modes' levels fitted against the recorded violin playing the same notes,
+    // scripts/oriental/fitpair.py, for violin.arabic and violin.arabic.tarab together: the A0 air mode
+    // and B1+ down (1.3 -> 0.78), the 440 Hz mode down, 380 / 3100 / 4200 Hz up)
+    {12, {{262, 15, 0.78f}, {380, 20, 0.64f}, {440, 20, 0.38f}, {505, 18, 0.78f}, {660, 15, 0.6f}, {800, 15, 0.5f},
+          {980, 12, 0.5f}, {1300, 10, 0.5f}, {1850, 6, 0.6f}, {2350, 3, 0.8f}, {3100, 4, 0.62f}, {4200, 3, 0.5f}},
      0.2f, 6000, 4, {55, 62, 67, 74}, 0.001f, 1.2f, 0.5f},
     {9, {{100, 12, 1.6f}, {175, 15, 0.8f}, {205, 15, 1.2f}, {250, 15, 0.8f}, {400, 15, 0.9f}, {600, 12, 0.5f},
          {900, 10, 0.4f}, {1250, 5, 0.6f}, {2000, 3, 0.3f}},
      0.25f, 4500, 4, {36, 43, 50, 57}, 0.001f, 1.5f},
     {6, {{420, 8, 0.8f}, {650, 5, 1.0f}, {1150, 6, 2.2f}, {1700, 5, 1.3f}, {2400, 5, 1.4f}, {3600, 4, 0.7f}},
      0.1f, 6000, 0, {0}, 0.f, 1.f},
-    {8, {{330, 8, 0.9f}, {480, 6, 1.0f}, {900, 5, 1.8f}, {1350, 5, 1.2f}, {1900, 4, 1.9f}, {2600, 4, 1.3f}, {3300, 4, 1.1f}, {4400, 3, 0.5f}},
-     0.18f, 9000, 4, {55, 62, 69, 76}, 0.0008f, 1.0f},
+    // kamancheh (round 6: the modes' levels, the direct share and the radiation lowpass fitted against
+    // three bowed proxies, a Turkish kemençe, a yaylı tanbur and a Moroccan rebab (no recording of a
+    // Persian kamancheh with a usable licence exists); the frequencies are kept: more 330-900 Hz and
+    // 2.6 kHz, less 1.35 and 1.9 kHz, more of the string itself (dry 0.18 -> 0.36))
+    {8, {{330, 8, 1.44f}, {480, 6, 1.28f}, {900, 5, 2.88f}, {1350, 5, 0.72f}, {1900, 4, 0.91f}, {2600, 4, 2.08f}, {3300, 4, 0.53f}, {4400, 3, 0.64f}},
+     0.36f, 11250, 4, {55, 62, 69, 76}, 0.0008f, 1.0f},
 };
 
 // Lutes: strings per course, octave course (bouzouki), course detune (cents), loop lowpass, T60 at
@@ -136,7 +150,7 @@ struct LuteDef {
     int nOpen; int open[6];
 };
 const LuteDef kLute[6] = {
-    {2, false, 2.0f, 0.10f, 1.9f, 0.17f, 0.00f, 0.0015f, 0.6f, 0.12f, 0.f, 0.5f, 6, {36, 41, 45, 50, 55, 60}},   // oud
+    {2, false, 2.0f, 0.10f, 2.4f, 0.17f, 0.00f, 0.0015f, 0.6f, 0.12f, 0.f, 0.5f, 6, {36, 41, 45, 50, 55, 60}},   // oud (round 6: T60 1.9 -> 2.4 s, the Fez ud's open strings)
     {3, false, 1.6f, 0.10f, 3.8f, 0.16f, 0.00f, 0.0030f, 0.15f, 0.55f, 1.8f, 0.f, 0, {0}},                     // qanun
     {2, false, 3.0f, 0.10f, 3.6f, 0.14f, 0.35f, 0.0020f, 0.5f, 0.12f, 0.f, 0.f, 3, {48, 55, 60}},              // buzuq
     {2, false, 4.0f, 0.12f, 3.0f, 0.13f, 0.55f, 0.0020f, 0.5f, 0.12f, 0.f, 0.f, 3, {45, 50, 55}},              // saz
@@ -337,7 +351,9 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // the ney rises into the note (a little differently each time)
             v.scoop = -p[TP_K6] * 1.5f * (1.f + 0.2f * v.rng.bi());
             v.tone.setCutoff(std::min(16000.f, expMap(p[TP_K4], 2500.f, 12000.f) * (0.12f + 0.9f * vel)));   // a stronger breath is brighter
-            v.body[1].setLowpass(7000.f, 0.6f);
+            // (round 6: 7 -> 10 kHz, the recorded neys' air reaches higher)
+            v.body[1].setLowpass(10000.f, 0.6f);
+            if (!wasActive) { v.z1 = v.z2 = v.z3 = 0.f; v.ph[0] = v.ph[1] = 0.f; v.ph[8] = vel; }
             v.lp[2].a = std::exp(-kTwoPi * 9.f / kSampleRate);    // slow turbulence of the air stream
             v.lp[3].a = 0.35f;                                      // losses of the bore seen by the breath noise
             break;
@@ -795,7 +811,11 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 if (v.dlLen[2] < 0.f) v.dlLen[2] = Dn;
                 float d0 = v.dlLen[0], d1 = v.dlLen[1], d2 = v.dlLen[2];
                 const float dd0 = (Db - d0) * invM, dd1 = (Dj - d1) * invM, dd2 = (Dn - d2) * invM;
-                const float maxP = (0.78f + 0.3f * p[TP_K2] + 0.3f * v.vel) * v.excG[0];
+                // (round 6: a re-articulation at another velocity glides the breath there over ~20 ms
+                // instead of stepping the jet: ph[8] is the velocity the breath is at)
+                v.ph[8] += (v.vel - v.ph[8]) * (1.f - std::exp(-(float)m / (0.02f * kSampleRate)));
+                const float bv = v.ph[8];
+                const float maxP = (0.78f + 0.3f * p[TP_K2] + 0.3f * bv) * v.excG[0];
                 const float noise = (0.04f + 0.4f * p[TP_K3]) * (reg == 1 ? 1.4f : 1.f) * v.excG[1];
                 const float endRefl = 0.45f + 0.25f * p[TP_K7];
                 // the audible air: a ney is played with much more of it than an orchestral flute
@@ -804,20 +824,39 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 const float trem = p[TP_K8] * 0.25f * lfo;
                 const float edge = 0.3f;
                 // a faster jet (harder blowing) saturates more at the edge: more harmonics
-                const float jg = 2.6f * (0.6f + 0.8f * v.vel);
+                const float jg = 2.6f * (0.6f + 0.8f * bv);
                 const float y0 = 0.1f + 0.9f * p[TP_K1];
                 const float ty0 = fastTanh(y0);
                 // the tone speaks a moment after the air starts; the air outlasts the tone at the end
                 const float jetA = 1.f - std::exp(-1.f / (0.02f * kSampleRate));
+                // Radiated partials of the ney (round 6, fitted to four recorded neys: Freesound 115398, 440815-7).
+                // The bore loop above sustains odd partials (the jet, half a period long, works against
+                // the even ones), so the model sounded like a stopped pipe: 2nd partial ~31 dB under the
+                // 1st, 3rd ~15 dB, 5th ~25 dB, where the real neys measure 12-20, 22-27 and 30-43 dB.
+                // The fix is in what is radiated, not in the loop, so the pitch, the attack and the
+                // player's-ear listener (which hears `bore`) do not move: the tone passes a gentle
+                // one-pole lowpass that follows the pitch (1.8 f at a medium breath, higher for a harder
+                // one) and gets an even-partial term, the square of the tone around its own mean,
+                // normalised by its own level (so the 2nd partial keeps its place at every dynamic;
+                // bounded by the level: no jump at onset).
+                // K9: how much of this (1 on the ney presets and the kawala; 0 on the Western flutes,
+                // which were not measured against a recording and keep their round-5 sound)
+                const float nayRad = clampf(p[TP_K9], 0.f, 1.f);
+                const float lpA = 1.f - std::exp(-kTwoPi * std::min(f * (0.9f + 1.2f * bv), 0.4f * kSampleRate) / kSampleRate);
+                const float sqA = 1.f - std::exp(-1.f / (0.01f * kSampleRate));
+                const float sqR = std::exp(-1.f / (0.05f * kSampleRate));
+                // the chiff and the finger-change puff start over 1.5 ms, not on one sample
+                const float onA = 1.f - std::exp(-1.f / (0.0015f * kSampleRate));
                 const float brDecay = std::exp(-1.f / (0.14f * kSampleRate));
                 for (int k = 0; k < m; ++k) {
                     d0 += dd0; d1 += dd1; d2 += dd2;
                     const float e = v.amp.next();
-                    v.z4 += (e - v.z4) * jetA;
+                    v.z4 += (e * maxP - v.z4) * jetA;   // (round 6: the pressure, not only the envelope, moves smoothly: a re-articulation at another velocity no longer steps the jet)
                     v.breath = std::max(e, v.breath * brDecay);
-                    const float puff = v.puff;
+                    v.ph[1] += (v.puff - v.ph[1]) * onA;
+                    const float puff = v.ph[1];
                     v.puff *= 0.9993f;
-                    const float breath = maxP * v.z4 * (1.f + trem) * (1.f - 0.22f * puff);
+                    const float breath = v.z4 * (1.f + trem) * (1.f - 0.22f * puff);
                     const float bore = v.dl[0].read(d0);
                     const float temp = v.dc[0].process(v.lp[0].process(bore));
                     // the jet is deflected by the acoustic flow at the embouchure; after travelling
@@ -827,9 +866,19 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float defl = v.lp[1].process(v.dl[1].read(d1));
                     const float jet = breath * (fastTanh(jg * defl - y0) + ty0);
                     v.dl[0].write(jet + endRefl * temp);
-                    float s = bore + edge * jet;
+                    const float raw = bore + edge * jet;
+                    float s = raw;
+                    if (nayRad > 0.f) {
+                        v.z3 += (raw - v.z3) * lpA;                   // the radiated tone, lowpassed
+                        const float q = v.z3 * v.z3;
+                        v.z1 += (q - v.z1) * sqA;                     // its mean (removed)
+                        v.z2 = q > v.z2 ? q : v.z2 * sqR;             // its level (fast up, slow down)
+                        const float t = v.z3 + 0.85f * (q - v.z1) / std::sqrt(v.z2 + 1e-7f);
+                        s = raw + nayRad * (t - raw);
+                    }
                     const float wn = v.rng.bi();
-                    if (v.chiff > 1e-4f) { s += v.chiffF.process(wn, 2) * v.chiff * 0.5f; v.chiff *= 0.9985f; }
+                    v.ph[0] += (v.chiff - v.ph[0]) * onA;
+                    if (v.ph[0] > 1e-4f) { s += v.chiffF.process(wn, 2) * v.ph[0] * 0.5f; v.chiff *= 0.9985f; }
                     // air at the embouchure, with a slowly wandering intensity, resonating in the bore
                     const float turb = clampf(1.f + 25.f * v.lp[2].process(wn), 0.2f, 2.2f);
                     const float comb = v.dl[2].read(d2);
@@ -1124,11 +1173,17 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
 
         // ---- shared output stage: optional filter, envelope, level, position
         float pk = 0.f;
+        // (round 6) a re-articulation of a blown or bowed note at another velocity glides to its level
+        // over ~8 ms: the level used to step on one sample (a small click the ney's smoother tone
+        // above revealed in the engine test); ph[9] is the level the voice is at
+        const bool glideVel = selfExcited || kind == KIND_FREEREED;
+        if (glideVel && v.ph[9] <= 0.f) v.ph[9] = velGain;
+        const float vgA = 1.f - std::exp(-1.f / (0.008f * kSampleRate));
         for (int k = 0; k < m; ++k) {
             float s = out[k];
             if (filtered) s = v.fL.process(s, fmode);
             float a;
-            if (selfExcited || kind == KIND_FREEREED) a = velGain * ampLfo * 0.32f;   // envelope already drives the mechanism
+            if (glideVel) { v.ph[9] += (velGain - v.ph[9]) * vgA; a = v.ph[9] * ampLfo * 0.32f; }   // envelope already drives the mechanism
             else a = v.amp.next() * velGain * ampLfo * 0.32f;
             s *= a;
             pk = std::max(pk, std::fabs(s));

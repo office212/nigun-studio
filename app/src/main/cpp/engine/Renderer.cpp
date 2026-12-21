@@ -23,12 +23,16 @@ void ParamStore::copyFrom(const ParamStore& o) {
 
 TrackState::TrackState() {
     volL.setTime(0.01f); volR.setTime(0.01f);
+    sendA.setTime(0.01f); sendB.setTime(0.01f);
     for (int i = 0; i < TP_COUNT; ++i) p[i] = trackParamInfo(i).def;
 }
 
 Renderer::Renderer(ParamStore* params, SamplePool* pool, bool realtime)
     : params_(params), pool_(pool), realtime_(realtime) {
     for (auto& t : trackPtr_) t.store(nullptr);
+    // live playing: the master limiter looks 1 ms ahead instead of 3 (2 ms less touch-to-sound latency;
+    // docs/PERFORMANCE.md section 1). Exports (realtime = false) keep the 3 ms window.
+    if (realtime_) limiter_.setLookahead(Limiter::kLiveLook);
     masterVol_.setTime(0.02f);
     masterVol_.reset(1.f);
     std::memset(scope, 0, sizeof(scope));
@@ -133,9 +137,13 @@ void Renderer::handleLive(const LiveEvent& e) {
         return;
     }
     if (e.type == LiveEvent::AllOff) {
+        if (realtime_) arranger_.playerAllOff();
         for (auto& tp : trackPtr_) if (TrackState* ts = tp.load(std::memory_order_acquire)) { ts->inst.releaseAll(false); ts->bend = 0; }
         return;
     }
+    // the band listens to the Play screen's own instrument (its energy, its phrases: engine/Arranger.h)
+    if (realtime_ && e.track == kLiveSlot && (e.type == LiveEvent::NoteOn || e.type == LiveEvent::NoteOff))
+        arranger_.playerNote(e.note, e.value, e.type == LiveEvent::NoteOn && e.value > 0.f);
     if (e.track >= kMaxTracks) return;
     TrackState* ts = trackPtr_[e.track].load(std::memory_order_acquire);
     if (!ts) return;
@@ -343,14 +351,15 @@ void Renderer::renderSlice(float* outL, float* outR, int n, const float* input) 
         const float vol = audible ? dbToGain(p[TP_VOLUME_DB]) : 0.f;
         const float theta = (clampf(p[TP_PAN], -1.f, 1.f) + 1.f) * kPi * 0.25f;
         const float gl = vol * std::cos(theta) * 1.41421356f, gr = vol * std::sin(theta) * 1.41421356f;
-        if (!ts->primed) { ts->volL.reset(gl); ts->volR.reset(gr); ts->primed = true; }
-        float pkL = 0.f, pkR = 0.f;
         const float sa = p[TP_SEND_A], sb = p[TP_SEND_B];
+        if (!ts->primed) { ts->volL.reset(gl); ts->volR.reset(gr); ts->sendA.reset(sa); ts->sendB.reset(sb); ts->primed = true; }
+        float pkL = 0.f, pkR = 0.f;
         for (int i = 0; i < n; ++i) {
             float l = tL_[i] * ts->volL.next(gl), r = tR_[i] * ts->volR.next(gr);
+            const float ga = ts->sendA.next(sa), gb = ts->sendB.next(sb);
             mixL_[i] += l; mixR_[i] += r;
-            aL_[i] += l * sa; aR_[i] += r * sa;
-            bL_[i] += l * sb; bR_[i] += r * sb;
+            aL_[i] += l * ga; aR_[i] += r * ga;
+            bL_[i] += l * gb; bR_[i] += r * gb;
             pkL = std::max(pkL, std::fabs(l)); pkR = std::max(pkR, std::fabs(r));
         }
         if (pkL > trackMeters[s].peakL.load(std::memory_order_relaxed)) trackMeters[s].peakL.store(pkL, std::memory_order_relaxed);

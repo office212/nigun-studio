@@ -245,19 +245,14 @@ object Exporter {
     }
 
     // ------------------------------------------------------------------ import
-    /** Reads a .nigun package into a new project folder with a fresh id and saves it. */
+    /**
+     * Reads a .nigun package, a full backup .zip or a bare project.json as new projects (never over an existing
+     * one: see [studio.nigun.data.ProjectBackup.import]) and returns the first.
+     */
     fun importPackage(context: Context, uri: Uri, repo: ProjectRepository): Project {
-        val id = newId()
-        val dir = repo.dir(id)
-        try {
-            val p = context.contentResolver.openInputStream(uri)?.use { ProjectIo.readPackage(it, dir) } ?: throw IOException("cannot open")
-            val now = System.currentTimeMillis()
-            val imported = p.copy(id = id, modifiedAt = now, playhead = 0)
-            repo.save(imported)
-            return imported
-        } catch (e: Exception) {
-            dir.deleteRecursively()
-            throw e
-        }
+        val r = context.contentResolver.openInputStream(uri)?.use {
+            studio.nigun.data.ProjectBackup.import(repo, it, context.getString(studio.nigun.R.string.import_copy_suffix))
+        } ?: throw IOException("cannot open")
+        return r.projects.first()
     }
 }

@@ -12,3 +12,4 @@ captures/
 engine-tests/build/
 .claude/
 __pycache__/
+.kotlin/

@@ -7,7 +7,7 @@ struct N { int tick, len, note; float vel; };
 struct Sec { int kind, index, bars; std::vector<std::vector<N>> parts; };
 struct Part { int role, low, high; int lag = 0; };
 struct Style {
-    int num = 4, den = 4; bool follow = true, rubato = false; int feel = 0;
+    int num = 4, den = 4; bool follow = true, rubato = false; int feel = 0; int rit = 0; bool qafla = false;
     std::vector<Part> parts; std::vector<Sec> secs;
 };
 template <typename T> void put(std::vector<uint8_t>& b, T v) { uint8_t t[sizeof(T)]; std::memcpy(t, &v, sizeof(T)); b.insert(b.end(), t, t + sizeof(T)); }
@@ -15,7 +15,7 @@ static std::vector<uint8_t> encode(const Style& s) {
     std::vector<uint8_t> b;
     put<uint32_t>(b, 0x5954534Eu); put<uint32_t>(b, 1);
     put<uint16_t>(b, (uint16_t)s.num); put<uint16_t>(b, (uint16_t)s.den);
-    put<uint8_t>(b, (uint8_t)((s.follow ? 1 : 0) | (s.rubato ? 2 : 0))); put<uint8_t>(b, (uint8_t)s.parts.size()); put<uint8_t>(b, (uint8_t)s.secs.size()); put<uint8_t>(b, (uint8_t)s.feel);
+    put<uint8_t>(b, (uint8_t)((s.follow ? 1 : 0) | (s.rubato ? 2 : 0) | (s.rit << 2) | (s.qafla ? 16 : 0))); put<uint8_t>(b, (uint8_t)s.parts.size()); put<uint8_t>(b, (uint8_t)s.secs.size()); put<uint8_t>(b, (uint8_t)s.feel);
     for (auto& p : s.parts) { put<uint8_t>(b, (uint8_t)p.role); put<uint8_t>(b, (uint8_t)p.low); put<uint8_t>(b, (uint8_t)p.high); put<uint8_t>(b, (uint8_t)p.lag); }
     for (auto& sc : s.secs) {
         put<uint8_t>(b, (uint8_t)sc.kind); put<uint8_t>(b, (uint8_t)sc.index); put<uint16_t>(b, (uint16_t)sc.bars);
@@ -732,4 +732,204 @@ TEST(arranger_modulation_in_rubato_restrikes_the_drone) {
     std::vector<int> now; for (size_t i = mark; i < d.ev.size(); ++i) if (d.ev[i].on) now.push_back(d.ev[i].note % 12);
     CHECK(now.size() == 2 && now[0] == 7 && now[1] == 2, "drone moved at once to G and D (%zu notes)", now.size());
     CHECK(d.a.state(AST_RUNNING) == ARS_RUBATO, "still in free time");
+}
+
+// ------------------------------------------------------------------------------------------------
+// Round 6: the band listens to the player
+
+TEST(arranger_answers_a_phrase_in_the_gap) {
+    using namespace arr;
+    std::unique_ptr<ArrStyle> st(parse(full()));
+    auto runWith = [&](bool player, bool follow, std::vector<Driver::E>& out, int& answers) {
+        Driver d; d.a.setStyle(st.get());
+        if (!follow) d.a.command(ARR_FOLLOW, 0, 0);
+        d.a.command(ARR_CHORD, packChord(0, MAJ), 0);
+        d.a.command(ARR_START, 0, 0);
+        const int64_t bar = 96000, e8 = 12000;
+        d.to(2 * bar);
+        if (player) for (int k = 0; k < 4; ++k) {   // four eighths from bar 2's downbeat, then rest
+            d.a.command(ARR_PLAYER, 64 + k, 700); d.to(2 * bar + k * e8 + 10000);
+            d.a.command(ARR_PLAYER, 64 + k, 0); d.to(2 * bar + (k + 1) * e8);
+        }
+        d.to(4 * bar);
+        out = d.ev; answers = d.a.state(AST_ANSWERS);
+    };
+    std::vector<Driver::E> base, ev, off; int a0, a1, a2;
+    runWith(false, true, base, a0); runWith(true, true, ev, a1); runWith(true, false, off, a2);
+    const int64_t bar = 96000, lastOff = 2 * bar + 3 * 12000 + 10000;
+    int64_t firstFill = -1; int fills = 0, mains = 0;
+    for (auto& e : ev) if (e.on && e.part == 0 && e.frame >= 2 * bar && e.frame < 3 * bar) {
+        if (e.note == 60) { ++fills; if (firstFill < 0) firstFill = e.frame; }
+    }
+    for (auto& e : ev) if (e.on && e.part == 0 && e.note == 50 && e.frame >= firstFill && e.frame < 3 * bar) ++mains;
+    std::printf("    phrase ends at beat 1.83; fill strokes %d, first %.2f beats after the last note-off; main strokes left in the gap %d\n", fills, (firstFill - lastOff) / 24000.0, mains);
+    CHECK(a1 == 1 && a0 == 0 && a2 == 0, "one answer (%d), none without a player (%d) or with listening off (%d)", a1, a0, a2);
+    CHECK(fills >= 1 && firstFill > lastOff && firstFill - lastOff <= 36000, "the fill answers within a beat and a half");
+    CHECK(mains == 0, "the groove steps aside for the answer");
+    // the next bar carries on as written; without listening the band is exactly the band without the player
+    int next = 0; for (auto& e : ev) if (e.on && e.part == 0 && e.frame == 3 * bar && e.note == 50) ++next;
+    CHECK(next == 1, "main A again on the bar line");
+    CHECK(off.size() == base.size(), "listening off: the band ignores the player (%zu vs %zu events)", off.size(), base.size());
+}
+
+TEST(arranger_follows_energy_and_drops_back_for_a_run) {
+    using namespace arr;
+    std::unique_ptr<ArrStyle> st(parse(full()));
+    Driver d; d.a.setStyle(st.get());
+    d.a.command(ARR_CHORD, packChord(0, MAJ), 0);
+    d.a.command(ARR_START, 0, 0);
+    const int64_t bar = 96000, s16 = 6000;
+    d.to(bar);
+    CHECK(d.a.state(AST_ENERGY) == 500, "no player: neutral (%d)", d.a.state(AST_ENERGY));
+    // four bars of sixteenths at full force
+    for (int k = 0; k < 64; ++k) { d.a.command(ARR_PLAYER, 60 + k % 12, 950); d.to(bar + k * s16 + 5000); d.a.command(ARR_PLAYER, 60 + k % 12, 0); d.to(bar + (k + 1) * s16); }
+    const int e = d.a.state(AST_ENERGY);
+    int phrase = 0; for (auto& x : d.ev) if (x.on && x.part == 4 && x.frame >= bar + 24000 && x.frame < 5 * bar) ++phrase;
+    float vel = 0; int nb = 0;
+    // the band's bass velocity (written 0.9) rises with the energy
+    std::printf("    after 4 bars of sixteenths: energy %.2f, lift %d, phrase notes during the run %d\n", e / 1000.0, d.a.state(AST_LIFT) - 4, phrase);
+    CHECK(e > 800, "energy high (%d)", e);
+    CHECK(phrase == 0, "the band's phrase rests while the player runs (%d)", phrase);
+    CHECK(d.a.state(AST_LIFT) >= 5, "the band stepped up by itself");
+    CHECK(d.a.state(AST_VARIATION) >= 1, "to a busier main (%d)", d.a.state(AST_VARIATION));
+    (void)vel; (void)nb;
+}
+
+// Round 6 under load (docs/PERFORMANCE.md section 8): the listening band (energy following, answers,
+// the qanun's heterophony, the strings' echo, the oud's ornaments) with a player who plays phrases,
+// rests, runs and held notes: no allocation in the audio callback, and its cost per 96-frame callback.
+TEST(arranger_listening_band_does_not_allocate_96_frames) {
+    using namespace arr;
+    auto engp = std::make_unique<Engine>(); Engine& eng = *engp;
+    eng.setStreamRunning(true);
+    eng.setMasterParam(MP_TEMPO, 120.f);
+    Song song; song.finalize();
+    auto sb = song.serialize(); std::string err;
+    eng.commitSong(sb.data(), sb.size(), &err);
+    Style s = full();
+    // three listening phrase parts: FOLLOW (heterophony), ANSWER (echo), ORNAMENT
+    for (int l = 1; l <= 3; ++l) s.parts.push_back({ROLE_PHRASE, 55, 91, l << 5});
+    for (auto& sc : s.secs) for (int l = 0; l < 3; ++l) {
+        std::vector<N> v; for (int k = 0; k < sc.bars * 4; ++k) v.push_back({k * 960, 900, 67 + l * 2 + (k % 3), 0.5f});
+        sc.parts.push_back(v);
+    }
+    auto blob = encode(s);
+    CHECK(eng.setStyle(blob.data(), blob.size(), &err), "%s", err.c_str());
+    const int kinds[8] = {KIND_DRUMS, KIND_ANALOG, KIND_PIANO, KIND_FREEREED, KIND_BOWED, KIND_PLUCK, KIND_BOWED, KIND_LUTE};
+    for (int p = 0; p < 8; ++p) {
+        for (int i = 0; i < TP_COUNT; ++i) eng.setTrackParam(56 + p, i, trackParamInfo(i).def);
+        eng.setTrackParam(56 + p, TP_KIND, (float)kinds[p]);
+        for (int fx : {TP_EQ_ON, TP_COMP_ON, TP_REV_ON}) eng.setTrackParam(56 + p, fx, 1.f);
+        eng.setTrackParam(56 + p, TP_SEND_A, 0.2f);
+    }
+    eng.ensureSlot(kLiveSlot);
+    eng.setMidiRecording(true);
+    eng.arrangerCommand(ARR_FOLLOW, 3, 0);
+    eng.arrangerCommand(ARR_CHORD, packChord(2, MIN), 0);
+    eng.arrangerCommand(ARR_START, 1, 0);
+    const int B = 96;
+    std::vector<float> L(B), R(B);
+    for (int i = 0; i < 200; ++i) eng.audioCallback(L.data(), R.data(), B, nullptr);
+    const int calls = 48000 * 20 / B;   // 20 s
+    std::vector<double> us; us.reserve(calls);
+    gAllocs = 0; gCount = true;
+    int held = -1;
+    const int beat = 48000 / 2 / B;      // callbacks per beat at 120 BPM (250)
+    for (int i = 0; i < calls; ++i) {
+        // the player: a bar of eighths (a phrase), a bar of rest (the band answers), two bars of
+        // sixteenths (a run: the band steps up), a held note of a bar (ornaments), then again
+        const int barPos = i % (beat * 4 * 5), bar = barPos / (beat * 4), inBar = barPos % (beat * 4);
+        const int step = bar == 0 ? beat / 2 : (bar == 2 || bar == 3) ? beat / 4 : bar == 4 ? beat * 4 : 0;
+        if (step > 0 && inBar % step == 0) {
+            if (held >= 0) eng.live({LiveEvent::NoteOff, (uint8_t)kLiveSlot, (uint8_t)held, 0.f});
+            held = 62 + (i / step) % 7;
+            eng.live({LiveEvent::NoteOn, (uint8_t)kLiveSlot, (uint8_t)held, bar >= 2 ? 0.95f : 0.6f});
+        } else if (step == 0 && held >= 0) { eng.live({LiveEvent::NoteOff, (uint8_t)kLiveSlot, (uint8_t)held, 0.f}); held = -1; }
+        auto t0 = std::chrono::steady_clock::now();
+        eng.audioCallback(L.data(), R.data(), B, nullptr);
+        us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
+    }
+    gCount = false;
+    CHECK(gAllocs.load() == 0, "%ld allocations in the audio callback with the listening band", gAllocs.load());
+    int st[16]; eng.arrangerState(st, 16);
+    std::vector<double> sorted = us; std::sort(sorted.begin(), sorted.end());
+    double mean = 0; for (double v : us) mean += v; mean /= us.size();
+    std::printf("    8 parts (3 listening) + live slot, 96-frame callbacks (2000 us): mean %.0f us, p99 %.0f, max %.0f; answers %d, energy %.2f\n",
+                mean, sorted[sorted.size() * 99 / 100], sorted.back(), st[AST_ANSWERS], st[AST_ENERGY] / 1000.0);
+    CHECK(st[AST_ANSWERS] > 0, "the band answered phrases (%d)", st[AST_ANSWERS]);
+    eng.collectGarbage();
+}
+
+TEST(arranger_modulation_bridge_pivot_then_new_jins) {
+    using namespace arr;
+    Style s; s.follow = false;
+    s.parts = {{ROLE_DRUMS, 0, 127}, {ROLE_BASS, 36, 60}, {ROLE_PHRASE, 60, 84}};
+    std::vector<N> ph; for (int k = 0; k < 4; ++k) ph.push_back({k * 960, 800, 64, 0.8f});
+    s.secs.push_back({SEC_MAIN, 0, 1, {beats(1, 50), {{0, 1800, 36, 0.8f}}, ph}});
+    s.secs.push_back({SEC_FILL, 0, 1, {beats(1, 60), {}, {}}});
+    std::unique_ptr<ArrStyle> st(parse(s));
+    Driver d; d.a.setStyle(st.get());
+    const int nahawand = (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 11);
+    const int rast = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 10) | (1 << 11);
+    d.a.command(ARR_SCALE, 0, nahawand);
+    d.a.command(ARR_CHORD, packChord(0, ROOT_T), 0);
+    d.a.command(ARR_START, 0, 0);
+    const int64_t bar = 96000, b16 = 6000;
+    d.to(bar + 1000);
+    // bridge: pivot C (shared) before the bar line, then C D E(half-flat) D C after it; bass C then C
+    auto pack = [](int pc, int off, int len, float v, bool bass) { return pc | ((off + 64) << 4) | (len << 11) | ((int)(v * 100) << 17) | (bass ? 1 << 24 : 0); };
+    int br[][5] = {{0, -8, 2, 0}, {7, -6, 2, 0}, {0, -4, 4, 0}, {0, -4, 4, 1}, {0, 0, 2, 0}, {2, 2, 2, 0}, {4, 4, 2, 0}, {2, 6, 2, 0}, {0, 8, 8, 0}, {0, 0, 8, 1}};
+    for (auto& b : br) d.a.command(ARR_STAGE, 13, pack(b[0], b[1], b[2], 0.7f, b[3] == 1));
+    for (int pc = 0; pc < 12; ++pc) d.a.command(ARR_STAGE, pc, (pc == 4 || pc == 11) ? -5000 : 0);
+    d.a.command(ARR_STAGE, 12, packChord(0, ROOT_T));
+    d.a.command(ARR_MODULATE, 0, rast);
+    d.to(bar + 2000);
+    CHECK(d.a.state(AST_TRANSITION) == 1, "the transition plays");
+    d.to(4 * bar);
+    const int64_t L = 2 * bar;
+    std::vector<std::pair<int64_t, int>> pre, post;
+    for (auto& e : d.ev) if (e.on && e.part == 2 && e.frame >= L - 8 * b16 && e.frame < L + 16 * b16) (e.frame < L ? pre : post).push_back({e.frame, e.note % 12});
+    std::printf("    before the bar line:"); for (auto& p : pre) std::printf(" %d@%+.2f", p.second, (p.first - L) / 24000.0);
+    std::printf("\n    after it:"); for (auto& p : post) std::printf(" %d@%+.2f", p.second, (p.first - L) / 24000.0);
+    std::printf("\n");
+    CHECK(pre.size() == 3 && pre[0].second == 0 && pre[1].second == 7 && pre[2].second == 0, "pivot C, shared G, pivot C before the bar (%zu)", pre.size());
+    CHECK(post.size() >= 5 && post[0].second == 0 && post[1].second == 2 && post[2].second == 4 && post[3].second == 2 && post[4].second == 0, "C D E D C after it");
+    CHECK(post.size() >= 5 && post[0].first == L && post[2].first == L + 4 * b16, "on the 16th grid from the landing");
+    int fill = 0; for (auto& e : d.ev) if (e.on && e.part == 0 && e.note == 60 && e.frame >= L - 2 * 24000 && e.frame < L) ++fill;
+    int fillEarly = 0; for (auto& e : d.ev) if (e.on && e.part == 0 && e.note == 60 && e.frame < L - 2 * 24000) ++fillEarly;
+    std::printf("    drums into the bar line: %d fill strokes in its last two beats\n", fill);
+    CHECK(fill >= 2 && fillEarly == 0, "the drums lead in over the last two beats (%d, %d before)", fill, fillEarly);
+    // never silent: some band note sounds in every 16th from the press to two beats after the landing
+    int gaps = 0;
+    for (int64_t t = bar + 24000; t < L + 48000; t += b16) {
+        bool any = false;
+        for (auto& e : d.ev) if (e.on && e.frame <= t && e.frame > t - 24000) any = true;
+        gaps += !any;
+    }
+    CHECK(gaps == 0, "%d silent 16ths", gaps);
+    CHECK(d.a.state(AST_MODULATIONS) == 1 && d.a.tuningOverride() && std::fabs(d.a.tuningOverride()[4] + 50.f) < 0.01f, "landed with the new tuning");
+}
+
+TEST(arranger_ending_ritardando_and_qafla) {
+    using namespace arr;
+    Style s = full(); s.follow = false; s.rit = 3; s.qafla = true;
+    std::unique_ptr<ArrStyle> st(parse(s));
+    Driver d; d.a.setStyle(st.get());
+    const int bayati = (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10);
+    d.a.command(ARR_SCALE, 2, bayati);
+    d.a.command(ARR_CHORD, packChord(9, ROOT_T), 0);   // the drone on the ghammaz (A)
+    d.a.command(ARR_START, 0, 0);
+    const int64_t bar = 96000;
+    d.to(bar + 5000);
+    d.a.command(ARR_STOP, 1, 0);                       // the 2-bar ending from bar 2
+    d.to(8 * bar);
+    int64_t lastBass = -1; int pc = -1;
+    for (auto& e : d.ev) if (e.on && e.part == 1 && e.frame > lastBass) { lastBass = e.frame; pc = e.note % 12; }
+    std::printf("    final bass stroke %.3f bars after the ending began (written 1.0), pitch class %d\n", (lastBass - 2 * bar) / (double)bar, pc);
+    CHECK(pc == 2, "the qafla lands on the tonic D, not the held A (%d)", pc);
+    // written 1.5 bars after the ending's start (the full() style's bass on beats 1 and 3)
+    const double stretch = (lastBass - 2 * bar) / (1.5 * bar);
+    std::printf("    stretched x%.2f by the ritardando\n", stretch);
+    CHECK(stretch > 1.1 && stretch < 1.35, "a broad ritardando into the final stroke");
+    CHECK(d.a.state(AST_RUNNING) == ARS_STOPPED, "and stops");
 }

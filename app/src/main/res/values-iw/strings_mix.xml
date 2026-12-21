@@ -2,7 +2,7 @@
 <!-- מיקסר, אפקטים, ייצוא, הגדרות, כיול ואודות. -->
 <resources>
     <!-- מיקסר -->
-    <string name="mx_no_tracks">אין עדיין רצועות. הוסיפו רצועה במסך השיר.</string>
+    <string name="mx_no_tracks">אין עדיין רצועות. הוסף רצועה במסך השיר.</string>
     <string name="mx_automated">אוטומציה</string>
     <string name="mx_send_reverb">שליחה להד</string>
     <string name="mx_send_delay">שליחה לדיליי</string>
@@ -41,8 +41,8 @@
     <!-- אפקטים -->
     <string name="fx_chain_order">מסלול האות: אקולייזר ← קומפרסור ← דיסטורשן ← סטורציה ← פילטר ← כורוס ← דיליי ← הד ← פיידר ופאן ← שליחות.</string>
     <string name="fx_eq">אקולייזר</string>
-    <string name="fx_eq_graph">עקומת האקולייזר. גררו נקודה של תחום כדי לשנות תדר והגברה, וצבטו כדי לשנות רוחב.</string>
-    <string name="fx_eq_hint">גררו נקודה: ימינה ושמאלה משנה תדר, למעלה ולמטה משנה הגברה. צביטה בשתי אצבעות משנה את רוחב התחומים האמצעיים.</string>
+    <string name="fx_eq_graph">עקומת האקולייזר. גרור נקודה של תחום כדי לשנות תדר והגברה, וצבוט כדי לשנות רוחב.</string>
+    <string name="fx_eq_hint">גרור נקודה: ימינה ושמאלה משנה תדר, למעלה ולמטה משנה הגברה. צביטה בשתי אצבעות משנה את רוחב התחומים האמצעיים.</string>
     <string name="fx_eq_low">נמוך</string>
     <string name="fx_eq_mid1">אמצע 1</string>
     <string name="fx_eq_mid2">אמצע 2</string>
@@ -119,7 +119,7 @@
     <string name="ex_saved_as">נשמר</string>
     <string name="ex_stems_save_as_zip">„שמירה בשם…” שומרת את הערוצים כקובץ zip אחד.</string>
     <string name="ex_import">ייבוא פרויקט</string>
-    <string name="ex_import_desc">פתחו חבילת ‎.nigun שיוצאה מ־Nigun Studio. היא תהפוך לפרויקט חדש; שום דבר לא נדרס.</string>
+    <string name="ex_import_desc">פתח חבילת ‎.nigun שיוצאה מ־Nigun Studio. היא תהפוך לפרויקט חדש; שום דבר לא נדרס.</string>
     <string name="ex_import_failed">הייבוא נכשל: %1$s</string>
 
     <!-- הגדרות -->
@@ -153,7 +153,7 @@
     <string name="st_input">כניסה</string>
     <string name="st_monitoring">ניטור חי</string>
     <string name="st_monitoring_sub">לשמוע את המיקרופון או את כניסת הקו ביציאה בזמן נגינה והקלטה</string>
-    <string name="st_monitor_feedback">לא זוהו אוזניות: ניטור דרך הרמקול יגרום לשריקה. חברו אוזניות.</string>
+    <string name="st_monitor_feedback">לא זוהו אוזניות: ניטור דרך הרמקול יגרום לשריקה. חבר אוזניות.</string>
     <string name="st_monitor_level">עוצמת ניטור</string>
     <string name="st_input_gain">הגברת כניסה</string>
     <string name="st_metronome_volume">עוצמת מטרונום</string>
@@ -165,11 +165,11 @@
     <string name="st_battery">סוללה</string>
     <string name="st_battery_ok">סוללה: ללא הגבלה. אנדרואיד לא יעצור הקלטה כדי לחסוך חשמל.</string>
     <string name="st_battery_restricted">סוללה: ממוטבת. One UI עלול לעצור הקלטות ארוכות ברקע.</string>
-    <string name="st_battery_oneui">בסמסונג: הגדרות ← יישומים ← Nigun Studio ← סוללה ← ללא הגבלה. ודאו גם ש־Nigun Studio לא נמצאת בהגדרות ← סוללה ← הגבלות שימוש ברקע ← יישומים במצב שינה.</string>
+    <string name="st_battery_oneui">בסמסונג: הגדרות ← יישומים ← Nigun Studio ← סוללה ← ללא הגבלה. ודא גם ש־Nigun Studio לא נמצאת בהגדרות ← סוללה ← הגבלות שימוש ברקע ← יישומים במצב שינה.</string>
     <string name="st_battery_allow">לאפשר שימוש בסוללה ללא הגבלה</string>
     <string name="st_open_app_settings">פתיחת הגדרות האפליקציה</string>
     <string name="st_touch">מגע</string>
-    <string name="st_touch_sub">עוצמת המכה קובעת את עוצמת הצליל: נגיעה קלה בקצה האצבע שקטה, מכה חזקה עם יותר אצבע רועשת. בחרו כמה כוח צריך לעוצמה מלאה.</string>
+    <string name="st_touch_sub">עוצמת המכה קובעת את עוצמת הצליל: נגיעה קלה בקצה האצבע שקטה, מכה חזקה עם יותר אצבע רועשת. בחר כמה כוח צריך לעוצמה מלאה.</string>
     <string name="st_touch_soft">קל</string>
     <string name="st_touch_normal">רגיל</string>
     <string name="st_touch_hard">חזק</string>
@@ -195,12 +195,12 @@
     <string name="st_bt_midi">MIDI בבלוטות׳</string>
     <string name="st_bt_scan">חיפוש MIDI בבלוטות׳</string>
     <string name="st_bt_stop">הפסקת החיפוש</string>
-    <string name="st_bt_scanning">מחפש במשך 10 שניות. העבירו את המקלדת למצב צימוד / MIDI בבלוטות׳.</string>
+    <string name="st_bt_scanning">מחפש במשך 10 שניות. העבר את המקלדת למצב צימוד / MIDI בבלוטות׳.</string>
     <string name="st_bt_hint">מקלדות ובקרים של MIDI בבלוטות׳ LE נמצאים בחיפוש של 10 שניות. השיהוי גבוה יותר מאשר ב־USB.</string>
     <string name="st_bt_unavailable">בטלפון הזה אין בלוטות׳ LE.</string>
     <string name="st_bt_off">הבלוטות׳ כבוי.</string>
     <string name="st_bt_settings">הגדרות בלוטות׳</string>
-    <string name="st_bt_scan_failed">לא ניתן להתחיל חיפוש. נסו שוב בעוד כמה שניות.</string>
+    <string name="st_bt_scan_failed">לא ניתן להתחיל חיפוש. נסה שוב בעוד כמה שניות.</string>
     <string name="st_bt_denied">בלי ההרשאה „מכשירים בקרבת מקום” האפליקציה לא יכולה למצוא התקני MIDI בבלוטות׳. מקלדות USB עדיין עובדות.</string>
 
     <!-- כיול -->
@@ -209,26 +209,26 @@
     <string name="cal_not_calibrated">לא נמדד</string>
     <string name="cal_reported_rt">מדווח ע״י אנדרואיד (יציאה + כניסה)</string>
     <string name="cal_used_measured">הקלטות מוקדמות ב־%1$s מ״ש (לפי מדידה).</string>
-    <string name="cal_used_reported">הקלטות מוקדמות ב־%1$s מ״ש (הערכה לפי השיהוי המדווח). מדדו כדי לקבל יישור מדויק.</string>
+    <string name="cal_used_reported">הקלטות מוקדמות ב־%1$s מ״ש (הערכה לפי השיהוי המדווח). מדוד כדי לקבל יישור מדויק.</string>
     <string name="cal_reset">מחיקת המדידה</string>
     <string name="cal_loopback">מדידת לולאה</string>
-    <string name="cal_loopback_desc">האולפן משמיע צפצופים קצרים ומאזין להם במיקרופון, וכך מודד את ההשהיה האמיתית מהיציאה לכניסה. הגבירו את העוצמה בחדר שקט, או הצמידו אוזנייה למיקרופון התחתון, או חברו מתאם לולאה ל־USB-C. לוקח כ־6 שניות. מדדו שוב בכל החלפת אוזניות.</string>
+    <string name="cal_loopback_desc">האולפן משמיע צפצופים קצרים ומאזין להם במיקרופון, וכך מודד את ההשהיה האמיתית מהיציאה לכניסה. הגבר את העוצמה בחדר שקט, או הצמד אוזנייה למיקרופון התחתון, או חבר מתאם לולאה ל־USB-C. לוקח כ־6 שניות. מדוד שוב בכל החלפת אוזניות.</string>
     <string name="cal_bt_note">יציאת בלוטות׳ פעילה. המדידה תכלול את שיהוי הבלוטות׳ ותתאים רק כשהאוזניות האלה מחוברות.</string>
     <string name="cal_start">מדידה</string>
     <string name="cal_measuring">מאזין…</string>
     <string name="cal_loopback_ok">%1$d פריימים ב־48 kHz. נשמר: הקלטות חדשות יתיישרו עם מה ששמעתם.</string>
-    <string name="cal_loopback_failed">הצפצופים לא נשמעו בבירור. הגבירו את העוצמה, קרבו את האוזנייה למיקרופון או נסו בחדר שקט יותר.</string>
+    <string name="cal_loopback_failed">הצפצופים לא נשמעו בבירור. הגבר את העוצמה, קרב את האוזנייה למיקרופון או נסה בחדר שקט יותר.</string>
     <string name="cal_tap">בדיקת הקשה</string>
-    <string name="cal_tap_desc">הקישו על המשטח בקצב הנקישות, %1$d פעמים. התוצאה היא כמה מאוחר הצליל מגיע לאוזניים, ועוד ההשהיה של מסך המגע. היא מוצגת לידיעה ואינה משנה הקלטות.</string>
-    <string name="cal_tap_no_track">הוסיפו רצועת כלי או תופים (לא מושתקת) כדי שלנקישות יהיה צליל.</string>
+    <string name="cal_tap_desc">הקש על המשטח בקצב הנקישות, %1$d פעמים. התוצאה היא כמה מאוחר הצליל מגיע לאוזניים, ועוד ההשהיה של מסך המגע. היא מוצגת לידיעה ואינה משנה הקלטות.</string>
+    <string name="cal_tap_no_track">הוסף רצועת כלי או תופים (לא מושתקת) כדי שלנקישות יהיה צליל.</string>
     <string name="cal_tap_start">התחלת נקישות</string>
-    <string name="cal_tap_here">הקישו כאן</string>
+    <string name="cal_tap_here">הקש כאן</string>
     <string name="cal_tap_result">חציון של %1$d הקשות, פיזור ±%2$s מ״ש.</string>
-    <string name="cal_tap_too_few">לא מספיק הקשות בקצב הנקישות. נסו שוב.</string>
+    <string name="cal_tap_too_few">לא מספיק הקשות בקצב הנקישות. נסה שוב.</string>
 
     <!-- אודות -->
     <string name="ab_version">גרסה</string>
-    <string name="ab_tagline">אולפן מוזיקה בקוד פתוח לאנדרואיד. כל צליל נוצר בטלפון שלכם.</string>
+    <string name="ab_tagline">אולפן מוזיקה בקוד פתוח לאנדרואיד. כל צליל נוצר בטלפון שלך.</string>
     <string name="ab_privacy">פרטיות</string>
     <string name="ab_priv_account">אין חשבון ואין התחברות.</string>
     <string name="ab_priv_internet">אין שרת. לאפליקציה אין אפילו הרשאת אינטרנט, כך שהיא לא יכולה לשלוח שום דבר לשום מקום.</string>

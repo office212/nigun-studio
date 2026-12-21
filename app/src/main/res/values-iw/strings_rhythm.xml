@@ -31,12 +31,12 @@
     <string name="rhythm_part_ending">סיום</string>
     <string name="rhythm_structure">מבנה</string>
     <string name="rhythm_applied">המקצב נכתב: %1$s</string>
-    <string name="rhythm_empty">אין מקצב שמתאים. נקו מסנן או נסו שם אחר.</string>
+    <string name="rhythm_empty">אין מקצב שמתאים. נקה מסנן או נסה שם אחר.</string>
     <string name="rhythm_clear_filters">ניקוי מסננים</string>
     <string name="rhythm_target">מנגן על: %1$s</string>
     <string name="rhythm_target_new">מנגן על ערוץ תופים חדש</string>
     <string name="rhythm_details">פרטים</string>
     <string name="rhythm_also_known">שמות נוספים: %1$s</string>
-    <string name="rhythm_while_playing">הקישו ▶ כדי לשמוע מקצב מעל השיר. הקישו על אחר כדי להחליף בלי לעצור.</string>
+    <string name="rhythm_while_playing">הקש ▶ כדי לשמוע מקצב מעל השיר. הקש על אחר כדי להחליף בלי לעצור.</string>
     <string name="rhythm_add_track">ערוץ תופים חדש</string>
 </resources>

@@ -98,7 +98,9 @@ enum class Family { PIANO, KEYS, ORGAN, STRINGS, CHOIR, GUITAR, BASS, WIND, WORL
     /** Middle Eastern / Arabic instruments */
     ORIENTAL_STRINGS, ORIENTAL_WIND, ORIENTAL_PERCUSSION,
     /** Hasidic and klezmer band */
-    KLEZMER }
+    KLEZMER,
+    /** Instruments the player built from recordings (audio/sampler/UserInstruments): not in [Presets.all] */
+    MINE }
 
 data class Preset(
     val id: String,
@@ -190,7 +192,8 @@ object Presets {
     private fun flute(id: String, fam: Family, en: String, he: String, inst: String, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbHall) =
         Preset(id, fam, en, he, p(KIND to Kind.FLUTE.toFloat(), AMP_A to 0.07f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.12f,
-            CUTOFF to 18000f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.05f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 12f) + fx + mapOf(*x), inst)
+            CUTOFF to 18000f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.05f, LFO_RATE to 5f, LFO_DELAY to 0.4f, LFO_PITCH to 12f,
+            K9 to 0f) + fx + mapOf(*x), inst)   // K9: the ney's measured radiation (round 6), set on the ney presets
     private fun brass(id: String, fam: Family, en: String, he: String, inst: String, vararg x: Pair<TrackParam, Float>,
                       fx: Map<TrackParam, Float> = reverbSmall) =
         Preset(id, fam, en, he, p(KIND to Kind.BRASS.toFloat(), AMP_A to 0.03f, AMP_D to 1f, AMP_S to 1f, AMP_R to 0.09f,
@@ -543,7 +546,7 @@ object Presets {
         drums("drums.909", "Punch 909 Kit", "ערכת 909", KIT_909, COMP_ON to 1f, COMP_THRESH to -16f),
         drums("drums.lofi", "Lo-fi Kit", "ערכת לו-פיי", KIT_LOFI, FLT_ON to 1f, FLT_FX_CUTOFF to 7000f, SAT_ON to 1f, SAT_DRIVE to 0.4f),
         drums("drums.jazz", "Jazz Kit (brushes feel)", "ערכת ג'אז", KIT_JAZZ, REV_ON to 1f, REV_SIZE to 0.45f, REV_MIX to 0.18f),
-        drums("drums.rock", "Big Rock Kit", "ערכת רוק", KIT_ROCK, COMP_ON to 1f, COMP_THRESH to -20f, COMP_RATIO to 4f, REV_ON to 1f,
+        drums("drums.rock", "Big Rock Kit", "ערכת רוק", KIT_ROCK, COMP_ON to 1f, COMP_THRESH to -20f, COMP_RATIO to 4f, COMP_MAKEUP to 4f, REV_ON to 1f,
             REV_SIZE to 0.6f, REV_MIX to 0.2f, sampled = true),
         drums("drums.world", "Middle Eastern & World Percussion", "כלי הקשה מזרחיים ועולמיים", KIT_WORLD, REV_ON to 1f, REV_SIZE to 0.4f,
             REV_MIX to 0.15f, inst = InstrumentIds.PERCUSSION),
@@ -562,7 +565,7 @@ object Presets {
         lute("world.oud", Family.ORIENTAL_STRINGS, "Oud (Arabic)", "עוד", InstrumentIds.OUD, 0, K2 to 0.55f, K3 to 0.5f, K4 to 0.5f, K5 to 0.5f,
             K6 to 0f, K7 to 0.3f, K8 to 0.45f, MONO to 0f, VEL_SENS to 0.75f, fx = reverbSmall + p(SAT_ON to 1f, SAT_DRIVE to 0.12f)),
         lute("oud.turkish", Family.ORIENTAL_STRINGS, "Turkish Ud (bright, light)", "עוד טורקי", InstrumentIds.OUD, 0, K2 to 0.85f, K3 to 0.25f,
-            K4 to 0.5f, K5 to 0.3f, K6 to 0f, K7 to 0.5f, K8 to 0.7f, EQ_ON to 1f, EQ_MID2_F to 2600f, EQ_MID2_G to 4f),
+            K4 to 0.4f, K5 to 0.3f, K6 to 0f, K7 to 0.5f, K8 to 0.7f, EQ_ON to 1f, EQ_MID2_F to 2600f, EQ_MID2_G to 4f),
         lute("oud.iraqi", Family.ORIENTAL_STRINGS, "Iraqi Oud (deep)", "עוד עיראקי עמוק", InstrumentIds.OUD, 0, K2 to 0.3f, K3 to 0.8f, K4 to 0.35f,
             K5 to 0.8f, K6 to 0f, K7 to 0.6f, K8 to 0.25f, EQ_ON to 1f, EQ_LOW_F to 140f, EQ_LOW_G to 5f, fx = reverbHall),
         lute("oud.taqsim", Family.ORIENTAL_STRINGS, "Oud Taqsim (slides, mono)", "עוד לטקסים", InstrumentIds.OUD, 0, K2 to 0.6f, K3 to 0.4f,
@@ -609,16 +612,16 @@ object Presets {
             fx = reverbSmall),
         // ---- winds: ney, kawala, mizmar, duduk
         flute("wind.ney", Family.ORIENTAL_WIND, "Ney (breathy, rises into notes)", "נאי", InstrumentIds.NEY, K1 to 0.3f, K2 to 0.45f, K3 to 0.65f,
-            K4 to 0.25f, K5 to 0.6f, K6 to 0.6f, K7 to 0.4f, K8 to 0.15f, GLIDE to 0.035f, LFO_RATE to 4.8f, LFO_PITCH to 16f),
+            K4 to 0.25f, K5 to 0.6f, K6 to 0.6f, K7 to 0.4f, K8 to 0.15f, GLIDE to 0.035f, LFO_RATE to 4.8f, K9 to 1f, LFO_PITCH to 16f),
         // recorded ney notes cut from home recordings (avnonsen, CC0): 13 pitches F4-C6, partial
         sampled("ney.recorded", Family.ORIENTAL_WIND, "Ney (recorded notes)", "נאי מוקלט", SampleSetIds.NEY_REC, InstrumentIds.NEY,
             AMP_A to 0.06f, AMP_R to 0.2f, K1 to 0.3f, K2 to 0f, K3 to 0.3f, K4 to 0.3f, VEL_SENS to 0.4f, MONO to 1f, GLIDE to 0.08f,
             LFO_PITCH to 0f, fx = reverbHall),
         flute("ney.turkish", Family.ORIENTAL_WIND, "Turkish Ney (airy, dark)", "נאי טורקי", InstrumentIds.NEY, K1 to 0.15f, K2 to 0.3f, K3 to 0.9f,
-            K4 to 0.05f, K5 to 0.4f, K6 to 0.4f, K7 to 0.2f, K8 to 0.4f, AMP_A to 0.18f, LFO_PITCH to 10f, GLIDE to 0.035f,
+            K4 to 0.05f, K5 to 0.4f, K6 to 0.4f, K7 to 0.2f, K8 to 0.4f, AMP_A to 0.18f, K9 to 1f, LFO_PITCH to 10f, GLIDE to 0.035f,
             fx = p(REV_ON to 1f, REV_SIZE to 0.92f, REV_MIX to 0.4f)),
         flute("kawala", Family.ORIENTAL_WIND, "Kawala (bright cane)", "קוואלה", InstrumentIds.KAWALA, K1 to 0.95f, K2 to 0.85f, K3 to 0.6f,
-            K4 to 1f, K5 to 0.85f, K6 to 0.25f, K7 to 0.9f, K8 to 0f, AMP_A to 0.03f, LFO_RATE to 6.2f, LFO_PITCH to 20f, fx = reverbSmall),
+            K4 to 1f, K5 to 0.85f, K6 to 0.25f, K7 to 0.9f, K8 to 0f, AMP_A to 0.03f, LFO_RATE to 6.2f, K9 to 1f, LFO_PITCH to 20f, fx = reverbSmall),
         reed("mizmar", Family.ORIENTAL_WIND, "Mizmar (Saidi double reed)", "מזמאר", InstrumentIds.MIZMAR, 2, K2 to 0.9f, K3 to 0.4f, K4 to 0.25f,
             K5 to 1f, K6 to 0.9f, K7 to 0.2f, LFO_RATE to 6.5f, LFO_PITCH to 18f, GLIDE to 0.06f),
         reed("zurna", Family.ORIENTAL_WIND, "Zurna (outdoor, piercing)", "זורנה", InstrumentIds.MIZMAR, 2, K2 to 1f, K3 to 0.15f, K4 to 0.45f,
@@ -710,8 +713,9 @@ object Presets {
     }
 
     private val byId = all.associateBy { it.id }
-    fun byId(id: String?): Preset? = id?.let { byId[it] }
-    fun family(f: Family) = all.filter { it.family == f }
+    /** A bundled preset, or one of the player's own instruments ("user.<uid>", hidden ones too). */
+    fun byId(id: String?): Preset? = id?.let { byId[it] ?: studio.nigun.audio.sampler.UserInstruments.preset(it) }
+    fun family(f: Family) = if (f == Family.MINE) studio.nigun.audio.sampler.UserInstruments.presets() else all.filter { it.family == f }
     val defaultInstrument get() = byId("piano.grand")!!
     val defaultDrums get() = byId("drums.acoustic")!!
 }

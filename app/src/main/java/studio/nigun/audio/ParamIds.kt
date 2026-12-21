@@ -48,7 +48,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     GLIDE(0.0f, 0.0f, 1.0f),
     MONO(0.0f, 0.0f, 1.0f),
     VEL_SENS(0.7f, 0.0f, 1.0f),
-    GAIN(0.0f, -24.0f, 12.0f),
+    GAIN(0.0f, -24.0f, 15.0f),
     TUNED(1.0f, 0.0f, 1.0f),
     K1(0.5f, 0.0f, 1.0f),
     K2(0.5f, 0.0f, 1.0f),
@@ -104,7 +104,7 @@ enum class TrackParam(val def: Float, val min: Float, val max: Float) {
     ROT_FAST(0.0f, 0.0f, 1.0f),
     ROT_MIX(1.0f, 0.0f, 1.0f),
     /** Sample pack of a sampled instrument or drum kit (SampleSetIds); 0 = none. */
-    SMP_SET(0.0f, 0.0f, 31.0f),
+    SMP_SET(0.0f, 0.0f, 127.0f),
     /** Sampled pianos (packs with dampers): sympathetic resonance of the open strings with the sustain pedal down. */
     SYMPATHY(0.3f, 0.0f, 1.0f);
 
@@ -141,7 +141,9 @@ enum class MasterParam(val def: Float, val min: Float, val max: Float) {
     BUS_A_PREDELAY(12.0f, 0.0f, 120.0f),
     BUS_A_WIDTH(1.0f, 0.0f, 1.5f),
     /** Output profile, set by AudioController from the output device: 0 headphones/external, 1 phone speaker. */
-    OUTPUT_PROFILE(0.0f, 0.0f, 1.0f);
+    OUTPUT_PROFILE(0.0f, 0.0f, 1.0f),
+    /** One-tap mastering's loudness target, integrated LUFS (the engine does not read it: the Master button does). */
+    MST_TARGET_LUFS(-14.0f, -24.0f, -6.0f);
 
     val id: Int get() = ordinal
     fun clamp(v: Float) = v.coerceIn(min, max)

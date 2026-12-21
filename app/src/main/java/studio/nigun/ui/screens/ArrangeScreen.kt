@@ -76,6 +76,8 @@ fun ArrangeScreen(vm: StudioViewModel) {
     var chordSheet by remember { mutableStateOf(false) }
     var presetPicker by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }  // (forNewTrack, trackId)
     var laneWidth by remember(p.id) { mutableFloatStateOf(1f) }
+    var showAuto by remember { mutableStateOf(false) }
+    var autoParam by remember { mutableStateOf(TrackParam.VOLUME_DB) }
     val playhead by rememberPlayhead(vm)
     val projRef = rememberUpdatedState(p)
 
@@ -93,10 +95,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         // ---- toolbar
-        Row(
-            Modifier.fillMaxWidth().background(C.bg).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
+        studio.nigun.ui.components.WorkToolbar {
             Box {
                 StudioButton(glyph = Glyph.PLUS, label = stringResource(R.string.add_track)) { addMenu = true }
                 DropdownMenu(addMenu, { addMenu = false }, containerColor = C.surface2) {
@@ -113,6 +112,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
             StudioButton(glyph = Glyph.SPARK, label = stringResource(R.string.compose)) { vm.navigate(Screen.COMPOSE) }
             RhythmBrowserButton(vm)
             StudioButton(Modifier.testTag("arr.chords"), label = stringResource(R.string.chords_title), active = chordSheet) { chordSheet = true }
+            StudioButton(Modifier.testTag("arr.auto"), glyph = Glyph.KNOB, label = stringResource(R.string.automation), active = showAuto) { showAuto = !showAuto }
         }
         if (chordSheet) ChordTrackSheet(vm) { chordSheet = false }
         if (p.tracks.isEmpty()) {
@@ -309,8 +309,17 @@ fun ArrangeScreen(vm: StudioViewModel) {
                     laneWidth = size.width
                     drawTimeline(p, ui.selectedTrackId, ui.selectedClipId, scrollTick, scrollY, pxPerTick, rulerH, trackH, playhead.toFloat(),
                         if (drag.mode == DragMode.LOOP) minOf(drag.loopA, drag.offset) to maxOf(drag.loopA, drag.offset) else null)
+                    // the automation of every track over its clips, while the lane editor is open
+                    if (showAuto) p.tracks.forEachIndexed { i, t ->
+                        val y = rulerH + i * trackH - scrollY
+                        if (y + trackH >= rulerH && y <= size.height && t.automation.any { it.param == autoParam.name && it.points.isNotEmpty() })
+                            drawAutomationCurve(t, autoParam, scrollTick, pxPerTick, y + 8f, trackH - 16f, strong = t.id == ui.selectedTrackId)
+                    }
                 }
             }
+        }
+        if (showAuto) (vm.selectedTrack ?: p.tracks.firstOrNull())?.let { at ->
+            AutomationLanePanel(vm, p, at, autoParam, { autoParam = it }, scrollTick, pxPerTick, playhead.toFloat())
         }
         vm.selectedTrack?.let { st -> if (st.type == TrackType.AUDIO && vm.selectedClip == null)
             Row(Modifier.fillMaxWidth().background(C.surface).padding(6.dp)) { AudioTrackImport(vm, st) } }
@@ -318,7 +327,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
         val sel = vm.selectedClip
         if (sel != null) {
             val tid = ui.selectedTrackId!!
-            Row(Modifier.fillMaxWidth().background(C.surface).horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            studio.nigun.ui.components.WorkToolbar {
                 StudioButton(glyph = Glyph.EDIT, label = stringResource(R.string.edit_clip)) { vm.tab(Screen.EDIT) }
                 StudioButton(glyph = Glyph.SCISSORS, label = stringResource(R.string.split)) { vm.splitClip(tid, sel.id, playhead.toLong()) }
                 StudioButton(glyph = Glyph.COPY, label = stringResource(R.string.duplicate)) { vm.duplicateClip(tid, sel.id) }
@@ -525,7 +534,7 @@ private fun TrackHeader(vm: StudioViewModel, t: Track, selected: Boolean, height
 @Composable
 fun MiniToggle(label: String, on: Boolean, color: Color, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(if (on) color else C.surface3)
+        Modifier.size(48.dp, 48.dp).clip(studio.nigun.ui.theme.Shapes.small).background(if (on) color else C.surface3)
             .clickable(onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (on) C.bg else C.text2, style = MaterialTheme.typography.labelLarge) }

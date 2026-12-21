@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- round 6: the studio (vocal tools, finger editing, automation, mastering, stems) -->
+    <string name="harmony">Harmony</string>
+    <string name="harm_third_up">3rd above</string>
+    <string name="harm_third_down">3rd below</string>
+    <string name="harm_fourth_down">4th below</string>
+    <string name="harm_ison">Ison drone</string>
+    <string name="harm_desc_scale">A second voice made from this take, moved by the scale\'s own third on every note (major or minor as the scale has it), on a new track.</string>
+    <string name="harm_desc_maqam">A maqam is not harmonised in thirds: a voice a fourth below (the maqam\'s own degree) or an ison, a held tonic or fifth under the melody, on a new track.</string>
+    <string name="pc_desc_maqam">Each note goes to the maqam\'s own degree with its own cents (E half-flat stays half-flat), the descending form on falling lines.</string>
+    <string name="pc_desc_scale">Each note goes to the nearest degree of the scale, with the project\'s tuning.</string>
+    <string name="pc_natural">Natural</string>
+    <string name="pc_tight">Tight</string>
+    <string name="pc_hard">Hard</string>
+    <string name="pc_vibrato">Keep vibrato</string>
+    <string name="pc_report">%1$d notes · %2$.0f c from the degrees → %3$.0f c</string>
+    <string name="ac_wave_hint">Drag the edges to trim, the dots to fade, elsewhere to scroll. Double tap to split there.</string>
+    <string name="ac_fit">Fit</string>
+    <string name="ac_grid">Grid</string>
+    <string name="auto_write">Write</string>
+    <string name="auto_write_desc">While the song plays, moving a track\'s volume, pan, sends or filter records the move into its automation lane. Draw lanes on the Arrange screen.</string>
+    <string name="mst_title">Master</string>
+    <string name="mst_button">Master</string>
+    <string name="mst_desc">One tap: renders the song through the mastering chain below and sets the limiter so the song lands on the loudness target, peaks under the ceiling. The knobs below stay yours.</string>
+    <string name="mst_target">Loudness target (LUFS)</string>
+    <string name="mst_target_hint">−14 streaming · −16 quiet, dynamic · −11 / −9 loud (a wedding, a club)</string>
+    <string name="mst_working">Measuring the song…</string>
+    <string name="mst_result">%1$.1f LUFS · true peak %2$.1f dBTP · limiter drive +%3$.1f dB (target %4$.0f)</string>
+    <string name="mst_failed">Nothing to master: the song is silent</string>
+    <string name="mst_pushed">A loud target: the glue compressor was pushed %1$d dB lower to get there without crushing the peaks.</string>
+</resources>

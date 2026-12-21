@@ -55,7 +55,7 @@ object MaqamFocus {
 }
 
 /** Display name of a maqam: Hebrew or English with the Arabic in brackets. */
-fun maqamTitle(m: MaqamInfo, hebrew: Boolean) = (if (hebrew) m.nameHe else m.nameEn) + " · " + m.nameAr
+fun maqamTitle(m: MaqamInfo, hebrew: Boolean) = studio.nigun.ui.theme.Names.maqam(m, hebrew)
 
 /**
  * One maqam, to learn it by playing: its degrees on a keyboard and on an oud neck (by cents), the two
@@ -82,7 +82,7 @@ fun MaqamScreen(vm: StudioViewModel) {
         ScreenHeader(vm, stringResource(R.string.mq_title))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
             // search in three scripts
-            Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(48.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(query, { query = it }, Modifier.weight(1f).testTag("maqam.search"), singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = SolidColor(C.brass),
                     decorationBox = { inner -> if (query.isEmpty()) Text(stringResource(R.string.mq_search_hint), color = C.text2); inner() })
@@ -96,12 +96,12 @@ fun MaqamScreen(vm: StudioViewModel) {
             }
             Spacer(Modifier.height(8.dp))
             // name, family, ajnas
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.panel).border(1.dp, C.rim, RoundedCornerShape(18.dp)).padding(14.dp)) {
+            Column(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.large).background(C.panel).border(1.dp, C.rim, studio.nigun.ui.theme.Shapes.large).padding(14.dp)) {
                 Text(if (he) m.nameHe else m.nameEn, style = MaterialTheme.typography.headlineSmall, color = C.text, modifier = Modifier.testTag("maqam.name"))
-                Text(m.nameAr + "  ·  " + (if (he) m.nameEn else m.nameHe), style = MaterialTheme.typography.titleMedium, color = C.brass)
+                Text(m.nameAr + studio.nigun.ui.theme.Names.SEP + (if (he) m.nameEn else m.nameHe), style = MaterialTheme.typography.titleMedium, color = C.brass)
                 val lower = Maqamat.jinsById(m.lowerJins)!!; val upper = Maqamat.jinsById(m.upperJins)!!
                 val regions = Maqamat.regions(m)
-                @Composable fun jinsLine(j: JinsSpec, at: Int) = stringResource(R.string.mq_on, if (he) j.nameHe else j.nameEn,
+                @Composable fun jinsLine(j: JinsSpec, at: Int) = stringResource(R.string.mq_on, studio.nigun.ui.theme.Names.withArabic(if (he) j.nameHe else j.nameEn, j.nameAr),
                     NOTE_NAMES_SHARP[Math.floorMod(root + m.ascending[at].semi, 12)] + centsMark(tuning[Math.floorMod(root + m.ascending[at].semi, 12)]))
                 Text(stringResource(R.string.mq_lower) + ": " + jinsLine(lower, regions[0].fromDegree) + "   " + stringResource(R.string.mq_upper) + ": " + jinsLine(upper, regions[1].fromDegree),
                     color = C.text2, style = MaterialTheme.typography.bodyMedium)
@@ -134,7 +134,7 @@ fun MaqamScreen(vm: StudioViewModel) {
             SectionTitle(stringResource(R.string.mq_modulations))
             FlowRowCompat(m.modulations.size, minCell = 150.dp) { i ->
                 val (t, r) = Maqamat.modulationTargets(m, root)[i]
-                StudioButton(Modifier.fillMaxWidth().padding(2.dp).testTag("maqam.mod.${t.id}"), label = (if (he) t.nameHe else t.nameEn) + " · " + NOTE_NAMES_SHARP[r]) {
+                StudioButton(Modifier.fillMaxWidth().padding(2.dp).testTag("maqam.mod.${t.id}"), label = maqamTitle(t, he) + " · " + NOTE_NAMES_SHARP[r]) {
                     MaqamFocus.id = t.id; vm.switchMaqam(t, r)
                 }
             }
@@ -167,7 +167,7 @@ private fun FineTune(vm: StudioViewModel, p: Project, m: MaqamInfo, he: Boolean)
     var name by remember { mutableStateOf("") }
     var presets by remember { mutableStateOf(vm.tuningPresets()) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).height(48.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(name, { name = it }, Modifier.weight(1f).testTag("maqam.preset.name"), singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = SolidColor(C.brass),
                 decorationBox = { inner -> if (name.isEmpty()) Text(stringResource(R.string.mq_preset_hint), color = C.text2); inner() })
@@ -180,7 +180,7 @@ private fun FineTune(vm: StudioViewModel, p: Project, m: MaqamInfo, he: Boolean)
         SectionTitle(stringResource(R.string.mq_my_tunings))
         presets.forEach { pr ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StudioButton(Modifier.weight(1f), label = pr.name + " · " + (Maqamat.byId(pr.maqam)?.let { if (he) it.nameHe else it.nameEn } ?: pr.maqam) + " · " + (if (he) pr.school.he else pr.school.en)) {
+                StudioButton(Modifier.weight(1f), label = pr.name + " · " + (Maqamat.byId(pr.maqam)?.let { maqamTitle(it, he) } ?: pr.maqam) + " · " + (if (he) pr.school.he else pr.school.en)) {
                     vm.applyTuningPreset(pr)
                 }
                 StudioButton(glyph = Glyph.CLOSE, description = stringResource(R.string.close)) { vm.deleteTuningPreset(pr); presets = vm.tuningPresets() }

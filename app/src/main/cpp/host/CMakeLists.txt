@@ -14,5 +14,9 @@ add_library(nigun SHARED ${ENGINE_SOURCES} ${SRC}/android/Jni.cpp)
 target_compile_definitions(nigun PRIVATE NIGUN_HOST=1)
 target_include_directories(nigun PRIVATE ${SRC}/engine ${SRC}/android ${JNI_INCLUDE_DIRS})
 target_compile_options(nigun PRIVATE -O2 -ffast-math -fPIC)
+# Offline analysis (pitch tracking, vocal PSOLA) is built with IEEE semantics: under -ffast-math the
+# compiler may assume no NaN/infinity ever occurs, and a newer GCC (the Ubuntu 26.04 CI image, Dec 2026)
+# used that in the pitch tracker's Viterbi pass so every frame came out unvoiced. Not on the audio thread.
+set_source_files_properties(${SRC}/engine/PitchTracker.cpp ${SRC}/engine/Vocal.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math")
 find_package(Threads REQUIRED)
 target_link_libraries(nigun PRIVATE Threads::Threads)

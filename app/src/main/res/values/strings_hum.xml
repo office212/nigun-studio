@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hum_title">Hum a song</string>
+    <string name="hint_HUM">Hum, sing or open a recording: the app finds the notes, quarter tones, tempo and maqam, and builds a song.</string>
+    <string name="home_hum">Hum a song</string>
+    <string name="home_hum_desc">Hum a tune, get a song with a band, quarter tones kept</string>
+    <string name="hum_intro">Hum or sing a melody (a few bars is enough). The app finds the notes, quarter tones included, the tempo and the maqam or scale, then dresses it as a Hasidic or Mizrahi song you can edit and export.</string>
+    <string name="hum_record">Record a hum</string>
+    <string name="hum_stop">Stop and analyse</string>
+    <string name="hum_count_in">Count in</string>
+    <string name="hum_count_in_sub">Four beats on screen before recording starts</string>
+    <string name="hum_import">Open a recording</string>
+    <string name="hum_tips">Tips: a quiet room, one note at a time, \"mmm\" or \"la\". Hold the long notes; slides and vibrato are fine.</string>
+    <string name="hum_recording">Recording… hum your tune</string>
+    <string name="hum_analyzing">Listening to the notes…</string>
+    <string name="hum_failed">That did not work: the file could not be read or recorded. Try again.</string>
+    <string name="hum_no_melody">No melody was found in it. Hum a little louder and hold the notes.</string>
+    <string name="hum_heard">%1$s on %2$s</string>
+    <string name="hum_heard_sub">%1$d notes · %2$d BPM · maqam %3$d%% sure · tempo %4$d%% sure · notes %5$d cents from the scale on average · %6$d ms</string>
+    <string name="hum_quarters">%1$d notes are quarter tones, and they stay quarter tones in the song</string>
+    <string name="hum_fix_hint">Bars: the notes as they will be played (orange: a quarter tone). Thin line: where your voice was. Wrong? Change the maqam, the tonic or the tempo below.</string>
+    <string name="hum_flavor">Style of the song</string>
+    <string name="hum_hasidic">Hasidic</string>
+    <string name="hum_mizrahi">Mizrahi</string>
+    <string name="hum_scale">Maqam or scale (best fits first) and its tonic</string>
+    <string name="hum_transpose">Transpose (semitones)</string>
+    <string name="hum_quantize">Straighten the rhythm</string>
+    <string name="hum_quantize_sub">On: notes on the grid of eighths. Off: your own timing, on the song\'s beat</string>
+    <string name="hum_style">Band</string>
+    <string name="hum_repeats">Times through the melody</string>
+    <string name="hum_form">%1$d bars of melody, played %2$d times between the band\'s intro and ending</string>
+    <string name="hum_listen_melody">Hear the melody</string>
+    <string name="hum_build">Make the song</string>
+    <string name="hum_built">Your song is ready: a new project with your melody, the band, and your voice on a muted track.</string>
+    <string name="hum_again">Hum again</string>
+    <string name="hum_song_name">My hum · %1$s</string>
+</resources>

@@ -37,7 +37,29 @@ class PerformController(private val vm: StudioViewModel) {
         private set
 
     /** where the Play screen's keyboard is on the 88 keys (kept while you visit other screens) */
-    val window = KeyWindow(firstNote = 36)
+    private var keySizeState by mutableStateOf(runCatching { KeySize.valueOf(vm.prefs.keySize) }.getOrDefault(KeySize.COMFORT))
+    // three octaves start at C2 as in round 5 (chord zone and melody together); big keys around the melody's
+    // range (about G3..F5 once laid out: the window keeps its centre when its width is set)
+    val window = KeyWindow(firstNote = if (keySizeState == KeySize.COMFORT) 50 else 36).also { it.follow = vm.prefs.keysFollow }
+    /** Round 6: wide keys (the default) or three octaves. Kept across restarts. */
+    var keySize: KeySize
+        get() = keySizeState
+        set(v) { keySizeState = v; vm.prefs.keySize = v.name }
+    /** The keyboard follows the hand (More, "Keys"). Kept across restarts. */
+    var keysFollow: Boolean
+        get() = window.follow
+        set(v) { window.follow = v; vm.prefs.keysFollow = v }
+    private var glideState by mutableStateOf(vm.prefs.glide)
+    /** Sliding along the keys glides (portamento) on the instruments that play one note at a time. Kept across restarts. */
+    var glide: Boolean
+        get() = glideState
+        set(v) { glideState = v; vm.prefs.glide = v; applyGlide() }
+    /** The melody instrument plays one note at a time (violin, ney, clarinet, voice, leads): it can glide and play legato. */
+    val melodyGlides: Boolean get() = (Presets.byId(melodyPresetId)?.params?.get(studio.nigun.audio.TrackParam.MONO) ?: 0f) > 0.5f
+    /** Glide in effect now: switched on and the instrument can glide. */
+    val glideActive: Boolean get() = glide && melodyGlides
+    /** Glide off (or an instrument that cannot glide): the engine goes back to the preset's own legato. */
+    fun applyGlide() { if (!glideActive) vm.audio.slide(PerformSlots.LIVE_SLOT, 0f) }
     private var kbLayout by mutableStateOf(runCatching { KeyboardLayout.valueOf(vm.prefs.keyboardLayout) }.getOrDefault(KeyboardLayout.PIANO))
     /** What the melody keyboard shows (PlayParts.kt): the piano, the maqam's notes, or all 24 quarter tones. Kept across restarts. */
     var keyboardLayout: KeyboardLayout
@@ -63,6 +85,9 @@ class PerformController(private val vm: StudioViewModel) {
             (StyleLibrary.byId(id) ?: StyleLibrary.all.firstOrNull())?.let { a.selectStyle(it.id) }
         }
         applyMelody()
+        // startup milestone (Settings): the Play screen instrument's own sound is ready (a recording mapped)
+        if (studio.nigun.StartupTrace.melodyReadyMs < 0)
+            vm.audio.watchStartupPack(Presets.byId(melodyPresetId)?.params?.get(studio.nigun.audio.TrackParam.SMP_SET)?.toInt() ?: 0)
     }
 
     fun setMelodyPreset(id: String) {
@@ -76,7 +101,7 @@ class PerformController(private val vm: StudioViewModel) {
         applyMelody()
     }
 
-    private fun applyMelody() { vm.arranger.setMelodyPreset(melodyPresetId) }
+    private fun applyMelody() { vm.arranger.setMelodyPreset(melodyPresetId); applyGlide() }
 
     /** Start plays the open song (a demo or your own) instead of a band; the whole keyboard is melody. */
     var songMode by mutableStateOf(false)
@@ -120,9 +145,10 @@ class PerformController(private val vm: StudioViewModel) {
         val a = vm.arranger.ui.value
         if (note >= a.split || a.chordMode == studio.nigun.arranger.ChordMode.OFF) melodyNotes++
         taqsim?.let { f -> f.noteOn(note, clock())?.let { c -> impl()?.setBandChord(c) } }
+        if (note >= a.split || a.chordMode == studio.nigun.arranger.ChordMode.OFF) listen.noteOn(note, velocity)
         vm.arranger.keyDown(note, velocity)
     }
-    fun keyUp(note: Int) = vm.arranger.keyUp(note)
+    fun keyUp(note: Int) { listen.noteOff(note); vm.arranger.keyUp(note) }
 
     /**
      * A note of the melody keyboards that have no chord zone (maqam and 24-tone layouts): always the melody
@@ -131,9 +157,16 @@ class PerformController(private val vm: StudioViewModel) {
     fun melodyKeyDown(note: Int, velocity: Float) {
         melodyNotes++
         taqsim?.let { f -> f.noteOn(note, clock())?.let { c -> impl()?.setBandChord(c) } }
+        listen.noteOn(note, velocity)
         vm.noteOnSlot(PerformSlots.LIVE_SLOT, note, velocity)
     }
-    fun melodyKeyUp(note: Int) = vm.noteOffSlot(PerformSlots.LIVE_SLOT, note)
+    fun melodyKeyUp(note: Int) { listen.noteOff(note); vm.noteOffSlot(PerformSlots.LIVE_SLOT, note) }
+
+    // ------------------------------------------------------------------ the accompanist that listens (round 6)
+    /** Listens to the melody while no band plays, suggests or starts the band, answers a taqsim (Accompanist.kt). */
+    val listen = Accompanist(this, vm)
+    /** every frame while listening or in a free taqsim (the Play screen; tests call it themselves) */
+    fun listenTick() = listen.tick(clock())
 
     // ------------------------------------------------------------------ quarter tones in the hands
     /**
@@ -269,7 +302,7 @@ class PerformController(private val vm: StudioViewModel) {
     }
 
     /** Back to a clocked band (any style or scene choice ends the taqsim). */
-    fun endTaqsim() { taqsim = null }
+    fun endTaqsim() { taqsim = null; listen.cutAnswer() }
 
     // ------------------------------------------------------------------ modulation while playing
     /** where the band was when the first modulation of this run started (the "return" suggestion) */
@@ -302,11 +335,12 @@ class PerformController(private val vm: StudioViewModel) {
      * lands. Maqam bands (takht, taqsim, dabke) are rebuilt for the new maqam so the bass and drone
      * sit on its own tonic and ghammaz. Returns false when the maqam is unknown.
      */
-    fun modulate(maqamId: String): Boolean {
+    fun modulate(maqamId: String, atRoot: Int? = null): Boolean {
         val target = studio.nigun.arranger.TakhtMaqam.byId(maqamId) ?: return false
         val p = vm.project.value ?: return false
         val cur = currentMaqam()
-        val root = if (homeMaqam != null && homeMaqam!!.first == target.id) homeMaqam!!.second
+        // [atRoot]: the tonic the listener heard; else the conventional place (or home)
+        val root = atRoot?.let { Math.floorMod(it, 12) } ?: if (homeMaqam != null && homeMaqam!!.first == target.id) homeMaqam!!.second
             else studio.nigun.arranger.TakhtMaqam.modulationRoot(cur, p.keyRoot, target)
         if (homeMaqam == null && cur != null) homeMaqam = cur.id to p.keyRoot
         val next = p.copy(keyRoot = root, scale = target.scale, customCents = null)
@@ -315,7 +349,7 @@ class PerformController(private val vm: StudioViewModel) {
         val maqamBand = style != null && !style.chordFollow
         pending = Triple(root, target.scale, target.id)
         modulatingTo = target.id
-        impl.modulate(root, next.scaleMask(), next.tuning(), if (maqamBand) studio.nigun.arranger.Chord(root, studio.nigun.arranger.ChordType.ROOT) else null)
+        impl.modulate(root, next.scaleMask(), next.tuning(), if (maqamBand) studio.nigun.arranger.Chord(root, studio.nigun.arranger.ChordType.ROOT) else null, target)
         // the engine reports the landing (at the bar line, or at once when the band is not clocked);
         // without an audio stream nothing would ever land: follow at once
         if (!vm.audio.isRunning) landed()

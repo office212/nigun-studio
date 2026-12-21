@@ -78,8 +78,25 @@ object NativeEngine {
     external fun nativeSamplePeak(id: Int): Float
     external fun nativeProcessFile(op: Int, inPath: String, outPath: String, a: Float, b: Float, c: Float, d: Float): Boolean
     external fun nativeRepairWav(path: String): Long
+    /** Pitch track of a sung / hummed WAV (engine/PitchTracker): [hop s, frames, then f0 Hz, voicing, dBFS, clarity per frame]; null if unreadable. */
+    external fun nativeTrackPitchFile(path: String, hopSeconds: Float): FloatArray?
+    /** The same for samples in memory (mono, any rate). */
+    external fun nativeTrackPitch(samples: FloatArray, rate: Int, hopSeconds: Float): FloatArray
     external fun nativePitchCorrectTuned(inPath: String, outPath: String, root: Int, mask: Int, strength: Float, speedMs: Float, cents: FloatArray): Boolean
     external fun nativeTrackParamCount(): Int
+
+    // ---- round 6 studio: vocal tools (engine/Vocal.h) and one-tap mastering
+    /** Pitch correction into the maqam / scale (TD-PSOLA, formants kept). Returns [notes, voiced frames, mean error before c, predicted after c] or null. */
+    external fun nativeCorrectVocal(inPath: String, outPath: String, root: Int, maskAsc: Int, maskDesc: Int, cents: FloatArray,
+                                    amount: Float, speedMs: Float, vibrato: Float): FloatArray?
+    /** A harmony voice from a vocal take (mode: 0 third up, 1 third down, 2 fourth down, 3 ison). Returns [notes, mean |interval| semitones] or null. */
+    external fun nativeHarmonizeVocal(inPath: String, outPath: String, root: Int, maskAsc: Int, maskDesc: Int, cents: FloatArray, mode: Int): FloatArray?
+    /** The harmony degree (fractional MIDI) the harmonizer gives a melody degree. */
+    external fun nativeHarmonyTarget(root: Int, maskAsc: Int, maskDesc: Int, cents: FloatArray, melody: Float, mode: Int, prev: Float): Float
+    /** Limiter drive that masters the song to [target] LUFS: [drive dB, LUFS, true peak dBTP, LUFS before the limiter, passes] or null. */
+    external fun nativeMasterToTarget(song: ByteArray, startTick: Long, endTick: Long, target: Float, ceilingDb: Float): FloatArray?
+    /** [integrated LUFS, true peak dBTP, sample peak dBFS, seconds] of a WAV, or null. */
+    external fun nativeMeasureLoudness(path: String): FloatArray?
     /** Runs one audio callback now (tests on a machine without audio; refused while a real stream runs). */
     external fun nativeRenderBlock(left: FloatArray, right: FloatArray, input: FloatArray?): Boolean
     external fun nativeGetTrackParam(slot: Int, id: Int): Float
@@ -104,6 +121,12 @@ object NativeEngine {
     /** 0 not loaded, 1 loading, 2 loaded, -1 failed. */
     external fun nativeSampleSetState(id: Int): Int
     external fun nativeSampleSetBytes(): Long
+    /**
+     * Instruments the player built (sampler/UserInstruments): pack ids 64..127 read from a file in app
+     * storage. [sustained] picks the stand-in that plays while the pack loads. False for an id out of range.
+     */
+    external fun nativeRegisterUserPack(id: Int, path: String, sustained: Boolean): Boolean
+    external fun nativeUnregisterUserPack(id: Int)
 
     // ---- sample pack memory (engine/SampleSet.h): decoded-PCM cache, preloading, trimming
     /** Decoded PCM cache on internal storage (mmap'ed); buildTag: a new build decodes again. Empty dir = heap only. */

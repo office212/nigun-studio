@@ -181,7 +181,7 @@ private fun TapCard(vm: StudioViewModel) {
         if (!running) StudioButton(Modifier.fillMaxWidth(), glyph = Glyph.METRONOME, label = stringResource(R.string.cal_tap_start), active = true) { start() }
         val tapLabel = stringResource(R.string.cal_tap_here)
         Box(
-            Modifier.fillMaxWidth().height(160.dp).padding(top = 8.dp).clip(RoundedCornerShape(16.dp))
+            Modifier.fillMaxWidth().height(160.dp).padding(top = 8.dp).clip(studio.nigun.ui.theme.Shapes.large)
                 .background(if (running) C.surface3 else C.surface)
                 .semantics { contentDescription = tapLabel; role = Role.Button }
                 .pointerInput(running) {

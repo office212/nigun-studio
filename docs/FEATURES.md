@@ -85,3 +85,31 @@ Nothing was removed. Changes per place:
 | Tab rail always visible | In landscape Play it opens from a "Screens" button (overlay); everywhere else unchanged |
 | Settings | Adds the touch curve (Light / Normal / Firm) |
 | Styles and rhythms | Same ids, same names (takht now spelled טאח'ת); they sound different now (see CHANGELOG) |
+
+## Round 6: v0.1.19 → this version
+
+Nothing was removed: `NothingRemovedTest` compares every preset, style, rhythm, maqam, scale and screen id
+with a list made on v0.1.19's code (all 608 present). New places:
+
+| In v0.1.19 | In round 6 |
+|---|---|
+| — | **Hum** (Home, search): hum or open a recording → song |
+| — | **My instruments** (Instruments, search): record → playable instrument |
+| — | **Live** (Home tile, Play → More): stage screen, setlists, memories |
+| Play screen | Adds the listen chip (accompanist), "band follows me" switch, glide switch, "More keys", octave strip, follow-hand scrolling |
+| Composer | Adds tradition forms (taqsim path, longa, sama'i, freylekhs, slow nigun) and "continue my phrase" |
+| Studio | Adds vocal correction and harmonies, clip zoom/split/nudge, automation lanes, one-tap mastering, pen draw |
+| Projects | Adds History (versions), Back up all, Import backup |
+| Settings | Adds the startup trace |
+
+## Round 6: the camera and the S Pen as extra instruments
+
+| What | Where | Measured / tested |
+|---|---|---|
+| Air readiness strip: permission, camera + hand model, light (brightness and contrast), hand (count and detector confidence), fps and detection ms, keyboard placed; and which fingers are down (playing fingers by name and note, resting ones as a count) | **Instruments** → Air, under the picture | `DiagnosticsReadinessTest` (contrast from a frame buffer, light verdicts, fps/detection EMA, readiness levels) |
+| Key names on the air keyboard with the project's quarter tones (E½♭ in Rast), a 0.3 s hit flash on the struck key, rings on fingers that are down | Air overlay | `AirPipelineTest`, `AirOverlayShotTest`, docs/screenshots/air/ |
+| Early trigger (latency compensation), 0-40 ms, default 20: a fast finger plays when its extrapolated depth reaches the key | Air → Keys | Replayed fixture `three_taps.lm`: mean onset after the true contact 55.3 ms at 0 ms, 44.2 ms at 10, 21.9 ms at 20 (one note per tap, same keys); jitter and slow lowering still silent at 20 and 40 ms |
+| Record hand motion (10 s of landmarks, no picture) and share as text; the tests replay such files | Air → bottom of the panel | `LandmarkLog` round trip in `AirPipelineTest` |
+| Pen draw mode in the piano roll: a pen line becomes notes in the scale or maqam (quarter-tone degrees, ascending/descending form by direction), pressure is velocity, a pause re-strikes; in a volume/pan/filter lane a smoothed, simplified curve; hover shows the degree under the pen. Fingers keep scrolling/zooming; without any pen seen, one finger draws | **Studio** → Edit (piano roll) → Pen draw; also in search | `PenDrawTest` (contour → notes, forms, pressure, pause, automation, synthetic stylus MotionEvents), `PenDrawUiTest` (real roll, stylus events through Compose), docs/screenshots/pen/ |
+
+Not testable without a phone: real MediaPipe landmarks and camera timing (the fixture is synthetic), S Pen hover delivery on One UI, how 20 ms early trigger feels with real fingers.

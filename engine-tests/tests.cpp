@@ -14,6 +14,7 @@
 #include "Offline.h"
 #include "SampleSet.h"
 #include "Wav.h"
+#include "PitchTracker.h"
 
 using namespace nigun;
 
@@ -1276,6 +1277,42 @@ TEST(tonewheel_organ_every_key_sounds) {
 
 #include "sampler_tests.inc"
 #include "fx_tests.inc"
+#include "play_tests.inc"
+
+// ---------------------------------------------------------------- pitch tracker (hum a song)
+// A voice-like tone: harmonics with a weak fundamental (the classic octave trap), a quarter tone, a slide.
+TEST(pitchTrackerCentsAndOctaves) {
+    const int sr = 44100;
+    std::vector<float> x;
+    auto tone = [&](double f0a, double f0b, double sec, double amp) {
+        double ph = 0; int n = (int)(sec * sr);
+        for (int i = 0; i < n; ++i) {
+            double f = f0a + (f0b - f0a) * std::min(1.0, i / (0.06 * sr));
+            ph += 2 * M_PI * f / sr;
+            double v = 0.15 * std::sin(ph) + 0.6 * std::sin(2 * ph) + 0.45 * std::sin(3 * ph) + 0.2 * std::sin(4 * ph);
+            x.push_back((float)(amp * v));
+        }
+    };
+    auto silence = [&](double sec) { x.insert(x.end(), (size_t)(sec * sr), 0.f); };
+    const double C4 = 261.6256, Eqf = 261.6256 * std::pow(2.0, 354.6 / 1200.0);   // Rast's E half-flat (MaqamWorld)
+    silence(0.3); tone(C4, C4, 0.8, 0.3); tone(C4, Eqf, 0.8, 0.3); silence(0.3); tone(110.0, 110.0, 0.6, 0.3);
+    auto fr = trackPitch(x.data(), (int64_t)x.size(), sr, 0.01f);
+    auto cents = [&](double t0, double t1, double ref) {
+        std::vector<float> v;
+        for (int i = (int)(t0 / 0.01); i < (int)(t1 / 0.01) && i < (int)fr.size(); ++i) if (fr[(size_t)i].f0 > 0) v.push_back(1200.f * std::log2(fr[(size_t)i].f0 / (float)ref));
+        if (v.empty()) return 9999.f;
+        std::sort(v.begin(), v.end());
+        return v[v.size() / 2];
+    };
+    float c1 = cents(0.4, 1.0, C4), c2 = cents(1.25, 1.85, C4), c3 = cents(2.3, 2.7, 110.0);
+    CHECK(std::fabs(c1) < 3, "C4 at %.1f c", c1);
+    CHECK(std::fabs(c2 - 354.6f) < 3, "E half-flat at %.1f c above C (354.6 expected)", c2);
+    CHECK(std::fabs(c3) < 3, "A2 at %.1f c (octave errors would be +-1200)", c3);
+    int voicedInSilence = 0;
+    for (int i = 2; i < 25; ++i) voicedInSilence += fr[(size_t)i].f0 > 0;
+    for (int i = 195; i < 215; ++i) voicedInSilence += fr[(size_t)i].f0 > 0;
+    CHECK(voicedInSilence == 0, "%d voiced frames in silence", voicedInSilence);
+}
 
 int main(int argc, char** argv) {
     std::string only = argc > 1 ? argv[1] : "";

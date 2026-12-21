@@ -131,7 +131,7 @@ fun SongWizardScreen(vm: StudioViewModel) {
                     Hint(stringResource(R.string.wiz_form_hint))
                     ToggleRow(stringResource(R.string.pf_intro), plan.intro) { plan = plan.copy(intro = it) }
                     plan.blocks.forEachIndexed { bi, b ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        Row(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(8.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${bi + 1}. " + (if (he) b.part.he else b.part.en), Modifier.weight(1f), color = C.text, style = MaterialTheme.typography.titleSmall)
                             StudioButton(Modifier.size(48.dp), label = "−") { plan = plan.copy(blocks = plan.blocks.toMutableList().also { it[bi] = b.copy(bars = (b.bars - 4).coerceAtLeast(4)) }) }
@@ -221,8 +221,8 @@ private fun Labeled(label: String, content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun Choice(title: String, sub: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (on) C.surface3 else C.surface2)
-            .border(2.dp, if (on) C.brass else C.outline.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+        modifier.clip(studio.nigun.ui.theme.Shapes.large).background(if (on) C.surface3 else C.surface2)
+            .border(2.dp, if (on) C.brass else C.outline.copy(alpha = 0.3f), studio.nigun.ui.theme.Shapes.large)
             .clickable(role = Role.Button) { onClick() }.semantics { contentDescription = title }.padding(12.dp),
     ) {
         Text(title, color = C.text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2)
@@ -236,7 +236,7 @@ private fun ChordRow(chords: List<Chord>, modifier: Modifier, onSet: (Int, Chord
     var editing by remember { mutableStateOf<Int?>(null) }
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         chords.forEachIndexed { i, ch ->
-            Box(Modifier.size(width = 72.dp, height = 56.dp).clip(RoundedCornerShape(12.dp)).background(C.wellColor).clickable { editing = i }
+            Box(Modifier.size(width = 72.dp, height = 56.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor).clickable { editing = i }
                 .semantics { contentDescription = ch.name() }, contentAlignment = Alignment.Center) {
                 Text(ch.name(), color = C.lcdText, style = MaterialTheme.typography.titleMedium)
             }
@@ -248,7 +248,7 @@ private fun ChordRow(chords: List<Chord>, modifier: Modifier, onSet: (Int, Chord
         var root by remember(idx) { mutableIntStateOf(cur.root) }
         var type by remember(idx) { mutableStateOf(cur.type) }
         Dialog(onDismissRequest = { editing = null }) {
-            Column(Modifier.clip(RoundedCornerShape(16.dp)).background(C.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(Chord(root, type).name(), color = C.text, style = MaterialTheme.typography.headlineSmall)
                 NOTE_NAMES_SHARP.toList().chunked(6).forEachIndexed { r, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { row.forEachIndexed { c, n -> StudioButton(Modifier.weight(1f).heightIn(min = 48.dp), label = n, active = root == r * 6 + c) { root = r * 6 + c } } }

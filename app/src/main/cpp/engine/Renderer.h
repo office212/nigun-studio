@@ -69,6 +69,7 @@ public:
     Delay delay;
     Reverb reverb;
     Smoother volL, volR;
+    Smoother sendA, sendB;   // send levels glide like the fader: a knob move or an automation step never clicks
     size_t cursor = 0;
     float bend = 0.f, expr = 1.f, mod = 0.f;
     float p[TP_COUNT];   // per-slice parameter copy (atomics + automation)

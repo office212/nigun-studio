@@ -24,7 +24,7 @@ import studio.nigun.instruments.Presets
  * screen's own slot 55. Engine state is polled about 30 times a second while the band runs.
  */
 class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
-    private val s = MutableStateFlow(ArrangerUi(styleId = StyleLibrary.defaultId, chordMode = initialChordMode(vm.prefs)))
+    private val s = MutableStateFlow(ArrangerUi(styleId = StyleLibrary.defaultId, chordMode = initialChordMode(vm.prefs), followEnergy = vm.prefs.bandFollows))
     override val ui: StateFlow<ArrangerUi> = s
 
     /** The style now in the engine (also set directly by tests via [selectStyle] with a [BandStyle]). */
@@ -66,11 +66,21 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         engineReady = true
         // a new controller never inherits the tuning of a modulation it did not ask for
         NativeEngine.nativeArrCommand(ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
+        // nor the main variation the band was left in (the engine keeps it between starts, and outlives a
+        // controller): a stopped band starts in the variation this controller shows (round 6: a new
+        // controller showed Main A while the engine still played Main D, whose bass walks)
+        val now = IntArray(16).also { NativeEngine.nativeArrState(it) }
+        if (now[ArrangerApi.ST_RUNNING] == 0 && now[ArrangerApi.ST_VARIATION] != s.value.variation)
+            NativeEngine.nativeArrCommand(ArrangerApi.CMD_VARIATION, s.value.variation, 0)
         if (s.value.melodyPresetId.isEmpty()) setMelodyPreset(Presets.defaultInstrument.id)
         sendScale()
+        NativeEngine.nativeArrCommand(ArrangerApi.CMD_FOLLOW, if (s.value.followEnergy) 3 else 0, 0)
     }
 
     private var expectTuning: FloatArray? = null
+    /** the bridge the last modulation staged (for the tests and the screen) */
+    var lastBridge: ModulationBridge.Plan? = null
+        private set
     private var lastTuning: FloatArray? = null
     /** called (on the polling thread) when the band has landed a modulation: the new counter */
     var onModulated: ((Int) -> Unit)? = null
@@ -82,10 +92,14 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
      * chord the band takes with it ([chord], e.g. the new tonic). The band does not stop. The caller
      * updates the project when [onModulated] reports that it landed.
      */
-    fun modulate(root: Int, mask: Int, cents: FloatArray, chord: Chord?) {
+    fun modulate(root: Int, mask: Int, cents: FloatArray, chord: Chord?, to: studio.nigun.model.MaqamInfo? = null) {
         ensureEngine()
         NativeEngine.nativeArrState(st)
         seenModulations = st[ArrangerApi.ST_MODULATIONS]
+        // the transition (round 6): pivot notes shared by both maqamat before the bar line, the new jins after it
+        val p = vm.project.value
+        lastBridge = if (p != null) ModulationBridge.plan(p.keyRoot, p.scaleMask(), p.tuning(), root, mask, cents, to) else null
+        lastBridge?.notes?.forEach { NativeEngine.nativeArrCommand(ArrangerApi.CMD_STAGE, ArrangerApi.STAGE_BRIDGE, it.pack()) }
         expectTuning = cents.copyOf()
         for (pc in 0 until 12) NativeEngine.nativeArrCommand(ArrangerApi.CMD_STAGE, pc, Math.round(cents[pc] * 100f))
         if (chord != null) { NativeEngine.nativeArrCommand(ArrangerApi.CMD_STAGE, 12, ChordDetector.pack(chord)); lastChord = ChordDetector.pack(chord); s.update { it.copy(chord = chord) } }
@@ -179,7 +193,9 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         s.update { it.copy(melodyPresetId = preset.id) }
         ensureEngine()
         val values = preset.toParamMap().toMutableMap()
-        values[TrackParam.VOLUME_DB.name] = s.value.melodyVolumeDb + BandMix.MELODY_FRONT_DB
+        val g = preset.params[TrackParam.GAIN] ?: TrackParam.GAIN.def
+        values[TrackParam.GAIN.name] = BandMix.melodyGainDb(g)
+        values[TrackParam.VOLUME_DB.name] = BandMix.melodyVolumeDb(s.value.melodyVolumeDb, g)
         values[TrackParam.SEND_A.name] = BandMix.MELODY_SEND_A
         values[TrackParam.TUNED.name] = 1f
         NativeEngine.nativeSetTrackParams(ArrangerApi.LIVE_SLOT, FloatArray(TrackParam.entries.size) { k ->
@@ -193,7 +209,8 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         style?.parts?.take(ArrangerApi.MAX_PARTS)?.forEachIndexed { i, part ->
             NativeEngine.nativeSetTrackParam(ArrangerApi.FIRST_SLOT + i, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(partVolume(part)))
         }
-        NativeEngine.nativeSetTrackParam(ArrangerApi.LIVE_SLOT, TrackParam.VOLUME_DB.id, TrackParam.VOLUME_DB.clamp(s.value.melodyVolumeDb + BandMix.MELODY_FRONT_DB))
+        val g = Presets.byId(s.value.melodyPresetId)?.params?.get(TrackParam.GAIN) ?: TrackParam.GAIN.def
+        NativeEngine.nativeSetTrackParam(ArrangerApi.LIVE_SLOT, TrackParam.VOLUME_DB.id, BandMix.melodyVolumeDb(s.value.melodyVolumeDb, g))
     }
 
     // ------------------------------------------------------------------ band control
@@ -222,6 +239,13 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         cmd(ArrangerApi.CMD_SYNC_START, if (on) 1 else 0, 2)   // intro 1 (normal) when it starts
     }
     override fun setAutoFill(on: Boolean) = s.update { it.copy(autoFill = on) }
+
+    /** "The band follows me" (saved): the engine's energy following and answers (engine/Arranger.h) */
+    override fun setFollowEnergy(on: Boolean) {
+        vm.prefs.bandFollows = on
+        s.update { it.copy(followEnergy = on) }
+        cmd(ArrangerApi.CMD_FOLLOW, if (on) 3 else 0)
+    }
     override fun setChordMode(m: ChordMode) = setChordMode(m, remember = true)
 
     /** [remember]: the player chose it (kept for the next launch); scenes and the taqsim set it for the moment only. */
@@ -306,6 +330,10 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
                 variation = st[ArrangerApi.ST_VARIATION],
                 transportLinked = st[ArrangerApi.ST_TRANSPORT_LINKED] == 1,
                 modulations = st[ArrangerApi.ST_MODULATIONS],
+                energy = st[ArrangerApi.ST_ENERGY] / 1000f,
+                lift = st[ArrangerApi.ST_LIFT] - 4,
+                answers = st[ArrangerApi.ST_ANSWERS],
+                transition = st[ArrangerApi.ST_TRANSITION] == 1,
                 syncStart = if (st[ArrangerApi.ST_RUNNING] == 1 || st[ArrangerApi.ST_RUNNING] == 3) false else it.syncStart,
             )
         }

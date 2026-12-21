@@ -11,6 +11,7 @@ struct OfflineRequest {
     int64_t startTick = 0, endTick = 0;
     int soloSlot = -1;          // stems: render only this slot
     bool masterChain = true;
+    bool limiter = true;        // false: the master chain without its limiter (mastering analysis)
     float tailSeconds = 2.f;    // let reverbs and releases ring out
     std::atomic<float>* progress = nullptr;
     std::atomic<bool>* cancel = nullptr;

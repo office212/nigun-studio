@@ -172,9 +172,11 @@ internal object Takht {
         val parts = ArrayList<PartSpec>()
         if (spec.withRiq) parts += PartSpec(part(PartRole.DRUMS, "perc.riq", "Riq", "ריק", 0, 127, -4f, 0.2f).copy(lagMs = 0), main = riq(), fill = Gen::riqFill)
         parts += PartSpec(part(PartRole.BASS, "cello.arabic", "Cello", "צ'לו", 31, 62, -2f, -0.1f), main = bass(m)).also { it.vary = false }
-        parts += PartSpec(part(PartRole.PHRASE, spec.qanunPreset, "Qanun", "קאנון", 55, 91, -2f, 0.3f), scale = m.s, main = qanun(m))
-        parts += PartSpec(part(PartRole.PHRASE, "world.oud", "Oud", "עוד", 43, 79, -3f, -0.3f), scale = m.s, main = oud(m))
-        parts += PartSpec(part(PartRole.PHRASE, "violin.arabic.tarab", "Violins", "כינורות", 55, 88, -5f, -0.15f), scale = m.s, main = strings(m))
+        // round 6: the takht listens: the qanun follows the player's melody (heterophony), the oud turns
+        // around a held note, the strings answer the end of a phrase (engine/Arranger.h, ArrListen)
+        parts += PartSpec(part(PartRole.PHRASE, spec.qanunPreset, "Qanun", "קאנון", 55, 91, -2f, 0.3f).copy(listen = Listen.FOLLOW), scale = m.s, main = qanun(m))
+        parts += PartSpec(part(PartRole.PHRASE, "world.oud", "Oud", "עוד", 43, 79, -3f, -0.3f).copy(listen = Listen.ORNAMENT), scale = m.s, main = oud(m))
+        parts += PartSpec(part(PartRole.PHRASE, "violin.arabic.tarab", "Violins", "כינורות", 55, 88, -5f, -0.15f).copy(listen = Listen.ANSWER), scale = m.s, main = strings(m))
         parts += PartSpec(part(PartRole.PAD, "str.slow", "Drone", "דרון", 40, 72, -10f, 0.1f).copy(lagMs = 12), voicing = intArrayOf(m.p(0, 48), m.p(m.gh, 48)), main = drone(m))
         spec.lead2?.let { (p, n) -> if (parts.size < 7) parts += PartSpec(part(PartRole.PHRASE, p, n.first, n.second, 55, 91, -6f, 0.0f), scale = m.s, main = Gen.wind(m.s)) }
         val meta = StyleContent.meta(spec.id + idSuffix, spec.en, spec.he, StyleGroup.ORIENTAL, r, spec.tempo ?: r.tempo, m.s, chordFollow = false,

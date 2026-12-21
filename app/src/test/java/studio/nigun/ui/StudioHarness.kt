@@ -37,6 +37,15 @@ class StudioHarness {
         NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
         NativeEngine.nativeLive(NativeEngine.LIVE_ALL_OFF, 0, 0, 0f)
         render(0.02)                 // the engine takes queued commands at the start of an audio block
+        // nor the sounds of an earlier test's band parts and tracks: their slots keep their parameters
+        // in the engine, and a slot that names a sample pack keeps that pack in use (the memory trim
+        // spares it, so FirstNoteTest's "unloaded" strings were still loaded after a band with strings
+        // parts). A fresh start has every slot outside this project at its defaults; this controller
+        // sends its band's sounds again when it selects a style.
+        val defaults = FloatArray(studio.nigun.audio.TrackParam.entries.size) { studio.nigun.audio.TrackParam.entries[it].def }
+        val mine = project.tracks.map { it.slot }.toSet()
+        for (slot in 0 until NativeEngine.MAX_TRACKS)
+            if (slot !in mine && slot != studio.nigun.arranger.ArrangerApi.LIVE_SLOT) NativeEngine.nativeSetTrackParams(slot, defaults)
         NativeEngine.nativeResetDsp()
         vm.audio.flush()
         // and check it: anything still sounding here was left by an earlier test (say which slot)

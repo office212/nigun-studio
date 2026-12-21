@@ -31,7 +31,11 @@ import studio.nigun.instruments.Preset
 import studio.nigun.instruments.Presets
 import studio.nigun.model.*
 
-enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM }
+enum class Screen { PERFORM, RECORD, SONGWIZARD, HOME, PROJECTS, ARRANGE, EDIT, PLAY, MIX, MORE, COMPOSE, EXPORT, SETTINGS, SOUND, FX, CALIBRATION, AIR, ABOUT, TUNING, CAMERA_DIAG, RHYTHMS, MAQAM, HUM,
+    /** My instruments: build a playable instrument from recordings (ui/sampler) */
+    MY_INSTRUMENTS,
+    /** Live (wedding) mode: setlist, registration memories, songs one into the next (ui/live) */
+    LIVE }
 
 enum class RecState { IDLE, AUDIO, MIDI }
 
@@ -53,9 +57,11 @@ data class UiState(
 )
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
-    val prefs = Prefs(app)
-    val repo = ProjectRepository(File(app.filesDir, "projects"))
-    val audio = AudioController(app, prefs)
+    val prefs = StartupTrace.section("vm.prefs") { Prefs(app) }
+    val repo = StartupTrace.section("vm.repo") { ProjectRepository(File(app.filesDir, "projects")) }
+    val audio = StartupTrace.section("vm.audioController") { AudioController(app, prefs) }
+    /** "Hum a song": record or import a hummed melody, detect it, dress it in a band (audio/hum). */
+    val hum by lazy { studio.nigun.audio.hum.HumController(this) }
     private val undo = UndoStack<Project>()
     private val saveDispatcher = Executors.newSingleThreadExecutor { Thread(it, "nigun-save") }.asCoroutineDispatcher()
 
@@ -69,12 +75,16 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val recordedCount: StateFlow<Int> = _recordedCount
 
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
-    val midi = studio.nigun.midi.MidiInput(app, this)
-    init { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) }
+    val midi = StartupTrace.section("vm.midi") { studio.nigun.midi.MidiInput(app, this) }
+    init { StartupTrace.section("vm.myRhythms") { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) } }
+    /** the player's own instruments (filesDir/instruments): registered with the engine before any project plays */
+    init { StartupTrace.section("vm.userInstruments") { runCatching { studio.nigun.audio.sampler.UserInstruments.init(app.filesDir) } } }
     /** The band of the Play screen (arranger keyboard). */
-    val arranger: studio.nigun.arranger.Arranger = studio.nigun.arranger.ArrangerControllerImpl(this)
+    val arranger: studio.nigun.arranger.Arranger = StartupTrace.section("vm.arranger") { studio.nigun.arranger.ArrangerControllerImpl(this) }
     /** The Play screen (band + keyboard) state and actions. */
-    val perform by lazy { studio.nigun.ui.perform.PerformController(this) }
+    val perform by lazy { StartupTrace.section("vm.perform") { studio.nigun.ui.perform.PerformController(this) } }
+    /** The live (wedding) mode: setlists, registration memories, transitions between songs. */
+    val live by lazy { studio.nigun.ui.live.LiveController(this) }
 
     private var saveJob: Job? = null
     private var dirty = false
@@ -85,21 +95,29 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         studio.nigun.ui.instruments.TouchCurve.mode = prefs.touchCurve
         audio.onInterrupted = { viewModelScope.launch { if (_ui.value.rec != RecState.IDLE) stopRecording() } }
         viewModelScope.launch(saveDispatcher) {
-            _projects.value = repo.list()
+            _projects.value = StartupTrace.section("projects.list") { repo.list() }
             if (!prefs.demoCreated || _projects.value.isEmpty()) {
-                val demo = DemoProject.build(_ui.value.hebrew)
-                repo.save(demo)
+                val demo = StartupTrace.section("demo.build") { DemoProject.build(_ui.value.hebrew) }
+                StartupTrace.section("demo.save") { repo.save(demo) }
                 prefs.demoCreated = true
                 prefs.lastProjectId = demo.id
                 _projects.value = repo.list()
             }
             val last = prefs.lastProjectId?.takeIf { repo.exists(it) } ?: _projects.value.firstOrNull()?.id
+            // round 6: the project file is read and parsed here, on the save thread, not on the main thread
+            // before the first frame (nothing is open yet, so reading it before the main thread's openProject
+            // reads the same file)
+            val loaded = last?.let { StartupTrace.section("project.read") { runCatching { repo.open(it) } } }
             withContext(kotlinx.coroutines.Dispatchers.Main) {
-                audio.start(false)
-                if (last != null) openProject(last) else navigate(Screen.PROJECTS, clear = true)
+                // the stream may be running already (onAppForeground opened it): opening it again costs a
+                // second AAudio close + open on the phone. Same end state as before: running, microphone closed.
+                StartupTrace.section("audio.start") { if (!audio.isRunning || audio.inputOn) audio.start(false) }
+                if (last != null) StartupTrace.section("project.open") { openProject(last, loaded.takeIf { _project.value == null }) } else navigate(Screen.PROJECTS, clear = true)
                 // back where you were: the same tab (the Play screen keeps its instrument and style itself)
                 val was = prefs.lastScreen?.let { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
                 if (last != null && was != null && was != Screen.PROJECTS) tab(studio.nigun.ui.tabOf(was))
+                // the live mode comes back as it was (after a crash in the middle of an evening): its setlist and song are saved
+                if (last != null && was == Screen.LIVE) navigate(Screen.LIVE)
                 viewModelScope.launch { _ui.collect { u -> if (u.screen != Screen.PROJECTS) prefs.lastScreen = u.screen.name } }
             }
         }
@@ -144,6 +162,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Continuous edits (drags) become one undo step. */
     fun beginGesture() { val cur = _project.value ?: return; inGesture = true; undo.beginGesture(cur) }
     fun endGesture() {
+        lastWrite.clear()
         val cur = _project.value ?: return
         inGesture = false
         undo.endGesture(cur)
@@ -168,14 +187,86 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Synchronous save (activity stopping, process may die next). */
     fun saveNow() { _project.value?.let { runCatching { repo.save(it) } } }
 
+    /** A version snapshot on the save thread (after any pending save). */
+    private fun snapshotAsync(p: Project, reason: studio.nigun.data.ProjectHistory.Reason) =
+        viewModelScope.launch(saveDispatcher) { runCatching { repo.history.snapshot(p, reason) } }
+
+    // ------------------------------------------------------------------ version history, backup and import
+    private val _versions = MutableStateFlow<List<studio.nigun.data.ProjectHistory.Version>>(emptyList())
+    val versions: StateFlow<List<studio.nigun.data.ProjectHistory.Version>> = _versions
+    fun loadVersions(id: String) = viewModelScope.launch(saveDispatcher) {
+        if (_project.value?.id == id) _project.value?.let { runCatching { repo.save(it) } }
+        _versions.value = repo.history.list(id)
+    }
+    /** Keeps the open project's current state as a version now (the history's "keep this version"). */
+    fun keepVersion() {
+        val p = _project.value ?: return
+        viewModelScope.launch(saveDispatcher) {
+            runCatching { repo.save(p); repo.history.snapshot(p, studio.nigun.data.ProjectHistory.Reason.MANUAL) }
+            _versions.value = repo.history.list(p.id)
+        }
+    }
+    /** Restores a version of project [id]: it becomes the current state; the state it replaces stays in the history. */
+    fun restoreVersion(id: String, file: String) {
+        val open = _project.value?.id == id
+        if (open) {
+            if (_ui.value.rec != RecState.IDLE) stopRecording()
+            audio.stopTransport()
+            saveNow()
+            _project.value = null   // no save of the replaced state may land after the restore
+        }
+        viewModelScope.launch(saveDispatcher) {
+            val r = runCatching { repo.history.restore(id, file) }
+            _projects.value = repo.list()
+            _versions.value = repo.history.list(id)
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (open || r.isSuccess) openProject(id)
+                toast(if (r.isSuccess) R.string.msg_version_restored else R.string.msg_open_failed)
+            }
+        }
+    }
+    /** Writes a backup .zip of every project (or of [onlyId]) with their histories to [out]. */
+    fun backup(out: () -> java.io.OutputStream?, onlyId: String? = null) = viewModelScope.launch(saveDispatcher) {
+        runCatching { repo.save(_project.value ?: error("")) }
+        val r = runCatching {
+            out()?.use { o ->
+                if (onlyId != null) { studio.nigun.data.ProjectBackup.exportProject(repo, onlyId, o, true); 1 }
+                else studio.nigun.data.ProjectBackup.exportAll(repo, o, true)
+            } ?: error("cannot write")
+        }
+        withContext(kotlinx.coroutines.Dispatchers.Main) {
+            r.onSuccess { toast(R.string.msg_backup_done, it.toString()) }.onFailure { toast(R.string.msg_backup_failed, it.message ?: "") }
+        }
+    }
+    /** Imports a backup .zip, .nigun or project.json as new projects (never over an existing one). */
+    fun importBackup(input: () -> java.io.InputStream?) = viewModelScope.launch(saveDispatcher) {
+        val r = runCatching { input()?.use { studio.nigun.data.ProjectBackup.import(repo, it, app().getString(R.string.import_copy_suffix)) } ?: error("cannot open") }
+        _projects.value = repo.list()
+        withContext(kotlinx.coroutines.Dispatchers.Main) {
+            r.onSuccess { toast(R.string.msg_import_done, it.projects.size.toString()) }.onFailure { toast(R.string.msg_import_failed, it.message ?: "") }
+        }
+    }
+
     fun refreshProjects() = viewModelScope.launch(saveDispatcher) { _projects.value = repo.list() }
 
-    fun openProject(id: String) {
+    fun openProject(id: String) = openProject(id, null)
+
+    /** [preloaded]: the project read already (startup reads it on the save thread while nothing is open). */
+    private fun openProject(id: String, preloaded: Result<studio.nigun.data.ProjectRepository.Opened>?) {
         if (_ui.value.rec != RecState.IDLE) stopRecording()
         audio.stopTransport()
         saveNow()
-        var p = runCatching { repo.load(id) }.getOrNull() ?: run { toast(R.string.msg_open_failed); return }
+        _project.value?.takeIf { it.id != id }?.let { snapshotAsync(it, studio.nigun.data.ProjectHistory.Reason.SESSION) }
+        val opened = (preloaded ?: runCatching { repo.open(id) }).getOrElse { e ->
+            toast(if (e is studio.nigun.data.NewerFormatException) R.string.msg_open_newer else R.string.msg_open_failed); return
+        }
+        var p = opened.project
+        if (opened.source != studio.nigun.data.ProjectRepository.Source.MAIN) toast(R.string.msg_project_recovered,
+            opened.version?.let { v -> android.text.format.DateUtils.formatDateTime(app(), studio.nigun.data.ProjectHistory.timeOf(v),
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME) } ?: app().getString(R.string.recovered_from_backup))
         p = recoverRecording(p)
+        p = studio.nigun.audio.sampler.UserInstruments.remap(p)
+        snapshotAsync(p, studio.nigun.data.ProjectHistory.Reason.OPENED)
         undo.clear()
         prefs.lastProjectId = p.id
         _project.value = null
@@ -220,22 +311,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun app() = getApplication<Application>()
 
-    /** A recording interrupted by a crash or power loss is repaired and placed on its track. */
+    /**
+     * A recording interrupted by a crash or power loss is repaired from what reached the disk, placed on its
+     * track and saved before its marker goes (ProjectRepository.recoverRecording).
+     */
     private fun recoverRecording(p: Project): Project {
-        val m = repo.readMarker(p.id) ?: return p
-        repo.clearMarker(p.id)
-        val f = File(repo.dir(p.id), m.file)
-        if (!f.exists()) return p
-        val frames = NativeEngine.nativeRepairWav(f.absolutePath)
-        if (frames <= m.latencyFrames + 480) return p
-        val t = p.track(m.trackId) ?: return p
-        val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
-        val lenTicks = ((frames - m.latencyFrames) / spt).toLong()
-        val clip = Clip(newId(), ClipKind.AUDIO, m.startTick, lenTicks, name = app().getString(R.string.recovered_take),
-            sampleId = m.sampleId, sampleOffset = m.latencyFrames)
+        val r = runCatching { repo.recoverRecording(p, { NativeEngine.nativeRepairWav(it.absolutePath) }, app().getString(R.string.recovered_take)) }.getOrNull()
+            ?: return p
         toast(R.string.msg_recording_recovered)
-        return p.copy(samples = p.samples + SampleRef(m.sampleId, m.file, frames, "take"), nextSampleId = maxOf(p.nextSampleId, m.sampleId + 1))
-            .updateTrack(t.id) { it.copy(clips = it.clips + clip) }
+        return r
     }
 
     // ------------------------------------------------------------------ selection
@@ -281,6 +365,60 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun setCountIn(bars: Int) = edit { it.copy(countInBars = bars.coerceIn(0, 2)) }
     fun setMaster(param: MasterParam, v: Float) = edit { it.withMaster(param, v) }
 
+    // ------------------------------------------------------------------ one-tap mastering
+    /** What the Master button measured: the limiter drive it set and the loudness the song now has. */
+    data class MasterResult(val driveDb: Float, val lufs: Float, val truePeakDb: Float, val lufsBeforeLimiter: Float, val target: Float, val passes: Int,
+                            /** the limiter alone could not reach a loud target: the glue compressor was pushed this many steps */
+                            val gluePushes: Int = 0)
+    private val _masterResult = MutableStateFlow<MasterResult?>(null)
+    val masterResult: StateFlow<MasterResult?> = _masterResult
+    private val _mastering = MutableStateFlow(false)
+    val mastering: StateFlow<Boolean> = _mastering
+
+    /**
+     * "Master": applies the character [chain] (EQ, glue compressor, warmth, width; null keeps the current
+     * one), turns the master chain and limiter on, renders the song once offline and sets the limiter drive
+     * that puts it on the project's loudness target (MST_TARGET_LUFS) under the ceiling. Undoable.
+     */
+    fun masterToTarget(chain: Map<MasterParam, Float>? = null) {
+        if (_mastering.value) return
+        beginGesture()   // the chain, the drive and any glue push are one undo step
+        edit { pr ->
+            var x = pr.withMaster(MasterParam.MASTERING_ON, 1f).withMaster(MasterParam.LIMITER_ON, 1f)
+            chain?.forEach { (k, v) -> if (k != MasterParam.LIMITER_GAIN && k != MasterParam.LIMITER_CEILING) x = x.withMaster(k, v) }
+            x
+        }
+        _mastering.value = true
+        masterPass(0)
+    }
+
+    private fun masterPass(pushes: Int) {
+        val p = _project.value ?: run { _mastering.value = false; endGesture(); return }
+        val target = p.master(MasterParam.MST_TARGET_LUFS); val ceiling = p.master(MasterParam.LIMITER_CEILING)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            audio.flush()
+            val r = runCatching { NativeEngine.nativeMasterToTarget(SnapshotEncoder.encode(p), 0, p.contentEnd(), target, ceiling) }.getOrNull()
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (r == null) { _mastering.value = false; endGesture(); toast(R.string.mst_failed); return@withContext }
+                edit { it.withMaster(MasterParam.LIMITER_GAIN, r[0]) }
+                // a loud target the limiter cannot reach at its full drive (18 dB) without crushing: make the mix denser
+                // first (glue threshold 6 dB lower, ratio +1, a little warmth), then measure again; at most twice
+                if (r[1] < target - 0.4f && r[0] >= MasterParam.LIMITER_GAIN.max - 0.5f && pushes < 2) {
+                    edit { pr ->
+                        pr.withMaster(MasterParam.MST_COMP_THRESH, pr.master(MasterParam.MST_COMP_THRESH) - 6f)
+                            .withMaster(MasterParam.MST_COMP_RATIO, pr.master(MasterParam.MST_COMP_RATIO) + 1f)
+                            .withMaster(MasterParam.MST_SAT_DRIVE, maxOf(pr.master(MasterParam.MST_SAT_DRIVE), 0.2f))
+                    }
+                    masterPass(pushes + 1)
+                    return@withContext
+                }
+                _mastering.value = false
+                endGesture()
+                _masterResult.value = MasterResult(r[0], r[1], r[2], r[3], target, r[4].toInt(), pushes)
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ tracks
     fun addTrack(preset: Preset) {
         val p = _project.value ?: return
@@ -319,7 +457,30 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleArm(id: String) = edit { p -> p.copy(tracks = p.tracks.map { if (it.id == id) it.copy(armed = !it.armed) else it.copy(armed = false) }) }
 
     /** Parameter change. During a gesture (fader drag) it coalesces into one undo step. */
-    fun setParam(trackId: String, param: TrackParam, v: Float) = edit { it.updateTrack(trackId) { t -> t.withParam(param, v) } }
+    fun setParam(trackId: String, param: TrackParam, v: Float) {
+        if (_autoWrite.value && audio.playing && param in studio.nigun.edit.Automation.PARAMS) { writeAutomation(trackId, param, v); return }
+        edit { it.updateTrack(trackId) { t -> t.withParam(param, v) } }
+    }
+
+    // ------------------------------------------------------------------ automation write (knob moves while playing)
+    private val _autoWrite = MutableStateFlow(false)
+    /** "Write": while the song plays, moving volume / pan / a send / the filter records it into the track's lane. */
+    val autoWrite: StateFlow<Boolean> = _autoWrite
+    fun setAutoWrite(on: Boolean) { _autoWrite.value = on; lastWrite.clear() }
+    private val lastWrite = HashMap<String, Long>()
+    private fun writeAutomation(trackId: String, param: TrackParam, v: Float) {
+        val tick = audio.position.toLong().coerceAtLeast(0)
+        val key = trackId + "/" + param.name
+        val prev = lastWrite[key]
+        // a new gesture, or the loop wrapped: start a new touch here
+        val from = if (prev == null || tick < prev || tick - prev > PPQ * 2) tick else prev
+        edit { p -> p.updateTrack(trackId) { t ->
+            val lane = t.automation.firstOrNull { it.param == param.name }?.points ?: emptyList()
+            val pts = studio.nigun.edit.Automation.touch(lane, from, tick, param.clamp(v), t.param(param))
+            t.copy(automation = t.automation.filter { it.param != param.name } + AutomationLane(param.name, pts))
+        } }
+        lastWrite[key] = tick
+    }
     fun toggleParam(trackId: String, param: TrackParam) = edit { it.updateTrack(trackId) { t -> t.withParam(param, if (t.param(param) > 0.5f) 0f else 1f) } }
 
     fun setAutomation(trackId: String, param: TrackParam, points: List<AutoPoint>) = edit { p ->
@@ -384,6 +545,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             t.copy(clips = t.clips.filter { it.id != clipId } + a + b)
         }
     }
+    /** Moves a clip by [delta] ticks (the editor's nudge buttons), never before the song's start. */
+    fun nudgeClip(trackId: String, clipId: String, delta: Long) = updateClip(trackId, clipId) { it.copy(start = (it.start + delta).coerceAtLeast(0)) }
     fun setClipNotes(trackId: String, clipId: String, notes: List<Note>) = updateClip(trackId, clipId) { it.copy(notes = notes) }
 
     /** The rhythm library browser. */
@@ -599,10 +762,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 if (p.loopEnabled) NativeEngine.nativeSetLoop(true, p.loopStart, p.loopEnd)
                 val frames = res[0].toLong()
                 val comp = repo.readMarker(p.id)?.latencyFrames ?: audio.recordingCompensationFrames()
-                repo.clearMarker(p.id)
-                val file = recFile ?: return
-                if (trackId == null) return
-                if (frames <= comp + 2400) { File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
+                val file = recFile ?: run { repo.clearMarker(p.id); return }
+                if (trackId == null) { repo.clearMarker(p.id); return }
+                if (frames <= comp + 2400) { repo.clearMarker(p.id); File(repo.dir(p.id), file).delete(); toast(R.string.msg_recording_too_short); return }
+                repo.syncFile(File(repo.dir(p.id), file))   // the take is on disk whole before the project names it
                 val spt = 48000.0 * 60.0 / (p.tempo * PPQ)
                 val start = res[1].toLong()
                 val full = Clip(newId(), ClipKind.AUDIO, start, ((frames - comp) / spt).toLong(), name = app().getString(R.string.take_name),
@@ -610,6 +773,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 val clip = punchRange(p)?.let { r -> studio.nigun.edit.Takes.slice(full, r.first, r.last, spt) } ?: full
                 edit { pp -> pp.copy(samples = pp.samples + SampleRef(recSampleId, file, frames, "take"), nextSampleId = maxOf(pp.nextSampleId, recSampleId + 1))
                     .updateTrack(trackId) { t -> studio.nigun.edit.Takes.land(t, clip, studio.nigun.edit.RecordMode.REPLACE, spt) } }
+                saveNow()
+                repo.clearMarker(p.id)   // only now: a crash before this point is recovered from the marker
                 selectClip(trackId, clip.id)
             }
             RecState.MIDI -> {
@@ -783,7 +948,26 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private fun sampleFile(p: Project, id: Int): File? = p.samples.firstOrNull { it.id == id }?.let { File(repo.dir(p.id), it.file) }
 
     /** op 0 = noise reduction(a = amount), op 1 = pitch correction(a = strength). Always from the original take. */
-    fun processAudioClip(trackId: String, clipId: String, op: Int, amount: Float) {
+    fun processAudioClip(trackId: String, clipId: String, op: Int, amount: Float) =
+        if (op == 0) processClip(trackId, clipId) { src, out -> NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f) }
+        else correctVocal(trackId, clipId, amount, 25f, 0f)
+
+    /** What the last pitch correction did (notes found, mean distance from the degrees before / after), for the clip editor. */
+    private val _vocalReport = MutableStateFlow<studio.nigun.edit.VocalTools.Report?>(null)
+    val vocalReport: StateFlow<studio.nigun.edit.VocalTools.Report?> = _vocalReport
+
+    /**
+     * Pitch correction into the project's maqam or scale (engine/Vocal.cpp): [amount] 0..1, [speedMs] retune time
+     * (0 = hard), [vibrato] 0..1 of the singer's own vibrato kept. Always from the original take; revert restores it.
+     */
+    fun correctVocal(trackId: String, clipId: String, amount: Float, speedMs: Float, vibrato: Float) {
+        val p = _project.value ?: return
+        processClip(trackId, clipId) { src, out ->
+            studio.nigun.edit.VocalTools.correct(p, src, out, amount, speedMs, vibrato)?.also { _vocalReport.value = it } != null
+        }
+    }
+
+    private fun processClip(trackId: String, clipId: String, op: (File, File) -> Boolean) {
         val p = _project.value ?: return
         val clip = p.track(trackId)?.clips?.firstOrNull { it.id == clipId } ?: return
         val srcId = if (clip.originalSampleId >= 0) clip.originalSampleId else clip.sampleId
@@ -792,8 +976,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val rel = "audio/proc-${System.currentTimeMillis()}.wav"
             val out = File(repo.dir(p.id), rel)
-            val ok = if (op == 0) NativeEngine.nativeProcessFile(0, src.absolutePath, out.absolutePath, amount, 0f, 0f, 0f)
-            else NativeEngine.nativePitchCorrectTuned(src.absolutePath, out.absolutePath, p.keyRoot, p.scaleMask(), amount, 25f, p.tuning())
+            val ok = runCatching { op(src, out) }.getOrDefault(false)
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 _busy.value = false
                 if (!ok) { toast(R.string.msg_record_failed); return@withContext }
@@ -802,6 +985,42 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 val frames = cur.samples.firstOrNull { it.id == srcId }?.frames ?: 0
                 edit { pp -> pp.copy(samples = pp.samples + SampleRef(id, rel, frames, "processed"), nextSampleId = id + 1)
                     .updateTrack(trackId) { t -> t.copy(clips = t.clips.map { if (it.id == clipId) it.copy(sampleId = id, originalSampleId = srcId) else it }) } }
+            }
+        }
+    }
+
+    /**
+     * A harmony voice from a vocal clip: a new audio track under it with the same clip placement, the voice
+     * moved by the scale's own interval note by note (formants kept), panned to one side and 5 dB down.
+     * Made from the clip as it is now (corrected, if it was).
+     */
+    fun addHarmony(trackId: String, clipId: String, h: studio.nigun.edit.VocalTools.Harmony) {
+        val p = _project.value ?: return
+        val track = p.track(trackId) ?: return
+        val clip = track.clips.firstOrNull { it.id == clipId } ?: return
+        val src = sampleFile(p, clip.sampleId) ?: return
+        if (p.freeSlot() == null) { toast(R.string.msg_track_limit); return }
+        _busy.value = true
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val rel = "audio/harmony-${h.name.lowercase()}-${System.currentTimeMillis()}.wav"
+            val ok = runCatching { studio.nigun.edit.VocalTools.harmonize(p, src, File(repo.dir(p.id), rel), h) }.getOrDefault(false)
+            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                _busy.value = false
+                if (!ok) { toast(R.string.msg_record_failed); return@withContext }
+                val cur = _project.value ?: return@withContext
+                val name = app().getString(harmonyLabel(h)) + " · " + track.name
+                val t = ProjectFactory.audioTrack(cur, name) ?: run { toast(R.string.msg_track_limit); return@withContext }
+                val id = cur.nextSampleId
+                val frames = cur.samples.firstOrNull { it.id == clip.sampleId }?.frames ?: 0
+                val pan = if (h == studio.nigun.edit.VocalTools.Harmony.THIRD_UP || h == studio.nigun.edit.VocalTools.Harmony.FOURTH_DOWN) -0.45f else 0.45f
+                val ht = t.copy(color = track.color, clips = listOf(clip.copy(id = newId(), sampleId = id, originalSampleId = -1, name = name)))
+                    .withParam(TrackParam.PAN, pan).withParam(TrackParam.VOLUME_DB, track.param(TrackParam.VOLUME_DB) - 5f)
+                    .withParam(TrackParam.SEND_A, track.param(TrackParam.SEND_A)).withParam(TrackParam.SEND_B, track.param(TrackParam.SEND_B))
+                edit { pp ->
+                    val i = pp.tracks.indexOfFirst { it.id == trackId }
+                    pp.copy(samples = pp.samples + SampleRef(id, rel, frames, name), nextSampleId = id + 1,
+                        tracks = pp.tracks.toMutableList().apply { add((i + 1).coerceIn(0, size), ht) })
+                }
             }
         }
     }
@@ -897,6 +1116,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------------ lifecycle
     fun onAppBackground() {
         saveNow()
+        _project.value?.let { snapshotAsync(it, studio.nigun.data.ProjectHistory.Reason.SESSION) }
         val recording = _ui.value.rec != RecState.IDLE
         if (recording && prefs.keepRecordingScreenOff) return
         if (recording) stopRecording()
@@ -913,6 +1133,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() { saveNow(); super.onCleared() }
+}
+
+fun harmonyLabel(h: studio.nigun.edit.VocalTools.Harmony): Int = when (h) {
+    studio.nigun.edit.VocalTools.Harmony.THIRD_UP -> R.string.harm_third_up
+    studio.nigun.edit.VocalTools.Harmony.THIRD_DOWN -> R.string.harm_third_down
+    studio.nigun.edit.VocalTools.Harmony.FOURTH_DOWN -> R.string.harm_fourth_down
+    studio.nigun.edit.VocalTools.Harmony.ISON -> R.string.harm_ison
 }
 
 fun genreLabel(g: studio.nigun.composer.Genre): Int = when (g) {

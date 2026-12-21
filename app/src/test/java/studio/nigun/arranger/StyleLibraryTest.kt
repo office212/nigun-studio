@@ -51,10 +51,13 @@ class StyleLibraryTest {
         }
         // the band plays in Main A (not only the drums)
         if (!s.rubato) assertTrue("$id: band in main A", s.section(SectionKind.MAIN, 0)!!.parts.withIndex().any { (i, l) -> s.parts[i].role != PartRole.DRUMS && l.isNotEmpty() })
-        // the last chord of the ending is held
+        // the ending's final stroke: held (half a bar or more), or for a dance band (EndingKind.STOP, round 6)
+        // one short unison stroke of the pitched parts together on the last bar line
         val end = s.section(SectionKind.ENDING, 1)!!
         val lastBar = (end.bars - 1) * s.barTicks
-        assertTrue("$id: ending holds a chord", end.parts.withIndex().any { (i, l) -> s.parts[i].role != PartRole.DRUMS && l.any { it.tick >= lastBar && it.length >= s.barTicks / 2 } })
+        if (s.ending == EndingKind.STOP) assertTrue("$id: ending stops on a unison stroke", end.parts.withIndex().count { (i, l) -> s.parts[i].role != PartRole.DRUMS && l.any { it.tick == lastBar } } >= 2 ||
+            end.parts.withIndex().any { (i, l) -> s.parts[i].role != PartRole.DRUMS && l.any { it.tick >= lastBar && it.length >= s.barTicks / 2 } })
+        else assertTrue("$id: ending holds a chord", end.parts.withIndex().any { (i, l) -> s.parts[i].role != PartRole.DRUMS && l.any { it.tick >= lastBar && it.length >= s.barTicks / 2 } })
     }
 
     private fun density(s: BandStyle, v: Int): Double = s.section(SectionKind.MAIN, v)!!.let { sec -> sec.parts.sumOf { it.size }.toDouble() / sec.bars }

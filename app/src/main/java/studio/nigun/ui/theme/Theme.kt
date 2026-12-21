@@ -41,6 +41,8 @@ object C {
     val record get() = Color(colors.record)
     val onRecord get() = Color(colors.onRecord)
     val warn get() = Color(colors.warn)
+    /** text and glyphs on a sage (go / on) fill: dark ink on the light dark-theme sage, ivory on the deep light-theme sage */
+    val onSage get() = if (colors.dark) Color(colors.bg) else Color(colors.onRecord)
     val onTrack get() = Color(colors.onTrack)
     val track: List<Color> get() = colors.track.map { Color(it) }
     fun trackColor(i: Int) = Color(colors.track[Math.floorMod(i, colors.track.size)])

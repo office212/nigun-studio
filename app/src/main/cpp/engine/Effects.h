@@ -177,6 +177,14 @@ public:
     /** Gain reduction averaged over the last block (dB), for headroom measurements. */
     float meanGainReductionDb() const { return meanGrDb_; }
     static constexpr int kLook = 144;  // 3 ms lookahead (the audio is delayed 155 samples: 143 + the detector's 12)
+    /** Live playing (round 6): 1 ms (48 samples; the audio is delayed 59 samples instead of 155). Same
+     *  guarantee (nothing over the ceiling), a 1 ms gain ramp instead of 3 ms. Exports keep kLook. */
+    static constexpr int kLiveLook = 48;
+    /** Window length in samples (16..kLook); a change resets the limiter's state. */
+    void setLookahead(int samples);
+    int lookahead() const { return look_; }
+    /** Samples the limiter delays the audio by. */
+    int delaySamples() const { return look_ - 1 + kTaps / 2; }
     static constexpr int kOs = 8;      // detector oversampling
     static constexpr int kTaps = 24;   // per phase of the interpolator
 private:
@@ -191,6 +199,7 @@ private:
     float hold_[kLook] = {0};
     double holdSum_ = kLook;
     int64_t t_ = 0;
+    int look_ = kLook;
     float gain_ = 1.f;
     float slowGr_ = 0.f;
     float grDb_ = 0.f, meanGrDb_ = 0.f;

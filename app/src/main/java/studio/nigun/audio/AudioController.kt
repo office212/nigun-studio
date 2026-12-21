@@ -131,7 +131,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
 
     private fun ensureCreated() {
         if (created) return
-        NativeEngine.nativeCreate()
+        studio.nigun.StartupTrace.section("engine.create") { NativeEngine.nativeCreate() }
         // Sample packs: decoded once into a PCM cache on internal storage and mapped from there (a new
         // app build decodes again). After the first start every pack maps in about a millisecond, so all
         // of them are preloaded in the background, at low priority: a pack a track asks for goes first.
@@ -143,7 +143,7 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
             // only used when the cache cannot be written (packs then live in the heap)
             if (mi.totalMem > 0) NativeEngine.nativeSetSampleBudget(maxOf(256L shl 20, mi.totalMem / 8))
         }
-        NativeEngine.nativeInitAssets(context.assets, null)
+        studio.nigun.StartupTrace.section("engine.assets") { NativeEngine.nativeInitAssets(context.assets, null) }
         created = true
         registerCallbacks()
         preload(SampleSetIds.all, urgent = false)
@@ -166,6 +166,8 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
         var mask = 0
         for (id in packs) if (id in 1..31) {
             if (urgent) NativeEngine.nativeRequestSampleSet(id) else mask = mask or (1 shl id)
+        } else if (id in studio.nigun.audio.sampler.UserInstruments.FIRST_ID..studio.nigun.audio.sampler.UserInstruments.LAST_ID) {
+            NativeEngine.nativeRequestSampleSet(id)   // an instrument the player built: loads in milliseconds once decoded
         }
         if (mask != 0) NativeEngine.nativePreloadSampleSets(mask)
         pollLoadingSoon()
@@ -187,13 +189,24 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
             packs[id] = PackStatus(st[id], pr[id])
             if (st[id] == 1) { loading += id; sum += pr[id] }
         }
+        startupPack?.let { w -> if (w <= 0 || st.getOrElse(w) { 2 } == 2 || st.getOrElse(w) { 0 } < 0) { studio.nigun.StartupTrace.markMelodyReady(); startupPack = null } }
         val prev = _sampleLoading.value
         val first = loading.isNotEmpty() && (prev.firstDecode && prev.loading.any { it in loading } ||
             loading.any { !NativeEngine.nativeSampleSetCached(it) })
         val state = SampleLoadState(packs, loading, if (loading.isEmpty()) 1f else sum / loading.size, first)
         _sampleLoading.value = state
-        if (state.busy) pollLoadingSoon(100)
+        if (startupPack != null && studio.nigun.StartupTrace.sinceStart() > 120_000) startupPack = null   // stop watching (never loaded)
+        if (state.busy || startupPack != null) pollLoadingSoon(100)
         return state
+    }
+
+    @Volatile private var startupPack: Int? = null
+    /** Startup milestone: notes when sample pack [pack] (0 = a model, nothing to load) is ready to play (StartupTrace.melodyReadyMs). */
+    fun watchStartupPack(pack: Int) {
+        if (pack <= 0 || pack >= 32) { studio.nigun.StartupTrace.markMelodyReady(); return }
+        startupPack = pack
+        refreshLoading()
+        if (startupPack != null) pollLoadingSoon(20)
     }
 
     /** Android's onTrimMemory: packs no track uses are unloaded, the cold parts of the others dropped. */
@@ -211,8 +224,9 @@ class AudioController(private val context: Context, private val prefs: Prefs) {
     fun start(withInput: Boolean = inputEnabled) {
         ensureCreated()
         inputEnabled = withInput
-        val ok = NativeEngine.nativeStart(withInput, prefs.bufferBursts, 0)
+        val ok = studio.nigun.StartupTrace.section("engine.stream") { NativeEngine.nativeStart(withInput, prefs.bufferBursts, 0) }
         refreshInfo()
+        if (ok) studio.nigun.StartupTrace.markSoundReady()
         if (!ok) android.util.Log.e("Nigun", "audio stream failed to start")
     }
 

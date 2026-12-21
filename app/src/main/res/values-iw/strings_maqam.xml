@@ -20,7 +20,7 @@
     <string name="mq_play_phrase">משפט %1$d</string>
     <string name="mq_stop">עצור</string>
     <string name="mq_school">אסכולת כיוון</string>
-    <string name="mq_school_hint">הן מכוונות את התווים הניטרליים אחרת. הערכים המצריים והעיראקיים פחות ודאיים (ראו מקורות).</string>
+    <string name="mq_school_hint">הן מכוונות את התווים הניטרליים אחרת. הערכים המצריים והעיראקיים פחות ודאיים (ראה מקורות).</string>
     <string name="mq_fine">כיוון לפי האוזן</string>
     <string name="mq_fine_hint">להזיז דרגה כמה סנטים למעלה או למטה. נשמר עם השיר; אפשר לשמור ככיוון שלך ולהשתמש בו שוב.</string>
     <string name="mq_save_as">לשמור את הכיוון שלי</string>

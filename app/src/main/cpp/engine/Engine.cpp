@@ -132,6 +132,15 @@ uint32_t Engine::samplePacksInUse() const {
     return mask;
 }
 
+void Engine::samplePacksInUse(std::bitset<kMaxSampleSets>& out) const {
+    out.reset();
+    for (int s = 0; s < kMaxTracks; ++s) {
+        const int kind = (int)params_.track[s][TP_KIND].load(std::memory_order_relaxed);
+        const int id = (int)(params_.track[s][TP_SMP_SET].load(std::memory_order_relaxed) + 0.5f);
+        if ((kind == KIND_SAMPLED || kind == KIND_DRUMS) && id > 0 && id < kMaxSampleSets) out.set((size_t)id);
+    }
+}
+
 void Engine::collectGarbage() {
     Song* s;
     while (retiredSongs_.pop(s)) delete s;
@@ -170,7 +179,7 @@ void Engine::setMidiRecording(bool on) { pushCommand({EngineCommand::MidiRecord,
 void Engine::resetDsp() { pushCommand({EngineCommand::Reset}); }
 
 void Engine::live(const LiveEvent& e) {
-    std::lock_guard<std::mutex> lk(liveMutex_);
+    // lock-free (Mpsc): a key press never waits behind another thread posting a note
     live_.push(e);
 }
 

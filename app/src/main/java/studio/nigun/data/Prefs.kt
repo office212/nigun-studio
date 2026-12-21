@@ -33,6 +33,8 @@ class Prefs(context: Context) {
     var keyboardLayout: String get() = sp.getString("perform.kbLayout", "PIANO") ?: "PIANO"; set(v) = sp.edit().putString("perform.kbLayout", v).apply()
     /** Play screen bend wheel range in semitones at full throw (0.5 = a quarter tone) */
     var bendRange: Float get() = sp.getFloat("perform.bendRange", 2f); set(v) = sp.edit().putFloat("perform.bendRange", v).apply()
+    /** Live mode: the volume keys turn songs (next / previous) instead of the volume */
+    var liveVolumeKeys: Boolean get() = sp.getBoolean("live.volumeKeys", false); set(v) = sp.edit().putBoolean("live.volumeKeys", v).apply()
     var performScene: String? get() = sp.getString("perform.scene", null); set(v) = sp.edit().putString("perform.scene", v).apply()
     /** ornament-layer switches per rhythm (rhythm/RhythmLayers, JSON) */
     var rhythmLayers: String? get() = sp.getString("rhythm.layers", null); set(v) = sp.edit().putString("rhythm.layers", v).apply()
@@ -44,6 +46,12 @@ class Prefs(context: Context) {
     /** the player's chord mode on the Play screen (arranger ChordMode name); null = never chosen */
     var chordMode: String? get() = sp.getString("perform.chordMode", null); set(v) = sp.edit().putString("perform.chordMode", v).apply()
     /** chord buttons: a long press plays the chord only while held (true), or latches like a tap (false) */
+    /** the Play screen's band follows the player's energy and answers their phrases (round 6; on by default) */
+    var bandFollows: Boolean get() = sp.getBoolean("band.follows", true); set(v) = sp.edit().putBoolean("band.follows", v).apply()
+    /** round 6, the accompanist that listens: hears the melody while no band plays (on by default), may start the band itself (off), answers a taqsim (on) */
+    var listen: Boolean get() = sp.getBoolean("listen.on", true); set(v) = sp.edit().putBoolean("listen.on", v).apply()
+    var listenAuto: Boolean get() = sp.getBoolean("listen.auto", false); set(v) = sp.edit().putBoolean("listen.auto", v).apply()
+    var taqsimAnswers: Boolean get() = sp.getBoolean("listen.answers", true); set(v) = sp.edit().putBoolean("listen.answers", v).apply()
     var padMomentary: Boolean get() = sp.getBoolean("pad.momentary", true); set(v) = sp.edit().putBoolean("pad.momentary", v).apply()
     var onboardingDone: Boolean get() = sp.getBoolean("onboarding.done", false); set(v) = sp.edit().putBoolean("onboarding.done", v).apply()
     var favoriteStyles: Set<String> get() = sp.getStringSet("styles.fav", emptySet()) ?: emptySet(); set(v) = sp.edit().putStringSet("styles.fav", v).apply()
@@ -55,5 +63,11 @@ class Prefs(context: Context) {
     /** Output profile choice (audio/OutputProfile): "AUTO", "SPEAKER" or "HEADPHONES". */
     /** Touch curve for finger velocity (ui/instruments/TouchCurve): 0 soft, 1 normal, 2 hard. */
     var touchCurve: Int get() = sp.getInt("touch.curve", 1); set(v) = sp.edit().putInt("touch.curve", v).apply()
+    /** Play screen piano key size (ui/perform/KeySize name): COMFORT (wide keys, the default) or THREE_OCTAVES */
+    var keySize: String get() = sp.getString("perform.keySize", "COMFORT") ?: "COMFORT"; set(v) = sp.edit().putString("perform.keySize", v).apply()
+    /** the Play screen keyboard follows the hand (moves when an edge key is played) */
+    var keysFollow: Boolean get() = sp.getBoolean("perform.keysFollow", true); set(v) = sp.edit().putBoolean("perform.keysFollow", v).apply()
+    /** sliding a finger along the keys glides on instruments that play one note at a time */
+    var glide: Boolean get() = sp.getBoolean("perform.glide", true); set(v) = sp.edit().putBoolean("perform.glide", v).apply()
     var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
 }

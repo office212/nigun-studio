@@ -1,5 +1,70 @@
 # Changelog
 
+## Round 6: an oriental keyboard, a studio and an accompanist that listens
+
+Measured, not listened to; every claim below has a test or a file to hear (docs/audio/r6/). Nothing that
+existed was removed: `NothingRemovedTest` checks every preset, style, rhythm, maqam, scale and screen id of
+v0.1.19 (202 / 37 / 272 / 30 / 45 / 22, all present; 3 new screens).
+
+### The heart
+- **Sound:** oud model refitted, ney 2nd harmonic (tone filter), an 8 ms level glide that clicked fixed,
+  violin and kamancheh bodies; scene balance so the melody sits over the dabke band (`SceneBalanceTest`).
+  A/B of 56 sounds against v0.1.19 at −18 LUFS in docs/audio/r6-ab/; ranking in docs/SOUND_RANKING.md;
+  the new source search (university archives, CompMusic) and why each source was rejected in
+  docs/SAMPLE_SOURCES.md §8.
+- **Recorded drums answer the touch:** a light tap and a firm strike on the darbuka were 3 dB apart, now
+  13.3 dB; every recorded drum 11.7–13.5 dB (`SamplePackTest`, `DrawnInstrumentVelocityTest`).
+- **Playing feel:** lock-free note queue to the audio thread, a 1 ms live limiter look-ahead, a glide
+  switch, bigger keys by default (landscape ~9.7 mm, portrait 8.7 mm; "More keys" for the old range),
+  the keyboard follows the hand, an octave drag strip; the melody fader is audible to its top (+6 dB).
+- **A band that breathes:** it hears the player (slot 55): energy follows the playing, fills answer a
+  phrase, runs, per-bar alternates, the takht plays heterophony with the melody, four kinds of endings;
+  modulations go through a drone bridge (`BandListensTest`, demos hasidic-wedding, dabke, takht).
+  The style similarity table is still 0 too-close pairs.
+
+### The crazy part
+- **Hum → song:** a hum or a recording becomes notes with quarter tones (YIN/pYIN pitch tracker in the
+  engine), tempo and maqam, then a Hasidic or Mizrahi song with a band, editable and exportable
+  (`HumToSongTest`, real CC0 hum included; hum-to-song-*.mp3).
+- **The accompanist that listens:** detects the maqam/scale, tempo and phrases while you play; starts the
+  band; taqsim mode with a drone and a qanun answering at phrase ends (`ListenerMatrixTest`,
+  `ListenerPlayTest`; taqsim-with-companion.mp3, listener-starts-band.mp3).
+- **Live wedding mode:** one stage screen, 8 registration memories per song, setlists that survive a
+  restart and travel in backups, songs one into the next without silence (bridge, fill or ending →
+  intro), keep-screen-on, Bluetooth page turner. Measured: a 3-song evening, longest silence 0 ms
+  (`WeddingEveningTest`; wedding-evening.mp3).
+- **My instruments:** record any sound → a sliced, tuned, layered instrument that plays the whole range
+  with quarter tones; up to 64 own instruments (my-instrument.mp3).
+- **Tradition-aware composer:** taqsim path (modulation and return), longa and sama'i forms, freylekhs, a
+  slow nigun with breaths, "continue my phrase" (composer-*.mp3).
+- **Studio:** vocal pitch correction that respects the maqam, harmonies, clip editing (zoom/split/nudge),
+  automation lanes, one-tap mastering to a loudness target, WAV / stems / MIDI with quarter tones
+  (docs/STUDIO.md; studio-*.mp3).
+- **Camera and S Pen:** air-piano readiness diagnostics, early trigger, pen-drawn melodies and curves.
+
+### Product
+- **One look:** shared tokens, work panels and toolbars on the studio screens, Arabic maqam names next to
+  every maqam name, singular Hebrew throughout, Start/Stop translated (docs/VISUAL_IDENTITY.md).
+- **Speed:** startup trace in Settings, project read off the main thread, a baseline profile; 238 first
+  notes, none silent (`FirstNoteTest`); docs/PERFORMANCE.md §7–8. Not measured on an S25.
+- **Safe projects:** autosave fallback chain, version history (History), crash recovery (.broken kept),
+  backup / import of everything (never overwrites), newer project formats refused instead of damaged.
+
+### Test infrastructure and CI
+- Compose tests no longer hang when run after certain others in one JVM (a queued snapshot-apply message
+  is drained after every test); the harness resets engine slots between tests.
+- The CI image moved to Ubuntu 26.04. Its compiler built the pitch tracker so that the Viterbi pass chose
+  "unvoiced" for every frame (`PitchTrackerJniTest` measured it there: candidates present, 1 of 2228 frames
+  voiced). The offline analysis code (pitch tracker, vocal PSOLA) is now built without -ffast-math and
+  never lets a NaN into the path search; on CI 1998 of 2228 frames voiced, as here. The phone's engine is
+  built by the NDK's clang, which was not affected.
+- `NothingRemovedTest`: every preset, style, rhythm, maqam, scale and screen id of v0.1.19 still exists.
+- Install over v0.1.19: the CI APK carries the same release certificate (SHA-256 398d4870…258f) and a
+  higher versionCode, and the project file saved on a device by round 5's app opens and saves in this
+  version without losing a field (`ProjectSafetyTest`). The emulator could not complete the physical
+  install tonight (its system process was killed by Android's watchdog every few minutes under software
+  emulation), so that step was not done on Android itself.
+
 ## Round 5: quarter tones in the hands, chord buttons, landscape, rhythms that sound like themselves
 
 Measured, not listened to. Nothing that existed was removed (docs/FEATURES.md).

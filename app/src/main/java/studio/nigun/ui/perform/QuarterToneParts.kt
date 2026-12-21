@@ -98,7 +98,7 @@ internal fun QuarterToneButtons(vm: StudioViewModel, modifier: Modifier) {
                     Modifier.offset(x = whiteW * boundary - w / 2 - 1.dp).width(w).fillMaxHeight(0.54f),
                     String.format(btnDesc, if (hebrew) QuarterTones.NAMES_HE[k] else QuarterTones.NAMES_EN[k], stateNames[states[k]] ?: "")) { vm.perform.cycleQuarterTone(k) }
             }
-            Box(Modifier.align(Alignment.CenterEnd).width(resetW).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+            Box(Modifier.align(Alignment.CenterEnd).width(resetW).fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.small)
                 .background(if (changed) C.brass else C.surface2)
                 .clickable(role = Role.Button) { vm.perform.resetQuarterTones() }
                 .semantics { contentDescription = resetDesc }.testTag("qt.reset"), contentAlignment = Alignment.Center) {
@@ -243,6 +243,7 @@ private class LayoutTouch(val vm: StudioViewModel, val pc: Player, val q24: Bool
     val pressed = mutableStateMapOf<Int, Int>()                 // key id -> touches
     private val held = HashMap<Long, Pair<Int, Int>>()          // pointer -> (key id, MIDI note)
     private val startY = HashMap<Long, Float>()
+    private val lastStep = HashMap<Long, Long>()
     private fun noteFor(k: LayoutKey): Int = if (q24) vm.perform.quarterStepNote(k.id) else k.id
     private fun vel(k: LayoutKey, t: Tp) = strikeVelocity(0.32f + 0.68f * ((t.y - k.rect.top) / k.rect.height).coerceIn(0f, 1f), t)
     private fun press(k: LayoutKey) { pressed[k.id] = (pressed[k.id] ?: 0) + 1 }
@@ -251,7 +252,7 @@ private class LayoutTouch(val vm: StudioViewModel, val pc: Player, val q24: Bool
         val k = LayoutKeys.keyAt(keys, t.pos) ?: return
         val n = noteFor(k)
         pc.on(n, vel(k, t)); studio.nigun.audio.TouchLatency.noteSent(t.time)
-        held[t.id] = k.id to n; startY[t.id] = t.y; press(k)
+        held[t.id] = k.id to n; startY[t.id] = t.y; lastStep[t.id] = t.time; press(k)
     }
     fun move(t: Tp) {
         val (oldId, oldNote) = held[t.id] ?: return
@@ -263,13 +264,18 @@ private class LayoutTouch(val vm: StudioViewModel, val pc: Player, val q24: Bool
         }
         val n = noteFor(k)
         val v = vel(k, t)
-        if (pc.slideOn) { pc.on(n, v, tap = false); pc.off(oldNote) } else { pc.off(oldNote); pc.on(n, v) }
+        if (pc.slideOn) {
+            // legato glide, as long as the finger took to get here (the maqam's own steps, quarter tones included)
+            pc.sink.slide(ScrollKeyTouch.glideSeconds(t.time - (lastStep[t.id] ?: t.time)))
+            pc.on(n, v, tap = false); pc.off(oldNote)
+        } else { pc.off(oldNote); pc.on(n, v) }
+        lastStep[t.id] = t.time
         release(oldId); press(k)
         held[t.id] = k.id to n; startY[t.id] = t.y
     }
     fun up(t: Tp) {
         held.remove(t.id)?.let { (id, n) -> pc.off(n); release(id) }
-        startY.remove(t.id)
+        startY.remove(t.id); lastStep.remove(t.id)
         if (held.isEmpty()) pc.sink.vibrato(0f)
     }
 }
@@ -295,12 +301,12 @@ internal fun LayoutKeyboard(vm: StudioViewModel, pc: Player, layout: KeyboardLay
     kt.keys = keys
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val desc = if (q24) stringResource(R.string.kb_q24_desc)
-        else stringResource(R.string.kb_maqam_desc, p.maqam?.let { if (hebrew) it.nameHe else it.nameEn } ?: studio.nigun.ui.screens.scaleLabel(ctx, p))
+        else stringResource(R.string.kb_maqam_desc, p.maqam?.let { studio.nigun.ui.theme.Names.maqam(it, hebrew) } ?: studio.nigun.ui.screens.scaleLabel(ctx, p))
     val tonicWord = stringResource(R.string.kb_tonic)
     val ghammazWord = stringResource(R.string.kb_ghammaz)
     DisposableEffect(mp) { onDispose { mp.releaseAll() } }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Canvas(modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).testTag(if (q24) "perform.q24" else "perform.maqamKeys")
+        Canvas(modifier.fillMaxSize().clip(studio.nigun.ui.theme.Shapes.medium).testTag(if (q24) "perform.q24" else "perform.maqamKeys")
             .semantics { contentDescription = desc; stateDescription = keys.filter { it.inScale }.joinToString(" ") { it.name } }
             .onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }
             .multiTouch(kt, onDown = kt::down, onMove = { t, _ -> kt.move(t) }, onUp = kt::up)) {
@@ -390,11 +396,11 @@ internal fun BendRange(vm: StudioViewModel, modifier: Modifier) {
 
 @Composable
 private fun <T> SmallSegments(options: List<Pair<T, String>>, selected: T, title: String, tag: String, modifier: Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.height(40.dp).clip(RoundedCornerShape(10.dp)).background(C.wellColor).padding(3.dp)
+    Row(modifier.height(40.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor).padding(3.dp)
         .semantics { contentDescription = title }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
-            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(if (on) C.brass else Color.Transparent)
+            Box(Modifier.weight(1f).fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.small).background(if (on) C.brass else Color.Transparent)
                 .clickable(role = Role.RadioButton) { onSelect(v) }
                 .semantics { stateDescription = if (on) "selected" else "" }
                 .testTag("$tag.$v"), contentAlignment = Alignment.Center) {

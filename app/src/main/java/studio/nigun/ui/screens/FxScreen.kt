@@ -104,12 +104,16 @@ internal object EqCurve {
     )
 }
 
-private class EqBand(val f: TrackParam, val g: TrackParam, val q: TrackParam?, val label: Int, val color: Color)
+/**
+ * Band colours: the buttons take the theme's accent (readable on ivory and graphite); the curve's
+ * handles sit in the dark display well in both themes, so they keep the dark-theme hues there.
+ */
+private class EqBand(val f: TrackParam, val g: TrackParam, val q: TrackParam?, val label: Int, val well: Color, private val tone: () -> Color) { val color: Color get() = tone() }
 private val eqBands = listOf(
-    EqBand(TrackParam.EQ_LOW_F, TrackParam.EQ_LOW_G, null, R.string.fx_eq_low, Color(0xFFD9824B)),
-    EqBand(TrackParam.EQ_MID1_F, TrackParam.EQ_MID1_G, TrackParam.EQ_MID1_Q, R.string.fx_eq_mid1, Color(0xFFE8C547)),
-    EqBand(TrackParam.EQ_MID2_F, TrackParam.EQ_MID2_G, TrackParam.EQ_MID2_Q, R.string.fx_eq_mid2, Color(0xFF6FC98F)),
-    EqBand(TrackParam.EQ_HIGH_F, TrackParam.EQ_HIGH_G, null, R.string.fx_eq_high, Color(0xFF4FB3A9)),
+    EqBand(TrackParam.EQ_LOW_F, TrackParam.EQ_LOW_G, null, R.string.fx_eq_low, Color(studio.nigun.ui.theme.Palette.DARK.copper)) { C.copper },
+    EqBand(TrackParam.EQ_MID1_F, TrackParam.EQ_MID1_G, TrackParam.EQ_MID1_Q, R.string.fx_eq_mid1, Color(studio.nigun.ui.theme.Palette.DARK.warn)) { C.warn },
+    EqBand(TrackParam.EQ_MID2_F, TrackParam.EQ_MID2_G, TrackParam.EQ_MID2_Q, R.string.fx_eq_mid2, Color(studio.nigun.ui.theme.Palette.DARK.sage)) { C.sage },
+    EqBand(TrackParam.EQ_HIGH_F, TrackParam.EQ_HIGH_G, null, R.string.fx_eq_high, Color(studio.nigun.ui.theme.Palette.DARK.track[3])) { C.trackColor(3) },
 )
 
 @Composable
@@ -252,7 +256,7 @@ private fun EqGraph(vm: StudioViewModel, t: Track, on: Boolean, selected: Int, o
     val desc = stringResource(R.string.fx_eq_graph)
     val minF = 20f; val maxF = 20000f; val range = 18f
     Canvas(
-        Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(10.dp)).background(C.wellColor)
+        Modifier.fillMaxWidth().height(210.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor)
             .semantics { contentDescription = desc }
             .pointerInput(Unit) {
                 fun xOf(f: Float) = size.width * (log10(f / minF) / log10(maxF / minF))
@@ -321,7 +325,7 @@ private fun EqGraph(vm: StudioViewModel, t: Track, on: Boolean, selected: Int, o
         drawPath(path, curve, style = Stroke(if (on) 3f else 2f))
         eqBands.forEachIndexed { i, b ->
             val c = Offset(xOf(t.param(b.f)), yOf(t.param(b.g)))
-            drawCircle(if (on) b.color else b.color.copy(alpha = 0.45f), if (i == selected) 13f else 10f, c)
+            drawCircle(if (on) b.well else b.well.copy(alpha = 0.45f), if (i == selected) 13f else 10f, c)
             drawCircle(C.wellColor, if (i == selected) 5f else 4f, c)
             if (i == selected) drawCircle(C.text, 18f, c, style = Stroke(2f))
         }
@@ -332,7 +336,7 @@ private fun EqGraph(vm: StudioViewModel, t: Track, on: Boolean, selected: Int, o
 private fun AutomationCard(vm: StudioViewModel, t: Track) {
     MxCard(stringResource(R.string.automation)) {
         Text(stringResource(R.string.fx_automation_desc), color = C.text2, style = MaterialTheme.typography.bodySmall)
-        listOf(TrackParam.VOLUME_DB to R.string.auto_volume, TrackParam.PAN to R.string.auto_pan, TrackParam.FLT_FX_CUTOFF to R.string.auto_filter)
+        studio.nigun.edit.Automation.PARAMS.map { it to autoParamLabel(it) }
             .forEach { (param, label) ->
                 val lane = t.automation.firstOrNull { it.param == param.name }
                 val n = lane?.points?.size ?: 0

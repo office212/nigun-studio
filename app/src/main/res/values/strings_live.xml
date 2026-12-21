@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_title">Live</string>
+    <string name="live_exit">Exit</string>
+    <string name="live_exit_hint">Hold to leave the live mode</string>
+    <string name="live_exit_title">Leave the live mode?</string>
+    <string name="live_exit_text">The band stops. Your setlist and where you are in it are saved.</string>
+    <string name="live_stay">Stay</string>
+    <string name="live_leave">Leave</string>
+    <string name="live_now">Now</string>
+    <string name="live_next_label">Next</string>
+    <string name="live_next_song">Next song</string>
+    <string name="live_prev_song">Previous song</string>
+    <string name="live_end_of_list">End of the setlist</string>
+    <string name="live_going_bridge">Bridge into %1$s at the bar line</string>
+    <string name="live_going_fill">Fill into %1$s at the bar line</string>
+    <string name="live_going_ending">Ending, then the intro of %1$s</string>
+    <string name="live_setlist">Setlist</string>
+    <string name="live_memory">Memory %1$d</string>
+    <string name="live_memory_empty">Empty: tap to store the sound you have now</string>
+    <string name="live_memory_hint">Tap recalls without stopping the band; hold to store, rename or clear.</string>
+    <string name="live_store">Store the sound you have now here</string>
+    <string name="live_clear">Clear this memory</string>
+    <string name="live_rename">Rename</string>
+    <string name="live_name">Name</string>
+    <string name="live_add_current">Add a song: what is set now</string>
+    <string name="live_add_scene">Add a song from a scene</string>
+    <string name="live_new_setlist">New setlist</string>
+    <string name="live_rename_setlist">Rename setlist</string>
+    <string name="live_delete_setlist">Delete this setlist</string>
+    <string name="live_delete_setlist_q">Delete the setlist \"%1$s\"? Its songs and memories go with it (projects are not touched).</string>
+    <string name="live_transition">How the band goes into this song</string>
+    <string name="live_tr_auto">Auto: a drone bridge when the maqam or key changes, else a fill</string>
+    <string name="live_tr_fill">Fill and tempo ramp</string>
+    <string name="live_tr_ending">Ending, then intro</string>
+    <string name="live_tr_auto_short">Auto</string>
+    <string name="live_notes">Notes (key, tempo, cues)</string>
+    <string name="live_volume_keys">Volume keys turn songs</string>
+    <string name="live_volume_keys_hint">Up = next song, down = previous. A Bluetooth page turner (Page Down, arrows) always turns songs.</string>
+    <string name="live_move_up">Move up</string>
+    <string name="live_move_down">Move down</string>
+    <string name="live_drag">Drag to reorder</string>
+    <string name="live_no_songs">No songs yet: add one from a scene or from what is set now.</string>
+    <string name="live_song_n">Song %1$d of %2$d</string>
+    <string name="live_play_this">Go to this song</string>
+    <string name="live_battery">Battery %1$d%%</string>
+    <string name="live_battery_low">Battery %1$d%%: plug in</string>
+    <string name="live_hot">The phone is hot: give it air</string>
+    <string name="live_edit_song">Song</string>
+    <string name="home_live">Live wedding mode</string>
+    <string name="home_live_desc">Setlist, memories, songs one into the next without silence</string>
+    <string name="pf_live">Live mode</string>
+    <string name="pf_live_hint">One stage screen for a whole evening: setlist, eight memories per song, big buttons, the screen stays on.</string>
+</resources>

@@ -66,7 +66,7 @@ fun ChordTrackSheet(vm: StudioViewModel, onDismiss: () -> Unit) {
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxWidth(0.94f).heightIn(max = 620.dp).clip(RoundedCornerShape(18.dp)).background(C.surface).padding(12.dp).testTag("chords.sheet"),
+            Modifier.fillMaxWidth(0.94f).heightIn(max = 620.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).padding(12.dp).testTag("chords.sheet"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -60,7 +60,21 @@ object PlayLayoutS25 {
         assertTrue(!h.vm.perform.chordPadShown)
         snap("play-piano-full-keyboard")
         measure(rule, h, "$tag chord buttons hidden")
+        // round 6: three octaves on request (More, "Keys"), as round 5 had it
+        h.vm.perform.keySize = KeySize.THREE_OCTAVES
+        snap("play-piano-3oct-full-keyboard")
+        measure(rule, h, "$tag 3 octaves, chord buttons hidden")
         rule.onNodeWithTag("pf.padToggle").performClick()
+        snap("play-piano-3oct-chordpad")
+        measure(rule, h, "$tag 3 octaves, chord buttons shown")
+        h.vm.perform.keySize = KeySize.COMFORT
+        // a one-note-at-a-time instrument: the Glide switch beside the bend wheel
+        h.vm.perform.setMelodyPreset("violin.arabic")
+        rule.onNodeWithTag("pf.padToggle").performClick()
+        snap("play-violin-glide")
+        rule.onNodeWithTag("pf.glide").fetchSemanticsNode()
+        rule.onNodeWithTag("pf.padToggle").performClick()
+        h.vm.perform.setMelodyPreset("piano.grand")
         // the chord pad in a maqam (Arabic mode), then the maqam keyboard and the 24-tone keyboard
         rule.onNodeWithTag("scene.scene.rast").performClick(); rule.waitForIdle()
         snap("chordpad-rast")
@@ -87,9 +101,21 @@ object PlayLayoutS25 {
         println(String.format("  %s: keyboard %.0f x %.0f dp, %.1f white keys visible, white key %.1f dp = %.1f mm wide, %.0f mm tall",
             what, dp(rule, keys.width.toFloat()), dp(rule, keys.height.toFloat()), win.visible, whiteDp, whiteDp * MM_PER_DP, dp(rule, keys.height.toFloat()) * MM_PER_DP))
         val landscape = rule.onAllNodesWithTag("pf.layout.land").fetchSemanticsNodes().isNotEmpty()
-        if (!landscape) return
-        assertTrue("$what: at least three octaves (21 white keys), got ${win.visible}", win.visible >= 21f - 0.01f)
-        assertTrue("$what: white keys ≥ 30 dp, got $whiteDp", whiteDp >= 30f)
+        if (!landscape) {
+            // portrait, big keys: one octave or more at 8 mm or more
+            if (h.vm.perform.keySize == KeySize.COMFORT) assertTrue("$what: portrait big keys ${whiteDp * MM_PER_DP} mm", whiteDp * MM_PER_DP >= 8.0 && win.visible >= 7f)
+            return
+        }
+        // Round 6 (written reason for the changed expectation): landscape now defaults to big keys, at least
+        // 9 mm wide (round 5 had 5.5-6.5 mm keys and three octaves, which the user found too narrow to play);
+        // three octaves stay one tap away (More, "Keys") and keep round 5's check
+        if (h.vm.perform.keySize == KeySize.THREE_OCTAVES) {
+            assertTrue("$what: at least three octaves (21 white keys), got ${win.visible}", win.visible >= 21f - 0.01f)
+            assertTrue("$what: white keys ≥ 30 dp, got $whiteDp", whiteDp >= 30f)
+        } else {
+            assertTrue("$what: big keys at least 9 mm, got ${whiteDp * MM_PER_DP}", whiteDp * MM_PER_DP >= 9.0)
+            assertTrue("$what: at least ten white keys (about an octave and a half), got ${win.visible}", win.visible >= 10f)
+        }
         // the control strip: every target at least 48 dp high
         val strip = listOf("pf.tabs", "pf.search", "scene.scene.hasidic", "pf.instrument", "pf.style", "pf.tempoChip", "pf.varA", "pf.varB", "pf.varC", "pf.varD",
             "pf.fill", "pf.ending", "pf.start", "pf.record", "pf.more", "pf.octDown", "pf.octUp", "pf.padToggle", "pf.bend", "pf.sustain")
