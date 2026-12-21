@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hum_title">Hum a song</string>
-    <string name="hint_HUM">Hum or sing into the mic, or open a recording: the app finds the notes, quarter tones, tempo and maqam, then builds a song.</string>
+    <string name="hint_HUM">Hum, sing or open a recording: the app finds the notes, quarter tones, tempo and maqam, and builds a song.</string>
     <string name="home_hum">Hum a song</string>
     <string name="home_hum_desc">Hum a tune, get a song with a band, quarter tones kept</string>
     <string name="hum_intro">Hum or sing a melody (a few bars is enough). The app finds the notes, quarter tones included, the tempo and the maqam or scale, then dresses it as a Hasidic or Mizrahi song you can edit and export.</string>

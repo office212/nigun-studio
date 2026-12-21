@@ -62,7 +62,7 @@ fun TuningScreen(vm: StudioViewModel) {
             Text(stringResource(R.string.tuning_desc), color = C.text2, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(10.dp))
             // current scale summary + preview
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.panel).border(1.dp, C.rim, RoundedCornerShape(18.dp)).padding(14.dp)) {
+            Column(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.large).background(C.panel).border(1.dp, C.rim, studio.nigun.ui.theme.Shapes.large).padding(14.dp)) {
                 Text(NOTE_NAMES_SHARP[p.keyRoot] + centsMark(tuning[p.keyRoot]) + " " + scaleName(p.scale), style = MaterialTheme.typography.headlineSmall, color = C.text)
                 Text(degreeNames(p.scale, p.keyRoot, tuning).joinToString("  "), style = NumberStyle.copy(fontSize = 18.sp), color = C.brass)
                 if (p.customCents != null || (p.maqam != null && p.maqamOffsets[p.maqam!!.id] != null)) Pill(stringResource(R.string.tuning_custom_on), C.warn, Modifier.padding(top = 4.dp))
@@ -83,7 +83,7 @@ fun TuningScreen(vm: StudioViewModel) {
             // maqamat: search by Hebrew, Arabic or English name (and other spellings), grouped by family
             var query by remember { mutableStateOf("") }
             if (family == ScaleFamily.MAQAM) {
-                Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().height(48.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(query, { query = it }, Modifier.weight(1f).testTag("tuning.search"), singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.brass),
                         decorationBox = { inner -> if (query.isEmpty()) Text(stringResource(R.string.mq_search_hint), color = C.text2); inner() })
@@ -104,9 +104,9 @@ fun TuningScreen(vm: StudioViewModel) {
                 val on = s == p.scale
                 val root = if (s.family == ScaleFamily.WESTERN) p.keyRoot else s.defaultRoot
                 Column(
-                    Modifier.fillMaxWidth().padding(3.dp).heightIn(min = 72.dp).clip(RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().padding(3.dp).heightIn(min = 72.dp).clip(studio.nigun.ui.theme.Shapes.large)
                         .background(if (on) C.brass.copy(alpha = 0.18f) else C.surface2)
-                        .border(1.dp, if (on) C.brass else C.rim, RoundedCornerShape(14.dp))
+                        .border(1.dp, if (on) C.brass else C.rim, studio.nigun.ui.theme.Shapes.large)
                         .clickable(role = Role.RadioButton) {
                             vm.setCustomCents(null)
                             vm.setKey(if (s.family == ScaleFamily.WESTERN || s == p.scale) p.keyRoot else root, s)

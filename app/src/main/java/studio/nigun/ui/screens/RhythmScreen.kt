@@ -225,8 +225,8 @@ private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew
     val main = remember(r, variations[r.id], switches[r.id]) {
         studio.nigun.rhythm.RhythmLayers.resolve(r, r.mains.firstOrNull { it.label == variations[r.id] } ?: r.main) }
     Column(
-        Modifier.fillMaxWidth().panel(12.dp)
-            .then(if (previewing) Modifier.border(2.dp, C.brass, RoundedCornerShape(12.dp)) else Modifier)
+        Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rMedium)
+            .then(if (previewing) Modifier.border(2.dp, C.brass, studio.nigun.ui.theme.Shapes.medium) else Modifier)
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { ctl.expandedId.value = if (expanded) null else r.id }.padding(6.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -236,11 +236,8 @@ private fun RhythmRow(vm: StudioViewModel, ctl: RhythmPreview, r: Rhythm, hebrew
             ) { ctl.toggle(r, main) }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(r.name(hebrew), color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (hebrew) r.en else r.he, Modifier.weight(1f, fill = false), color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    r.arabic?.let { Text(it, color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
-                }
+                Text(studio.nigun.ui.theme.Names.withArabic(r.name(hebrew), r.arabic), color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (hebrew) r.en else r.he, color = C.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 3.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Pill(r.style.label(hebrew), C.text2)
                     Pill(r.meter, C.brass)
@@ -363,7 +360,7 @@ fun PatternThumb(r: Rhythm, part: RhythmPart, modifier: Modifier = Modifier, det
     val colors = listOf(C.brass, C.copper, C.sage, C.text2)
     val beat = (r.stepsPerBar / (if (r.den == 8 && r.num % 3 == 0) r.num / 3 else r.num).coerceAtLeast(1)).coerceAtLeast(1)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(C.surface2).semantics { contentDescription = r.meter }) {
+        Canvas(modifier.clip(studio.nigun.ui.theme.Shapes.small).background(C.surface2).semantics { contentDescription = r.meter }) {
             val n = part.steps
             val cw = size.width / n
             val rows = maxOf(1, lanes.size)

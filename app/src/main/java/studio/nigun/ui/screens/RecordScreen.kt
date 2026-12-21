@@ -148,7 +148,7 @@ fun RecordScreen(vm: StudioViewModel) {
             val takes = p.tracks.flatMap { t -> t.clips.map { t to it } }.sortedByDescending { it.second.start }.take(8)
             if (takes.isEmpty()) Text(stringResource(R.string.rec_no_takes), color = C.text2)
             takes.forEach { (t, c) ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.selectClip(t.id, c.id); vm.tab(Screen.EDIT) }.padding(8.dp),
+                Row(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).clickable { vm.selectClip(t.id, c.id); vm.tab(Screen.EDIT) }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     GlyphIcon(if (c.kind == ClipKind.AUDIO) Glyph.WAVE else Glyph.KEYS, C.trackColor(t.color), size = 20.dp)
                     Spacer(Modifier.width(8.dp))

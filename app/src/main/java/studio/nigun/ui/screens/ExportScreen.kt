@@ -160,7 +160,7 @@ fun ExportScreen(vm: StudioViewModel) {
 private fun KindRow(k: ExportKind, sel: ExportKind, title: Int, desc: Int, onSelect: (ExportKind) -> Unit) {
     val on = k == sel
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(10.dp)).background(if (on) C.surface3 else C.surface)
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(if (on) C.surface3 else C.surface)
             .clickable(role = Role.RadioButton) { onSelect(k) }.semantics { selected = on }.padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -333,7 +333,7 @@ private fun StatusPill(text: String, modifier: Modifier = Modifier, onClick: (()
 private fun CalibrationGuide(s: AirSnapshot, modifier: Modifier) {
     val info = s.calibInfo
     val ring = C.brass
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xCC101214)).padding(14.dp).widthIn(max = 320.dp),
+    Column(modifier.clip(studio.nigun.ui.theme.Shapes.large).background(Color(0xCC101214)).padding(14.dp).widthIn(max = 320.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {

@@ -57,7 +57,7 @@ fun ContinuePhraseSheet(vm: StudioViewModel) {
     val scope = rememberCoroutineScope()
     fun dismiss() { ContinuePhrase.request.value = null }
     Dialog(onDismissRequest = ::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth(0.94f).heightIn(max = 640.dp).clip(RoundedCornerShape(18.dp)).background(C.surface).padding(12.dp).testTag("cont.sheet"),
+        Column(Modifier.fillMaxWidth(0.94f).heightIn(max = 640.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).padding(12.dp).testTag("cont.sheet"),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.cont_title), Modifier.weight(1f), color = C.text, style = MaterialTheme.typography.titleLarge)
@@ -76,7 +76,7 @@ fun ContinuePhraseSheet(vm: StudioViewModel) {
                         .forEach { (e, l) -> StudioButton(Modifier.testTag("cont.end.${e.name}"), label = stringResource(l), active = ending == e) { ending = e } }
                 }
                 options.forEachIndexed { i, s ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.surface2).padding(8.dp).testTag("cont.opt.$i")) {
+                    Column(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(8.dp).testTag("cont.opt.$i")) {
                         val endLabel = stringResource(if (s.ending == Continuation.Ending.TONIC) R.string.cont_end_tonic else R.string.cont_end_ghammaz)
                         Text(stringResource(R.string.cont_option, i + 1, s.seed.toString(), endLabel), color = C.text, style = MaterialTheme.typography.labelLarge)
                         Contour(phrase, s.notes, Modifier.fillMaxWidth().height(56.dp).padding(vertical = 4.dp))

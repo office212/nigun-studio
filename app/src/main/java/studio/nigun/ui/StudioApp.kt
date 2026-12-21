@@ -165,7 +165,7 @@ private fun BottomNav(current: Screen, onTab: (Screen) -> Unit) {
             val on = t.screen == active
             val label = stringResource(t.label)
             Column(
-                Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).heightIn(min = 56.dp).clip(studio.nigun.ui.theme.Shapes.medium)
                     .clickable(role = Role.Tab) { onTab(t.screen) }.semantics { selected = on; contentDescription = label },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
@@ -206,7 +206,7 @@ private fun StudioSwitcher(current: Screen, onPick: (Screen) -> Unit) {
             val on = s == active
             val label = stringResource(l)
             Box(
-                Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) C.surface3 else Color.Transparent)
+                Modifier.weight(1f).heightIn(min = 40.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(if (on) C.surface3 else Color.Transparent)
                     .clickable(role = Role.Tab) { onPick(s) }.semantics { selected = on; contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) { Text(label, color = if (on) C.brass else C.text2, style = MaterialTheme.typography.labelLarge, maxLines = 1) }

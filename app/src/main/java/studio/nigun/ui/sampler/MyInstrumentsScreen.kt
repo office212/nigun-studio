@@ -150,7 +150,7 @@ private fun InstrumentList(vm: StudioViewModel, hebrew: Boolean) {
     val visible = list.filter { !it.hidden }
     if (visible.isEmpty()) Text(stringResource(R.string.mi_empty), color = C.text3, style = MaterialTheme.typography.bodyMedium)
     visible.forEach { u ->
-        Column(Modifier.fillMaxWidth().panel(14.dp).padding(12.dp).testTag("mi.item.${u.uid}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rLarge).padding(12.dp).testTag("mi.item.${u.uid}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 InstrumentArt(u.look, Modifier.size(56.dp))
                 Spacer(Modifier.width(10.dp))
@@ -203,9 +203,9 @@ private fun HowStep(vm: StudioViewModel) {
 
 @Composable
 private fun ModeCard(glyph: Glyph, title: Int, sub: Int, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 96.dp).clip(RoundedCornerShape(18.dp)).background(C.panel).border(1.dp, C.rim, RoundedCornerShape(18.dp))
+    Row(Modifier.fillMaxWidth().heightIn(min = 96.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.panel).border(1.dp, C.rim, studio.nigun.ui.theme.Shapes.large)
         .clickable(role = Role.Button) { onClick() }.padding(14.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(C.brass.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { GlyphIcon(glyph, C.brass, size = 28.dp) }
+        Box(Modifier.size(52.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.brass.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { GlyphIcon(glyph, C.brass, size = 28.dp) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), color = C.text, style = MaterialTheme.typography.titleMedium)
@@ -235,7 +235,7 @@ private fun PlanStep(vm: StudioViewModel) {
 
 @Composable
 private fun NoteStepper(label: String, note: Int, tag: String, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().panel(12.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rMedium).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = C.text2, style = MaterialTheme.typography.labelLarge)
         StudioButton(label = "−12", description = "$label −12") { onChange(note - 12) }
         Spacer(Modifier.width(4.dp))
@@ -286,7 +286,7 @@ private fun TakesStep(vm: StudioViewModel) {
     }
     if (guided) {
         val total = s.plan.size
-        Column(Modifier.fillMaxWidth().panel(18.dp).padding(16.dp).testTag("mi.prompt"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rLarge).padding(16.dp).testTag("mi.prompt"), horizontalAlignment = Alignment.CenterHorizontally) {
             if (prompt != null) {
                 Text(stringResource(R.string.mi_take_of, s.promptIndex() + 1, total), color = C.text2, style = MaterialTheme.typography.labelLarge)
                 Text(stringResource(R.string.mi_play_this, InstrumentBuilder.name(prompt.first), dynName(prompt.second, s.dynamics)),
@@ -313,7 +313,7 @@ private fun TakesStep(vm: StudioViewModel) {
     // the takes so far
     if (BuildFlow.takes.isNotEmpty()) SectionTitle(stringResource(R.string.mi_takes))
     BuildFlow.takes.forEachIndexed { i, t ->
-        Row(Modifier.fillMaxWidth().panel(10.dp).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rMedium).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", color = C.text3, style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.width(10.dp))
             Text((t.prompt?.let { InstrumentBuilder.name(it) + " · " + dynName(t.dynamic ?: 0, s.dynamics) + " · " } ?: "") + "%.1f s".format(t.seconds) + " · " + t.source,
@@ -375,7 +375,7 @@ private fun ResultStep(vm: StudioViewModel) {
         if (pk.isNotEmpty() && total > 0) TakeView(pk, total, slices, Modifier.fillMaxWidth().height(if (BuildFlow.peaks.size > 4) 48.dp else 84.dp))
     }
     // the notes
-    Column(Modifier.fillMaxWidth().panel(12.dp).padding(10.dp).testTag("mi.slices"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rMedium).padding(10.dp).testTag("mi.slices"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         r.slices.sortedWith(compareBy({ it.root }, { it.layer }, { it.rr })).forEach { sl ->
             Row {
                 Text(sl.noteName, Modifier.width(96.dp), color = C.text, style = MaterialTheme.typography.bodyMedium)
@@ -400,7 +400,7 @@ private fun ResultStep(vm: StudioViewModel) {
         }
     }
     Text(stringResource(R.string.mi_name), color = C.text2, style = MaterialTheme.typography.labelLarge)
-    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
         BasicTextField(BuildFlow.name, { BuildFlow.name = it.take(40) }, Modifier.fillMaxWidth().testTag("mi.name"), singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = SolidColor(C.brass))
     }
@@ -428,7 +428,7 @@ private fun ResultStep(vm: StudioViewModel) {
 @Composable
 fun TakeView(peaks: FloatArray, frames: Long, slices: List<InstrumentBuilder.Slice>, modifier: Modifier) {
     val wave = C.text2; val sl = C.brass; val loop = C.sage; val bg = C.surface2
-    Canvas(modifier.clip(RoundedCornerShape(10.dp)).background(bg)) {
+    Canvas(modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(bg)) {
         val w = size.width; val h = size.height
         val top = peaks.maxOrNull()?.coerceAtLeast(1e-4f) ?: 1f
         fun x(f: Int) = (f.toDouble() / frames * w).toFloat()
@@ -451,7 +451,7 @@ fun TakeView(peaks: FloatArray, frames: Long, slices: List<InstrumentBuilder.Sli
 @Composable
 private fun SavedStep(vm: StudioViewModel) {
     val u = BuildFlow.saved ?: run { BuildFlow.step = BuildFlow.Step.LIST; return }
-    Column(Modifier.fillMaxWidth().panel(18.dp).padding(16.dp).testTag("mi.saved"), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rLarge).padding(16.dp).testTag("mi.saved"), horizontalAlignment = Alignment.CenterHorizontally) {
         InstrumentArt(u.look, Modifier.size(96.dp))
         Text(stringResource(R.string.mi_saved, u.name), color = C.brass, style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.mi_range, InstrumentBuilder.name(u.lowKey), InstrumentBuilder.name(u.highKey)), color = C.text2, style = MaterialTheme.typography.bodySmall)

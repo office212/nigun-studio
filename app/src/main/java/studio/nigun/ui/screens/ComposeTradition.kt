@@ -54,7 +54,7 @@ fun TraditionPanel(vm: StudioViewModel) {
             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).background(C.surface).padding(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface).padding(10.dp)) {
         Text(stringResource(explainRes(f)), color = C.text, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.trad_source, stringResource(certRes(f))), color = C.text3, style = MaterialTheme.typography.bodySmall)
@@ -98,7 +98,7 @@ fun TraditionPanel(vm: StudioViewModel) {
     // what will be written: the piece itself, from this seed
     val piece = remember(spec) { Tradition.piece(spec) }
     SectionTitle(stringResource(R.string.trad_plan))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.surface).padding(10.dp).testTag("trad.plan"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface).padding(10.dp).testTag("trad.plan"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         planLines(piece, h).forEach { Text(it, color = C.text, style = MaterialTheme.typography.bodySmall) }
     }
     Spacer(Modifier.height(8.dp))
@@ -138,7 +138,7 @@ internal fun planLines(pc: FormPiece, h: Boolean): List<String> {
     val lines = pc.sections.map { s ->
         if (s.kind == "khana") khana++
         val m = TakhtMaqam.byId(s.maqamId)
-        val maqam = m?.let { if (h) it.nameHe else it.nameEn }
+        val maqam = m?.let { studio.nigun.ui.theme.Names.maqam(it, h) }
         val name = sectionName(s, khana, h, maqam)
         val len = s.endTick - s.startTick
         val size = if (pc.form == ComposerForm.TAQSIM) "%.0f %s".format(len * secPerTick, if (h) "שנ'" else "s")

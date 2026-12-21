@@ -111,9 +111,9 @@ fun HomeScreen(vm: StudioViewModel) {
             projects.take(8).forEach { s ->
                 val current = s.id == p.id
                 Column(
-                    Modifier.width(176.dp).heightIn(min = 96.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.width(176.dp).heightIn(min = 96.dp).clip(studio.nigun.ui.theme.Shapes.large)
                         .background(if (current) Brush.verticalGradient(listOf(C.brass.copy(alpha = 0.22f), C.surface)) else C.panel)
-                        .border(1.dp, if (current) C.brass.copy(alpha = 0.5f) else C.rim, RoundedCornerShape(16.dp))
+                        .border(1.dp, if (current) C.brass.copy(alpha = 0.5f) else C.rim, studio.nigun.ui.theme.Shapes.large)
                         .clickable(role = Role.Button) { vm.openProject(s.id) }.padding(12.dp),
                 ) {
                     Text(s.name, color = C.text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -247,11 +247,11 @@ private fun QuickTiles(vm: StudioViewModel, columns: Int) {
     FlowRowCompat(tiles.size, minCell = 168.dp) { i ->
         val t = tiles[i]
         Row(
-            Modifier.fillMaxWidth().padding(4.dp).heightIn(min = 84.dp).clip(RoundedCornerShape(18.dp)).background(C.panel)
-                .border(1.dp, C.rim, RoundedCornerShape(18.dp)).clickable(role = Role.Button) { t.action() }.padding(12.dp),
+            Modifier.fillMaxWidth().padding(4.dp).heightIn(min = 84.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.panel)
+                .border(1.dp, C.rim, studio.nigun.ui.theme.Shapes.large).clickable(role = Role.Button) { t.action() }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(t.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(42.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(t.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                 GlyphIcon(t.glyph, t.accent, size = 24.dp)
             }
             Spacer(Modifier.width(10.dp))
@@ -267,11 +267,11 @@ private fun QuickTiles(vm: StudioViewModel, columns: Int) {
 fun InstrumentCard(pr: Preset, hebrew: Boolean, size: Dp = 132.dp, onClick: () -> Unit) {
     val name = pr.name(hebrew)
     Column(
-        Modifier.width(size).clip(RoundedCornerShape(18.dp)).background(C.panel).border(1.dp, C.rim, RoundedCornerShape(18.dp))
+        Modifier.width(size).clip(studio.nigun.ui.theme.Shapes.large).background(C.panel).border(1.dp, C.rim, studio.nigun.ui.theme.Shapes.large)
             .clickable(role = Role.Button) { onClick() }.semantics { contentDescription = name }.padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.1f).clip(RoundedCornerShape(12.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(1.1f).clip(studio.nigun.ui.theme.Shapes.medium)
             .background(Brush.radialGradient(listOf(C.brass.copy(alpha = 0.14f), Color.Transparent))), contentAlignment = Alignment.Center) {
             InstrumentArt(pr.instrumentId, Modifier.fillMaxSize().padding(6.dp))
         }

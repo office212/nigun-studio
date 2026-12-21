@@ -115,7 +115,7 @@ fun LiveScreen(vm: StudioViewModel) {
 private fun ExitQuestion(onStay: () -> Unit, onLeave: () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = onStay)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onStay).testTag("live.exit.question"), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(18.dp)).background(C.surface).clickable(enabled = false) {}.padding(18.dp),
+        Column(Modifier.widthIn(max = 420.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).clickable(enabled = false) {}.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.live_exit_title), color = C.text, style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.live_exit_text), color = C.text2, style = MaterialTheme.typography.bodyMedium)
@@ -190,7 +190,7 @@ private fun LivePortrait(vm: StudioViewModel, pc: Player, arr: studio.nigun.arra
 private fun LiveKeys(vm: StudioViewModel, pc: Player, arr: studio.nigun.arranger.ArrangerUi, landscape: Boolean, modifier: Modifier) {
     val chordZone = arr.chordMode != ChordMode.OFF
     val layout = vm.perform.keyboardLayout
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(10.dp))) {
+    BoxWithConstraints(modifier.clip(studio.nigun.ui.theme.Shapes.medium)) {
         if (layout == KeyboardLayout.PIANO) {
             val kbWidth = maxWidth
             val whites = KeySize.whites(vm.perform.keySize, kbWidth.value, landscape)
@@ -209,7 +209,7 @@ private fun ExitButton(modifier: Modifier, onExit: () -> Unit) {
     val hint = stringResource(R.string.live_exit_hint)
     // a long press: a stray touch at the edge of the screen never leaves the stage
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).panel(12.dp)
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium)
             .combinedClickable(role = Role.Button, onClick = {}, onLongClick = onExit)
             .semantics { contentDescription = hint }.testTag("live.exit"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -223,7 +223,7 @@ private fun ExitButton(modifier: Modifier, onExit: () -> Unit) {
 private fun SetlistButton(modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(R.string.live_setlist)
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).panel(12.dp).clickable(role = Role.Button) { onClick() }
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }.testTag("live.setlist"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -241,7 +241,7 @@ private fun SongStrip(vm: StudioViewModel, hebrew: Boolean, modifier: Modifier, 
     val going = live.goingTo?.let { live.songs.getOrNull(it) }
     // "previous" points back in the reading direction (right in Hebrew)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Row(modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(C.surface).border(1.dp, C.rim, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp),
+    Row(modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface).border(1.dp, C.rim, studio.nigun.ui.theme.Shapes.medium).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StudioButton(Modifier.size(48.dp, 52.dp).graphicsLayer { if (rtl) scaleX = -1f }.testTag("live.prev"), glyph = Glyph.BACK, description = stringResource(R.string.live_prev_song), enabled = live.songIndex > 0) { live.previous() }
         Column(Modifier.weight(1.4f)) {
@@ -270,7 +270,7 @@ private fun NextButton(vm: StudioViewModel, modifier: Modifier) {
     val enabled = live.nextSong != null
     val label = stringResource(R.string.live_next_song)
     Box(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.large)
             .background(if (enabled) Brush.verticalGradient(listOf(C.brass, C.copper)) else Brush.verticalGradient(listOf(C.surface2, C.surface2)))
             .clickable(enabled = enabled, role = Role.Button) { live.next() }
             .semantics { contentDescription = label }.testTag("live.next"),
@@ -289,16 +289,17 @@ private fun StartStop(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi
     val on = arr.running != 0
     val label = stringResource(if (on) R.string.pf_stop else R.string.pf_start)
     Box(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.large)
             .background(Brush.verticalGradient(if (on) listOf(C.record, C.record.copy(alpha = 0.8f)) else listOf(C.sage, C.sage.copy(alpha = 0.8f))))
             .clickable(role = Role.Button) { if (on) vm.perform.stop(ending = false) else vm.perform.start(intro = true) }
             .semantics { contentDescription = label }.testTag("live.start"),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphIcon(if (on) Glyph.STOP else Glyph.PLAY, Color.White, size = 26.dp)
+            val ink = if (on) C.onRecord else C.onSage
+            GlyphIcon(if (on) Glyph.STOP else Glyph.PLAY, ink, size = 26.dp)
             Spacer(Modifier.width(6.dp))
-            FitText(label, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            FitText(label, color = ink, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         }
     }
 }
@@ -318,9 +319,9 @@ private fun MemoryButtons(vm: StudioViewModel, hebrew: Boolean, modifier: Modifi
                 val on = live.memory == i && r != null
                 val desc = if (r == null) stringResource(R.string.live_memory_empty) else stringResource(R.string.live_memory, i + 1) + ": " + r.name
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                    Modifier.weight(1f).fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium)
                         .background(when { on -> C.brass; r != null -> C.surface2; else -> C.surface })
-                        .border(1.dp, if (on) C.brass else C.outline.copy(alpha = if (r != null) 0.5f else 0.25f), RoundedCornerShape(10.dp))
+                        .border(1.dp, if (on) C.brass else C.outline.copy(alpha = if (r != null) 0.5f else 0.25f), studio.nigun.ui.theme.Shapes.medium)
                         .combinedClickable(role = Role.Button, enabled = live.song != null, onClick = { if (r != null) live.recall(i) else live.store(i) }, onLongClick = { onMenu(i) })
                         .semantics { contentDescription = desc; stateDescription = if (on) "on" else "" }.testTag("live.mem$i").padding(horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -356,7 +357,7 @@ private fun Sections(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi,
 private fun SecButton(label: String, now: Boolean, queued: Boolean, modifier: Modifier, description: String = label, onClick: () -> Unit) {
     val bg = when { now -> C.brass; queued -> C.brass.copy(alpha = 0.35f); else -> C.surface2 }
     Box(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(bg).border(1.dp, if (queued) C.brass else C.outline.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).background(bg).border(1.dp, if (queued) C.brass else C.outline.copy(alpha = 0.4f), studio.nigun.ui.theme.Shapes.medium)
             .clickable(role = Role.Button) { onClick() }.semantics { contentDescription = description; stateDescription = if (now) "playing" else if (queued) "next" else "" },
         contentAlignment = Alignment.Center,
     ) { FitText(label, color = if (now) C.onBrass else C.text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), minScale = 0.6f) }
@@ -365,7 +366,7 @@ private fun SecButton(label: String, now: Boolean, queued: Boolean, modifier: Mo
 @Composable
 private fun TempoBox(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi, modifier: Modifier) {
     val bpm = arr.tempo
-    Row(modifier.clip(RoundedCornerShape(12.dp)).panel(12.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         StudioButton(Modifier.size(44.dp), label = "−", description = stringResource(R.string.pf_tempo_down)) { vm.perform.setTempo(bpm - 2) }
         Text("$bpm", Modifier.weight(1f).testTag("live.tempo"), color = C.text, style = NumberStyle.copy(fontSize = 20.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         StudioButton(Modifier.size(44.dp), label = "+", description = stringResource(R.string.pf_tempo_up)) { vm.perform.setTempo(bpm + 2) }
@@ -401,7 +402,7 @@ private fun StatusChip(modifier: Modifier) {
         else -> stringResource(R.string.live_battery, battery)
     }
     if (text.isEmpty()) { Spacer(modifier); return }
-    Box(modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (hot || low) C.warn.copy(alpha = 0.25f) else C.surface).padding(horizontal = 6.dp).testTag("live.status"),
+    Box(modifier.height(44.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(if (hot || low) C.warn.copy(alpha = 0.25f) else C.surface).padding(horizontal = 6.dp).testTag("live.status"),
         contentAlignment = Alignment.Center) {
         FitText(text, color = if (hot || low) C.warn else C.text2, style = MaterialTheme.typography.labelMedium, minScale = 0.6f)
     }

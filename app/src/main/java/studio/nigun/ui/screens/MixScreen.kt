@@ -67,13 +67,8 @@ internal fun MxHeader(vm: StudioViewModel, title: String, back: Boolean = true, 
 /** Raised card with a title. */
 @Composable
 internal fun MxCard(title: String?, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().panel(14.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
-        if (title != null) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), color = C.text, style = MaterialTheme.typography.titleMedium, maxLines = 2)
-            trailing()
-        }
-        content()
-    }
+    // one work-panel look for every settings / FX / recording block
+    studio.nigun.ui.components.WorkPanel(title, modifier, trailing, content = content)
 }
 
 /** Compact on/off pill switch for card headers (48dp touch target). */
@@ -342,7 +337,7 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
     }
 
     if (wide) {
-        Column(Modifier.width(150.dp).height(height).panel(12.dp).padding(6.dp).verticalScroll(rememberScrollState()),
+        Column(Modifier.width(150.dp).height(height).panel(studio.nigun.ui.theme.Dim.rMedium).padding(6.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally) {
             name()
             val fh = (height - 22.dp - 48.dp - 18.dp - 36.dp).coerceIn(150.dp, 420.dp)
@@ -353,7 +348,7 @@ private fun ChannelStrip(vm: StudioViewModel, t: Track, meters: LiveMeters, wide
             msRow()
         }
     } else {
-        Column(Modifier.width(96.dp).panel(12.dp).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(Modifier.width(96.dp).panel(studio.nigun.ui.theme.Dim.rMedium).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             name(); fxButton(); knobs(); grText(); faderBlock(240.dp); msRow()
         }
@@ -367,8 +362,8 @@ private fun MasterStrip(vm: StudioViewModel, p: Project, meters: LiveMeters, wid
         // Always a bounded height: in portrait this strip sits inside a vertically scrolling page, and
         // an unbounded verticalScroll inside it crashed the Mix screen on phones held upright.
         Modifier.width(if (wide) 110.dp else 104.dp).height(height)
-            .clip(RoundedCornerShape(12.dp)).background(Brush.verticalGradient(listOf(C.brass.copy(alpha = 0.16f), C.surface)))
-            .border(1.dp, C.brass.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+            .clip(studio.nigun.ui.theme.Shapes.medium).background(Brush.verticalGradient(listOf(C.brass.copy(alpha = 0.16f), C.surface)))
+            .border(1.dp, C.brass.copy(alpha = 0.35f), studio.nigun.ui.theme.Shapes.medium)
             .padding(6.dp).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -525,7 +520,7 @@ internal fun SpectrumView(meters: LiveMeters, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.mx_spectrum)
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
     val labelStyle = NumberStyle.copy(fontSize = 11.sp, color = C.text2)
-    Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(C.wellColor).semantics { contentDescription = label }) {
+    Canvas(modifier.clip(studio.nigun.ui.theme.Shapes.small).background(C.wellColor).semantics { contentDescription = label }) {
         meters.frame
         val w = size.width; val h = size.height
         fun x(f: Float): Float = w * (log10(f / 20f) / 3f).coerceIn(0f, 1f)   // frequency axes read left to right in both languages

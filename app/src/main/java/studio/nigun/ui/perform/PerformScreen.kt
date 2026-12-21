@@ -194,7 +194,7 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
                     if (chordZone && !padShown && vm.perform.keyboardLayout == KeyboardLayout.PIANO) {
                         val left = remember { KeyWindow() }
                         LaunchedEffect(arr.split, left.visible) { left.first = (Piano88.whiteIndex(arr.split - 1) + 1 - left.visible).coerceIn(0f, left.maxFirst) }
-                        Box(Modifier.fillMaxWidth().weight(0.8f).clip(RoundedCornerShape(10.dp))) {
+                        Box(Modifier.fillMaxWidth().weight(0.8f).clip(studio.nigun.ui.theme.Shapes.medium)) {
                             ScrollKeyboard(ctx.pc, left, split = arr.split, targetWhiteWidth = 38.dp, setSplit = splitSetter(ctx), tag = "perform.leftKeys")
                             ZoneTag(stringResource(R.string.pf_chord_zone), Modifier.align(Alignment.TopStart))
                         }
@@ -260,7 +260,7 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
     val vm = ctx.vm
     val chordZone = arr.chordMode != ChordMode.OFF
     val layout = vm.perform.keyboardLayout
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(10.dp))) {
+    BoxWithConstraints(modifier.clip(studio.nigun.ui.theme.Shapes.medium)) {
         if (layout == KeyboardLayout.PIANO) {
             // round 6: wide keys by default (about 9.5 mm on the S25 Ultra), three octaves on request (More, "Keys");
             // the strip on top moves the keys (drag; a quick swipe = an octave), and the keys follow the hand
@@ -284,7 +284,7 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
         // landscape has no room for the one-line hint above: say it over the keys until the band starts
         if (landscape && layout == KeyboardLayout.PIANO && vm.prefs.onboardingDone && arr.running == 0)
             Text(stringResource(if (arr.chordMode == ChordMode.OFF) R.string.pf_hint_stopped_pad else R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = (RAIL_DP + 8).dp).widthIn(max = 520.dp)
-                .background(C.surface.copy(alpha = 0.85f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp).testTag("pf.hint"),
+                .background(C.surface.copy(alpha = 0.85f), studio.nigun.ui.theme.Shapes.small).padding(horizontal = 10.dp, vertical = 4.dp).testTag("pf.hint"),
                 color = C.text2, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 2, textAlign = TextAlign.Center)
         if (ctx.settingSplit) SplitPrompt(Modifier.align(Alignment.Center))
         LoadingPill(vm, Modifier.align(Alignment.TopEnd).padding(6.dp))
@@ -312,11 +312,11 @@ private fun GlideToggle(vm: StudioViewModel, modifier: Modifier) {
     val on = vm.perform.glide
     val desc = stringResource(R.string.pf_glide_desc)
     Box(
-        modifier.clip(RoundedCornerShape(10.dp)).background(if (on) C.sage else C.surface2)
+        modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(if (on) C.sage else C.surface2)
             .clickable(role = Role.Switch) { vm.perform.glide = !on }
             .semantics { contentDescription = desc; stateDescription = if (on) "on" else "off" }.testTag("pf.glide"),
         contentAlignment = Alignment.Center,
-    ) { FitText(stringResource(R.string.pf_glide), color = if (on) Color.White else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
+    ) { FitText(stringResource(R.string.pf_glide), color = if (on) C.onSage else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
 }
 
 /** Shows or hides the chord buttons (hidden: the whole width is keyboard). */
@@ -325,11 +325,11 @@ private fun ChordPadToggle(vm: StudioViewModel, modifier: Modifier) {
     val on = vm.perform.chordPadShown
     val desc = stringResource(if (on) R.string.pf_pad_hide else R.string.pf_pad_show)
     Box(
-        modifier.clip(RoundedCornerShape(10.dp)).background(if (on) C.sage else C.surface2)
+        modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(if (on) C.sage else C.surface2)
             .clickable(role = Role.Switch) { vm.perform.chordPadShown = !on }
             .semantics { contentDescription = desc; stateDescription = if (on) "on" else "off" }.testTag("pf.padToggle"),
         contentAlignment = Alignment.Center,
-    ) { FitText(stringResource(R.string.pf_pad), color = if (on) Color.White else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
+    ) { FitText(stringResource(R.string.pf_pad), color = if (on) C.onSage else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
 }
 
 /** ◀ the 88 keys in miniature ▶ */
@@ -360,7 +360,7 @@ private fun StyleChip(ctx: PlayCtx, p: studio.nigun.model.Project, arr: studio.n
 private fun ChordOrMaqam(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, hebrew: Boolean, modifier: Modifier, compact: Boolean = false) {
     val maqam = ctx.vm.perform.currentMaqam()
     if (maqam != null && arr.chordMode == ChordMode.OFF)
-        ChipButton(stringResource(R.string.mod_title), maqamLabel(maqam, hebrew).substringBefore("  "), if (compact) null else Glyph.KEYS, modifier.testTag("pf.modulate")) { ctx.modulating = true }
+        ChipButton(stringResource(R.string.mod_title), maqamLabel(maqam, hebrew), if (compact) null else Glyph.KEYS, modifier.testTag("pf.modulate")) { ctx.modulating = true }
     else ChordDisplay(arr.chord?.name(), arr.running, arr.beat, StyleLibrary.byId(arr.styleId)?.beatsPerBar ?: 4, modifier)
 }
 
@@ -372,7 +372,7 @@ private fun TempoChip(vm: StudioViewModel, p: studio.nigun.model.Project, arr: s
     val caption = stringResource(R.string.pf_tempo)
     Box(modifier.fillMaxHeight()) {
         Column(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).panel(12.dp).clickable(role = Role.Button) { open = true }
+            Modifier.fillMaxSize().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).clickable(role = Role.Button) { open = true }
                 .semantics { contentDescription = "$caption: $bpm" }.testTag("pf.tempoChip"),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
@@ -393,7 +393,7 @@ private fun TempoChip(vm: StudioViewModel, p: studio.nigun.model.Project, arr: s
 private fun TabsButton(modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(R.string.pf_screens)
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).panel(12.dp).clickable(role = Role.Button) { onClick() }
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }.testTag("pf.tabs"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -407,7 +407,7 @@ private enum class Picker { INSTRUMENT, STYLE }
 @Composable
 private fun ChipButton(caption: String, value: String, glyph: Glyph?, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).panel(12.dp).clickable(role = Role.Button) { onClick() }
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = "$caption: $value" }.padding(horizontal = if (glyph == null) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -424,7 +424,7 @@ private fun ChipButton(caption: String, value: String, glyph: Glyph?, modifier: 
 @Composable
 private fun ChordDisplay(name: String?, running: Int, beat: Int, beats: Int, modifier: Modifier) {
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(C.wellColor).padding(horizontal = 8.dp, vertical = 4.dp)
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor).padding(horizontal = 8.dp, vertical = 4.dp)
             .semantics { contentDescription = name ?: "—" }.testTag("pf.chord"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -440,7 +440,7 @@ private fun ChordDisplay(name: String?, running: Int, beat: Int, beats: Int, mod
 
 @Composable
 private fun TempoControl(bpm: Int, modifier: Modifier, onSet: (Int) -> Unit) {
-    Row(modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).panel(12.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         StudioButton(Modifier.size(44.dp), label = "−", description = stringResource(R.string.pf_tempo_down)) { onSet(bpm - 2) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.pf_tempo), color = C.text2, style = MaterialTheme.typography.labelSmall, maxLines = 1)
@@ -454,15 +454,15 @@ private fun TempoControl(bpm: Int, modifier: Modifier, onSet: (Int) -> Unit) {
 private fun RecordButton(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val desc = stringResource(if (on) R.string.pf_record_stop else R.string.pf_record)
     Box(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (on) C.record else C.surface2)
-            .border(2.dp, C.record, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onClick() }
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).background(if (on) C.record else C.surface2)
+            .border(2.dp, C.record, studio.nigun.ui.theme.Shapes.medium).clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = desc; stateDescription = if (on) "on" else "off" }.testTag("pf.record"),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(14.dp).clip(if (on) RoundedCornerShape(3.dp) else CircleShape).background(if (on) Color.White else C.record))
+            Box(Modifier.size(14.dp).clip(if (on) RoundedCornerShape(3.dp) else CircleShape).background(if (on) C.onRecord else C.record))
             Spacer(Modifier.width(6.dp))
-            FitText(stringResource(if (on) R.string.pf_rec_on else R.string.pf_rec), color = if (on) Color.White else C.text, style = MaterialTheme.typography.labelLarge)
+            FitText(stringResource(if (on) R.string.pf_rec_on else R.string.pf_rec), color = if (on) C.onRecord else C.text, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -502,7 +502,7 @@ private fun SectionPanel(vm: StudioViewModel, arr: studio.nigun.arranger.Arrange
 private fun SectionButton(label: String, now: Boolean, queued: Boolean, modifier: Modifier, description: String = label, onClick: () -> Unit) {
     val bg = when { now -> C.brass; queued -> C.brass.copy(alpha = 0.35f); else -> C.surface2 }
     Box(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(bg).border(1.dp, if (queued) C.brass else C.outline.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).background(bg).border(1.dp, if (queued) C.brass else C.outline.copy(alpha = 0.4f), studio.nigun.ui.theme.Shapes.medium)
             .clickable(role = Role.Button) { onClick() }.semantics { contentDescription = description; stateDescription = if (now) "playing" else if (queued) "next" else "" },
         contentAlignment = Alignment.Center,
     ) { FitText(label, color = if (now) C.onBrass else C.text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), minScale = 0.6f) }
@@ -514,15 +514,16 @@ private fun StartStop(running: Int, modifier: Modifier, onClick: () -> Unit) {
     val pulse by animateFloatAsState(if (running == 2) 0.55f else 1f, label = "sync")
     val label = stringResource(if (on) R.string.pf_stop else R.string.pf_start)
     Box(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.large)
             .background(Brush.verticalGradient(if (on) listOf(C.record, C.record.copy(alpha = 0.8f)) else listOf(C.sage, C.sage.copy(alpha = 0.8f))))
             .clickable(role = Role.Button) { onClick() }.semantics { contentDescription = label }.testTag("pf.start"),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphIcon(if (on) Glyph.STOP else Glyph.PLAY, Color.White.copy(alpha = pulse), size = 26.dp)
+            val ink = if (on) C.onRecord else C.onSage
+            GlyphIcon(if (on) Glyph.STOP else Glyph.PLAY, ink.copy(alpha = pulse), size = 26.dp)
             Spacer(Modifier.width(6.dp))
-            FitText(label, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            FitText(label, color = ink, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         }
     }
 }
@@ -539,12 +540,12 @@ private fun MiniLevel(label: String, db: Float, modifier: Modifier, onChange: (F
 @Composable
 private fun ZoneTag(text: String, modifier: Modifier) {
     Text(text, modifier.padding(6.dp).background(C.sage.copy(alpha = 0.85f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
-        color = Color.White, style = MaterialTheme.typography.labelSmall)
+        color = C.onSage, style = MaterialTheme.typography.labelSmall)
 }
 
 @Composable
 private fun SplitPrompt(modifier: Modifier) {
-    Text(stringResource(R.string.pf_tap_split), modifier.background(C.surface, RoundedCornerShape(8.dp)).padding(10.dp),
+    Text(stringResource(R.string.pf_tap_split), modifier.background(C.surface, studio.nigun.ui.theme.Shapes.small).padding(10.dp),
         color = C.text, style = MaterialTheme.typography.titleSmall)
 }
 
@@ -554,7 +555,7 @@ private fun BendWheel(modifier: Modifier, label: String, toSemis: (Float) -> Flo
     var h by remember { mutableFloatStateOf(1f) }
     var v by remember { mutableFloatStateOf(0f) }
     Box(
-        modifier.clip(RoundedCornerShape(10.dp)).background(C.wellColor)
+        modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(C.wellColor)
             .onSizeChangedCompatPf { h = it }
             .semantics { contentDescription = label; stateDescription = String.format("%+.2f", toSemis(v)) }
             .testTag("pf.bend")
@@ -583,11 +584,11 @@ private fun BendWheel(modifier: Modifier, label: String, toSemis: (Float) -> Flo
 private fun SustainButton(modifier: Modifier, label: String, onSustain: (Boolean) -> Unit) {
     var on by remember { mutableStateOf(false) }
     Box(
-        modifier.clip(RoundedCornerShape(10.dp)).background(if (on) C.sage else C.surface2)
+        modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(if (on) C.sage else C.surface2)
             .semantics { contentDescription = label; stateDescription = if (on) "on" else "off" }.testTag("pf.sustain")
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); on = true; onSustain(true); waitForUpOrCancellation(); on = false; onSustain(false) } },
         contentAlignment = Alignment.Center,
-    ) { FitText(label, color = if (on) Color.White else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
+    ) { FitText(label, color = if (on) C.onSage else C.text, style = MaterialTheme.typography.labelSmall, minScale = 0.6f) }
 }
 
 private fun Modifier.onSizeChangedCompatPf(f: (Float) -> Unit) = this.onSizeChanged { f(it.height.toFloat()) }
@@ -622,7 +623,7 @@ private fun SceneRow(vm: StudioViewModel, modifier: Modifier, onSearch: () -> Un
 private fun MoreButton(modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(R.string.pf_more)
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).panel(12.dp).clickable(role = Role.Button) { onClick() }
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }.testTag("pf.more"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -634,7 +635,7 @@ private fun MoreButton(modifier: Modifier, onClick: () -> Unit) {
 /** A setting in the drawer: a title, one plain sentence that explains it, and the control. */
 @Composable
 internal fun DrawerItem(title: String, hint: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, color = C.text, style = MaterialTheme.typography.titleSmall)
         Text(hint, color = C.text2, style = MaterialTheme.typography.bodySmall)
         content()
@@ -653,7 +654,7 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onClose).testTag("pf.drawer.scrim")) {
         Column(
             (if (landscape) Modifier.fillMaxHeight().width(420.dp).align(Alignment.CenterEnd) else Modifier.fillMaxWidth().fillMaxHeight(0.82f).align(Alignment.BottomCenter))
-                .clip(RoundedCornerShape(18.dp)).background(C.surface).clickable(enabled = false) {}
+                .clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).clickable(enabled = false) {}
                 .verticalScroll(rememberScrollState()).padding(12.dp).testTag("pf.drawer"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -774,7 +775,7 @@ private fun LoadingPill(vm: StudioViewModel, modifier: Modifier) {
     val pack = preset.params[studio.nigun.audio.TrackParam.SMP_SET]?.toInt() ?: 0
     if (pack <= 0 || pack !in ld.loading) return
     val name = preset.name(vm.ui.collectAsState().value.hebrew)
-    Column(modifier.clip(RoundedCornerShape(10.dp)).background(C.surface.copy(alpha = 0.92f)).padding(horizontal = 10.dp, vertical = 6.dp).testTag("pf.loading")) {
+    Column(modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface.copy(alpha = 0.92f)).padding(horizontal = 10.dp, vertical = 6.dp).testTag("pf.loading")) {
         Text(stringResource(R.string.pf_loading, name, (ld.progress * 100).toInt()), color = C.text, style = MaterialTheme.typography.labelMedium)
         Text(stringResource(if (ld.firstDecode) R.string.pf_loading_first else R.string.pf_loading_standin), color = C.text2, style = MaterialTheme.typography.bodySmall)
     }

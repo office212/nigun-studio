@@ -124,7 +124,7 @@ class LiveController(private val vm: StudioViewModel) {
         val ctx = vm.getApplication<android.app.Application>()
         val res = ctx.resources.getIdentifier("scale_${scale.name}", "string", ctx.packageName)
         val name = if (res != 0) ctx.getString(res) else scale.name.substringAfter("MAQAM_").substringAfter("SHTAYGER_").lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
-        return "$name · ${studio.nigun.model.NOTE_NAMES_SHARP[Math.floorMod(root, 12)]} · $tempo BPM"
+        return studio.nigun.ui.theme.Names.withArabic(name, studio.nigun.model.Maqamat.forScale(scale)?.nameAr) + " · ${studio.nigun.model.NOTE_NAMES_SHARP[Math.floorMod(root, 12)]} · $tempo BPM"
     }
 
     fun addSong(song: LiveSong) = editSetlist { it.copy(songs = it.songs + song) }

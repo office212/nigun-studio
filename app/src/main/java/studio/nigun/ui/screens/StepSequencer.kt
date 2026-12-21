@@ -74,7 +74,7 @@ fun StepSequencer(vm: StudioViewModel, track: Track, clip: Clip) {
     fun noteIndex(c: Clip, row: Int, s: Int): Int = c.notes.indexOfFirst { it.pitch == rows[row].note && it.start >= s * step && it.start < (s + 1) * step }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(C.bg).horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        studio.nigun.ui.components.WorkToolbar {
             RhythmBrowserButton(vm)
             Box {
                 StudioButton(label = stringResource(R.string.load_pattern), glyph = Glyph.CHEVRON_DOWN) { patternMenu = true }

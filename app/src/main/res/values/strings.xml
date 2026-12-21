@@ -308,4 +308,5 @@
     <string name="pen_draw_mode">Pen draw</string>
     <string name="pen_draw_hint">Draw a line with the pen: it becomes notes in the maqam (quarter tones included), pressure is velocity, a pause re-strikes. In a volume, pan or filter lane it draws a smooth curve. Two fingers still scroll and zoom.</string>
     <string name="pen_draw_hint_finger">Draw a line: it becomes notes in the maqam (quarter tones included); a pause re-strikes. In a volume, pan or filter lane it draws a smooth curve. With an S Pen only the pen draws and pressure sets velocity.</string>
+    <string name="tap_tempo_button">TAP</string>
 </resources>

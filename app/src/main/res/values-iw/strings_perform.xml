@@ -6,7 +6,7 @@
     <string name="nav_record">הקלטה</string>
     <string name="nav_studio">אולפן</string>
     <string name="nav_create">צור</string>
-    <string name="pf_hint_stopped">בחר סגנון, לחץ Start, נגן אקורד בחלק הירוק ומלודיה מימין.</string>
+    <string name="pf_hint_stopped">בחר סגנון, לחץ התחל, נגן אקורד בחלק הירוק ומלודיה מימין.</string>
     <string name="pf_hint_running">הלהקה הולכת אחרי האקורד שביד שמאל. מילוי, A–D וסיום מתחלפים על הפעימה.</string>
     <string name="pf_instrument">כלי</string>
     <string name="pf_style">סגנון</string>
@@ -17,8 +17,8 @@
     <string name="pf_rec_on">מקליט</string>
     <string name="pf_record">הקלט את מה שאתה מנגן עם הלהקה</string>
     <string name="pf_record_stop">עצור הקלטה</string>
-    <string name="pf_start">Start</string>
-    <string name="pf_stop">Stop</string>
+    <string name="pf_start">התחל</string>
+    <string name="pf_stop">עצור</string>
     <string name="pf_intro">פתיחה</string>
     <string name="pf_fill">מילוי</string>
     <string name="pf_break">עצירה</string>
@@ -56,7 +56,7 @@
     <string name="rec_title">הקלטה</string>
     <string name="rec_hint">הקלט עם הלהקה במסך הנגינה, או הקלט קול או כלי על גבי השיר.</string>
     <string name="rec_with_band">נגן והקלט עם הלהקה</string>
-    <string name="rec_with_band_sub">במסך הנגינה לחץ הקלט ואז Start. ב-Stop יש לך שיר עם רצועות נפרדות.</string>
+    <string name="rec_with_band_sub">במסך הנגינה לחץ הקלט ואז התחל. אחרי עצור יש לך שיר עם רצועות נפרדות.</string>
     <string name="rec_go_play">פתח את מסך הנגינה</string>
     <string name="rec_mic">מיקרופון או כלי</string>
     <string name="rec_mic_sub">מקליט לרצועת אודיו מסמן המיקום, כשהשיר מתנגן.</string>
@@ -75,7 +75,7 @@
     <string name="rec_takes">לקיחות אחרונות</string>
     <string name="rec_no_takes">אין עדיין לקיחות.</string>
     <string name="rec_mic_needed">אשר גישה למיקרופון כדי להקליט.</string>
-    <string name="guide_start">הקש על סצנה למעלה (למשל חתונה חסידית), או על Start הירוק: הלהקה מתחילה לנגן.</string>
+    <string name="guide_start">הקש על סצנה למעלה (למשל חתונה חסידית), או על התחל הירוק: הלהקה מתחילה לנגן.</string>
     <string name="guide_chord">החזק אקורד בחלק הירוק של המקלדת (למשל דו מי סול). הלהקה הולכת אחריו.</string>
     <string name="guide_melody">עכשיו נגן מלודיה ביד ימין, על החלק הלבן של המקלדת.</string>
     <string name="guide_record">לחץ הקלט והמשך לנגן: הלהקה והמלודיה שלך מוקלטות.</string>
@@ -88,7 +88,7 @@
     <string name="demo_hasidic">דמו · חתונה חסידית</string>
     <string name="demo_pop">דמו · פופ</string>
     <string name="pf_song_mode">נגן מעל השיר הפתוח</string>
-    <string name="pf_song_mode_sub">Start מנגן את %1$s במקום להקה; כל המקלדת מנגנת בכלי שלך.</string>
+    <string name="pf_song_mode_sub">התחל מנגן את %1$s במקום להקה; כל המקלדת מנגנת בכלי שלך.</string>
     <string name="pf_song">שיר: %1$s</string>
     <string name="hint_ARRANGE">השיר: כל שורה היא רצועה. גרור קליפים כדי להזיז, גרור את הקצוות כדי לקצר, הקשה כפולה מוסיפה קליפ.</string>
     <string name="hint_EDIT">עריכת הקליפ הנבחר: צייר תווים באצבע או ב-S Pen, צעדי תופים, או קיצוץ וניקוי של אודיו.</string>
@@ -194,7 +194,7 @@
     <string name="pf_loading_first">פעם ראשונה אחרי התקנה: כמה שניות. בפעם הבאה זה מיידי.</string>
     <string name="pf_loading_standin">אפשר כבר לנגן: צליל קל ממלא את המקום עד שזה מוכן.</string>
     <string name="guide_melody_all">עכשיו נגן מלודיה בכל המקלדת: הלהקה מחזיקה בשבילך את הטוניקה של המקאם.</string>
-    <string name="pf_hint_stopped_pad">בחר סצנה או לחץ Start, בחר אקורדים בכפתורים, ונגן מלודיה על הקלידים.</string>
+    <string name="pf_hint_stopped_pad">בחר סצנה או לחץ התחל, בחר אקורדים בכפתורים, ונגן מלודיה על הקלידים.</string>
     <string name="pf_hint_running_pad">הלהקה הולכת אחרי כפתור האקורד שהקשת. מילוי, A–D וסיום מתחלפים על הפעימה.</string>
     <string name="guide_chord_pad">הקש על כפתור אקורד (למשל F ואז G). הלהקה עוברת אליו על הפעימה.</string>
 </resources>

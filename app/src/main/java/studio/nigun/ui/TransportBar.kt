@@ -88,7 +88,7 @@ fun TransportBar(vm: StudioViewModel, compact: Boolean) {
         }
         // LCD: position, time, tempo, key; tap for song settings
         Column(
-            Modifier.clip(RoundedCornerShape(10.dp)).background(C.well).clickable(role = Role.Button) { settings = true }
+            Modifier.clip(studio.nigun.ui.theme.Shapes.medium).background(C.well).clickable(role = Role.Button) { settings = true }
                 .semantics { contentDescription = "position" }.padding(horizontal = 12.dp, vertical = 3.dp).widthIn(min = 128.dp),
         ) {
             Text(formatPosition(p, pos), style = LcdStyle, color = if (recording) C.lcdRecord else C.lcdText, maxLines = 1)
@@ -143,17 +143,18 @@ fun SongSettingsDialog(vm: StudioViewModel, p: Project, onDismiss: () -> Unit) {
 fun scaleName(s: ScaleType): String {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val id = ctx.resources.getIdentifier("scale_${s.name}", "string", ctx.packageName)
-    if (id != 0) return stringResource(id)
-    // maqamat added with the maqam library carry their names in the data (Hebrew with the Arabic, or English)
-    val m = studio.nigun.model.Maqamat.forScale(s) ?: return s.name
+    val m = studio.nigun.model.Maqamat.forScale(s)
+    if (id != 0) return studio.nigun.ui.theme.Names.withArabic(stringResource(id), m?.nameAr)
+    // maqamat added with the maqam library carry their names in the data, with the Arabic
+    if (m == null) return s.name
     val he = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
-    return if (he) "${m.nameHe} (${m.nameAr})" else m.nameEn
+    return studio.nigun.ui.theme.Names.maqam(m, he)
 }
 
 @Composable
 private fun TapTempo(onTempo: (Float) -> Unit) {
     val taps = remember { mutableListOf<Long>() }
-    StudioButton(label = "TAP") {
+    StudioButton(label = stringResource(R.string.tap_tempo_button)) {
         val now = System.nanoTime()
         if (taps.isNotEmpty() && now - taps.last() > 2_000_000_000L) taps.clear()
         taps += now

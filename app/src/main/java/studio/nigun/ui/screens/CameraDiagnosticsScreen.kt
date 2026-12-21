@@ -102,7 +102,7 @@ internal fun problemBody(p: Problem): Int = when (p) {
 @Composable
 internal fun ProblemCard(p: Problem, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
     val diag by CameraDiag.state.collectAsState()
-    Column(modifier.panel(14.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.panel(studio.nigun.ui.theme.Dim.rLarge).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(if (p.blocking) C.record else C.warn))
             Spacer(Modifier.width(8.dp))
@@ -221,7 +221,7 @@ private fun DiagPipeline(vm: StudioViewModel, modifier: Modifier) {
     Column(modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         DiagHeader(vm)
         // live picture with the hand points: shows at a glance whether frames arrive and hands are found
-        Box(Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(Color.Black), contentAlignment = Alignment.Center) {
             val aspect = if (landscape) 4f / 3f else 3f / 4f
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Box(Modifier.aspectRatio(aspect, matchHeightConstraintsFirst = true)) {
@@ -238,7 +238,7 @@ private fun DiagPipeline(vm: StudioViewModel, modifier: Modifier) {
         }
         // verdict
         if (problems.none { it.blocking }) {
-            Column(Modifier.fillMaxWidth().panel(14.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().panel(studio.nigun.ui.theme.Dim.rLarge).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val streaming = diag.results > 0
                 Text(stringResource(if (streaming) R.string.diag_ok else R.string.diag_checking), color = if (streaming) C.sage else C.text2,
                     style = MaterialTheme.typography.titleMedium)

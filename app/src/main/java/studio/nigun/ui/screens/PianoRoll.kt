@@ -98,7 +98,7 @@ fun PianoRoll(vm: StudioViewModel, track: Track, clip: Clip) {
 
     Column(Modifier.fillMaxSize()) {
         // ---- tool bar
-        Row(Modifier.fillMaxWidth().background(C.bg).horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        studio.nigun.ui.components.WorkToolbar {
             StudioButton(glyph = Glyph.PEN, active = tool == RollTool.DRAW, description = stringResource(R.string.tool_draw)) { tool = RollTool.DRAW }
             StudioButton(glyph = Glyph.SELECT, active = tool == RollTool.SELECT, description = stringResource(R.string.tool_select)) { tool = RollTool.SELECT }
             StudioButton(glyph = Glyph.ERASER, active = tool == RollTool.ERASE, description = stringResource(R.string.tool_erase)) { tool = RollTool.ERASE }

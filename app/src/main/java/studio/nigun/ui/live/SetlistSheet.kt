@@ -54,7 +54,7 @@ fun SetlistSheet(vm: StudioViewModel, hebrew: Boolean, landscape: Boolean, onClo
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(onClick = onClose).testTag("live.sheet.scrim")) {
         Column(
             (if (landscape) Modifier.fillMaxHeight().width(520.dp).align(Alignment.CenterEnd) else Modifier.fillMaxWidth().fillMaxHeight(0.88f).align(Alignment.BottomCenter))
-                .clip(RoundedCornerShape(18.dp)).background(C.surface).clickable(enabled = false) {}
+                .clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).clickable(enabled = false) {}
                 .verticalScroll(rememberScrollState()).padding(12.dp).testTag("live.sheet"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -86,7 +86,7 @@ fun SetlistSheet(vm: StudioViewModel, hebrew: Boolean, landscape: Boolean, onClo
                 }
             }
             // ---- hardware
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("live.volumeKeys"), label = stringResource(R.string.live_volume_keys),
                     active = live.volumeKeysTurn, activeColor = C.sage) { live.volumeKeysTurn = !live.volumeKeysTurn }
                 Text(stringResource(R.string.live_volume_keys_hint), color = C.text2, style = MaterialTheme.typography.bodySmall)
@@ -131,8 +131,8 @@ private fun SongList(vm: StudioViewModel, onEdit: (Int) -> Unit) {
             Row(
                 Modifier.fillMaxWidth().zIndex(if (dragging == i) 1f else 0f).graphicsLayer { translationY = if (dragging == i) offset else 0f }
                     .onSizeChanged { rowPx = it.height.toFloat() + 4f }
-                    .clip(RoundedCornerShape(12.dp)).background(if (now) C.brass.copy(alpha = 0.22f) else C.surface2)
-                    .border(1.dp, if (now) C.brass else C.outline.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                    .clip(studio.nigun.ui.theme.Shapes.medium).background(if (now) C.brass.copy(alpha = 0.22f) else C.surface2)
+                    .border(1.dp, if (now) C.brass else C.outline.copy(alpha = 0.3f), studio.nigun.ui.theme.Shapes.medium)
                     .clickable { onEdit(i) }.padding(4.dp).testTag("live.songRow$i"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {

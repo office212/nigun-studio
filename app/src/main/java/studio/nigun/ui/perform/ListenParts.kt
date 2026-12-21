@@ -50,11 +50,11 @@ fun ListenChip(vm: StudioViewModel, modifier: Modifier) {
     val value = when {
         !on -> stringResource(R.string.ls_off)
         k == null -> stringResource(R.string.ls_waiting)
-        else -> scaleName(k.scale).substringBefore(" (") + " " + tonicName(k.scale, k.root, hebrew) + if (ls.heardBpm > 0) " · ${ls.heardBpm}" else ""
+        else -> scaleName(k.scale) + " " + tonicName(k.scale, k.root, hebrew) + if (ls.heardBpm > 0) " · ${ls.heardBpm}" else ""
     }
     val caption = stringResource(R.string.ls_chip)
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).then(if (on) Modifier.background(C.sage.copy(alpha = 0.28f)) else Modifier).panel(12.dp)
+        modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).then(if (on) Modifier.background(C.sage.copy(alpha = 0.28f)) else Modifier).panel(studio.nigun.ui.theme.Dim.rMedium)
             .clickable(role = Role.Switch) { ls.enabled = !on }
             .semantics { contentDescription = "$caption: $value"; stateDescription = if (on) "on" else "off" }.testTag("pf.listen")
             .padding(horizontal = 6.dp),
@@ -76,7 +76,7 @@ fun ListenCard(vm: StudioViewModel, modifier: Modifier) {
     val scale = scaleName(s.scale)
     val styleName = s.styleId?.let { StyleLibrary.byId(it) }?.let { if (hebrew) it.nameHe else it.nameEn } ?: ""
     Column(
-        modifier.widthIn(max = 460.dp).clip(RoundedCornerShape(14.dp)).background(C.surface.copy(alpha = 0.96f))
+        modifier.widthIn(max = 460.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface.copy(alpha = 0.96f))
             .padding(horizontal = 12.dp, vertical = 8.dp).testTag("listen.card"),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

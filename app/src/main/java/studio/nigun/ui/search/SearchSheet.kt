@@ -116,10 +116,10 @@ fun SearchSheet(vm: StudioViewModel, onDismiss: () -> Unit) {
     val focus = remember { FocusRequester() }
     val results = remember(query) { Search.hits(vm, ctx, query) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f).clip(RoundedCornerShape(18.dp)).background(C.surface).padding(12.dp),
+        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).background(C.surface2).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).height(52.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface2).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicTextField(query, { query = it }, Modifier.weight(1f).focusRequester(focus).testTag("search.field"), singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = SolidColor(C.brass),
                         decorationBox = { inner -> if (query.isEmpty()) Text(stringResource(R.string.sr_hint), color = C.text2); inner() })
@@ -131,7 +131,7 @@ fun SearchSheet(vm: StudioViewModel, onDismiss: () -> Unit) {
             if (query.isNotEmpty() && results.isEmpty()) Text(stringResource(R.string.sr_none), color = C.text2)
             LazyColumn(Modifier.weight(1f).testTag("search.results"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(results, key = { it.kind.name + it.key }) { h ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { h.action(); onDismiss() }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(studio.nigun.ui.theme.Shapes.medium).clickable(role = Role.Button) { h.action(); onDismiss() }
                         .padding(horizontal = 12.dp).testTag("search.${h.kind.name}.${h.key}"), verticalAlignment = Alignment.CenterVertically) {
                         GlyphIcon(h.glyph, C.brass, size = 22.dp)
                         Spacer(Modifier.width(12.dp))

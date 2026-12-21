@@ -80,7 +80,7 @@ fun HSlider(value: Float, min: Float, max: Float, default: Float, modifier: Modi
 private fun PickerFrame(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f).clip(RoundedCornerShape(18.dp)).background(C.surface).padding(12.dp),
+            Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,8 +119,8 @@ fun InstrumentPicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit
 @Composable
 fun PresetTile(pr: Preset, hebrew: Boolean, selected: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.clip(RoundedCornerShape(14.dp)).panel(14.dp)
-            .then(if (selected) Modifier.border(2.dp, C.brass, RoundedCornerShape(14.dp)) else Modifier)
+        Modifier.clip(studio.nigun.ui.theme.Shapes.large).panel(studio.nigun.ui.theme.Dim.rLarge)
+            .then(if (selected) Modifier.border(2.dp, C.brass, studio.nigun.ui.theme.Shapes.large) else Modifier)
             .clickable(role = Role.Button) { onClick() }.semantics { contentDescription = pr.name(hebrew) }.padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -142,7 +142,7 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
     val recent = vm.prefs.recentStyles
     val current = vm.arranger.ui.collectAsState().value.styleId
     PickerFrame(stringResource(R.string.pf_pick_style), onDismiss) {
-        Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(48.dp).clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(query, { query = it }, Modifier.weight(1f).testTag("pf.styleSearch"), singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = C.text), cursorBrush = SolidColor(C.brass),
                 decorationBox = { inner -> if (query.isEmpty()) Text(stringResource(R.string.pf_style_search), color = C.text2); inner() })
@@ -154,7 +154,7 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
             }
         }
         vm.project.collectAsState().value?.let { song ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface2).clickable(role = Role.Button) { vm.perform.useSong(); onDismiss() }
+            Row(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(C.surface2).clickable(role = Role.Button) { vm.perform.useSong(); onDismiss() }
                 .padding(horizontal = 12.dp, vertical = 8.dp).testTag("pf.songMode"), verticalAlignment = Alignment.CenterVertically) {
                 GlyphIcon(Glyph.SONG, C.brass, size = 22.dp)
                 Spacer(Modifier.width(10.dp))
@@ -168,7 +168,7 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StyleLibrary.all.mapNotNull { it.scale }.distinct().forEach { sc ->
                 val res = ctx.resources.getIdentifier("scale_${sc.name}", "string", ctx.packageName)
-                StudioButton(label = if (res != 0) ctx.getString(res) else sc.name, active = scale == sc, activeColor = C.sage) { scale = if (scale == sc) null else sc }
+                StudioButton(label = studio.nigun.ui.theme.Names.withArabic(if (res != 0) ctx.getString(res) else sc.name, studio.nigun.model.Maqamat.forScale(sc)?.nameAr), active = scale == sc, activeColor = C.sage) { scale = if (scale == sc) null else sc }
             }
             StyleLibrary.all.map { "${it.beatsPerBar}/${it.beatUnit}" }.distinct().sorted().forEach { m ->
                 StudioButton(label = m, active = meter == m, activeColor = C.sage) { meter = if (meter == m) null else m }
@@ -196,8 +196,8 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
 @Composable
 private fun StyleRow(s: BandStyle, hebrew: Boolean, selected: Boolean, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).panel(12.dp)
-            .then(if (selected) Modifier.border(2.dp, C.brass, RoundedCornerShape(12.dp)) else Modifier)
+        Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium)
+            .then(if (selected) Modifier.border(2.dp, C.brass, studio.nigun.ui.theme.Shapes.medium) else Modifier)
             .clickable(role = Role.Button) { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

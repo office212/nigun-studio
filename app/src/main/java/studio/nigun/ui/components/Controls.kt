@@ -44,7 +44,7 @@ import studio.nigun.ui.theme.C
 import studio.nigun.ui.theme.NumberStyle
 
 /** Panel surface with soft top light and a hairline highlight. */
-fun Modifier.panel(radius: Dp = 12.dp, pressed: Boolean = false) = this
+fun Modifier.panel(radius: Dp = studio.nigun.ui.theme.Dim.rMedium, pressed: Boolean = false) = this
     .clip(RoundedCornerShape(radius))
     .background(if (pressed) C.panelPressed else C.panel)
     .border(1.dp, Brush.verticalGradient(listOf(C.rim, C.rimLow)), RoundedCornerShape(radius))
@@ -70,8 +70,8 @@ fun StudioButton(
     Row(
         modifier
             .defaultMinSize(48.dp, 48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .then(if (active) Modifier.background(Brush.verticalGradient(listOf(activeColor, activeColor.copy(alpha = 0.85f)))) else Modifier.panel(10.dp, pressed))
+            .clip(studio.nigun.ui.theme.Shapes.medium)
+            .then(if (active) Modifier.background(Brush.verticalGradient(listOf(activeColor, activeColor.copy(alpha = 0.85f)))) else Modifier.panel(studio.nigun.ui.theme.Dim.rMedium, pressed))
             .clickable(src, null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (description != null) contentDescription = description; if (active) stateDescription = "on" }
             .padding(horizontal = if (label != null) 12.dp else 0.dp),
@@ -88,12 +88,12 @@ fun StudioButton(
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val dark = C.colors.dark
-    val trough = if (dark) Modifier.background(C.well) else Modifier.background(C.surface3).border(1.dp, C.outline.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-    Row(modifier.clip(RoundedCornerShape(10.dp)).then(trough).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    val trough = if (dark) Modifier.background(C.well) else Modifier.background(C.surface3).border(1.dp, C.outline.copy(alpha = 0.5f), studio.nigun.ui.theme.Shapes.medium)
+    Row(modifier.clip(studio.nigun.ui.theme.Shapes.medium).then(trough).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(studio.nigun.ui.theme.Shapes.small)
                     .background(if (on) (if (dark) C.surface3 else C.surface) else Color.Transparent)
                     .clickable(role = Role.RadioButton) { onSelect(v) }
                     .semantics { stateDescription = if (on) "selected" else "" }

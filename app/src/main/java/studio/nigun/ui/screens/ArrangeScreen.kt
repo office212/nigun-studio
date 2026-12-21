@@ -95,10 +95,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         // ---- toolbar
-        Row(
-            Modifier.fillMaxWidth().background(C.bg).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
+        studio.nigun.ui.components.WorkToolbar {
             Box {
                 StudioButton(glyph = Glyph.PLUS, label = stringResource(R.string.add_track)) { addMenu = true }
                 DropdownMenu(addMenu, { addMenu = false }, containerColor = C.surface2) {
@@ -330,7 +327,7 @@ fun ArrangeScreen(vm: StudioViewModel) {
         val sel = vm.selectedClip
         if (sel != null) {
             val tid = ui.selectedTrackId!!
-            Row(Modifier.fillMaxWidth().background(C.surface).horizontalScroll(rememberScrollState()).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            studio.nigun.ui.components.WorkToolbar {
                 StudioButton(glyph = Glyph.EDIT, label = stringResource(R.string.edit_clip)) { vm.tab(Screen.EDIT) }
                 StudioButton(glyph = Glyph.SCISSORS, label = stringResource(R.string.split)) { vm.splitClip(tid, sel.id, playhead.toLong()) }
                 StudioButton(glyph = Glyph.COPY, label = stringResource(R.string.duplicate)) { vm.duplicateClip(tid, sel.id) }
@@ -537,7 +534,7 @@ private fun TrackHeader(vm: StudioViewModel, t: Track, selected: Boolean, height
 @Composable
 fun MiniToggle(label: String, on: Boolean, color: Color, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(if (on) color else C.surface3)
+        Modifier.size(48.dp, 48.dp).clip(studio.nigun.ui.theme.Shapes.small).background(if (on) color else C.surface3)
             .clickable(onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (on) C.bg else C.text2, style = MaterialTheme.typography.labelLarge) }

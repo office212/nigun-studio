@@ -200,7 +200,7 @@ private fun GroupTitle(text: String, modifier: Modifier = Modifier, end: Boolean
 
 @Composable
 private fun ViewChip(label: String, on: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp))
+    Box(modifier.heightIn(min = 36.dp).clip(studio.nigun.ui.theme.Shapes.small)
         .then(if (on) Modifier.background(C.sage) else Modifier.panel(8.dp))
         .pointerInput(tag) { detectTapGestures { onClick() } }
         .semantics { role = Role.Button; contentDescription = label; if (on) stateDescription = "on"; onClick { onClick(); true } }

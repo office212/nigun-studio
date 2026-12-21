@@ -46,6 +46,7 @@ import studio.nigun.ui.components.*
 import studio.nigun.ui.screens.ScreenHeader
 import studio.nigun.ui.scaleName
 import studio.nigun.ui.theme.C
+import studio.nigun.ui.theme.Dim
 
 /**
  * Hum a song: sing or hum a tune (or open a recording), see the notes the app heard with their maqam and
@@ -103,7 +104,7 @@ fun HumScreen(vm: StudioViewModel) {
 private fun LevelBar(level: Float) {
     val db = if (level > 1e-5f) 20f * kotlin.math.log10(level) else -60f
     val frac = ((db + 60f) / 60f).coerceIn(0f, 1f)
-    Box(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(8.dp)).background(C.surface2).semantics { contentDescription = "level ${db.toInt()} dB" }) {
+    Box(Modifier.fillMaxWidth().height(22.dp).clip(studio.nigun.ui.theme.Shapes.small).background(C.surface2).semantics { contentDescription = "level ${db.toInt()} dB" }) {
         Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(if (db > -3f) C.record else if (db > -30f) C.sage else C.copper))
     }
 }
@@ -117,26 +118,25 @@ private fun Ready(vm: StudioViewModel, st: HumState, he: Boolean, wide: Boolean,
     val tuning = remember(st.scale, root) { ScaleDetector.tuning(st.scale, root) }
     val rootName = QuarterTones.name(root, tuning[root], he)
     val conf = ((st.ranks.firstOrNull()?.confidence ?: 0f) * 100).toInt()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.surface2).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    WorkPanel(null) {
         Text(stringResource(R.string.hum_heard, scaleName(st.scale), rootName), color = C.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("hum.summary"))
         Text(stringResource(R.string.hum_heard_sub, st.notes.size, st.bpm, conf, ((st.tempo?.confidence ?: 0f) * 100).toInt(), (fit?.meanErrorCents ?: 0f).toInt(), st.analysisMs.toInt()),
             color = C.text2, style = MaterialTheme.typography.bodySmall)
         val quarters = tr?.notes?.count { QuarterTones.isQuarter(tuning[Math.floorMod(it.note.pitch, 12)]) } ?: 0
         if (quarters > 0) Text(stringResource(R.string.hum_quarters, quarters), color = C.brass, style = MaterialTheme.typography.bodySmall)
+        if (tr != null) { Spacer(Modifier.height(Dim.s)); NoteStrip(st, tuning, he) }
+        Text(stringResource(R.string.hum_fix_hint), Modifier.padding(top = Dim.xs), color = C.text3, style = MaterialTheme.typography.bodySmall)
     }
-    if (tr != null) NoteStrip(st, tuning, he)
-    Text(stringResource(R.string.hum_fix_hint), color = C.text3, style = MaterialTheme.typography.bodySmall)
 
     // the tradition
-    SectionTitle(stringResource(R.string.hum_flavor))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    WorkPanel(stringResource(R.string.hum_flavor)) { Row(horizontalArrangement = Arrangement.spacedBy(Dim.s)) {
         HumFlavor.entries.forEach { f ->
             StudioButton(Modifier.weight(1f).heightIn(min = 52.dp).testTag("hum.flavor.${f.name}"), label = stringResource(if (f == HumFlavor.HASIDIC) R.string.hum_hasidic else R.string.hum_mizrahi),
                 active = st.flavor == f) { vm.hum.setFlavor(f) }
         }
-    }
+    } }
     // maqam / scale: the best different answers, then any root
-    SectionTitle(stringResource(R.string.hum_scale))
+    WorkPanel(stringResource(R.string.hum_scale)) { Column(verticalArrangement = Arrangement.spacedBy(Dim.s)) {
     val options = remember(st.ranks, st.flavor) {
         val seen = HashSet<Pair<studio.nigun.model.ScaleType, Int>>()
         st.ranks.map { HumSong.scaleFor(it.scale, st.flavor) to it.root }.filter { seen.add(it) }.take(6)
@@ -158,6 +158,7 @@ private fun Ready(vm: StudioViewModel, st: HumState, he: Boolean, wide: Boolean,
             StudioButton(Modifier.heightIn(min = 48.dp).testTag("hum.root.$pc"), label = QuarterTones.name(pc, 0f, he), active = st.root == pc) { vm.hum.setScale(st.scale, pc) }
         }
     }
+    } }
     // tempo, timing, key
     val controls: @Composable () -> Unit = {
         Labeled(stringResource(R.string.pf_tempo)) {
@@ -173,18 +174,20 @@ private fun Ready(vm: StudioViewModel, st: HumState, he: Boolean, wide: Boolean,
             StudioButton(Modifier.size(52.dp), label = "+") { vm.hum.setTranspose(st.transpose + 1) }
         }
     }
-    if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { controls() } else controls()
-    ToggleRow(stringResource(R.string.hum_quantize), st.quantize, Modifier.testTag("hum.quantize"), sub = stringResource(R.string.hum_quantize_sub)) { vm.hum.setQuantize(it) }
+    WorkPanel(null) {
+        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { controls() } else controls()
+        ToggleRow(stringResource(R.string.hum_quantize), st.quantize, Modifier.testTag("hum.quantize"), sub = stringResource(R.string.hum_quantize_sub)) { vm.hum.setQuantize(it) }
+    }
 
     // the band
-    SectionTitle(stringResource(R.string.hum_style))
+    WorkPanel(stringResource(R.string.hum_style)) { Column(verticalArrangement = Arrangement.spacedBy(Dim.s)) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         HumSong.styles(st.flavor, st.scale).forEach { id ->
             val s = StyleLibrary.byId(id) ?: return@forEach
             StudioButton(Modifier.heightIn(min = 52.dp).testTag("hum.style.$id"), label = (if (he) s.nameHe else s.nameEn) + " · ${s.beatsPerBar}/${s.beatUnit}", active = st.styleId == id) { vm.hum.setStyle(id) }
         }
     }
-    SectionTitle(stringResource(R.string.wiz_melody_instrument))
+    ToolbarLabel(stringResource(R.string.wiz_melody_instrument))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("klezmer.clarinet", "klezmer.violin", "violin.arabic.tarab", "wind.ney", "world.oud", "world.qanun", "lead.mizrahi", "piano.grand", "choir.ooh")
             .mapNotNull { Presets.byId(it) }.forEach { pr -> StudioButton(Modifier.heightIn(min = 48.dp), label = pr.name(he), active = st.melodyPresetId == pr.id) { vm.hum.setMelodyPreset(pr.id) } }
@@ -193,6 +196,7 @@ private fun Ready(vm: StudioViewModel, st: HumState, he: Boolean, wide: Boolean,
         (1..4).forEach { n -> StudioButton(Modifier.size(52.dp), label = "$n", active = st.repeats == n) { vm.hum.setRepeats(n) } }
     }
     Text(stringResource(R.string.hum_form, tr?.bars ?: 0, st.repeats), color = C.text3, style = MaterialTheme.typography.bodySmall)
+    } }
 
     // listen, build
     val previewing by vm.scalePreview.collectAsState()
@@ -241,7 +245,7 @@ private fun NoteStrip(st: HumState, tuning: FloatArray, he: Boolean) {
     val bg = C.wellColor
     // time runs left to right in both languages (as on the piano roll)
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(bg).horizontalScroll(rememberScrollState()).testTag("hum.strip")
+    Box(Modifier.fillMaxWidth().clip(studio.nigun.ui.theme.Shapes.medium).background(bg).horizontalScroll(rememberScrollState()).testTag("hum.strip")
         .semantics { contentDescription = "notes ${tr.notes.size}" }) {
         Canvas(Modifier.width(maxOf(width, 320.dp)).height(190.dp).padding(vertical = 8.dp)) {
             val beatPx = pxPerBeat.toPx()

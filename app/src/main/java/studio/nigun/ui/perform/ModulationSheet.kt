@@ -28,7 +28,7 @@ import studio.nigun.ui.components.StudioButton
 import studio.nigun.ui.theme.C
 
 /** Name of a maqam as the sheet shows it: the app language first, the Arabic name after. */
-fun maqamLabel(m: MaqamInfo, hebrew: Boolean): String = (if (hebrew) m.nameHe else m.nameEn) + "  " + m.nameAr
+fun maqamLabel(m: MaqamInfo, hebrew: Boolean): String = studio.nigun.ui.theme.Names.maqam(m, hebrew)
 
 /**
  * Modulation while playing: the usual modulations from the current maqam (and the return home once
@@ -42,7 +42,7 @@ fun ModulationSheet(perform: PerformController, hebrew: Boolean, onDismiss: () -
     val list = perform.modulationSuggestions()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxWidth(0.94f).heightIn(max = 560.dp).clip(RoundedCornerShape(18.dp)).background(C.surface).padding(12.dp).testTag("mod.sheet"),
+            Modifier.fillMaxWidth(0.94f).heightIn(max = 560.dp).clip(studio.nigun.ui.theme.Shapes.large).background(C.surface).padding(12.dp).testTag("mod.sheet"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
