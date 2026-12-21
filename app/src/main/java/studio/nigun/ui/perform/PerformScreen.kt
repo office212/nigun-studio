@@ -453,12 +453,12 @@ private fun ChordDisplay(name: String?, running: Int, beat: Int, beats: Int, mod
 @Composable
 private fun TempoControl(bpm: Int, modifier: Modifier, onSet: (Int) -> Unit) {
     Row(modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        StudioButton(Modifier.size(44.dp), label = "−", description = stringResource(R.string.pf_tempo_down)) { onSet(bpm - 2) }
+        StudioButton(Modifier.size(48.dp), label = "−", description = stringResource(R.string.pf_tempo_down)) { onSet(bpm - 2) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.pf_tempo), color = C.text2, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             Text("$bpm", color = C.text, style = NumberStyle.copy(fontSize = 20.sp), modifier = Modifier.testTag("pf.tempo"))
         }
-        StudioButton(Modifier.size(44.dp), label = "+", description = stringResource(R.string.pf_tempo_up)) { onSet(bpm + 2) }
+        StudioButton(Modifier.size(48.dp), label = "+", description = stringResource(R.string.pf_tempo_up)) { onSet(bpm + 2) }
     }
 }
 

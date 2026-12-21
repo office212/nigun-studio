@@ -87,7 +87,7 @@ internal fun QuarterToneButtons(vm: StudioViewModel, modifier: Modifier) {
             val naturals = intArrayOf(0, 2, 4, 5, 7, 9, 11)
             naturals.forEachIndexed { i, k ->
                 QtKey(k, states[k], states[k] != QuarterTones.stateOf(base[k]), hebrew, black = false,
-                    Modifier.offset(x = whiteW * i).width(whiteW - 2.dp).fillMaxHeight(),
+                    Modifier.offset(x = whiteW * i).width(whiteW - 1.dp).fillMaxHeight(),
                     String.format(btnDesc, QuarterTones.NAMES_EN[k].let { if (hebrew) QuarterTones.NAMES_HE[k] else it }, stateNames[states[k]] ?: "")) { vm.perform.cycleQuarterTone(k) }
             }
             // the accidentals sit over the boundary between their naturals, on the upper part
