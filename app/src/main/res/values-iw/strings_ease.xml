@@ -5,4 +5,13 @@
     <string name="pf_sustain_desc">הדהוד: החזק, או החלק את האצבע החוצה כדי שיישאר; הקש שוב כדי לשחרר</string>
     <string name="pf_sustain_held">נעול</string>
     <string name="pf_quick_recent">אחרונים ומועדפים</string>
+    <string name="pf_maqam">מקאם</string>
+    <string name="mod_pick_hint">הקש על מקאם: הקלידים מכוונים מיד והכלי שלך נשאר.</string>
+    <string name="mod_moves">מעברים מקובלים מכאן</string>
+    <string name="mod_common">מקאמים נפוצים</string>
+    <string name="mod_all">כל המקאמים</string>
+    <string name="mod_plain">בלי מקאם</string>
+    <string name="mod_tonic">טוניקה</string>
+    <string name="mod_school_hint">היכן יושבים רבעי הטונים. המסורת המצרית היא המקובלת לרפרטואר השיר המצרי.</string>
+    <string name="mod_no_quarters">אין רבעי טונים במקאם הזה.</string>
 </resources>

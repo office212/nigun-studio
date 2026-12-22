@@ -139,7 +139,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     }
 
     if (ctx.searching) studio.nigun.ui.search.SearchSheet(vm) { ctx.searching = false }
-    if (ctx.modulating) ModulationSheet(vm.perform, ui.hebrew) { ctx.modulating = false }
+    if (ctx.modulating) ModulationSheet(vm, ui.hebrew) { ctx.modulating = false }
     if (ctx.drawer) MoreDrawer(vm, arr, landscape, onClose = { ctx.drawer = false }, onSplit = { ctx.drawer = false; ctx.settingSplit = true }, onModulate = { ctx.drawer = false; ctx.modulating = true })
     when (ctx.picker) {
         Picker.INSTRUMENT -> InstrumentPicker(vm, ui.hebrew, onDismiss = { ctx.picker = null })
@@ -165,9 +165,9 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
         SceneRow(vm, Modifier.fillMaxWidth()) { ctx.searching = true }
         // ---- what you use while playing: instrument, style, maqam (or chord), and "more"; names on up to two lines
         Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            InstrumentChip(ctx, hebrew, Modifier.weight(1.15f), compact = true, twoLines = true)
-            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.25f), compact = true, twoLines = true)
-            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(1f), compact = true, twoLines = true)
+            InstrumentChip(ctx, hebrew, Modifier.weight(1.05f), compact = true, twoLines = true)
+            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.15f), compact = true, twoLines = true)
+            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(if (arr.running != 0) 1.35f else 1f), compact = true, twoLines = true)
             MoreButton(Modifier.width(52.dp)) { ctx.drawer = true }
         }
         // ---- A-D, Fill, Ending (Intro, Break and Sync are in "more")
@@ -228,9 +228,9 @@ private fun PerformLandscape(ctx: PlayCtx, p: studio.nigun.model.Project, arr: s
         // ---- row 2: everything pressed while playing
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             // weights: A-D get at least 48 dp each at 891 dp
-            InstrumentChip(ctx, hebrew, Modifier.weight(1.5f), compact = true)
-            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.4f), compact = true)
-            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(0.9f), compact = true)
+            InstrumentChip(ctx, hebrew, Modifier.weight(1.25f), compact = true)
+            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.15f), compact = true)
+            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(1.4f), compact = true)
             TempoChip(vm, p, arr, Modifier.weight(0.7f))
             SectionPanel(vm, shownArr, landscape = true, record = null, modifier = Modifier.weight(5.0f))
         }
@@ -368,15 +368,23 @@ private fun StyleChip(ctx: PlayCtx, p: studio.nigun.model.Project, arr: studio.n
         modifier.testTag("pf.style"), twoLines) { ctx.picker = Picker.STYLE }
 }
 
-/** In a maqam without chords: the maqam and a one-tap modulation (the band keeps playing); else the chord. */
+/**
+ * The maqam button, in every style: the maqam (or the plain scale) now; a tap opens the maqam sheet (any maqam,
+ * the tonic, the tuning school, back to a plain scale). While a band that follows chords plays, the chord it
+ * holds and the beat lights stand beside it.
+ */
 @Composable
 private fun ChordOrMaqam(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, hebrew: Boolean, modifier: Modifier, compact: Boolean = false, twoLines: Boolean = false) {
     val maqam = ctx.vm.perform.currentMaqam()
-    // two-line chips (portrait) name the maqam in the app's language (the Arabic name is in the modulation sheet)
-    if (maqam != null && arr.chordMode == ChordMode.OFF)
-        ChipButton(stringResource(R.string.mod_title), if (twoLines) studio.nigun.ui.theme.Names.local(maqam, hebrew) else maqamLabel(maqam, hebrew), if (compact) null else Glyph.KEYS,
-            modifier.testTag("pf.modulate"), twoLines) { ctx.modulating = true }
-    else ChordDisplay(arr.chord?.name(), arr.running, arr.beat, StyleLibrary.byId(arr.styleId)?.beatsPerBar ?: 4, modifier)
+    val p = ctx.vm.project.collectAsState().value
+    // two-line chips (portrait) name the maqam in the app's language (the Arabic name is in the maqam sheet)
+    val value = maqam?.let { if (twoLines) studio.nigun.ui.theme.Names.local(it, hebrew) else maqamLabel(it, hebrew) }
+        ?: p?.let { plainScaleName(ctx.vm, it.scale) } ?: "—"
+    val chordShown = arr.running != 0 && !(maqam != null && arr.chordMode == ChordMode.OFF)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChipButton(stringResource(R.string.pf_maqam), value, if (compact) null else Glyph.KEYS, Modifier.weight(1f).testTag("pf.modulate"), twoLines) { ctx.modulating = true }
+        if (chordShown) ChordDisplay(arr.chord?.name(), arr.running, arr.beat, StyleLibrary.byId(arr.styleId)?.beatsPerBar ?: 4, Modifier.width(60.dp))
+    }
 }
 
 /** The tempo, in the landscape strip: tap for − / + and tap-tempo (also in More). */
@@ -782,7 +790,7 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
                     }
                 }
             }
-            if (vm.perform.currentMaqam() != null) DrawerItem(stringResource(R.string.mod_title), stringResource(R.string.mod_hint)) {
+            DrawerItem(stringResource(R.string.mod_title), stringResource(R.string.mod_pick_hint)) {
                 StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.drawer.modulate"), label = stringResource(R.string.mod_title)) { onModulate() }
             }
             DrawerItem(stringResource(R.string.pf_save_scene), stringResource(R.string.pf_save_scene_hint)) {

@@ -70,7 +70,7 @@ object PlayingEase {
         rule.waitForIdle()
         fun snap(name: String) {
             arr.refreshState(); rule.waitForIdle()
-            rule.onRoot().captureRoboImage(File(shots, "$phase-$tag-$name.png").path, roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+            rule.onAllNodes(androidx.compose.ui.test.isRoot()).onLast().captureRoboImage(File(shots, "$phase-$tag-$name.png").path, roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
         }
         val d = rule.density.density
         fun dp(px: Float) = px / d
@@ -145,7 +145,8 @@ object PlayingEase {
 
         // ---------------------------------------------------------------- flows, counted click by click
         var taps = 0
-        fun tap(t: String) { rule.onNodeWithTag(t).performClick(); rule.waitForIdle(); taps++ }
+        // in the maqam sheet a button can be below its fold (landscape): the player scrolls to it (counted as no tap)
+        fun tap(t: String) { rule.onNodeWithTag(t).let { if (t.startsWith("mod.")) it.performScrollTo() else it }.performClick(); rule.waitForIdle(); taps++ }
         fun tapDesc(desc: String) { rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(desc))).performClick(); rule.waitForIdle(); taps++ }
 
         taps = 0; tap("pf.start"); h.render(0.3); arr.refreshState()
@@ -178,6 +179,53 @@ object PlayingEase {
         assertEquals("violin.arabic", h.vm.perform.melodyPresetId)
         say("change instrument back to one used before (not in the quick list): $taps taps" + if (scrolls > 0) " and $scrolls scroll" else "")
         h.vm.perform.setMelodyPreset("piano.grand"); rule.waitForIdle()
+
+        // ---- the maqam button (every style): any maqam in 2 taps with the instrument kept, the keys retuned at once
+        h.render(0.3); arr.refreshState(); rule.waitForIdle()   // the band's state (the UI's polling is off in tests)
+        assertEquals("the band is stopped", 0, arr.ui.value.running)
+        val preset = h.vm.perform.melodyPresetId
+        val fromScale = h.project.scale
+        if (rule.onAllNodesWithTag("pf.modulate").fetchSemanticsNodes().isEmpty()) say("maqam button: not on screen in a western style")
+        else {
+            taps = 0; tap("pf.modulate"); tap("mod.to.bayati")
+            val e = h.project.tuning()[4]
+            assertEquals(studio.nigun.model.ScaleType.MAQAM_BAYATI, h.project.scale)
+            assertEquals("the instrument stays", preset, h.vm.perform.melodyPresetId)
+            val marks = rule.onAllNodesWithTag("perform.keys").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.StateDescription)
+            say(String.format("%s -> Bayati from the Play screen, band stopped: %d taps (the maqam button, Bayati); instrument kept; E retuned to %+.0f c at once; keys marked: %s",
+                fromScale, taps, e, marks ?: "none"))
+            taps = 0; tap("pf.modulate"); tap("mod.scale.MINOR")
+            assertEquals(studio.nigun.model.ScaleType.MINOR, h.project.scale)
+            say("Bayati -> a plain minor scale: $taps taps")
+            // Alf Leila wa Leila: Farahfaza (Nahawand on G), then Rast and Bayati and back, while the band plays
+            taps = 0; tap("pf.modulate"); tap("mod.to.farahfaza")
+            assertEquals(studio.nigun.model.ScaleType.MAQAM_FARAHFAZA, h.project.scale)
+            assertEquals("Farahfaza sits on G by itself", 7, h.project.keyRoot)
+            tap("pf.modulate"); val noQt = rule.onAllNodesWithTag("mod.noQuarters").fetchSemanticsNodes().isNotEmpty()
+            snap("dark-maqam-sheet")
+            androidx.test.espresso.Espresso.pressBackUnconditionally(); rule.waitForIdle()
+            say("-> Farahfaza: 2 taps, tonic G set by itself; the sheet says it has no quarter tones: $noQt")
+            rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle(); h.render(0.5); arr.refreshState()
+            for (to in listOf("rast", "farahfaza", "bayati", "farahfaza")) {
+                taps = 0; tap("pf.modulate"); tap("mod.to.$to")
+                val a = h.render(2 * 4 * 60.0 / h.project.tempo + 0.3).first
+                arr.refreshState(); rule.waitForIdle()
+                var run = 0; var best = 0
+                for (i in 0 until a.size / 480) { if (studio.nigun.ui.StudioHarness.rms(a, i * 480, (i + 1) * 480) < 1e-4) { run++; best = maxOf(best, run) } else run = 0 }
+                val now = h.vm.perform.currentMaqam()?.id
+                say(String.format("band playing -> %s: %d taps, landed in %s on %s, longest silence %d ms", to, taps, now,
+                    studio.nigun.model.NOTE_NAMES_SHARP[h.project.keyRoot], best * 10))
+                assertEquals(to, now)
+                assertTrue("no gap", best * 10 <= 20)
+            }
+            rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle(); h.render(0.3); arr.refreshState(); rule.waitForIdle()
+            // the tuning school in the same sheet (Bayati on D: its E½♭ in each school)
+            tap("pf.modulate"); tap("mod.to.bayati"); val lev = h.project.tuning()[4]
+            tap("pf.modulate"); taps = 0; tap("mod.school.EGYPTIAN")
+            say(String.format("tuning school -> Egyptian: %d tap in the maqam sheet (%s); Bayati's E½♭ %+.1f c (Levantine) -> %+.1f c (Egyptian)", taps, h.project.school, lev, h.project.tuning()[4]))
+            androidx.test.espresso.Espresso.pressBackUnconditionally(); rule.waitForIdle()
+            h.vm.setKey(9, studio.nigun.model.ScaleType.MINOR); rule.waitForIdle()
+        }
 
         // to a maqam from a western style, keeping the band and the instrument: the style picker's maqam filter
         taps = 0; tap("pf.style")

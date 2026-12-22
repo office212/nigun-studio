@@ -9,6 +9,90 @@ so a tap count is what a player does. Run it with `EASE_PHASE=before` on the old
 Screenshots: `docs/screenshots/ease/<before|after>-<he|en>-<land|port>-<dark|light>-<first-run|play>.png`, plus
 `-dark-rast.png` (in a maqam) and, after, `-dark-more.png` (the More drawer at its new Keyboard item).
 
+## Pass 2: maqam first (the user's own case: Umm Kulthum, "Alf Leila wa Leila")
+
+The first pass measured mostly the western case. In a maqam the Play screen was still too dense, and reaching a
+maqam was hard: the app opens in A minor with a pop band, and getting to Bayati took 3 taps through the style picker
+(which also changed the band). The tuning itself was already correct; the problem was getting to it. Pass 2 measured
+the maqam case and changed what was in the way, still using only existing controls. "Before" is origin/main
+(25b479c), measured with the same test (`EASE_PHASE=main` on a checkout of it). Extra screenshots:
+`docs/screenshots/ease/<before|after>-<tag>-<dark|light>-rast-playing.png`, `after-<tag>-dark-maqam-sheet.png`,
+`instruments-<he-land|en-port>-<rast|bayati>.png`.
+
+### Rast: keyboard and rows above it (Mizrahi-in-Rast scene, band playing; same with the band stopped)
+
+| | he port | en port | he land | en land |
+|---|---|---|---|---|
+| Keyboard height | 212 → **435 dp** | 196 → **435 dp** | 215 → **225 dp** | 215 → **225 dp** |
+| Share of the screen height | 24 → **49 %** | 22 → **49 %** | 52 → **55 %** | 52 → **55 %** |
+| Control rows above the keys | 10 → **6** | 10 → **6** | 3 → 3 | 3 → 3 |
+
+Targets: portrait at least 40 % and at most 6 rows. **Both met.** Landscape gained only 10 dp. The three control
+rows were already at the 48 dp minimum, and the only further gain would be hiding the scenes row while the band
+plays, which moves the keys under the fingers the moment Start is pressed. The 10 dp come from tighter spacing and
+a 22 dp rail (was 26).
+
+### Maqam taps (PlayingEaseTest, he + en, land + port; the same counts in all four)
+
+| Flow | Before | After |
+|---|---|---|
+| Cold start (A minor, pop) → Bayati, instrument kept | 3 taps through the style picker, which changed the band too; or 1 scene tap, which changed the instrument | **2 taps** (maqam button, Bayati). Instrument kept. E retuned to −49 c and marked ½♭ at once |
+| Any maqam, from any style | only in a maqam (the button showed only there) | **2 taps**: the maqam button is in every style |
+| Back to a plain scale | style picker → a western style | **2 taps** (maqam button, Minor/Major) |
+| → Farahfaza (Nahawand on G) | style picker / Maqam screen; tonic set by hand | **2 taps**, G set by itself; the sheet says "No quarter tones in this maqam" |
+| Farahfaza → Rast → Farahfaza → Bayati → Farahfaza, band playing | the maqam button appeared only in a maqam; Farahfaza was not offered | **2 taps each**, on the next bar line, longest silence **0 ms** (C, G, D, G) |
+| Tuning school | Screens → Maqam screen → scroll | **1 tap** in the maqam sheet: Bayati E½♭ −49.3 c (Levantine) → −60.0 c (Egyptian) |
+| Same flows on the Instruments screen (piano, Pads & keys) | no maqam choice on that screen; the scale pill sat off-screen in landscape | **2 taps each** (maqam button first in its row, he-land and en-port) |
+
+Pitch under the finger on the Instruments screen's drawn piano (InstrumentsMaqamTest; keys pressed on screen,
+steady organ, pitch measured from the rendered sound): Rast E½♭ −45.3 c (table −45.4), B½♭ −36.5 c (table −36.4),
+Bayati E½♭ −49.3 c (table −49.3). All within 0.1 c of the table; the limit was 3 c.
+
+### What changed in pass 2
+- **Maqam button in every style** (`pf.modulate`, Play screen). It shows the maqam or the plain scale. While a band
+  that follows chords plays, the chord and beat lights stand beside it; before, that display took the button's
+  place, and when stopped it showed only "—".
+- **The maqam sheet** (the existing modulation sheet, reorganised):
+  - search in three scripts;
+  - the usual moves from the current maqam, with "back to …" first;
+  - the common maqamat: Rast, Bayati, Hijaz, Kurd, Nahawand, Farahfaza, Saba, Sikah, Huzam, Ajam;
+  - "All maqamat";
+  - Major/Minor, to leave the maqam;
+  - the tonic (12 buttons);
+  - the tuning school (from the Maqam screen; the school of existing projects is unchanged).
+  - With the band playing, a choice goes through the existing bridge/bar-line modulation. With the band stopped, it
+    applies at once.
+  - Five buttons a row in landscape, three in portrait.
+- **Instruments screen** (`ui/screens/PlayScreen.kt`):
+  - The scale pill became the maqam button (tag `scale`), first in its row, so it is visible without scrolling in
+    both orientations. It opens the same sheet; both screens share the project's scale.
+  - The drawn piano and Pads & keys draw the Play screen's large ½♭/½♯ marks. The other drawn instruments keep their
+    own marks.
+  - The Trill glyph no longer overlaps its label.
+- **Portrait Play screen** (6 rows):
+  1. scenes;
+  2. instrument / style / maqam / More, with names on up to two lines (no more "ראסט · …" or "חתונה מזרחית …");
+  3. A–D, Fill, Ending;
+  4. Start, Record, octave ◀ map ▶;
+  5. quarter tones;
+  6. the chord buttons in one row (in a maqam: the centres, then the moves, then the maqam/chords choice).
+- **Listen chip label**: "play…" / "נגן…" → "listening…" / "מאזין…".
+
+### Moved in pass 2
+
+| Control | Before (pass 1) | After |
+|---|---|---|
+| Listen (`pf.listen`), portrait | beside Start | More → "Listen to me" (same switch, `pf.drawer.listen`); landscape keeps the chip |
+| Start / Record, portrait | own row with Listen | row with the octave buttons |
+| Chords switch (`pf.padToggle`), portrait | octave row | top of the bend column (as in landscape) |
+| Layout switch, portrait, in a maqam on Piano | on screen | More → Keyboard (on screen when a layout other than Piano is on) |
+| Maqam / Chords choice of the pad (`pad.view.*`), portrait | own row above the pad | end of the pad's row (scroll) |
+| Maqam moves of the pad, portrait | own second row | same row as the centres (scroll); also in the maqam sheet |
+| One-line hint, portrait | a row above the scenes | over the keys until the first note |
+| Chord name + beat lights (`pf.chord`) | in place of the maqam button | beside the maqam button while a chord-following band plays |
+| Instruments screen scale pill (`scale`) | last in the row, display only | first in the row, opens the maqam sheet |
+| Modulation sheet in More (`pf.drawer.modulate`) | only in a maqam | always |
+
 ## What other apps do (brief survey)
 
 Common patterns in touch keyboards and arranger-keyboard apps (GarageBand's keyboard touch instrument guide,
@@ -24,7 +108,9 @@ store listings of Android/iOS arranger and oriental keyboard apps):
 Nigun Studio already had most of these (opens on Play, scenes, Start, octave buttons, glide, follow-the-hand, big keys,
 quarter-tone buttons, a More drawer, recent styles). The audit below found where they were hard to use.
 
-## Friction table, before → after
+## Pass 1: friction table, before → after
+
+(Pass 1 numbers, western case. Pass 2, above, changed the portrait layout again: Listen moved to More, and Start/Record now share the octave row.)
 
 | Measure | he land | en land | he port | en port |
 |---|---|---|---|---|
@@ -114,8 +200,7 @@ NothingRemovedTest (preset, style, rhythm, maqam, scale and screen ids) passes.
 
 ## Deliberately not changed
 
-- **Taps to reach a maqam from a western style (3)**: one tap on a maqam scene does it (with that scene's band and
-  instrument); a shortcut that keeps your instrument would be a new feature.
+- **Taps to reach a maqam from a western style (3, pass 1)**: done in pass 2 (2 taps, see above).
 - **Quarter-tone sharps under 48 dp**: the piano-shaped row is the layout oriental keyboards use and players know;
   making the sharps 48 dp would need a row about 80 dp high and take that from the keyboard. They grew 3–8 dp instead.
 - **Landscape keyboard**: already 9.5 mm keys at 52 % of the height; the control rows were not shrunk below 48 dp.

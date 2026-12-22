@@ -178,7 +178,10 @@ fun OrnamentButton(
                 if (!on) shadowRect(androidx.compose.ui.geometry.Rect(Offset.Zero, size), 14.dp.toPx(), if (C.isDark) 0.4f else 0.12f, 3f, 3f)
                 drawRoundRect(if (on) Brush.verticalGradient(listOf(C.brass, shade(C.brass, -0.18f))) else C.panel, Offset.Zero, size, r)
                 drawRoundRect(C.rim, Offset.Zero, size, r, style = Stroke(1.5f))
-                ornGlyph(glyph, Offset(size.width / 2, size.height * 0.34f), size.minDimension * 0.22f, if (on) C.onBrass else C.text)
+                // the glyph in the space above the label (and the second line, when there is one), never over them
+                val textH = (if (sub != null) 36.dp else 22.dp).toPx()
+                val free = (size.height - textH).coerceAtLeast(size.height * 0.3f)
+                ornGlyph(glyph, Offset(size.width / 2, free * 0.55f), minOf(size.minDimension * 0.22f, free * 0.36f), if (on) C.onBrass else C.text)
             }
             .multiTouch(Unit, onDown = onDown, onMove = { t, _ -> onMove(t, h) }, onUp = { onUp() }),
         contentAlignment = Alignment.BottomCenter,
