@@ -1,0 +1,36 @@
+| Passage | Side | Before matching: LUFS / dBTP | Gain | Matched: LUFS / dBTP |
+|---|---|---|---|---|
+| cello.arabic | v0132 | -20.7 / -11.9 | +2.7 dB | -18.0 / -9.2 |
+| cello.arabic | r7 | -19.7 / -9.8 | +1.7 dB | -18.0 / -8.1 |
+| kamancheh | v0132 | -22.1 / -8.6 | +4.1 dB | -18.0 / -4.6 |
+| kamancheh | r7 | -21.6 / -8.2 | +3.6 dB | -18.0 / -4.6 |
+| klezmer.violin | v0132 | -20.4 / -9.8 | +2.4 dB | -18.0 / -7.4 |
+| klezmer.violin | r7 | -20.1 / -9.1 | +2.1 dB | -18.0 / -7.0 |
+| oud.iraqi | v0132 | -20.3 / -5.4 | +2.3 dB | -18.0 / -3.1 |
+| oud.iraqi | r7 | -20.3 / -5.5 | +2.3 dB | -18.0 / -3.2 |
+| oud.taqsim | v0132 | -20.3 / -8.5 | +2.3 dB | -18.0 / -6.2 |
+| oud.taqsim | r7 | -20.8 / -9.6 | +2.8 dB | -18.0 / -6.8 |
+| oud.turkish | v0132 | -19.0 / -1.9 | +0.9 dB | -18.1 / -1.0 |
+| oud.turkish | r7 | -19.9 / -3.1 | +1.8 dB | -18.1 / -1.3 |
+| rebab | v0132 | -20.2 / -10.7 | +2.2 dB | -18.0 / -8.5 |
+| rebab | r7 | -20.2 / -10.7 | +2.2 dB | -18.0 / -8.5 |
+| str.cello.solo.model | v0132 | -20.3 / -11.9 | +2.3 dB | -18.0 / -9.5 |
+| str.cello.solo.model | r7 | -20.3 / -11.9 | +2.3 dB | -18.0 / -9.6 |
+| str.contrabass | v0132 | -20.4 / -8.9 | +2.4 dB | -18.0 / -6.5 |
+| str.contrabass | r7 | -20.4 / -8.9 | +2.4 dB | -18.0 / -6.5 |
+| str.fiddle | v0132 | -21.1 / -9.2 | +3.1 dB | -18.0 / -6.0 |
+| str.fiddle | r7 | -20.1 / -6.6 | +2.1 dB | -18.0 / -4.5 |
+| str.viola | v0132 | -20.0 / -6.6 | +2.0 dB | -18.0 / -4.5 |
+| str.viola | r7 | -20.0 / -6.5 | +2.0 dB | -18.0 / -4.5 |
+| str.violin.model | v0132 | -19.3 / -9.1 | +1.3 dB | -18.0 / -7.8 |
+| str.violin.model | r7 | -19.3 / -9.1 | +1.3 dB | -18.0 / -7.8 |
+| str.violin.romantic | v0132 | -19.9 / -9.2 | +1.9 dB | -18.0 / -7.3 |
+| str.violin.romantic | r7 | -19.6 / -8.0 | +1.6 dB | -18.0 / -6.3 |
+| violin.arabic | v0132 | -21.2 / -9.4 | +3.2 dB | -18.0 / -6.2 |
+| violin.arabic | r7 | -20.8 / -8.1 | +2.8 dB | -18.0 / -5.2 |
+| violin.arabic.double | v0132 | -22.5 / -7.7 | +4.5 dB | -18.0 / -3.2 |
+| violin.arabic.double | r7 | -21.3 / -5.8 | +3.3 dB | -18.0 / -2.5 |
+| violin.arabic.tarab | v0132 | -20.2 / -8.2 | +2.2 dB | -18.0 / -6.0 |
+| violin.arabic.tarab | r7 | -20.2 / -8.2 | +2.2 dB | -18.0 / -6.0 |
+| world.oud | v0132 | -20.6 / -9.7 | +2.6 dB | -18.0 / -7.0 |
+| world.oud | r7 | -20.8 / -9.7 | +2.8 dB | -18.0 / -6.9 |

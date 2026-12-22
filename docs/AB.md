@@ -2,10 +2,10 @@
 
 ## Round 7: the existing instruments (docs/SOUND_R7.md)
 
-`docs/audio/r7-ab/`: one passage per preset this round changed, `<preset>-v0120.mp3` (v0.1.20's engine
+`docs/audio/r7-ab/`: one passage per preset this round changed, `<preset>-v0132.mp3` (v0.1.32's engine
 and presets) and `<preset>-r7.mp3`, both at -18 LUFS (`levels.md`); the probes' measurements of both
-sides in `audit-v0120.tsv` / `audit-r7.tsv`. `docs/audio/r7-ab/band/`: the four round-6 band demos
-(hasidic-wedding, dabke, takht, wedding-evening) as published (`-v0120`, decoded from their 160 kbps MP3)
+sides in `audit-v0132.tsv` / `audit-r7.tsv`. `docs/audio/r7-ab/band/`: the four round-6 band demos
+(hasidic-wedding, dabke, takht, wedding-evening) as published (`-v0132`, decoded from their 160 kbps MP3)
 and re-rendered this round (`-r7`), both at -18 LUFS. Script: `scripts/demos/render_ab_r7.sh`.
 
 ## Round 6: four versions, and the scenes' balance

@@ -14,7 +14,7 @@ import studio.nigun.model.PPQ
  * Round 7 (sound quality of the existing presets): the probes every measurement of docs/SOUND_R7.md
  * is made on, and the phrases of its A/B files. One list, used three ways: [SoundQualityR7Test]
  * renders the probes through the engine (JNI) and measures them; the A/B script renders the phrases
- * with this tree's engine and with v0.1.20's (render_spec, the spec written here).
+ * with this tree's engine and with v0.1.32's (render_spec, the spec written here).
  *
  * Probes, per melodic preset, at 120 BPM (one beat = 0.5 s):
  *  - rep:    the same note 8 times at the same velocity 0.8, 0.5 s apart, 0.3 s long (repeat variation)
@@ -28,7 +28,7 @@ object R7ProbeSpec {
     /** The presets this round measured: the most played, and round 6's weakest. */
     val presets = listOf(
         "piano.grand", "piano.bright", "str.ensemble", "str.slow", "str.violin", "str.cello", "klezmer.violin",
-        "world.oud", "oud.turkish", "world.qanun", "qanun.recorded", "wind.ney", "ney.recorded",
+        "world.oud", "oud.turkish", "oud.iraqi", "oud.taqsim", "world.qanun", "qanun.recorded", "wind.ney", "ney.recorded",
         "violin.arabic", "violin.arabic.tarab", "kamancheh", "wind.clarinet.sampled", "wind.clarinet", "klezmer.clarinet",
         "wind.accordion", "organ.mizrahi", "lead.mizrahi", "bass.finger", "bass.upright", "pad.warm", "pad.dark",
         "gtr.nylon", "perc.darbuka", "drums.acoustic", "drums.wedding",
@@ -113,6 +113,90 @@ object R7ProbeSpec {
             sb.append("track 0 $id\n")
             p.toParamMap().forEach { (k, v) -> sb.append("param $k $v\n") }
             notes.sortedBy { it.start }.forEach { sb.append("note ${it.start} ${it.length} ${it.pitch} ${it.velocity}\n") }
+            sb.append("end\n")
+        }
+        file.parentFile.mkdirs()
+        file.writeText(sb.toString())
+    }
+
+    // ---- round 7, second pass: the bowed model's start
+    val bowStartOffsets = listOf(-12, -7, 0, 5, 12, 17)
+    val bowStartVelocities = listOf(0.4f, 0.6f, 0.8f)
+    /** Seconds per (pitch, velocity) cell: a stroke on a silent string at 0, the same note re-bowed while it rings at 0.5. */
+    const val BOW_CELL = 2.0
+    const val BOW_REBOW = 0.5
+    /**
+     * Every bowed preset: 6 pitches x 3 velocities, each a stroke on a silent string (0.3 s) and the same
+     * note bowed again 0.5 s later while it still rings (0.6 s): 36 strokes. Cell i starts at i x [BOW_CELL] s.
+     */
+    fun bowStart(p: Preset): Probe {
+        val n = register(p)
+        val notes = ArrayList<Note>()
+        var i = 0
+        for (o in bowStartOffsets) for (v in bowStartVelocities) {
+            notes += nt(n + o, i * BOW_CELL, 0.3, v); notes += nt(n + o, i * BOW_CELL + BOW_REBOW, 0.6, v); i++
+        }
+        return Probe("bowstart", notes, i * BOW_CELL + 0.5)
+    }
+    val bowedPresets: List<String> get() = Presets.all.filter { it.kind == Kind.BOWED }.map { it.id }
+
+    fun writeBowStart(file: File) {
+        val sb = StringBuilder()
+        for (id in bowedPresets) {
+            val p = Presets.byId(id)!!
+            val pr = bowStart(p)
+            sb.append("demo ${id}__bowstart 120.0 ${t(pr.seconds)} ${FloatArray(12).joinToString(" ")}\n")
+            sb.append("master MASTERING_ON 0\nmaster LIMITER_ON 0\n")
+            sb.append("track 0 $id\n")
+            val params = p.toParamMap().toMutableMap()
+            params[TrackParam.SEND_A.name] = 0f; params[TrackParam.SEND_B.name] = 0f
+            params[TrackParam.VOLUME_DB.name] = 0f; params[TrackParam.PAN.name] = 0f
+            params.forEach { (k, v) -> sb.append("param $k $v\n") }
+            pr.notes.sortedBy { it.start }.forEach { sb.append("note ${it.start} ${it.length} ${it.pitch} ${it.velocity}\n") }
+            sb.append("end\n")
+        }
+        file.parentFile.mkdirs()
+        file.writeText(sb.toString())
+    }
+
+    // ---- round 7, second pass: the ouds' average tone over many strokes
+    val ouds = listOf("world.oud", "oud.turkish", "oud.iraqi", "oud.taqsim")
+    /** 39 strokes: every other semitone A2-A4 (45-69) at velocity 0.55, 0.7 and 0.85, 0.6 s apart, 0.4 s long. */
+    fun pluckStat(): Probe {
+        val notes = ArrayList<Note>()
+        var i = 0
+        for (v in listOf(0.55f, 0.7f, 0.85f)) for (k in 45..69 step 2) { notes += nt(k, i * 0.6, 0.4, v); i++ }
+        return Probe("stat", notes, i * 0.6 + 0.5)
+    }
+
+    // ---- round 7, second pass: organs, leads and pads across their range
+    val rangeKeys = (48..84 step 3).toList()   // C3 .. C6
+    val rangeChords = listOf(listOf(48, 52, 55), listOf(48, 52, 55, 58), listOf(60, 64, 67), listOf(60, 64, 67, 70), listOf(72, 76, 79), listOf(72, 76, 79, 82))
+    /** Single notes C3-C6 (velocity 0.8, 0.8 s each, 1.2 s apart), six chords (2 s each), then C4 at 0.4 and at 1.0. */
+    fun range(): Probe {
+        val notes = ArrayList<Note>()
+        var t0 = 0.0
+        for (k in rangeKeys) { notes += nt(k, t0, 0.8, 0.8f); t0 += 1.2 }
+        for (c in rangeChords) { c.forEach { notes += nt(it, t0, 2.0, 0.8f) }; t0 += 2.6 }
+        notes += nt(60, t0, 1.0, 0.4f); t0 += 1.6
+        notes += nt(60, t0, 1.0, 1.0f); t0 += 1.6
+        return Probe("range", notes, t0 + 0.5)
+    }
+    val rangePresets: List<String> get() = Presets.all.filter { it.family == Family.ORGAN || it.family == Family.LEAD || it.family == Family.PAD }.map { it.id }
+
+    fun writeRange(file: File) {
+        val sb = StringBuilder()
+        for (id in rangePresets) {
+            val p = Presets.byId(id)!!
+            val pr = range()
+            sb.append("demo ${id}__range 120.0 ${t(pr.seconds)} ${FloatArray(12).joinToString(" ")}\n")
+            sb.append("master MASTERING_ON 0\nmaster LIMITER_ON 0\n")
+            sb.append("track 0 $id\n")
+            val params = p.toParamMap().toMutableMap()
+            params[TrackParam.SEND_A.name] = 0f; params[TrackParam.SEND_B.name] = 0f
+            params[TrackParam.VOLUME_DB.name] = 0f; params[TrackParam.PAN.name] = 0f
+            params.forEach { (k, v) -> sb.append("param $k $v\n") }
+            pr.notes.sortedBy { it.start }.forEach { sb.append("note ${it.start} ${it.length} ${it.pitch} ${it.velocity}\n") }
             sb.append("end\n")
         }
         file.parentFile.mkdirs()
