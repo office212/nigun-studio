@@ -1,5 +1,6 @@
 package studio.nigun.ui.instruments
 
+import studio.nigun.ui.perform.drawQuarterMarks
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -229,7 +230,9 @@ fun PianoView(pc: Player, style: KeyStyle, modifier: Modifier = Modifier) {
         val geos = PianoLayout.geos(size, pc.octave)
         geos.forEachIndexed { i, g ->
             if (i > 0) drawRect(Brush.verticalGradient(listOf(caseT, caseB)), Offset(g.rect.left, geos[i - 1].rect.bottom), Size(g.rect.width, g.rect.top - geos[i - 1].rect.bottom))
-            drawKeys(g, style, pc, 11.sp.toPx())
+            // the same large ½♭ / ½♯ marks as the Play screen's keyboard, as soon as a maqam (or a quarter-tone button) retunes a key
+            drawKeys(g, style, pc, 11.sp.toPx(), bigQuarterMarks = true)
+            drawQuarterMarks(g, pc.tuning(), pc.vm.ui.value.hebrew)
         }
     }
 }
@@ -267,7 +270,8 @@ fun ScaleKeysView(pc: Player, modifier: Modifier = Modifier) {
             drawRoundRect(if (rootPad) C.brass else C.rim, r.topLeft, r.size, CornerRadius(12f), style = Stroke(if (rootPad) 2.5f else 1.5f))
             label(pc.tunedName(n), r.center.x, r.center.y, 14.sp.toPx(), if (on) C.onTrack else C.text, bold = rootPad, maxWidth = r.width - 6f)
         }
-        drawKeys(kt.geos[0], KeyStyle.FLAT, pc, 11.sp.toPx())
+        drawKeys(kt.geos[0], KeyStyle.FLAT, pc, 11.sp.toPx(), bigQuarterMarks = true)
+        drawQuarterMarks(kt.geos[0], pc.tuning(), pc.vm.ui.value.hebrew)
     }
 }
 

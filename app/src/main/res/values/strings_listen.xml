@@ -2,7 +2,7 @@
 <resources>
     <string name="ls_chip">Listen</string>
     <string name="ls_off">off</string>
-    <string name="ls_waiting">play…</string>
+    <string name="ls_waiting">listening…</string>
     <string name="ls_title">Listen to me</string>
     <string name="ls_hint">While no band plays, the app hears your melody: the maqam or scale and its tonic, the tempo and your phrases. When it is sure it offers the band that fits (or a taqsim with a drone and a qanun that answers you) and starts it on your next bar line.</string>
     <string name="ls_auto">Start by itself</string>

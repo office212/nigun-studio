@@ -5,4 +5,13 @@
     <string name="pf_sustain_desc">Sustain: hold it, or slide your finger off it to keep it on; tap again to let go</string>
     <string name="pf_sustain_held">held</string>
     <string name="pf_quick_recent">Recent and favourites</string>
+    <string name="pf_maqam">Maqam</string>
+    <string name="mod_pick_hint">Tap a maqam: the keys retune at once and your instrument stays.</string>
+    <string name="mod_moves">Usual moves from here</string>
+    <string name="mod_common">Common maqamat</string>
+    <string name="mod_all">All maqamat</string>
+    <string name="mod_plain">Without a maqam</string>
+    <string name="mod_tonic">Tonic</string>
+    <string name="mod_school_hint">Where the quarter tones sit. Egyptian practice is the usual one for the Egyptian song repertoire.</string>
+    <string name="mod_no_quarters">No quarter tones in this maqam.</string>
 </resources>

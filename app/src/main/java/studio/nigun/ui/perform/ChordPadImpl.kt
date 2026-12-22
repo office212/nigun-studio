@@ -149,7 +149,8 @@ fun ChordPadContent(vm: StudioViewModel, vertical: Boolean, modifier: Modifier =
     val outer = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(modifier.testTag("chordpad").background(C.bg).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (canChoose) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // the maqam / chords choice: its own row in landscape; in portrait at the end of the buttons' row (rarely changed)
+            if (canChoose && vertical) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ViewChip(stringResource(R.string.pad_view_maqam), maqam, "pad.view.maqam", Modifier.weight(1f)) { ChordPadLogic.maqamView = true }
                 ViewChip(stringResource(R.string.pad_view_chords), !maqam, "pad.view.chords", Modifier.weight(1f)) { ChordPadLogic.maqamView = false }
             }
@@ -176,16 +177,34 @@ fun ChordPadContent(vm: StudioViewModel, vertical: Boolean, modifier: Modifier =
                     }
                 }
             } else {
-                // portrait, above the keyboard: the first group fills a row; the others scroll sideways in a second row
+                // portrait, above the keyboard. A maqam: one row that scrolls sideways (the centres, then the moves, then the
+                // maqam / chords choice). Western chords: the first group fills a row; the others scroll in a second row.
                 val (first, rest) = groups.first() to groups.drop(1)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (b in first.second) button(b, Modifier.widthIn(min = if (maqam) 92.dp else 52.dp).height(58.dp))
+                @Composable
+                fun viewChips() {
+                    if (!canChoose) return
+                    ViewChip(stringResource(R.string.pad_view_maqam), maqam, "pad.view.maqam", Modifier.width(76.dp).height(if (maqam) 58.dp else 50.dp)) { ChordPadLogic.maqamView = true }
+                    ViewChip(stringResource(R.string.pad_view_chords), !maqam, "pad.view.chords", Modifier.width(76.dp).height(if (maqam) 58.dp else 50.dp)) { ChordPadLogic.maqamView = false }
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (maqam) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for (b in first.second) button(b, Modifier.widthIn(min = 92.dp).height(58.dp))
                     for ((title, list) in rest) {
                         if (list.isEmpty()) continue
-                        GroupTitle(stringResource(title), Modifier.width(if (maqam) 72.dp else 56.dp))
-                        for (b in list) button(b, Modifier.widthIn(min = if (maqam) 92.dp else 52.dp).height(50.dp))
+                        GroupTitle(stringResource(title), Modifier.width(64.dp))
+                        for (b in list) button(b, Modifier.widthIn(min = 92.dp).height(58.dp))
+                    }
+                    viewChips()
+                } else {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (b in first.second) button(b, Modifier.widthIn(min = 52.dp).height(58.dp))
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        for ((title, list) in rest) {
+                            if (list.isEmpty()) continue
+                            GroupTitle(stringResource(title), Modifier.width(56.dp))
+                            for (b in list) button(b, Modifier.widthIn(min = 52.dp).height(50.dp))
+                        }
+                        viewChips()
                     }
                 }
             }
@@ -200,7 +219,7 @@ private fun GroupTitle(text: String, modifier: Modifier = Modifier, end: Boolean
 
 @Composable
 private fun ViewChip(label: String, on: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 36.dp).clip(studio.nigun.ui.theme.Shapes.small)
+    Box(modifier.heightIn(min = 48.dp).clip(studio.nigun.ui.theme.Shapes.small)
         .then(if (on) Modifier.background(C.sage) else Modifier.panel(8.dp))
         .pointerInput(tag) { detectTapGestures { onClick() } }
         .semantics { role = Role.Button; contentDescription = label; if (on) stateDescription = "on"; onClick { onClick(); true } }

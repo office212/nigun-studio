@@ -139,7 +139,7 @@ fun PerformScreen(vm: StudioViewModel, sink: LiveSink? = null) {
     }
 
     if (ctx.searching) studio.nigun.ui.search.SearchSheet(vm) { ctx.searching = false }
-    if (ctx.modulating) ModulationSheet(vm.perform, ui.hebrew) { ctx.modulating = false }
+    if (ctx.modulating) ModulationSheet(vm, ui.hebrew) { ctx.modulating = false }
     if (ctx.drawer) MoreDrawer(vm, arr, landscape, onClose = { ctx.drawer = false }, onSplit = { ctx.drawer = false; ctx.settingSplit = true }, onModulate = { ctx.drawer = false; ctx.modulating = true })
     when (ctx.picker) {
         Picker.INSTRUMENT -> InstrumentPicker(vm, ui.hebrew, onDismiss = { ctx.picker = null })
@@ -155,38 +155,39 @@ private fun PerformPortrait(ctx: PlayCtx, p: studio.nigun.model.Project, arr: st
     val vm = ctx.vm
     val chordZone = arr.chordMode != ChordMode.OFF
     val padShown = vm.perform.chordPadShown
-    Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 6.dp, vertical = 4.dp).testTag("pf.layout.port"), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        // ---- one sentence: what this screen does, until the first note (then the keyboard gets the room)
-        if (vm.prefs.onboardingDone) { if (showHint(vm)) Text(stringResource(if (arr.chordMode == ChordMode.OFF) (if (arr.running == 0) R.string.pf_hint_stopped_pad else R.string.pf_hint_running_pad) else if (arr.running == 0) R.string.pf_hint_stopped else R.string.pf_hint_running), color = C.text2,
-            style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp).testTag("pf.hint")) }
-        else FirstRunGuide(vm)
+    // Six rows at most above the keys (docs/PLAYING_EASE.md): scenes; instrument, style, maqam, More; A-D, Fill, Ending;
+    // Start, Record and the octave buttons; the quarter tones; the chord (or maqam) buttons in one row. The layout
+    // switch joins them only when a layout other than the piano is on (always in More); Listen is in More; the
+    // chord buttons' switch sits on top of the bend wheel, as in landscape; the hint lies over the keys.
+    Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 6.dp, vertical = 3.dp).testTag("pf.layout.port"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!vm.prefs.onboardingDone) FirstRunGuide(vm)
         // ---- one tap: a whole setup (instrument, band, tempo, maqam, balance, hall)
         SceneRow(vm, Modifier.fillMaxWidth()) { ctx.searching = true }
-        // ---- what you use while playing: instrument, style, chord, and "more"
-        Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            InstrumentChip(ctx, hebrew, Modifier.weight(1.3f))
-            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.3f))
-            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(1f))
-            MoreButton(Modifier.width(56.dp)) { ctx.drawer = true }
+        // ---- what you use while playing: instrument, style, maqam (or chord), and "more"; names on up to two lines
+        Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            InstrumentChip(ctx, hebrew, Modifier.weight(1.05f), compact = true, twoLines = true)
+            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.15f), compact = true, twoLines = true)
+            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(if (arr.running != 0) 1.35f else 1f), compact = true, twoLines = true)
+            MoreButton(Modifier.width(52.dp)) { ctx.drawer = true }
         }
-        // ---- sections and start/stop (Intro, Break and Sync are in "more"); A-D, Fill, Ending in one row, then Start, Record, Listen
-        SectionPanel(vm, shownArr, landscape = false, record = { m -> RecordButton(recording, m) { vm.perform.toggleRecord() } },
-            listen = { m -> ListenChip(vm, m) })
-        // ---- where the keyboard is on the 88 keys, the chord buttons on/off
-        Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            OctaveNav(ctx, arr, Modifier.weight(1f))
-            ChordPadToggle(vm, Modifier.width(96.dp).fillMaxHeight())
+        // ---- A-D, Fill, Ending (Intro, Break and Sync are in "more")
+        SectionPanel(vm, shownArr, landscape = false, record = null)
+        // ---- the big Start/Stop, Record, and where the keyboard is on the 88 keys
+        Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            StartStop(shownArr.running, Modifier.weight(1.45f)) { if (shownArr.running == 0) vm.perform.start(intro = false) else vm.perform.stop(ending = false) }
+            RecordButton(recording, Modifier.weight(1f)) { vm.perform.toggleRecord() }
+            OctaveNav(ctx, arr, Modifier.weight(2.1f).fillMaxHeight())
         }
-        // ---- what the keyboard shows: on screen where it matters (a maqam, or a layout other than the piano), always in More
-        if (layoutSwitchOnScreen(vm)) KeyboardLayoutSwitch(vm, Modifier.fillMaxWidth())
-        // ---- quarter tones, one button per degree (draws nothing outside a maqam)
+        // ---- what the keyboard shows, when it is not the piano (always in More)
+        if (vm.perform.keyboardLayout != KeyboardLayout.PIANO) KeyboardLayoutSwitch(vm, Modifier.fillMaxWidth())
+        // ---- quarter tones, one button per degree
         QuarterToneRow(vm, Modifier.fillMaxWidth().height(60.dp))
-        // ---- the chord buttons, a grid above the keyboard
+        // ---- the chord buttons: one row in a maqam (centres, then moves), two for western chords
         if (padShown) ChordPad(vm, vertical = false, Modifier.fillMaxWidth().heightIn(max = 180.dp).testTag("pf.chordPad"))
         // ---- the keyboard (keys always left-to-right, also in Hebrew)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BendColumn(ctx, Modifier.width(52.dp).fillMaxHeight(), padToggle = false)
+                BendColumn(ctx, Modifier.width(52.dp).fillMaxHeight(), padToggle = true)
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     KeyboardArea(ctx, arr, landscape = false, Modifier.fillMaxWidth().weight(1f))
                     // a second keyboard for the left hand, ending at the split (when the chord buttons are put away)
@@ -215,7 +216,7 @@ private fun PerformLandscape(ctx: PlayCtx, p: studio.nigun.model.Project, arr: s
     val vm = ctx.vm
     val padShown = vm.perform.chordPadShown
     val openTabs = LocalOpenTabs.current
-    Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 4.dp, vertical = 4.dp).testTag("pf.layout.land"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxSize().background(C.bg).padding(horizontal = 4.dp, vertical = 2.dp).testTag("pf.layout.land"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         // ---- row 1: the app's other screens, search, scenes, record, more
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (openTabs != null) TabsButton(Modifier.width(60.dp)) { openTabs() }
@@ -227,9 +228,9 @@ private fun PerformLandscape(ctx: PlayCtx, p: studio.nigun.model.Project, arr: s
         // ---- row 2: everything pressed while playing
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             // weights: A-D get at least 48 dp each at 891 dp
-            InstrumentChip(ctx, hebrew, Modifier.weight(1.5f), compact = true)
-            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.4f), compact = true)
-            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(0.9f), compact = true)
+            InstrumentChip(ctx, hebrew, Modifier.weight(1.25f), compact = true)
+            StyleChip(ctx, p, arr, hebrew, Modifier.weight(1.15f), compact = true)
+            ChordOrMaqam(ctx, arr, hebrew, Modifier.weight(1.4f), compact = true)
             TempoChip(vm, p, arr, Modifier.weight(0.7f))
             SectionPanel(vm, shownArr, landscape = true, record = null, modifier = Modifier.weight(5.0f))
         }
@@ -291,10 +292,10 @@ private fun KeyboardArea(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, la
             }
         } else MaqamKeyboard(vm, ctx.pc, layout, Modifier.fillMaxSize())
         // landscape has no room for the one-line hint above: say it over the keys until the band starts
-        if (landscape && layout == KeyboardLayout.PIANO && vm.prefs.onboardingDone && arr.running == 0 && showHint(vm))
-            Text(stringResource(if (arr.chordMode == ChordMode.OFF) R.string.pf_hint_stopped_pad else R.string.pf_hint_stopped), Modifier.align(Alignment.TopCenter).padding(top = (RAIL_DP + 8).dp).widthIn(max = 520.dp)
+        if (layout == KeyboardLayout.PIANO && vm.prefs.onboardingDone && (arr.running == 0 || !landscape) && showHint(vm))
+            Text(stringResource(if (arr.chordMode == ChordMode.OFF) (if (arr.running == 0) R.string.pf_hint_stopped_pad else R.string.pf_hint_running_pad) else if (arr.running == 0) R.string.pf_hint_stopped else R.string.pf_hint_running), Modifier.align(Alignment.TopCenter).padding(top = (RAIL_DP + 8).dp).widthIn(max = 520.dp)
                 .background(C.surface.copy(alpha = 0.85f), studio.nigun.ui.theme.Shapes.small).padding(horizontal = 10.dp, vertical = 4.dp).testTag("pf.hint"),
-                color = C.text2, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 2, textAlign = TextAlign.Center)
+                color = C.text2, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content), maxLines = 3, textAlign = TextAlign.Center)
         if (ctx.settingSplit) SplitPrompt(Modifier.align(Alignment.Center))
         LoadingPill(vm, Modifier.align(Alignment.TopEnd).padding(6.dp))
     }
@@ -313,7 +314,7 @@ private fun BendColumn(ctx: PlayCtx, modifier: Modifier, padToggle: Boolean) {
 }
 
 /** Height of the strip over the piano keys that moves them (KeyRail). */
-internal const val RAIL_DP = 26
+internal const val RAIL_DP = 22
 
 /** Glide on: a finger sliding along the keys glides from note to note (legato); off: every key is struck anew. */
 @Composable
@@ -356,24 +357,34 @@ private fun OctaveNav(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, modif
 }
 
 @Composable
-private fun InstrumentChip(ctx: PlayCtx, hebrew: Boolean, modifier: Modifier, compact: Boolean = false) =
+private fun InstrumentChip(ctx: PlayCtx, hebrew: Boolean, modifier: Modifier, compact: Boolean = false, twoLines: Boolean = false) =
     ChipButton(stringResource(R.string.pf_instrument), Presets.byId(ctx.vm.perform.melodyPresetId)?.name(hebrew) ?: "—", if (compact) null else Glyph.KEYS,
-        modifier.testTag("pf.instrument")) { ctx.picker = Picker.INSTRUMENT }
+        modifier.testTag("pf.instrument"), twoLines) { ctx.picker = Picker.INSTRUMENT }
 
 @Composable
-private fun StyleChip(ctx: PlayCtx, p: studio.nigun.model.Project, arr: studio.nigun.arranger.ArrangerUi, hebrew: Boolean, modifier: Modifier, compact: Boolean = false) {
+private fun StyleChip(ctx: PlayCtx, p: studio.nigun.model.Project, arr: studio.nigun.arranger.ArrangerUi, hebrew: Boolean, modifier: Modifier, compact: Boolean = false, twoLines: Boolean = false) {
     val style = StyleLibrary.byId(arr.styleId)
     ChipButton(stringResource(R.string.pf_style), if (ctx.vm.perform.songMode) stringResource(R.string.pf_song, p.name) else style?.let { if (hebrew) it.nameHe else it.nameEn } ?: "—", if (compact) null else Glyph.DRUMS,
-        modifier.testTag("pf.style")) { ctx.picker = Picker.STYLE }
+        modifier.testTag("pf.style"), twoLines) { ctx.picker = Picker.STYLE }
 }
 
-/** In a maqam without chords: the maqam and a one-tap modulation (the band keeps playing); else the chord. */
+/**
+ * The maqam button, in every style: the maqam (or the plain scale) now; a tap opens the maqam sheet (any maqam,
+ * the tonic, the tuning school, back to a plain scale). While a band that follows chords plays, the chord it
+ * holds and the beat lights stand beside it.
+ */
 @Composable
-private fun ChordOrMaqam(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, hebrew: Boolean, modifier: Modifier, compact: Boolean = false) {
+private fun ChordOrMaqam(ctx: PlayCtx, arr: studio.nigun.arranger.ArrangerUi, hebrew: Boolean, modifier: Modifier, compact: Boolean = false, twoLines: Boolean = false) {
     val maqam = ctx.vm.perform.currentMaqam()
-    if (maqam != null && arr.chordMode == ChordMode.OFF)
-        ChipButton(stringResource(R.string.mod_title), maqamLabel(maqam, hebrew), if (compact) null else Glyph.KEYS, modifier.testTag("pf.modulate")) { ctx.modulating = true }
-    else ChordDisplay(arr.chord?.name(), arr.running, arr.beat, StyleLibrary.byId(arr.styleId)?.beatsPerBar ?: 4, modifier)
+    val p = ctx.vm.project.collectAsState().value
+    // two-line chips (portrait) name the maqam in the app's language (the Arabic name is in the maqam sheet)
+    val value = maqam?.let { if (twoLines) studio.nigun.ui.theme.Names.local(it, hebrew) else maqamLabel(it, hebrew) }
+        ?: p?.let { plainScaleName(ctx.vm, it.scale) } ?: "—"
+    val chordShown = arr.running != 0 && !(maqam != null && arr.chordMode == ChordMode.OFF)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChipButton(stringResource(R.string.pf_maqam), value, if (compact) null else Glyph.KEYS, Modifier.weight(1f).testTag("pf.modulate"), twoLines) { ctx.modulating = true }
+        if (chordShown) ChordDisplay(arr.chord?.name(), arr.running, arr.beat, StyleLibrary.byId(arr.styleId)?.beatsPerBar ?: 4, Modifier.width(60.dp))
+    }
 }
 
 /** The tempo, in the landscape strip: tap for − / + and tap-tempo (also in More). */
@@ -417,7 +428,7 @@ private fun TabsButton(modifier: Modifier, onClick: () -> Unit) {
 private enum class Picker { INSTRUMENT, STYLE }
 
 @Composable
-private fun ChipButton(caption: String, value: String, glyph: Glyph?, modifier: Modifier, onClick: () -> Unit) {
+private fun ChipButton(caption: String, value: String, glyph: Glyph?, modifier: Modifier, twoLines: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier.fillMaxHeight().clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = "$caption: $value" }.padding(horizontal = if (glyph == null) 8.dp else 10.dp),
@@ -426,10 +437,20 @@ private fun ChipButton(caption: String, value: String, glyph: Glyph?, modifier: 
         if (glyph != null) { GlyphIcon(glyph, C.brass, size = 22.dp); Spacer(Modifier.width(8.dp)) }
         Column(Modifier.weight(1f)) {
             Text(caption, color = C.text2, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-            FitText(value, color = C.text, style = MaterialTheme.typography.titleSmall, minScale = 0.6f)
+            if (twoLines) FitText2(value, color = C.text, style = MaterialTheme.typography.labelLarge.copy(lineHeight = 15.sp))
+            else FitText(value, color = C.text, style = MaterialTheme.typography.titleSmall, minScale = 0.6f)
         }
         Text("▾", color = C.text2)
     }
+}
+
+/** Up to two lines, made smaller (to 70 %) only if it would not fit; for names in the narrow portrait chips. */
+@Composable
+private fun FitText2(text: String, color: Color, style: androidx.compose.ui.text.TextStyle) {
+    var scale by remember(text) { mutableFloatStateOf(1f) }
+    Text(text, color = color, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale),
+        onTextLayout = { r -> if ((r.didOverflowHeight || r.hasVisualOverflow || r.lineCount > 2) && scale > 0.7f) scale = maxOf(0.7f, scale * 0.92f) })
 }
 
 /** The chord the left hand holds, large, with the beat lights under it. */
@@ -506,11 +527,12 @@ private fun SectionPanel(vm: StudioViewModel, arr: studio.nigun.arranger.Arrange
     } else Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // portrait: what changes the music in one row (A-D about 52 dp each, Fill and Ending wider), then the big
         // Start/Stop with Record and Listen beside it
-        Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.weight(4f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { variations() }
             fillEnding(1.45f)
         }
-        Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // (Start/Stop and Record: the row under it, placed by the portrait layout)
+        if (record != null || listen != null) Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             start(Modifier.weight(1.8f)); record?.invoke(Modifier.weight(1.1f)); listen?.invoke(Modifier.weight(1f))
         }
     }
@@ -768,7 +790,7 @@ private fun MoreDrawer(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerU
                     }
                 }
             }
-            if (vm.perform.currentMaqam() != null) DrawerItem(stringResource(R.string.mod_title), stringResource(R.string.mod_hint)) {
+            DrawerItem(stringResource(R.string.mod_title), stringResource(R.string.mod_pick_hint)) {
                 StudioButton(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pf.drawer.modulate"), label = stringResource(R.string.mod_title)) { onModulate() }
             }
             DrawerItem(stringResource(R.string.pf_save_scene), stringResource(R.string.pf_save_scene_hint)) {
