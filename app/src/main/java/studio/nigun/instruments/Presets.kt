@@ -423,7 +423,7 @@ object Presets {
         flute("wind.shakuhachi", Family.WIND, "Bamboo Flute (breath tremolo)", "חליל במבוק", InstrumentIds.FLUTE, K1 to 0.05f, K2 to 0.2f,
             K3 to 1f, K4 to 0.45f, K5 to 1f, K6 to 0.1f, K7 to 0.3f, K8 to 0.7f, LFO_PITCH to 0f, AMP_A to 0.15f),
         sampled("wind.clarinet.sampled", Family.WIND, "Clarinet", "קלרינט מוקלט", SampleSetIds.CLARINET, InstrumentIds.CLARINET,
-            AMP_A to 0.01f, AMP_R to 0.15f, K1 to 0.15f, K2 to 0f, K3 to 0.3f, K4 to 0.2f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.03f),
+            AMP_A to 0.01f, AMP_R to 0.15f, K1 to 0.4f, K2 to 0f, K3 to 0.3f, K4 to 0.2f, VEL_SENS to 0.6f, MONO to 1f, GLIDE to 0.03f),   // K1 0.15 -> 0.4 (round 7)
         reed("wind.clarinet", Family.WIND, "Clarinet (reed model)", "קלרינט", InstrumentIds.CLARINET, 0, K2 to 0.4f, K3 to 0.5f, K4 to 0.15f,
             K5 to 0.45f, K6 to 0.4f, K7 to 0f, LFO_PITCH to 4f),
         sampled("wind.sax", Family.WIND, "Tenor Saxophone", "סקסופון טנור", SampleSetIds.SAX_TENOR, InstrumentIds.SAX,
@@ -442,7 +442,7 @@ object Presets {
             CUTOFF to 2800f, AMP_A to 0.03f, AMP_S to 0.9f, AMP_R to 0.1f, LFO_RATE to 6f, LFO_AMP to 0.15f, fx = reverbSmall,
             inst = InstrumentIds.ACCORDION),
         sampled("wind.accordion", Family.WIND, "Accordion", "אקורדיון", SampleSetIds.ACCORDION, InstrumentIds.ACCORDION,
-            AMP_A to 0.03f, AMP_R to 0.13f, K1 to 0.2f, K2 to 0.1f, K3 to 0.25f, K4 to 0.2f, VEL_SENS to 0.4f),
+            AMP_A to 0.03f, AMP_R to 0.13f, K1 to 0.08f, K2 to 0.1f, K3 to 0.25f, K4 to 0.2f, VEL_SENS to 0.4f),   // K1 0.2 -> 0.08 (round 7: the touch's tone)
         freeReed("wind.accordion.musette", Family.WIND, "Accordion (French musette)", "אקורדיון מוזט", K1 to 0f, K2 to 1f, K3 to 0.9f, K4 to 0.9f,
             K5 to 0f, K6 to 0.5f, K7 to 0f, K8 to 0.6f, K9 to 0.2f, LFO_RATE to 5.5f, LFO_AMP to 0.08f),
         freeReed("wind.melodica", Family.WIND, "Melodica", "מלודיקה", K1 to 0f, K2 to 1f, K3 to 0f, K4 to 0f, K5 to 0f, K6 to 0f, K7 to 0f,

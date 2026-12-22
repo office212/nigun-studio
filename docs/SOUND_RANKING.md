@@ -431,3 +431,11 @@ that fader do nothing (a scene at +3 sits exactly there). It belongs to the Play
 `docs/audio/r6-ab/` (index in [AB.md](AB.md)): round 5's passages, every side brought to -18 LUFS,
 four versions: v0.1.12, v0.1.16, **v0.1.19** (round 5's release) and **after** (this round). Rendered by
 `scripts/demos/render_ab_r6.sh` (round 5's script with an output-directory argument and the v0.1.19 side).
+
+---
+
+# Round 7
+
+Round 7 measured the existing presets for what makes a sound tiring or fake (identical repeats, a touch
+that changes only the level, uneven strokes, upper-mid excess, clicks, aliasing) and corrected what it
+found: [SOUND_R7.md](SOUND_R7.md).
