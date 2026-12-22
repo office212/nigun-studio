@@ -189,6 +189,23 @@ object PlayingEase {
         say("western style -> a maqam style (Bayati), instrument kept: $taps taps; or 1 tap on a maqam scene (instrument and band change with it)")
         // within a maqam: the modulation button
         rule.onNodeWithTag("scene.scene.rast").performClick(); rule.waitForIdle()
+        // ---- Rast (the app's core case): the keyboard's share and the control rows above it, band playing and stopped
+        fun rastLayout(state: String) {
+            arr.refreshState(); rule.waitForIdle()
+            val kb = (rule.onAllNodesWithTag("perform.keys").fetchSemanticsNodes().firstOrNull()
+                ?: rule.onAllNodesWithTag("perform.maqamKeys").fetchSemanticsNodes().firstOrNull())?.boundsInRoot ?: return say("Rast $state: no keyboard found")
+            val above = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes()
+                .map { it.boundsInRoot }.filter { it.width > 0f && it.bottom <= kb.top + 1f && it.top >= root.top - 1f }
+                .sortedBy { it.top }
+            // rows: vertical bands of tap targets (targets whose heights overlap are one row)
+            var rows = 0; var bottom = -1f
+            for (r in above) { if (r.top >= bottom - 1f) { rows++; bottom = r.bottom } else bottom = maxOf(bottom, r.bottom) }
+            val shown = h.vm.perform.chordPadShown
+            say(String.format("Rast, %s: keyboard %.0f dp high = %.0f%% of the screen height (%.0f mm), %d control rows above it (chord buttons %s)",
+                state, dp(kb.height), kb.height / root.height * 100, dp(kb.height) * MM_PER_DP, rows, if (shown) "shown" else "hidden"))
+        }
+        rastLayout("band playing")
+        snap("dark-rast-playing"); dark = false; snap("light-rast-playing"); dark = true
         taps = 0
         val modOnScreen = rule.onAllNodesWithTag("pf.modulate").fetchSemanticsNodes().isNotEmpty()
         if (modOnScreen) {
@@ -197,6 +214,7 @@ object PlayingEase {
         } else say("maqam -> another maqam: the maqam button is not on screen (More, Modulate)")
         snap("dark-rast")
         rule.onNodeWithTag("pf.start").performClick(); rule.waitForIdle()
+        rastLayout("band stopped")
 
         File(reportDir, "$phase-$tag.txt").writeText(out.toString())
         LiveUi.enabled = true
