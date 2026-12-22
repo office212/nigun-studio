@@ -12,6 +12,8 @@ class R7SpecExportTest {
         val dir = File("build/sound-r7")
         R7ProbeSpec.writeProbes(File(dir, "probes.spec"))
         R7ProbeSpec.writeAb(File(dir, "ab.spec"))
+        R7ProbeSpec.writeBowStart(File(dir, "bowstart.spec"))
+        R7ProbeSpec.writeProbes(File(dir, "bowed-probes.spec"), R7ProbeSpec.bowedPresets)
         check(File(dir, "ab.spec").length() > 1000)
     }
 }

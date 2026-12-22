@@ -119,6 +119,46 @@ object R7ProbeSpec {
         file.writeText(sb.toString())
     }
 
+    // ---- round 7, second pass: the bowed model's start
+    val bowStartOffsets = listOf(-12, -7, 0, 5, 12, 17)
+    val bowStartVelocities = listOf(0.4f, 0.6f, 0.8f)
+    /** Seconds per (pitch, velocity) cell: a stroke on a silent string at 0, the same note re-bowed while it rings at 0.5. */
+    const val BOW_CELL = 2.0
+    const val BOW_REBOW = 0.5
+    /**
+     * Every bowed preset: 6 pitches x 3 velocities, each a stroke on a silent string (0.3 s) and the same
+     * note bowed again 0.5 s later while it still rings (0.6 s): 36 strokes. Cell i starts at i x [BOW_CELL] s.
+     */
+    fun bowStart(p: Preset): Probe {
+        val n = register(p)
+        val notes = ArrayList<Note>()
+        var i = 0
+        for (o in bowStartOffsets) for (v in bowStartVelocities) {
+            notes += nt(n + o, i * BOW_CELL, 0.3, v); notes += nt(n + o, i * BOW_CELL + BOW_REBOW, 0.6, v); i++
+        }
+        return Probe("bowstart", notes, i * BOW_CELL + 0.5)
+    }
+    val bowedPresets: List<String> get() = Presets.all.filter { it.kind == Kind.BOWED }.map { it.id }
+
+    fun writeBowStart(file: File) {
+        val sb = StringBuilder()
+        for (id in bowedPresets) {
+            val p = Presets.byId(id)!!
+            val pr = bowStart(p)
+            sb.append("demo ${id}__bowstart 120.0 ${t(pr.seconds)} ${FloatArray(12).joinToString(" ")}\n")
+            sb.append("master MASTERING_ON 0\nmaster LIMITER_ON 0\n")
+            sb.append("track 0 $id\n")
+            val params = p.toParamMap().toMutableMap()
+            params[TrackParam.SEND_A.name] = 0f; params[TrackParam.SEND_B.name] = 0f
+            params[TrackParam.VOLUME_DB.name] = 0f; params[TrackParam.PAN.name] = 0f
+            params.forEach { (k, v) -> sb.append("param $k $v\n") }
+            pr.notes.sortedBy { it.start }.forEach { sb.append("note ${it.start} ${it.length} ${it.pitch} ${it.velocity}\n") }
+            sb.append("end\n")
+        }
+        file.parentFile.mkdirs()
+        file.writeText(sb.toString())
+    }
+
     /** Writes the probes as a render_spec file (master chain and sends off), for offline analysis. */
     fun writeProbes(file: File, ids: List<String> = presets) {
         val sb = StringBuilder()

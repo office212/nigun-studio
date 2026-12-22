@@ -701,10 +701,23 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 float dn = v.dlLen[0], db = v.dlLen[1];
                 const float ddn = (Dn - dn) * invM, ddb = (Db - db) * invM;
                 const float maxVel = (0.05f + 0.22f * p[TP_K3] * (0.6f + 0.4f * v.vel)) * v.excG[0];
-                const float pressure = clampf(p[TP_K1] * (0.75f + 0.35f * v.vel) * v.excG[1] + v.z4, 0.f, 1.2f);
+                // Round 7: a bow too light for its speed and its distance from the bridge cannot hold the
+                // Helmholtz motion (Schelleng's minimum force, proportional to bow speed / beta^2): the
+                // string slips twice per period and speaks its octave. Measured on 36 strokes per preset
+                // (6 pitches x velocity 0.4 / 0.6 / 0.8, on a silent and on a ringing string): kamancheh,
+                // rebab, the double-stop violin, the fiddle and the violin model spoke the octave in 2-5 of
+                // them. The weight now never goes under 0.06 x speed / beta^2, the attack's lightening included (0 of 36 on every bowed preset).
+                const float pFloor = 0.06f * maxVel / (beta * beta);
+                const float pressure = clampf(std::max(p[TP_K1] * (0.75f + 0.35f * v.vel) * v.excG[1], pFloor) + v.z4, 0.f, 1.2f);
                 const float slope = std::max(0.6f, 5.f - 4.f * pressure);
+                const float slMax = std::max(slope, 5.f - 4.f * std::min(1.2f, pFloor));
                 const float loss = 0.985f + 0.012f * p[TP_K5];
                 const float noise = p[TP_K6] * 0.08f;
+                // the bow's speed noise (rosin, the hand) grows in over the first 0.25 s: at full strength
+                // during the attack it decided when the Helmholtz motion caught, and identical strokes spread
+                // 1.4-2.4 dB in level (klezmer fiddle, kamancheh, fiddle); 0.2-0.8 dB with the ramp
+                const float nRamp = clampf(v.noteT / 0.25f, 0.f, 1.f);
+                const float noiseNow = noise * nRamp * nRamp;
                 const float rosin = p[TP_K6] * 0.035f * (0.5f + pressure);
                 v.z4 *= std::exp(-(float)m / (0.12f * kSampleRate));
                 // the bow leaves the string at note-off: the friction coupling goes away and the string
@@ -720,7 +733,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     dn += ddn; db += ddb; c += dcc;
                     const float e = v.amp.next();
                     const float hair = v.chiffF.process(v.rng.bi(), 2);
-                    const float bowVel = maxVel * e * (1.f + noise * v.rng.bi());
+                    const float bowVel = maxVel * e * (1.f + noiseNow * v.rng.bi());
                     const float bridgeOut = v.dl[1].read(db);
                     v.damp += (v.dampTarget - v.damp) * 0.002f;
                     const float bridgeRefl = -v.lp[0].process(bridgeOut) * loss * v.damp;
@@ -728,7 +741,9 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float dv = bowVel - (bridgeRefl + nutRefl);
                     // a player sets the bow's weight together with its speed: during the attack and the
                     // release both grow and shrink together (full weight on a slow bow is a scratch)
-                    const float sl = slope + (5.f - slope) * (1.f - e) * 0.6f;
+                    // (round 7: never lighter than the minimum force above, which this lightening crossed
+                    // at the start of the stroke: the octave strokes were there)
+                    const float sl = std::min(slope + (5.f - slope) * (1.f - e) * 0.6f, slMax);
                     const float nv = dv * bowTable(dv, sl) * c;
                     v.dl[0].write(bridgeRefl + nv);
                     v.dl[1].write(nutRefl + nv);
