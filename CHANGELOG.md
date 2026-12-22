@@ -23,7 +23,12 @@ No new features, no preset removed.
   when touched softly (centroid ratio soft-to-hard 1.01-1.05 -> 1.19-1.25, as the multi-layer piano and
   violin recordings measure); eight identical notes on a recording are no longer eight identical copies
   (0.2 -> 0.4-0.95 dB between strokes, recorded round robins 1.2-1.4).
-- Oud and qanun models: identical strokes no longer jump in level (oud.turkish 2.7 -> 1.0 dB spread).
+- Oud and qanun models: identical strokes jump less in level (oud.turkish 2.7 -> 1.7 dB spread, world.oud
+  1.2 -> 0.5), at the same brightness as before (within 0.35 dB at 2-5 kHz).
+- Bowed models (kamancheh, rebab, fiddles, Arabic violins): a note no longer starts on its octave (13 of 468 test
+  strokes before, 0 now), and identical notes keep their level (kamancheh 2.7 -> 0.5 dB spread).
+  The price: the presets that needed a heavier bow are 1.1-1.8 dB brighter at 2-5 kHz.
+- Mizrahi organ, Mizrahi lead and the pads were measured and left alone: none stood out from its family.
 - Clarinet models: upper mids where the recorded clarinet's are (-15.7 -> -19.9 dB, recording -19.5),
   and a soft breath is darker (every reed model).
 
