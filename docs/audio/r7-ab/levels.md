@@ -1,19 +1,19 @@
 | Passage | Side | Before matching: LUFS / dBTP | Gain | Matched: LUFS / dBTP |
 |---|---|---|---|---|
 | bass.finger | v0132 | -20.2 / -1.1 | +0.1 dB | -20.1 / -1.0 |
-| bass.finger | r7 | -20.0 / -1.1 | -0.0 dB | -20.1 / -1.1 |
+| bass.finger | r7 | -20.0 / -1.1 | -0.1 dB | -20.1 / -1.2 |
 | bass.upright | v0132 | -19.9 / -2.1 | +0.8 dB | -19.1 / -1.3 |
 | bass.upright | r7 | -19.9 / -1.8 | +0.8 dB | -19.1 / -1.0 |
 | gtr.nylon | v0132 | -22.3 / -5.6 | +4.3 dB | -18.0 / -1.4 |
 | gtr.nylon | r7 | -22.3 / -5.7 | +4.3 dB | -18.0 / -1.4 |
 | klezmer.clarinet | v0132 | -17.8 / -13.7 | -0.2 dB | -18.0 / -13.9 |
-| klezmer.clarinet | r7 | -19.3 / -15.2 | +1.3 dB | -18.0 / -13.9 |
+| klezmer.clarinet | r7 | -19.2 / -15.1 | +1.2 dB | -18.0 / -13.9 |
 | ney.recorded | v0132 | -18.3 / -6.4 | +0.3 dB | -18.0 / -6.0 |
 | ney.recorded | r7 | -18.2 / -5.9 | +0.2 dB | -18.0 / -5.7 |
 | oud.turkish | v0132 | -19.3 / -2.2 | +1.2 dB | -18.1 / -1.0 |
-| oud.turkish | r7 | -20.4 / -3.7 | +2.3 dB | -18.1 / -1.4 |
+| oud.turkish | r7 | -19.9 / -3.1 | +1.8 dB | -18.1 / -1.3 |
 | piano.bright | v0132 | -21.6 / -6.7 | +3.6 dB | -18.0 / -3.1 |
-| piano.bright | r7 | -21.6 / -6.9 | +3.6 dB | -18.0 / -3.3 |
+| piano.bright | r7 | -21.5 / -6.9 | +3.5 dB | -18.0 / -3.3 |
 | piano.grand | v0132 | -22.1 / -6.7 | +4.1 dB | -18.0 / -2.7 |
 | piano.grand | r7 | -22.1 / -6.7 | +4.1 dB | -18.0 / -2.6 |
 | qanun.recorded | v0132 | -22.9 / -8.0 | +4.9 dB | -18.0 / -3.2 |
@@ -33,6 +33,6 @@
 | wind.clarinet.sampled | v0132 | -17.5 / -8.8 | -0.5 dB | -18.0 / -9.4 |
 | wind.clarinet.sampled | r7 | -17.3 / -8.4 | -0.7 dB | -18.0 / -9.2 |
 | world.oud | v0132 | -20.2 / -9.4 | +2.2 dB | -18.0 / -7.2 |
-| world.oud | r7 | -20.6 / -9.7 | +2.6 dB | -18.0 / -7.1 |
+| world.oud | r7 | -20.8 / -9.7 | +2.8 dB | -18.0 / -6.9 |
 | world.qanun | v0132 | -21.2 / -8.3 | +3.2 dB | -18.0 / -5.1 |
-| world.qanun | r7 | -21.2 / -8.7 | +3.2 dB | -18.0 / -5.5 |
+| world.qanun | r7 | -21.4 / -8.8 | +3.4 dB | -18.1 / -5.4 |

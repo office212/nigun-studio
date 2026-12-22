@@ -247,9 +247,16 @@ str.ensemble, str.slow, str.violin, str.cello, world.oud, oud.turkish, world.qan
 ney.recorded, wind.clarinet.sampled, wind.clarinet, klezmer.clarinet, wind.accordion, bass.finger,
 bass.upright, gtr.nylon. Rendered by `scripts/demos/render_ab_r7.sh`.
 
+Second pass (`levels-pass2.md`): every bowed preset (str.violin.model, str.violin.romantic, str.fiddle,
+str.viola, str.cello.solo.model, str.contrabass, violin.arabic, violin.arabic.tarab, violin.arabic.double,
+rebab, kamancheh, cello.arabic, klezmer.violin) and the four ouds (world.oud, oud.turkish, oud.iraqi,
+oud.taqsim), `-v0132` / `-r7`, the same passage and -18 LUFS. The first-pass oud files are replaced by these.
+
 `docs/audio/r7-ab/band/`: the four band demos you know from round 6 (hasidic-wedding, dabke, takht,
 wedding-evening), **`-v0132`** (the round-6 files as published) and **`-r7`** (re-rendered by the same
-tests today), both at -18 LUFS. `docs/audio/r6/` now holds the re-rendered ones.
+tests after the first pass), both at -18 LUFS. `docs/audio/r6/` holds those re-rendered ones. They were
+not rendered again after the second pass: the takht's tarab violin and the band demos' ouds changed a
+little since (2.6, 2.7).
 
 ## 5. Still weak, and why
 
