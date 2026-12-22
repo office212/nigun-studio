@@ -28,14 +28,14 @@ import studio.nigun.model.Track
  * measurements, offline on any engine build, are scripts/demos/r7audit.py; the table this test writes
  * (build/sound-r7/quality.tsv) is the "after" column of SOUND_R7.md.
  *
- * Gates (each one a defect measured on v0.1.20 and fixed this round):
+ * Gates (each one a defect measured on v0.1.32 and fixed this round):
  *  - the touch changes the tone: a soft note (velocity 0.3) is darker than a hard one (1.0) on the
- *    recorded packs with one dynamic and on the reed clarinets (v0.1.20: centroid ratio 0.88-1.05;
+ *    recorded packs with one dynamic and on the reed clarinets (v0.1.32: centroid ratio 0.88-1.05;
  *    the multi-layer recordings of piano, violin and cello measure 1.17-1.22);
- *  - eight identical strokes are not identical on the recorded instruments (v0.1.20: 0.20-0.27 dB
+ *  - eight identical strokes are not identical on the recorded instruments (v0.1.32: 0.20-0.27 dB
  *    between them, a machine) and not wildly different on the plucked models (oud.turkish: hit levels
  *    2.7 dB standard deviation, 7.8 dB from the softest to the loudest);
- *  - the reed clarinet's upper mids sit where the recorded clarinet's do (v0.1.20: 3.8 dB more
+ *  - the reed clarinet's upper mids sit where the recorded clarinet's do (v0.1.32: 3.8 dB more
  *    2-5 kHz on the same notes).
  */
 @RunWith(RobolectricTestRunner::class)

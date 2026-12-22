@@ -14,7 +14,7 @@ import studio.nigun.model.PPQ
  * Round 7 (sound quality of the existing presets): the probes every measurement of docs/SOUND_R7.md
  * is made on, and the phrases of its A/B files. One list, used three ways: [SoundQualityR7Test]
  * renders the probes through the engine (JNI) and measures them; the A/B script renders the phrases
- * with this tree's engine and with v0.1.20's (render_spec, the spec written here).
+ * with this tree's engine and with v0.1.32's (render_spec, the spec written here).
  *
  * Probes, per melodic preset, at 120 BPM (one beat = 0.5 s):
  *  - rep:    the same note 8 times at the same velocity 0.8, 0.5 s apart, 0.3 s long (repeat variation)

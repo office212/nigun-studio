@@ -1,7 +1,7 @@
 #!/bin/bash
 # Round 7 A/B (docs/audio/r7-ab, docs/SOUND_R7.md): one short passage per preset this round changed,
 # played by two versions, each through its own engine and presets, the app's default chain:
-#   v0120 = v0.1.20 (25b479c), presets frozen in specs/r7-before-ab.spec
+#   v0132 = v0.1.32 (25b479c), presets frozen in specs/r7-before-ab.spec
 #   r7    = this tree (app/build/sound-r7/ab.spec, written by R7SpecExportTest)
 # every side brought to -18 LUFS (loudmatch.py), 192 kbps MP3: docs/audio/r7-ab/<preset>-<side>.mp3,
 # levels in docs/audio/r7-ab/levels.md. Also renders the probes of both sides and measures them
@@ -37,21 +37,21 @@ build() {   # <name> <revision or "tree">
   mkdir -p "$WORK/$1" "$WORK/probes-$1"
   echo "$src/app/src/main/assets"
 }
-A=$(build v0120 25b479c)
-sub "$ROOT/scripts/demos/specs/r7-before-ab.spec" "$WORK/v0120.spec"
-"$WORK/build-v0120/render_spec" "$WORK/v0120.spec" "$WORK/v0120" "$A" > /dev/null
+A=$(build v0132 25b479c)
+sub "$ROOT/scripts/demos/specs/r7-before-ab.spec" "$WORK/v0132.spec"
+"$WORK/build-v0132/render_spec" "$WORK/v0132.spec" "$WORK/v0132" "$A" > /dev/null
 A=$(build r7 tree)
 sub "$ROOT/app/build/sound-r7/ab.spec" "$WORK/r7.spec"
 "$WORK/build-r7/render_spec" "$WORK/r7.spec" "$WORK/r7" "$A" > /dev/null
-python3 -I "$ROOT/scripts/demos/loudmatch.py" "$TARGET" "$WORK/matched" v0120="$WORK/v0120" r7="$WORK/r7" | tee "$OUT/levels.md"
-rm -f "$OUT"/*-v0120.mp3 "$OUT"/*-r7.mp3
+python3 -I "$ROOT/scripts/demos/loudmatch.py" "$TARGET" "$WORK/matched" v0132="$WORK/v0132" r7="$WORK/r7" | tee "$OUT/levels.md"
+rm -f "$OUT"/*-v0132.mp3 "$OUT"/*-r7.mp3
 for w in "$WORK"/matched/*.wav; do
   ffmpeg -v error -y -i "$w" -c:a libmp3lame -b:a 192k -map_metadata -1 "$OUT/$(basename "$w" .wav).mp3"
 done
-# the probes, measured on both sides (v0.1.20's probes: its presets, i.e. the probe spec written from them)
+# the probes, measured on both sides (v0.1.32's probes: its presets, i.e. the probe spec written from them)
 if [ -f "$ROOT/scripts/demos/specs/r7-before-probes.spec" ]; then
-  "$WORK/build-v0120/render_spec" "$ROOT/scripts/demos/specs/r7-before-probes.spec" "$WORK/probes-v0120" "$WORK/src-v0120/app/src/main/assets" > /dev/null
-  python3 -I "$ROOT/scripts/demos/r7audit.py" "$WORK/probes-v0120" > "$OUT/audit-v0120.tsv"
+  "$WORK/build-v0132/render_spec" "$ROOT/scripts/demos/specs/r7-before-probes.spec" "$WORK/probes-v0132" "$WORK/src-v0132/app/src/main/assets" > /dev/null
+  python3 -I "$ROOT/scripts/demos/r7audit.py" "$WORK/probes-v0132" > "$OUT/audit-v0132.tsv"
 fi
 "$WORK/build-r7/render_spec" "$ROOT/app/build/sound-r7/probes.spec" "$WORK/probes-r7" "$ROOT/app/src/main/assets" > /dev/null
 python3 -I "$ROOT/scripts/demos/r7audit.py" "$WORK/probes-r7" > "$OUT/audit-r7.tsv"

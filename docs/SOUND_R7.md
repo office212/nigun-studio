@@ -3,7 +3,7 @@
 The request: make the instruments more pleasant and more real, no new features. As in every round,
 **nobody here listened**. Every number below is a measurement of the app's own engine (the host build of
 the same C++: `render_spec` offline, and the JNI engine in `SoundQualityR7Test`); every "before" is
-v0.1.20 (25b479c) measured the same way, today, with the same tools. The A/B files are there for the ears.
+v0.1.32 (25b479c) measured the same way, today, with the same tools. The A/B files are there for the ears.
 
 ## 1. What was measured
 
@@ -34,7 +34,7 @@ fiddle 28 c).
 
 ## 2. What was wrong, what changed, before -> after
 
-Numbers: `docs/audio/r7-ab/audit-v0120.tsv` -> `audit-r7.tsv` (offline), JNI table
+Numbers: `docs/audio/r7-ab/audit-v0132.tsv` -> `audit-r7.tsv` (offline), JNI table
 `app/build/sound-r7/quality.tsv` (same values within 0.1 except where noted).
 
 ### 2.1 A soft touch on a recording with one dynamic was as bright as a hard one
@@ -109,7 +109,7 @@ still vary.
 
 The qanun's remaining spread is the string still ringing when it is plucked again (with the notes 3 s
 apart it is 0.57 dB). Honestly: with fewer soft strokes in the mix the two ouds' average is 1-1.5 dB
-brighter at 2-5 kHz than v0.1.20, and round 6's fits to the Fez and Istanbul ouds were made with the
+brighter at 2-5 kHz than v0.1.32, and round 6's fits to the Fez and Istanbul ouds were made with the
 old scatter; the references are not in the repository, so the fit was not re-run.
 
 ### 2.4 The clarinet model was 4 dB too bright in its upper mids, and the touch did not change it
@@ -143,21 +143,21 @@ clarinets by +0.5 to +3.2 dB (the new pole). Every preset is again within the ba
 ## 3. Cost
 
 The sampler keeps one tone filter per voice (the shelf replaces the tilt). Piano, 24 voices, host CPU
-(`sampled_voices_do_not_allocate_and_cost`, the same build with v0.1.20's `Instrument.cpp` swapped in):
+(`sampled_voices_do_not_allocate_and_cost`, the same build with v0.1.32's `Instrument.cpp` swapped in):
 1530-2050 us per voice-second before, 1556-1593 after (the spread is the shared machine). The clarinet's
 extra pole is one multiply-add per sample. No allocation on the audio thread (the engine test passes).
 
 ## 4. Files to hear
 
 `docs/audio/r7-ab/`: one passage per changed preset (a line with varied velocities and a held chord;
-Rast tuning on the oriental ones), **`<preset>-v0120.mp3`** (v0.1.20's engine and presets) and
+Rast tuning on the oriental ones), **`<preset>-v0132.mp3`** (v0.1.32's engine and presets) and
 **`<preset>-r7.mp3`** (this round), both at -18 LUFS (`levels.md`): piano.grand, piano.bright,
 str.ensemble, str.slow, str.violin, str.cello, world.oud, oud.turkish, world.qanun, qanun.recorded,
 ney.recorded, wind.clarinet.sampled, wind.clarinet, klezmer.clarinet, wind.accordion, bass.finger,
 bass.upright, gtr.nylon. Rendered by `scripts/demos/render_ab_r7.sh`.
 
 `docs/audio/r7-ab/band/`: the four band demos you know from round 6 (hasidic-wedding, dabke, takht,
-wedding-evening), **`-v0120`** (the round-6 files as published) and **`-r7`** (re-rendered by the same
+wedding-evening), **`-v0132`** (the round-6 files as published) and **`-r7`** (re-rendered by the same
 tests today), both at -18 LUFS. `docs/audio/r6/` now holds the re-rendered ones.
 
 ## 5. Still weak, and why
