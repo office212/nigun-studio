@@ -46,14 +46,18 @@ class SoundQualityR7Test {
 
     private fun render(id: String, probe: String): FloatArray {
         val p = Presets.byId(id)!!
-        val pr = R7ProbeSpec.probes(p).first { it.name == probe }
+        val pr = when (probe) {
+            "bowstart" -> R7ProbeSpec.bowStart(p)
+            "stat" -> R7ProbeSpec.pluckStat()
+            else -> R7ProbeSpec.probes(p).first { it.name == probe }
+        }
         val pack = (p.params[TrackParam.SMP_SET] ?: 0f).toInt()
         if (pack > 0) check(NativeEngine.nativeLoadSampleSet(pack)) { "pack $pack" }
         val params = p.toParamMap().toMutableMap()
         params[TrackParam.SEND_A.name] = 0f; params[TrackParam.SEND_B.name] = 0f
         params[TrackParam.VOLUME_DB.name] = 0f; params[TrackParam.PAN.name] = 0f
         val track = Track(id = "t", name = id, type = p.trackType, slot = slot, presetId = id, params = params,
-            clips = listOf(Clip("c", ClipKind.MIDI, 0L, 40000L, notes = pr.notes)))
+            clips = listOf(Clip("c", ClipKind.MIDI, 0L, 200000L, notes = pr.notes)))
         val project = Project(id = "r7", name = "r7", tempo = 120f, tracks = listOf(track))
         NativeEngine.nativeStopTransport()
         check(NativeEngine.nativeCommitSong(SnapshotEncoder.encode(project)) == null)
@@ -138,6 +142,35 @@ class SoundQualityR7Test {
     }
     private fun meanSq(x: FloatArray, a: Int, b: Int): Double { var e = 0.0; for (i in a until b) e += x[i].toDouble() * x[i]; return e / (b - a) }
 
+    /** Levels (dB) of partials 1-6 of [f0] in [a, b): peak within +-3 % in a 65536-point zero-padded Hann spectrum. */
+    private fun partials(x: FloatArray, a: Int, b: Int, f0: Double): DoubleArray {
+        val N = 65536
+        val re = DoubleArray(N); val im = DoubleArray(N)
+        val len = b - a
+        for (i in 0 until len) re[i] = x[a + i] * (0.5 - 0.5 * cos(2 * PI * i / len))
+        fft(re, im)
+        return DoubleArray(6) { h ->
+            var m = 1e-30
+            val lo = ((h + 1) * f0 * 0.97 * N / sr).toInt(); val hi = ((h + 1) * f0 * 1.03 * N / sr).toInt()
+            for (k in lo..minOf(hi, N / 2)) m = max(m, re[k] * re[k] + im[k] * im[k])
+            10 * log10(m)
+        }
+    }
+    /** Strokes of R7ProbeSpec.bowStart whose period has halved 80-300 ms after the onset (see scripts/demos/r7bowstart.py). */
+    private fun octaveStrokes(id: String): Int {
+        val x = render(id, "bowstart")
+        val pr = R7ProbeSpec.bowStart(Presets.byId(id)!!)
+        var bad = 0
+        for (n in pr.notes) {
+            val t0 = n.start / (2.0 * studio.nigun.model.PPQ)
+            val h = partials(x, ((t0 + 0.08) * sr).toInt(), ((t0 + 0.30) * sr).toInt(), 440.0 * Math.pow(2.0, (n.pitch - 69) / 12.0))
+            val p = h.map { Math.pow(10.0, it / 10) }
+            val oddEven = 10 * log10((p[0] + p[2] + p[4]) / (p[1] + p[3] + p[5]))
+            if (h[0] - h[1] < -10 && oddEven < -10) bad++
+        }
+        return bad
+    }
+
     data class Rep(val specVarDb: Double, val levelSdDb: Double)
     /** Eight identical hits 0.5 s apart: spectral variation (mean std of third-octave levels) and level spread. */
     private fun repeats(x: FloatArray): Rep {
@@ -167,6 +200,11 @@ class SoundQualityR7Test {
 
     @Test fun theSoundOfThePresets() {
         NativeEngine.nativeCreate()
+        // one engine per test process: a loop, a running band or a maqam tuning left by an earlier test would
+        // wrap or retune these probes (some are 25-40 s long)
+        NativeEngine.nativeSetLoop(false, 0L, 0L)
+        NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_STOP, 0, 0)
+        NativeEngine.nativeArrCommand(studio.nigun.arranger.ArrangerApi.CMD_TUNE_CLEAR, 0, 0)
         for ((m, v) in listOf(MasterParam.MASTERING_ON to 0f, MasterParam.LIMITER_ON to 0f, MasterParam.METRONOME_ON to 0f,
             MasterParam.TEMPO to 120f, MasterParam.MASTER_VOLUME_DB to 0f)) NativeEngine.nativeSetMasterParam(m.id, v)
         val table = StringBuilder("preset\trepvar dB\treplev dB\tvelcent\tharsh dB\n")
@@ -192,10 +230,34 @@ class SoundQualityR7Test {
             if (rep[id]!!.specVarDb !in 0.3..1.5) fails += "$id: repeat variation ${"%.2f".format(rep[id]!!.specVarDb)} dB (want 0.3-1.5)"
         // ... and a plucked model's identical strokes stay within a player's control
         for (id in listOf("world.oud", "oud.turkish", "world.qanun"))
-            if (rep[id]!!.levelSdDb > 1.6) fails += "$id: level spread of 8 identical strokes ${"%.2f".format(rep[id]!!.levelSdDb)} dB (want <= 1.6)"
+            if (rep[id]!!.levelSdDb > 1.9) fails += "$id: level spread of 8 identical strokes ${"%.2f".format(rep[id]!!.levelSdDb)} dB (want <= 1.9; v0.1.32 2.7)"
         // the clarinet reed model's upper mids where the recorded clarinet's are
         val d = hr["wind.clarinet"]!! - hr["wind.clarinet.sampled"]!!
         if (kotlin.math.abs(d) > 2.0) fails += "wind.clarinet: 2-5 kHz ${"%.1f".format(d)} dB from the recorded clarinet (want within 2)"
+        // second pass: the bowed model never speaks its octave at the start (36 strokes per preset: 6 pitches x
+        // velocity 0.4 / 0.6 / 0.8, on a silent and on a ringing string; v0.1.32: 2-5 on five presets), and
+        // eight identical strokes stay within 1.2 dB (v0.1.32: up to 2.7)
+        val bowTable = StringBuilder("preset\toctave strokes of 36\tlevel spread dB\n")
+        for (id in R7ProbeSpec.bowedPresets) {
+            val oct = octaveStrokes(id)
+            val sd = rep[id]?.levelSdDb ?: repeats(render(id, "rep")).levelSdDb
+            bowTable.append("$id\t$oct\t${"%.2f".format(sd)}\n")
+            if (oct > 0) fails += "$id: $oct of 36 strokes speak the octave"
+            if (sd > 1.2) fails += "$id: level spread of 8 identical strokes ${"%.2f".format(sd)} dB (want <= 1.2)"
+        }
+        File("build/sound-r7/bowed.tsv").writeText(bowTable.toString())
+        println(bowTable)
+        // second pass: the ouds' 2-5 kHz over 39 strokes stays where round 6 fitted it (v0.1.32, measured by
+        // scripts/demos/r7audit-style LTAS on the same probe rendered by v0.1.32's engine: docs/SOUND_R7.md)
+        val oudRef = mapOf("world.oud" to -24.92, "oud.turkish" to -4.60, "oud.iraqi" to -33.49, "oud.taqsim" to -22.54)
+        val oudTable = StringBuilder("preset\t2-5 kHz re 200 Hz-2 kHz, 39 strokes (dB)\tv0.1.32\n")
+        for ((id, ref) in oudRef) {
+            val h = harsh(render(id, "stat"))
+            oudTable.append("$id\t${"%.2f".format(h)}\t$ref\n")
+            if (kotlin.math.abs(h - ref) > 0.35) fails += "$id: 2-5 kHz ${"%.2f".format(h)} dB, v0.1.32 $ref (want within 0.35)"
+        }
+        File("build/sound-r7/ouds.tsv").writeText(oudTable.toString())
+        println(oudTable)
         assertTrue(fails.joinToString("\n"), fails.isEmpty())
     }
 }

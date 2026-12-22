@@ -28,7 +28,7 @@ object R7ProbeSpec {
     /** The presets this round measured: the most played, and round 6's weakest. */
     val presets = listOf(
         "piano.grand", "piano.bright", "str.ensemble", "str.slow", "str.violin", "str.cello", "klezmer.violin",
-        "world.oud", "oud.turkish", "world.qanun", "qanun.recorded", "wind.ney", "ney.recorded",
+        "world.oud", "oud.turkish", "oud.iraqi", "oud.taqsim", "world.qanun", "qanun.recorded", "wind.ney", "ney.recorded",
         "violin.arabic", "violin.arabic.tarab", "kamancheh", "wind.clarinet.sampled", "wind.clarinet", "klezmer.clarinet",
         "wind.accordion", "organ.mizrahi", "lead.mizrahi", "bass.finger", "bass.upright", "pad.warm", "pad.dark",
         "gtr.nylon", "perc.darbuka", "drums.acoustic", "drums.wedding",
@@ -146,6 +146,50 @@ object R7ProbeSpec {
             val p = Presets.byId(id)!!
             val pr = bowStart(p)
             sb.append("demo ${id}__bowstart 120.0 ${t(pr.seconds)} ${FloatArray(12).joinToString(" ")}\n")
+            sb.append("master MASTERING_ON 0\nmaster LIMITER_ON 0\n")
+            sb.append("track 0 $id\n")
+            val params = p.toParamMap().toMutableMap()
+            params[TrackParam.SEND_A.name] = 0f; params[TrackParam.SEND_B.name] = 0f
+            params[TrackParam.VOLUME_DB.name] = 0f; params[TrackParam.PAN.name] = 0f
+            params.forEach { (k, v) -> sb.append("param $k $v\n") }
+            pr.notes.sortedBy { it.start }.forEach { sb.append("note ${it.start} ${it.length} ${it.pitch} ${it.velocity}\n") }
+            sb.append("end\n")
+        }
+        file.parentFile.mkdirs()
+        file.writeText(sb.toString())
+    }
+
+    // ---- round 7, second pass: the ouds' average tone over many strokes
+    val ouds = listOf("world.oud", "oud.turkish", "oud.iraqi", "oud.taqsim")
+    /** 39 strokes: every other semitone A2-A4 (45-69) at velocity 0.55, 0.7 and 0.85, 0.6 s apart, 0.4 s long. */
+    fun pluckStat(): Probe {
+        val notes = ArrayList<Note>()
+        var i = 0
+        for (v in listOf(0.55f, 0.7f, 0.85f)) for (k in 45..69 step 2) { notes += nt(k, i * 0.6, 0.4, v); i++ }
+        return Probe("stat", notes, i * 0.6 + 0.5)
+    }
+
+    // ---- round 7, second pass: organs, leads and pads across their range
+    val rangeKeys = (48..84 step 3).toList()   // C3 .. C6
+    val rangeChords = listOf(listOf(48, 52, 55), listOf(48, 52, 55, 58), listOf(60, 64, 67), listOf(60, 64, 67, 70), listOf(72, 76, 79), listOf(72, 76, 79, 82))
+    /** Single notes C3-C6 (velocity 0.8, 0.8 s each, 1.2 s apart), six chords (2 s each), then C4 at 0.4 and at 1.0. */
+    fun range(): Probe {
+        val notes = ArrayList<Note>()
+        var t0 = 0.0
+        for (k in rangeKeys) { notes += nt(k, t0, 0.8, 0.8f); t0 += 1.2 }
+        for (c in rangeChords) { c.forEach { notes += nt(it, t0, 2.0, 0.8f) }; t0 += 2.6 }
+        notes += nt(60, t0, 1.0, 0.4f); t0 += 1.6
+        notes += nt(60, t0, 1.0, 1.0f); t0 += 1.6
+        return Probe("range", notes, t0 + 0.5)
+    }
+    val rangePresets: List<String> get() = Presets.all.filter { it.family == Family.ORGAN || it.family == Family.LEAD || it.family == Family.PAD }.map { it.id }
+
+    fun writeRange(file: File) {
+        val sb = StringBuilder()
+        for (id in rangePresets) {
+            val p = Presets.byId(id)!!
+            val pr = range()
+            sb.append("demo ${id}__range 120.0 ${t(pr.seconds)} ${FloatArray(12).joinToString(" ")}\n")
             sb.append("master MASTERING_ON 0\nmaster LIMITER_ON 0\n")
             sb.append("track 0 $id\n")
             val params = p.toParamMap().toMutableMap()

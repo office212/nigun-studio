@@ -13,6 +13,9 @@ class R7SpecExportTest {
         R7ProbeSpec.writeProbes(File(dir, "probes.spec"))
         R7ProbeSpec.writeAb(File(dir, "ab.spec"))
         R7ProbeSpec.writeBowStart(File(dir, "bowstart.spec"))
+        R7ProbeSpec.writeRange(File(dir, "range.spec"))
+        // second pass A/B: the bowed presets and the ouds (their parameters are v0.1.32's but for GAIN, which the loudness match removes)
+        R7ProbeSpec.writeAb(File(dir, "ab2.spec"), R7ProbeSpec.bowedPresets + R7ProbeSpec.ouds)
         R7ProbeSpec.writeProbes(File(dir, "bowed-probes.spec"), R7ProbeSpec.bowedPresets)
         check(File(dir, "ab.spec").length() > 1000)
     }

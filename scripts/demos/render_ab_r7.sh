@@ -55,3 +55,14 @@ if [ -f "$ROOT/scripts/demos/specs/r7-before-probes.spec" ]; then
 fi
 "$WORK/build-r7/render_spec" "$ROOT/app/build/sound-r7/probes.spec" "$WORK/probes-r7" "$ROOT/app/src/main/assets" > /dev/null
 python3 -I "$ROOT/scripts/demos/r7audit.py" "$WORK/probes-r7" > "$OUT/audit-r7.tsv"
+# second pass: every bowed preset and the four ouds (app/build/sound-r7/ab2.spec; their parameters are
+# v0.1.32's but for GAIN, which the loudness match removes, so one spec drives both engines)
+if [ -f "$ROOT/app/build/sound-r7/ab2.spec" ]; then
+  mkdir -p "$WORK/v0132-2" "$WORK/r7-2"
+  "$WORK/build-v0132/render_spec" "$ROOT/app/build/sound-r7/ab2.spec" "$WORK/v0132-2" "$WORK/src-v0132/app/src/main/assets" > /dev/null
+  "$WORK/build-r7/render_spec" "$ROOT/app/build/sound-r7/ab2.spec" "$WORK/r7-2" "$ROOT/app/src/main/assets" > /dev/null
+  python3 -I "$ROOT/scripts/demos/loudmatch.py" "$TARGET" "$WORK/matched2" v0132="$WORK/v0132-2" r7="$WORK/r7-2" | tee "$OUT/levels-pass2.md"
+  for w in "$WORK"/matched2/*.wav; do
+    ffmpeg -v error -y -i "$w" -c:a libmp3lame -b:a 192k -map_metadata -1 "$OUT/$(basename "$w" .wav).mp3"
+  done
+fi

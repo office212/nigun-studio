@@ -429,7 +429,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
             // a harder stroke releases the string faster (brighter) and from further aside (louder)
-            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * (1.f + 0.02f * v.rng.bi()), 0.02f, 1.f);
+            // (round 7: the hardness still varies +-15 % (its spread of tone is the one round 6 fitted to real
+            // ouds), but a harder stroke is no longer also several dB louder: the level follows hRand^-0.6.
+            // v0.1.32: identical strokes 2.7 dB apart (oud.turkish); with the hardness fixed the ouds' tone
+            // moved, and the taqsim oud's 2-5 kHz fell 3.6 dB; now within 0.3 dB of v0.1.32 on 39 strokes)
+            const float hRand = 1.f + 0.15f * v.rng.bi();
+            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * hRand, 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -443,7 +448,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 beta *= std::exp2((note - 60) / (12.f * d.lenOct));
             }
             // (an up-stroke catches the course from below, a little further along: darker)
-            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (dir ? 1.4f : 1.f) * (1.f + 0.08f * v.rng.bi()), 0.04f, 0.45f);
+            beta = clampf(beta * (0.4f + 1.2f * p[TP_K3]) * (dir ? 1.4f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.04f, 0.45f);
             v.pickD = beta;
             v.riseLen = expMap(1.f - hard, 0.00015f, 0.003f) * kSampleRate;
             // lines: every string of the course; with two polarizations when there are lines to spare
@@ -480,7 +485,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 maxEnd = std::max(maxEnd, v.excOff[s] + std::max(D, beta * D) + v.riseLen + 4.f);
             }
             v.excLen = maxEnd;
-            v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
+            v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi()) * std::pow(hRand, -0.6f);   // see hRand
             contactDamp((float)kSampleRate / f0);
             // the plectrum scrapes the string surface: a short noise burst
             // (it grows with the stroke's force like the string does: a soft stroke is not a scrape)
