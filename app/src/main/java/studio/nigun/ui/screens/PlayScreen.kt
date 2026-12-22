@@ -76,6 +76,9 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
     // every instrument starts in its home octave and the octave buttons stay inside its real range
     LaunchedEffect(id) { pc.octave = studio.nigun.ui.instruments.InstrumentRanges.home(id) }
     val ctx = LocalContext.current
+    // the Play screen's maqam sheet (any maqam, its tonic and tuning school, or back to a plain scale): one project scale for both screens
+    var maqamSheet by remember { mutableStateOf(false) }
+    if (maqamSheet) studio.nigun.ui.perform.ModulationSheet(vm, ui.hebrew) { maqamSheet = false }
 
     Column(Modifier.fillMaxSize()) {
         // track chooser
@@ -96,6 +99,9 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
         if (track == null) { Text(stringResource(R.string.pick_track_to_play), Modifier.padding(16.dp), color = C.text2); return }
         // mode, view, octave and shortcuts in one scrolling row
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // first in the row, so it is on screen without scrolling: the maqam (or scale) now; a tap opens the maqam sheet
+            StudioButton(Modifier.heightIn(min = 48.dp).testTag("scale"), label = scaleLabel(ctx, p), active = true, activeColor = C.brass,
+                description = stringResource(R.string.mod_title) + ": " + scaleLabel(ctx, p)) { maqamSheet = true }
             StudioButton(label = Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name, active = mode == Mode.INSTRUMENT,
                 description = stringResource(R.string.playing_on, Presets.byId(track.presetId)?.name(ui.hebrew) ?: track.name)) { vm.audio.allNotesOff(); mode = Mode.INSTRUMENT }
             if (mode == Mode.INSTRUMENT && Stage.hasInstrument(id)) {
@@ -116,7 +122,6 @@ fun PlayScreenContent(vm: StudioViewModel, instrumentOverride: String? = null, s
             StudioButton(label = stringResource(R.string.sampler), active = mode == Mode.SAMPLER) { vm.audio.allNotesOff(); mode = Mode.SAMPLER }
             StudioButton(glyph = Glyph.CAMERA, label = stringResource(R.string.air)) { vm.navigate(Screen.AIR) }
             StudioButton(glyph = Glyph.KNOB, label = stringResource(R.string.sound)) { vm.navigate(Screen.SOUND) }
-            Pill(scaleLabel(ctx, p), C.brass, Modifier.testTag("scale"))
         }
         if (vm.audio.isBluetoothOutput()) Text(stringResource(R.string.bt_latency_warning, maxOf(120, info.latencyMs.toInt())), Modifier.padding(horizontal = 10.dp), color = C.warn, style = MaterialTheme.typography.bodySmall)
         Box(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {

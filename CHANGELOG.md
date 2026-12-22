@@ -1,5 +1,37 @@
 # Changelog
 
+## Round 7: easier to play, kinder to the ear
+
+### Playing ease: fewer steps, bigger keys (docs/PLAYING_EASE.md)
+- **Any maqam in 2 taps, from any style, keeping your instrument** (was 3 taps, and it changed the band). The
+  maqam button is always on the Play screen. Its sheet holds search, the usual moves with "back to ...", the
+  common maqamat, major / minor, the tonic and the tuning school. It says when a maqam has no quarter tones
+  (Farahfaza, for example). While the band plays, a change lands on the bar line with 0 ms of silence.
+- **The Instruments screen's keyboard chooses a maqam too**, from the same sheet, with the same large half-flat
+  marks. The two screens share one scale. Keys pressed there are within 0.1 cent of the table.
+- **Portrait keyboard in a maqam: 24 % -> 49 % of the screen**, control rows above it 10 -> 6. Landscape gained
+  little (52 -> 55 %): its rows were already at the minimum touch size.
+- Tap targets under 48 dp fell from 14-18 to 6-7 per screen. Octave buttons follow the keys in Hebrew, sustain
+  can be held on, recent instruments come first, and the hint leaves the keys after the first note.
+- Nothing was removed; docs/PLAYING_EASE.md lists where each moved control now lives.
+
+### The instruments' sound
+
+Measured, not listened to (docs/SOUND_R7.md, `SoundQualityR7Test`, A/B at -18 LUFS in docs/audio/r7-ab/).
+No new features, no preset removed.
+- Recorded instruments with one dynamic (qanun, ney, accordion) and the string sections now sound darker
+  when touched softly (centroid ratio soft-to-hard 1.01-1.05 -> 1.19-1.25, as the multi-layer piano and
+  violin recordings measure); eight identical notes on a recording are no longer eight identical copies
+  (0.2 -> 0.4-0.95 dB between strokes, recorded round robins 1.2-1.4).
+- Oud and qanun models: identical strokes jump less in level (oud.turkish 2.7 -> 1.7 dB spread, world.oud
+  1.2 -> 0.5), at the same brightness as before (within 0.35 dB at 2-5 kHz).
+- Bowed models (kamancheh, rebab, fiddles, Arabic violins): a note no longer starts on its octave (13 of 468 test
+  strokes before, 0 now), and identical notes keep their level (kamancheh 2.7 -> 0.5 dB spread).
+  The price: the presets that needed a heavier bow are 1.1-1.8 dB brighter at 2-5 kHz.
+- Mizrahi organ, Mizrahi lead and the pads were measured and left alone: none stood out from its family.
+- Clarinet models: upper mids where the recorded clarinet's are (-15.7 -> -19.9 dB, recording -19.5),
+  and a soft breath is darker (every reed model).
+
 ## Round 6: an oriental keyboard, a studio and an accompanist that listens
 
 Measured, not listened to; every claim below has a test or a file to hear (docs/audio/r6/). Nothing that

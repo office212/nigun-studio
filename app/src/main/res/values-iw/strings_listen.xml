@@ -2,7 +2,7 @@
 <resources>
     <string name="ls_chip">האזנה</string>
     <string name="ls_off">כבויה</string>
-    <string name="ls_waiting">נגן…</string>
+    <string name="ls_waiting">מאזין…</string>
     <string name="ls_title">תקשיב לי</string>
     <string name="ls_hint">כשאין להקה, האפליקציה שומעת את המלודיה שלך: המקאם או הסולם והטוניקה, הטמפו והמשפטים. כשהיא בטוחה היא מציעה להקה שמתאימה (או תקסים עם דרון וקאנון שעונה לך) ומתחילה אותה בתחילת התיבה הבאה שלך.</string>
     <string name="ls_auto">להתחיל לבד</string>

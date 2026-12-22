@@ -331,6 +331,18 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
         case KIND_REED: {
             v.variant = pick(p[TP_K1], 4);
             setBody(kReedBody[v.variant], 0.4f + 0.6f * p[TP_K6]);
+            // round 7: a reed blown softly radiates fewer upper partials (published clarinet spectra: from
+            // pp to ff the partials above ~1.5 kHz rise 15-20 dB more than the fundamental). The model's
+            // breath moved its tone very little (soft-to-hard centroid ratio 0.88-0.97, where the flute and
+            // the brass models brighten): the radiation lowpass now follows the velocity, unchanged at
+            // 0.8 (where the presets are levelled), two octaves lower at 0.3.
+            v.tone.setCutoff(std::min(16000.f, kReedBody[v.variant].lpHz * clampf(std::exp2(4.5f * (vel - 0.8f)), 0.2f, 1.5f)));
+            // round 7: the clarinet's tone-hole lattice passes little above ~2 kHz; the model radiated its
+            // bore pressure through a 5.5 kHz lowpass only, and played the recorded clarinet's notes with
+            // 4 dB more 2-5 kHz than the recording (power 2-5 kHz re 200 Hz-2 kHz: -15.7 dB, recording
+            // -19.5 dB). A second pole at 2 kHz, fitted on the same notes: -19.9 dB; third-octave
+            // spectrum 8.2 -> 7.0 dB RMS from the recording.
+            v.lp[1].setCutoff(2000.f);
             float bright = clampf(p[TP_K5], 0.f, 1.f);
             v.lp[0].a = v.variant == 3 ? 0.55f - 0.25f * bright : 0.45f - 0.4f * bright;
             if (!wasActive) v.dlLen[0] = v.dlLen[1] = -1.f;
@@ -417,7 +429,12 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             // no two strokes are the same: the plectrum lands a little nearer or further from the
             // bridge, a little harder or softer, at a slightly different angle and moment
             // a harder stroke releases the string faster (brighter) and from further aside (louder)
-            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * (1.f + 0.15f * v.rng.bi()), 0.02f, 1.f);
+            // (round 7: the hardness still varies +-15 % (its spread of tone is the one round 6 fitted to real
+            // ouds), but a harder stroke is no longer also several dB louder: the level follows hRand^-0.6.
+            // v0.1.32: identical strokes 2.7 dB apart (oud.turkish); with the hardness fixed the ouds' tone
+            // moved, and the taqsim oud's 2-5 kHz fell 3.6 dB; now within 0.3 dB of v0.1.32 on 39 strokes)
+            const float hRand = 1.f + 0.15f * v.rng.bi();
+            const float hard = clampf(p[TP_K2] * (0.2f + 0.8f * std::pow(vel, 1.2f)) * (dir ? 0.55f : 1.f) * hRand, 0.02f, 1.f);
             const float det = d.detCents * (0.3f + 1.4f * p[TP_K5]);
             const float t60 = d.t60 * expMap(p[TP_K4], 0.35f, 2.8f) * std::pow(2.f, -(note - 57) / 22.f) * (1.f + 0.06f * v.rng.bi());
             // pluck point: a fixed distance from the bridge, so a stopped (shorter) string is plucked
@@ -442,7 +459,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
             v.lines = L;
             const float theta = (dir ? 0.85f : 0.55f) + 0.3f * v.rng.bi();   // stroke angle: how much goes into each polarization
             const float micro = v.rng.uni() * 0.0025f * kSampleRate;         // micro timing of the whole stroke
-            const float flam = d.flamMs * 0.001f * kSampleRate * (0.7f + 0.6f * v.rng.uni());
+            const float flam = d.flamMs * 0.001f * kSampleRate * (0.9f + 0.2f * v.rng.uni());
             const float pitchVar = std::exp2(d.pitchVar * v.rng.bi() / 1200.f); // fretless: intonation varies a hair
             const float courseShare = 0.8f + 0.2f * v.rng.uni();               // the second string is caught a little less
             for (int s = 0; s < 4; ++s) { v.dlGain[s] = 0.f; v.excG[s] = 0.f; }
@@ -468,7 +485,7 @@ void Instrument::startModel(Voice& v, int note, float vel, const float* p, float
                 maxEnd = std::max(maxEnd, v.excOff[s] + std::max(D, beta * D) + v.riseLen + 4.f);
             }
             v.excLen = maxEnd;
-            v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi());
+            v.excAmp = (dir ? -0.8f : 1.f) * 0.8f * std::sqrt(clampf(0.25f / beta, 0.5f, 4.f)) * dbToGain(0.8f * v.rng.bi()) * std::pow(hRand, -0.6f);   // see hRand
             contactDamp((float)kSampleRate / f0);
             // the plectrum scrapes the string surface: a short noise burst
             // (it grows with the stroke's force like the string does: a soft stroke is not a scrape)
@@ -689,10 +706,23 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                 float dn = v.dlLen[0], db = v.dlLen[1];
                 const float ddn = (Dn - dn) * invM, ddb = (Db - db) * invM;
                 const float maxVel = (0.05f + 0.22f * p[TP_K3] * (0.6f + 0.4f * v.vel)) * v.excG[0];
-                const float pressure = clampf(p[TP_K1] * (0.75f + 0.35f * v.vel) * v.excG[1] + v.z4, 0.f, 1.2f);
+                // Round 7: a bow too light for its speed and its distance from the bridge cannot hold the
+                // Helmholtz motion (Schelleng's minimum force, proportional to bow speed / beta^2): the
+                // string slips twice per period and speaks its octave. Measured on 36 strokes per preset
+                // (6 pitches x velocity 0.4 / 0.6 / 0.8, on a silent and on a ringing string): kamancheh,
+                // rebab, the double-stop violin, the fiddle and the violin model spoke the octave in 2-5 of
+                // them. The weight now never goes under 0.06 x speed / beta^2, the attack's lightening included (0 of 36 on every bowed preset).
+                const float pFloor = 0.06f * maxVel / (beta * beta);
+                const float pressure = clampf(std::max(p[TP_K1] * (0.75f + 0.35f * v.vel) * v.excG[1], pFloor) + v.z4, 0.f, 1.2f);
                 const float slope = std::max(0.6f, 5.f - 4.f * pressure);
+                const float slMax = std::max(slope, 5.f - 4.f * std::min(1.2f, pFloor));
                 const float loss = 0.985f + 0.012f * p[TP_K5];
                 const float noise = p[TP_K6] * 0.08f;
+                // the bow's speed noise (rosin, the hand) grows in over the first 0.25 s: at full strength
+                // during the attack it decided when the Helmholtz motion caught, and identical strokes spread
+                // 1.4-2.4 dB in level (klezmer fiddle, kamancheh, fiddle); 0.2-0.8 dB with the ramp
+                const float nRamp = clampf(v.noteT / 0.25f, 0.f, 1.f);
+                const float noiseNow = noise * nRamp * nRamp;
                 const float rosin = p[TP_K6] * 0.035f * (0.5f + pressure);
                 v.z4 *= std::exp(-(float)m / (0.12f * kSampleRate));
                 // the bow leaves the string at note-off: the friction coupling goes away and the string
@@ -708,7 +738,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     dn += ddn; db += ddb; c += dcc;
                     const float e = v.amp.next();
                     const float hair = v.chiffF.process(v.rng.bi(), 2);
-                    const float bowVel = maxVel * e * (1.f + noise * v.rng.bi());
+                    const float bowVel = maxVel * e * (1.f + noiseNow * v.rng.bi());
                     const float bridgeOut = v.dl[1].read(db);
                     v.damp += (v.dampTarget - v.damp) * 0.002f;
                     const float bridgeRefl = -v.lp[0].process(bridgeOut) * loss * v.damp;
@@ -716,7 +746,9 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     const float dv = bowVel - (bridgeRefl + nutRefl);
                     // a player sets the bow's weight together with its speed: during the attack and the
                     // release both grow and shrink together (full weight on a slow bow is a scratch)
-                    const float sl = slope + (5.f - slope) * (1.f - e) * 0.6f;
+                    // (round 7: never lighter than the minimum force above, which this lightening crossed
+                    // at the start of the stroke: the octave strokes were there)
+                    const float sl = std::min(slope + (5.f - slope) * (1.f - e) * 0.6f, slMax);
                     const float nv = dv * bowTable(dv, sl) * c;
                     v.dl[0].write(bridgeRefl + nv);
                     v.dl[1].write(nutRefl + nv);
@@ -779,6 +811,7 @@ void Instrument::renderModel(Voice& v, float* L, float* R, int n, const float* p
                     float o = s * v.bodyDry;
                     for (int q = 0; q < 3; ++q) o += v.body[q].process(s) * v.bodyG[q];
                     if (drive > 1.f) o = fastTanh(o * drive) / std::sqrt(drive);
+                    if (vt == 0) o = v.lp[1].process(o);
                     out[k] = v.tone.process(o) * 0.9f;
                 }
                 v.dlLen[0] = D;

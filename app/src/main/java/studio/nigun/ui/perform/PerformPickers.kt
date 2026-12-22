@@ -92,17 +92,19 @@ private fun PickerFrame(title: String, onDismiss: () -> Unit, content: @Composab
     }
 }
 
-/** Instruments you reach for most, one tap each, then every preset by family. */
+/** Instruments you played last and the ones you reach for most, one tap each, then every preset by family. */
 @Composable
 fun InstrumentPicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
-    val quick = listOf("piano.grand", "keys.tine", "organ.mizrahi", "organ.jazz", "world.oud", "world.qanun", "str.ensemble", "klezmer.accordion",
-        "klezmer.clarinet", "wind.ney", "violin.arabic.tarab", "lead.saw").mapNotNull { Presets.byId(it) }
+    // the last instruments played (kept by setMelodyPreset, up to 8) come first, then the usual ones
+    val recent = remember { vm.prefs.recentPresets.mapNotNull { Presets.byId(it) }.filter { it.family != Family.DRUMS } }
+    val quick = recent + listOf("piano.grand", "keys.tine", "organ.mizrahi", "organ.jazz", "world.oud", "world.qanun", "str.ensemble", "klezmer.accordion",
+        "klezmer.clarinet", "wind.ney", "violin.arabic.tarab", "lead.saw").mapNotNull { Presets.byId(it) }.filter { q -> recent.none { it.id == q.id } }
     var family by remember { mutableStateOf<Family?>(null) }
     val ctx = LocalContext.current
     PickerFrame(stringResource(R.string.pf_pick_instrument), onDismiss) {
         Text(stringResource(R.string.pf_pick_instrument_hint), color = C.text2, style = MaterialTheme.typography.bodySmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StudioButton(label = stringResource(R.string.pf_quick), active = family == null) { family = null }
+            StudioButton(label = stringResource(if (recent.isEmpty()) R.string.pf_quick else R.string.pf_quick_recent), active = family == null) { family = null }
             Family.entries.filter { f -> Presets.family(f).any { f != Family.DRUMS && f != Family.SAMPLER } }.forEach { f ->
                 val res = ctx.resources.getIdentifier("fam_${f.name}", "string", ctx.packageName)
                 StudioButton(label = if (res != 0) ctx.getString(res) else f.name, active = family == f) { family = f }

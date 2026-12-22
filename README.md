@@ -19,7 +19,7 @@
 
 <br>
 
-<img src="docs/readme/numbers.png" alt="202 sounds, 37 band styles, 272 rhythms, 30 maqamat, 0 ms silence between songs, 400 tests" width="100%">
+<img src="docs/readme/numbers.png" alt="202 sounds, 37 band styles, 272 rhythms, 30 maqamat, 0 ms silence between songs, 408 tests" width="100%">
 
 </div>
 
@@ -83,6 +83,8 @@ Main A–D, Fill, Break and Ending change on the beat.
   - a maqam keyboard that shows only the maqam's notes;
   - a 24-tone keyboard.
   - Measured from screen presses: every key is within 0.1 cent of the table.
+- **Any maqam in two taps,** from any style and on both keyboards, keeping your instrument. The tonic and the
+  tuning school (Levantine, Egyptian, Iraqi, Turkish) are in the same sheet.
 - **30 maqamat with their ajnas, schools and modulations** ([MAQAMAT](docs/MAQAMAT.md)). Modulations
   pass through a drone bridge, as a player would do it.
 - **A band that breathes:**
@@ -274,7 +276,7 @@ The README artwork is rendered from those screenshots with `node scripts/readme/
 
 ### Testing: measured, not assumed
 
-The suite has **400 JVM and UI tests and 4,709 engine checks**, and CI runs all of them on every push.
+The suite has **408 JVM and UI tests and 4,709 engine checks**, and CI runs all of them on every push.
 They measure the sound the app actually renders:
 
 - quarter tones from screen presses, within 0.1 cent;

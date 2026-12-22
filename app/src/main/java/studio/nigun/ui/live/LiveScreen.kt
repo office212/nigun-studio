@@ -144,8 +144,8 @@ private fun LiveLandscape(vm: StudioViewModel, pc: Player, arr: studio.nigun.arr
             Spacer(Modifier.width(4.dp))
             Sections(vm, arr, Modifier.weight(6f))
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TempoBox(vm, arr, Modifier.width(150.dp).height(44.dp))
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TempoBox(vm, arr, Modifier.width(150.dp).height(52.dp))
             KeyboardLayoutSwitch(vm, Modifier.width(216.dp))
             QuarterToneRow(vm, Modifier.weight(1f))
             StatusChip(Modifier.width(120.dp))
@@ -173,7 +173,7 @@ private fun LivePortrait(vm: StudioViewModel, pc: Player, arr: studio.nigun.arra
         }
         MemoryButtons(vm, hebrew, Modifier.fillMaxWidth().height(120.dp), onMemoryMenu, rows = 2)
         Sections(vm, arr, Modifier.fillMaxWidth().height(54.dp))
-        Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             TempoBox(vm, arr, Modifier.weight(1f).fillMaxHeight())
             KeyboardLayoutSwitch(vm, Modifier.weight(1.4f))
         }
@@ -367,9 +367,9 @@ private fun SecButton(label: String, now: Boolean, queued: Boolean, modifier: Mo
 private fun TempoBox(vm: StudioViewModel, arr: studio.nigun.arranger.ArrangerUi, modifier: Modifier) {
     val bpm = arr.tempo
     Row(modifier.clip(studio.nigun.ui.theme.Shapes.medium).panel(studio.nigun.ui.theme.Dim.rMedium).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        StudioButton(Modifier.size(44.dp), label = "−", description = stringResource(R.string.pf_tempo_down)) { vm.perform.setTempo(bpm - 2) }
+        StudioButton(Modifier.size(48.dp), label = "−", description = stringResource(R.string.pf_tempo_down)) { vm.perform.setTempo(bpm - 2) }
         Text("$bpm", Modifier.weight(1f).testTag("live.tempo"), color = C.text, style = NumberStyle.copy(fontSize = 20.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        StudioButton(Modifier.size(44.dp), label = "+", description = stringResource(R.string.pf_tempo_up)) { vm.perform.setTempo(bpm + 2) }
+        StudioButton(Modifier.size(48.dp), label = "+", description = stringResource(R.string.pf_tempo_up)) { vm.perform.setTempo(bpm + 2) }
     }
 }
 

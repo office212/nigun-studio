@@ -73,7 +73,11 @@ class PerformController(private val vm: StudioViewModel) {
     /** The bend the wheel sends for a throw of [wheel] (-1..1). */
     fun bendSemis(wheel: Float): Float = wheel.coerceIn(-1f, 1f) * bendRange
     /** Round 5: the chord buttons are shown (the default way to steer the band); hidden for full-keyboard playing. */
-    var chordPadShown by mutableStateOf(true)
+    private var chordPadState by mutableStateOf(vm.prefs.chordPadShown)
+    /** Kept across restarts (a player who plays full keyboard does not hide the buttons again on every start). */
+    var chordPadShown: Boolean
+        get() = chordPadState
+        set(v) { chordPadState = v; vm.prefs.chordPadShown = v }
     val windowForTests: KeyWindow? get() = window
     fun revealForTests(note: Int) = window.reveal(note)
 
@@ -307,7 +311,7 @@ class PerformController(private val vm: StudioViewModel) {
     // ------------------------------------------------------------------ modulation while playing
     /** where the band was when the first modulation of this run started (the "return" suggestion) */
     private var homeMaqam: Pair<String, Int>? = null
-    private var pending: Triple<Int, studio.nigun.model.ScaleType, String>? = null
+    private var pending: Triple<Int, studio.nigun.model.ScaleType, String?>? = null
     /** the maqam the band is heading to (null when none is waiting for its bar line) */
     var modulatingTo by mutableStateOf<String?>(null)
         private set
@@ -356,6 +360,49 @@ class PerformController(private val vm: StudioViewModel) {
         return true
     }
 
+    /** The maqamat offered first in the maqam sheet (the common ones of the repertoire; Farahfaza, Nahawand on G, beside Nahawand), in this order. */
+    val commonMaqamIds = listOf("rast", "bayati", "hijaz", "kurd", "nahawand", "farahfaza", "saba", "sikah", "huzam", "ajam")
+
+    /**
+     * The maqam sheet's choice, from any style, keeping the melody instrument: with the band playing, the usual
+     * modulation (bridge notes, the new maqam on the next bar line, no silence); with the band stopped, at once
+     * (the keys are retuned and marked before the next note). [root]: the tonic (null = where the maqam
+     * conventionally sits, or relative to the current maqam).
+     */
+    fun chooseMaqam(maqamId: String, root: Int? = null): Boolean {
+        val target = studio.nigun.arranger.TakhtMaqam.byId(maqamId) ?: return false
+        if (vm.arranger.ui.value.running != 0) return modulate(maqamId, root)
+        val p = vm.project.value ?: return false
+        val cur = currentMaqam()
+        val r = root?.let { Math.floorMod(it, 12) } ?: if (homeMaqam != null && homeMaqam!!.first == target.id) homeMaqam!!.second
+            else studio.nigun.arranger.TakhtMaqam.modulationRoot(cur, p.keyRoot, target)
+        // as a modulation does: remember where you came from, so "back to ..." is the first choice next time
+        if (homeMaqam == null && cur != null && cur.id != target.id) homeMaqam = cur.id to p.keyRoot
+        pending = Triple(r, target.scale, target.id)
+        landed()
+        return true
+    }
+
+    /** Leaves the maqam for a plain scale (major, minor...) on [root]: on the next bar line while the band plays, else at once. */
+    fun chooseScale(scale: studio.nigun.model.ScaleType, root: Int? = null) {
+        val p = vm.project.value ?: return
+        val r = Math.floorMod(root ?: p.keyRoot, 12)
+        val next = p.copy(keyRoot = r, scale = scale, customCents = null)
+        val impl = impl()
+        pending = Triple(r, scale, null)
+        if (impl != null && vm.arranger.ui.value.running != 0 && vm.audio.isRunning) {
+            modulatingTo = scale.name
+            impl.modulate(r, next.scaleMask(), next.tuning(), null, null)
+        } else landed()
+    }
+
+    /** A new tonic for what is chosen now (the maqam sheet's tonic row). */
+    fun chooseTonic(root: Int) {
+        val p = vm.project.value ?: return
+        val m = currentMaqam()
+        if (m != null) chooseMaqam(m.id, root) else chooseScale(p.scale, root)
+    }
+
     /** The band landed the modulation: the project follows (key, maqam, tuning), maqam bands are rebuilt for it. */
     private fun landed() {
         val (root, scale, id) = pending ?: return
@@ -368,6 +415,7 @@ class PerformController(private val vm: StudioViewModel) {
             onBarLine = impl()?.style?.rubato == false && vm.arranger.ui.value.running == 1)
         val impl = impl() ?: return
         val cur = impl.style ?: return
+        if (id == null) return
         StyleLibrary.inMaqam(cur.id, id)?.let { nid -> StyleLibrary.byId(nid)?.let { st -> impl.selectStyle(st) } }
         taqsim?.let { taqsim = studio.nigun.arranger.TaqsimFollower(studio.nigun.arranger.TakhtMaqam.byId(id) ?: return, root) }
     }

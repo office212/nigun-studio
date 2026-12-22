@@ -88,7 +88,7 @@ function numbers() {
     ['272', 'rhythms', 'מקצבים · إيقاعات'],
     ['30', 'maqamat', 'מקאמים · مقامات'],
     ['0 ms', 'silence between songs', 'שקט בין שירים'],
-    ['400', 'tests, 0 failing', 'בדיקות · 0 כשלונות'],
+    ['408', 'tests, 0 failing', 'בדיקות · 0 כשלונות'],
   ];
   const w = 1600, h = 262;
   const cards = items.map(([n, en, he], i) => `
