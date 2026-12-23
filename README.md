@@ -53,7 +53,7 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
 </p>
 
 - **רבעי הטונים נמצאים על הקלידים.** בוחרים אחד מ־30 מקאמים, והקלידים מתכווננים ומסומנים ב־<span dir="ltr">½♭</span> וב־<span dir="ltr">½♯</span>.
-- **הלהקה הולכת אחריך.** יש 37 סגנונות, ויד שמאל מובילה את האקורדים. אפשר גם פשוט להתחיל לנגן: האפליקציה מזהה את המקאם ואת הקצב ומציעה להקה.
+- **הלהקה הולכת אחריך.** יש 37 סגנונות, ויד שמאל מובילה את האקורדים. אפשר גם פשוט להתחיל לנגן: האפליקציה מזהה את המקאם או הסולם ואת הקצב, ומציעה להקה.
 - **מזמזמים ניגון ומקבלים שיר עם להקה,** ואז עורכים, עושים מיקס ומייצאים.
 - **בחתונה עוברים משיר לשיר** בלי רגע של שקט.
 
@@ -78,15 +78,15 @@ Ahava Rabbah, then Mizrahi in Rast, then a dabke in Bayati, with no silence betw
 
 - **[Someone hums a tune](docs/audio/r6/hum-to-song-real-voice-input.mp3?raw=true) (0:20)**, and
   **[the app makes it a song](docs/audio/r6/hum-to-song-real-voice.mp3?raw=true) (1:03)**.
-- **[A melody played with no setup](docs/audio/r6/listener-starts-band.mp3?raw=true) (1:38).** The app works out
-  maqam and tempo, then brings in the band.
-- **[A free taqsim over a drone](docs/audio/r6/taqsim-with-companion.mp3?raw=true) (0:40).** The player improvises, and
-  a qanun answers each phrase.
+- **[A melody played without choosing a band](docs/audio/r6/listener-starts-band.mp3?raw=true) (1:38).** The app works out
+  maqam and tempo and starts one by itself. That is an option; normally it asks first.
+- **[A free taqsim over a drone](docs/audio/r6/taqsim-with-companion.mp3?raw=true) (0:40).** A qanun answers at the
+  ends of phrases.
 - **A vocal in Rast, [before](docs/audio/r6/studio-vocal-rast-before.mp3?raw=true) and
-  [after](docs/audio/r6/studio-vocal-rast-corrected-natural.mp3?raw=true) pitch correction (0:10 each).** It lands on
+  [after](docs/audio/r6/studio-vocal-rast-corrected-natural.mp3?raw=true) pitch correction (0:09 each).** It lands on
   the quarter tones too.
 
-<sub>GitHub can't play sound on this page, so each link downloads an MP3. The humming is a real person (CC0) and the vocal is a synthetic test voice. The app's own engine rendered everything else.</sub>
+<sub>GitHub can't play sound on this page, so each link downloads an MP3. The humming is a real person (CC0) and the vocal is a synthetic test voice. The app's own engine rendered everything else, from scripted playing.</sub>
 
 <details>
 <summary><b>More recordings: bands, composed pieces and 34 styles</b></summary>
@@ -115,11 +115,11 @@ Ahava Rabbah, then Mizrahi in Rast, then a dabke in Bayati, with no silence betw
   <img align="right" width="480" src="docs/screenshots/s25/en-land-quarter24-keyboard.png" alt="The 24-tone keyboard in Maqam Rast: ordinary notes in white and black rows, quarter tones between them in a warm tint, and dots on the notes that belong to the maqam.">
 </picture>
 
-Choose a maqam and the keys retune at once, with every quarter tone marked ½♭ or ½♯. You can also show only the
-maqam's own notes, or all 24 notes to the octave.
+Choose a maqam and the keys retune, with every quarter tone marked ½♭ or ½♯. While the band plays, the change waits for
+the bar line. You can also show only the maqam's own notes, or all 24 notes to the octave.
 
-Any of the **30 maqamat** is two taps away and your instrument stays. Measured from touches on the screen, each key
-sounds within **0.1 cent** of its tuning table.
+Ten of the **30 maqamat** are two taps away, the others at most three, and your instrument stays. Measured from touches on the
+screen with a steady organ sound, the quarter-tone keys land within **0.1 cent** of their tuning table.
 
 <br clear="both">
 
@@ -140,9 +140,9 @@ and Latin. All **272 rhythms** in the library can play with a band too.
 
 ### Or just play, and let the band find you
 
-The app listens to your melody, names the maqam and the tempo, and offers a band to match. In its automated test it got
-the maqam and tonic right for **90 of 90** generated melodies, and the tempo for all 90. Real playing is less tidy: give
-it six to eight bars, in 4/4.
+The app listens to your melody, names the maqam or scale and the tempo, and offers a band to match. In its automated
+test it got the scale and tonic right for **90 of 90** generated melodies, 63 of them in a maqam, and the tempo for
+all 90. Real playing is less tidy: give it six to eight bars, in 4/4.
 
 <p align="center">
   <picture>
@@ -164,8 +164,8 @@ it six to eight bars, in 4/4.
 A nigun is a tune, often sung without words. Hum one into the microphone, or open a recording. The app finds the notes,
 the tempo and the maqam, and arranges it for a Hasidic or a Mizrahi band.
 
-What you get is an ordinary project to edit, mix and export. An automated test follows a sung **E½♭** into the exported
-WAV and MIDI, and it is still E½♭ there.
+What you get is an ordinary project to edit, mix and export. An automated test follows an **E½♭** from a
+computer-made hum into the exported WAV and MIDI, and it is still E½♭ there.
 
 <br clear="both">
 
@@ -223,7 +223,7 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 - Its energy rises with your playing, fills answer your phrases, ornaments change from bar to bar, and the takht plays
   heterophony behind you. There are four kinds of endings. Intro, Break and a synchronized start are in the More menu.
-- Modulations pass through a drone bridge, as a player would do it.
+- Modulations pass through a short bridge on a note that both maqamat share, as a player would do it.
 - In taqsim mode it holds a drone, and a qanun answers you at the end of each phrase.
 - Lists: [STYLES](docs/STYLES.md) and [RHYTHMS](docs/RHYTHMS.md).
 
@@ -231,20 +231,20 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 - A sound memory holds the instrument, style, variation, tempo, maqam, balance and hall. Recalling one never stops the
   band.
-- The band moves to the next song through a drone bridge, a fill, or an ending into an intro.
+- The band moves to the next song through a bridge, a fill, or an ending into an intro.
 - Setlists survive a restart or a crash, and they travel in your backups.
 
 **Making songs**
 
 - **My instruments:** record a qanun, a clarinet, your voice or a glass. The app finds the notes, slices and tunes them,
   layers soft and loud takes, and builds an instrument that plays the full range, quarter tones included. A guided mode
-  asks for one note at a time. You can keep 64 of them, and they go into your backups
-  ([MY_INSTRUMENTS](docs/MY_INSTRUMENTS.md)).
+  asks for one note at a time. You can keep 64 of them, and a backup includes the
+  ones your songs use ([MY_INSTRUMENTS](docs/MY_INSTRUMENTS.md)).
 - **A composer that knows the forms:** a taqsim that modulates and returns home, the longa and the sama'i with their real
   structure, the freylekhs, and a slow nigun that breathes. Give it the start of a phrase and it continues in the maqam.
   It works by musical rules and chance, and what it writes is ordinary, editable notes.
-- **Editing:** piano roll, step drums, and audio clips with zoom, split and nudge. With the S Pen you can draw melodies and
-  curves.
+- **Editing:** piano roll, step drums, and audio clips with zoom, split and nudge. With the S Pen you can draw
+  melodies and curves.
 - **Vocals:** pitch correction that lands on the maqam's degrees and can keep the singer's vibrato, and harmony voices
   that use the scale's own intervals.
 - **Mixer:** sends, automation lanes and inserts on every track. The master chain has EQ, compression, saturation and a
@@ -252,10 +252,10 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 **The sound**
 
-- **202 presets on 42 instruments,** all balanced to the same loudness. Among them: oud, qanun, buzuq, saz, santur, rebab,
-  Arabic violin, kamancheh, ney, kawala, mizmar, darbuka, riq, daf, bendir, mazhar, klezmer clarinet, accordion, grand
-  piano and organs ([INSTRUMENTS](docs/INSTRUMENTS.md), [SOUND](docs/SOUND.md)).
-- **18 recorded sample packs** with velocity layers and round robins: a Yamaha C5 grand in 8 layers, guitars, strings,
+- **202 presets on 42 instruments,** nearly all balanced to the same loudness. Among them: oud, qanun, buzuq, saz,
+  santur, rebab, Arabic violin, kamancheh, ney, kawala, mizmar, darbuka, riq, daf, bendir, mazhar, klezmer clarinet,
+  accordion, grand piano and organs ([INSTRUMENTS](docs/INSTRUMENTS.md), [SOUND](docs/SOUND.md)).
+- **18 recorded sample packs,** most of them in several velocity layers: a Yamaha C5 grand in 12 layers, guitars, strings,
   brass, reeds, an acoustic kit, two darbukas, riq, frame drums and more.
 - **Physical models** for the rest: bowed, reed, flute, brass, hammered and plucked instruments, plus tonewheel, pipe and
   combo organs with a rotary speaker, a modal piano and a formant choir.
@@ -266,7 +266,8 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 - Every save is atomic and has a backup behind it. History keeps the last 20 versions, and one a day for 30 days.
 - After a crash the broken file is set aside, not overwritten.
-- One backup file holds everything, and importing it never overwrites anything.
+- One backup file holds every project with its history, your setlists, and the recorded instruments your songs use. An
+  instrument that no song uses is not included. Importing never overwrites anything.
 - A project from a newer version of the app is refused rather than damaged.
 
 </details>
@@ -281,8 +282,9 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 3. **Play.** The app opens on the keyboard. Tap a scene such as “Mizrahi in Rast” and the band starts. A five-step guide
    takes you from there to your first recorded take.
 
-The first launch unpacks the recorded instruments, which takes a few seconds. Every release is signed with the same key, so
-an update installs over the last version and keeps your songs.
+The first launch, and the first after each update, unpacks the recorded instruments in the background. They take about
+720 MB, so leave 1 GB free. Every release is signed with the same key, so an update installs over the last version and
+keeps your songs.
 
 ## Before you take it on stage
 
@@ -295,16 +297,20 @@ and the camera with a real hand. The sounds were balanced by measurement, not by
 **Known limits:**
 
 - **The oud is a physical model.** No recording with a clean license was found.
+- **A song has one maqam tuning.** If you change maqam while recording, the whole take plays back in the last one.
+- **The listener and humming know 15 scales, eight of them maqamat:** Rast, Bayati, Saba, Sikah, Huzam, Kurd, Nahawand and
+  Hijaz.
 - **The listener follows 4/4 only,** and a tune that comes to rest on its home note late can be heard in the wrong key at
   first.
-- **Humming works less well** when the singer drifts by 40 cents or more.
+- **Humming works less well** when the singer drifts by about 40 cents or more. How well it follows real voices has
+  not been measured.
 - **Each note name has one tuning at a time,** so C and C½♯ can't sound together.
 - **The Egyptian and Iraqi tunings are marked uncertain** in the project's own tables. The default is Levantine.
 - **The studio is not a desktop DAW:** no plug-ins, no MIDI import, no MP3 export, and one tempo and time signature per
   song.
 
-The [CHANGELOG](CHANGELOG.md) has the measured account of every round, including what did not make it and why. Ideas that
-were not built are in [SUGGESTIONS](SUGGESTIONS.md).
+The [CHANGELOG](CHANGELOG.md) has the measured account of every round, including what did not make it and why. Ideas for
+later, some of them built since, are in [SUGGESTIONS](SUGGESTIONS.md).
 
 ## Questions
 
@@ -329,7 +335,8 @@ maqam names appear in Arabic as well.
 <br>
 
 Everything works offline. The app's own code has no networking at all: no account, no server, no analytics. It asks for
-the microphone and the camera only when you use them, and your songs are kept in the app's private storage.
+the microphone, the camera and Bluetooth only when you use them, and your songs are kept in the app's private storage. On
+Android 11 and older, searching for a Bluetooth keyboard needs the location permission instead.
 
 Two things outside the app's own code can still send data:
 
@@ -357,8 +364,9 @@ SHA-256:
 <summary><b>Can I take my songs somewhere else?</b></summary>
 <br>
 
-Yes. You can export WAV (16 or 24 bit), AAC, one file per track, MIDI, or the whole project as one file. In MIDI the quarter
-tones are kept as pitch bend. MP3 is missing because Android has no built-in MP3 encoder and the free ones are LGPL.
+Yes. You can export WAV (16 or 24 bit), AAC, one file per track, MIDI, or the whole project as one file. In MIDI the
+quarter tones are kept as pitch bend. MP3 is missing because Android has no built-in MP3 encoder and the free ones are
+LGPL.
 </details>
 
 <details>
@@ -400,8 +408,8 @@ cmake --build engine-tests/build
 - **A recorded oud** with a license that allows sharing, such as CC0 or CC BY.
 - **A correction from someone who plays Egyptian or Iraqi maqam,** where the tuning tables are uncertain.
 
-Open an [issue](https://github.com/office212/nigun-studio/issues) or a pull request. Every pull request is built and tested,
-and gets an APK you can try.
+Open an [issue](https://github.com/office212/nigun-studio/issues) or a pull request. Every pull request is built and
+tested, and gets an APK you can try. From a fork, that APK [can't be installed over the released app](#signing).
 
 <details>
 <summary><b>How it is put together</b></summary>
@@ -498,7 +506,7 @@ The visual identity, before and after, is in [VISUAL_IDENTITY](docs/VISUAL_IDENT
 The app tests drive the real screens, ViewModel, JNI and C++ engine together on the JVM and measure the sound that comes
 out. CI runs all of them on every push:
 
-- quarter tones from screen presses, within 0.1 cent;
+- quarter tones from screen presses, within 0.1 cent on a steady organ sound;
 - the style similarity table (no two band styles too close);
 - the first note of each of 238 cases (none silent);
 - silence between songs in live mode;
@@ -515,11 +523,14 @@ They also regenerate the screenshots: every screen in both themes, both language
 <br>
 
 Every push to `main` builds a signed APK and publishes it under
-[Releases](https://github.com/office212/nigun-studio/releases). Pull requests get the APK as a workflow artifact.
+[Releases](https://github.com/office212/nigun-studio/releases). Pull requests get the APK as a workflow artifact. From
+a fork it is signed with a throw-away key, because forks don't receive the secrets. To try one you must first remove
+the released app, and that deletes its songs: make a backup before you do.
 
-**The release key already exists** and is stored only in the repository secrets. v0.1.5 and every later release are signed
-with it (certificate SHA-256 `398d4870a9f0dc82e8a80ecc1bb05fcd7f0d41827893aaf66715c84a341d258f`). Do not create a new key or
-rename the secrets: Android installs an update over an existing app only if it carries the same signature.
+**The release key already exists** and is stored only in the repository secrets. v0.1.5 and every later release are
+signed with it (certificate SHA-256 `398d4870a9f0dc82e8a80ecc1bb05fcd7f0d41827893aaf66715c84a341d258f`). Do not create
+a new key or rename the secrets: Android installs an update over an existing app only if it carries the same
+signature.
 
 For a fork, `scripts/make-release-key.sh` creates a keystore and prints the four repository secrets the workflow reads:
 `NIGUN_KEYSTORE_BASE64`, `NIGUN_KEYSTORE_PASSWORD`, `NIGUN_KEY_ALIAS` and `NIGUN_KEY_PASSWORD`. Locally, you can instead
@@ -545,7 +556,7 @@ instruments and gave them away. The CC BY recordings and measured rooms require 
 | Heebo (The Heebo Project Authors) | body font | SIL OFL 1.1 (`licenses/OFL-Heebo.txt`) |
 | Frank Ruhl Libre (The Frank Ruhl Libre Project Authors) | display font | SIL OFL 1.1 (`licenses/OFL-FrankRuhlLibre.txt`) |
 | stb_vorbis 1.25 (Sean Barrett) | decodes the sample packs | MIT or public domain (`licenses/stb_vorbis-MIT-or-PublicDomain.txt`) |
-| Salamander Grand Piano V3 (Alexander Holm) | grand piano samples (`samples/piano_grand.nsp`), modified: mono, 8 of 16 layers, trimmed, re-encoded | CC BY 3.0 (`licenses/CC-BY-3.0.txt`) |
+| Salamander Grand Piano V3 (Alexander Holm) | grand piano samples (`samples/piano_grand.nsp`), modified: mono, 12 of 16 layers, trimmed, re-encoded | CC BY 3.0 (`licenses/CC-BY-3.0.txt`) |
 | MuldjordKit (Lars Muldjord, DrumGizmo; FreePats stereo edition) | kick, snare, hi-hats, toms, cymbals (`samples/percussion.nsp`), modified: selected hits, trimmed, levelled, re-encoded | CC BY 4.0 (`licenses/CC-BY-4.0.txt`) |
 | VS Chamber Orchestra: Community Edition (Versilian Studios) | violin and cello sections, section pizzicato, solo violin, trumpet, clarinet | CC0 1.0 (`licenses/CC0-1.0.txt`) |
 | Versilian Community Sample Library (Versilian Studios) | tenor saxophone; cross-stick, claps, pedal hat, darbuka ka and pop, frame drums, tambourine, finger cymbals, hand percussion | CC0 1.0 |
