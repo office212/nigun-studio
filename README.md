@@ -392,7 +392,7 @@ and gets an APK you can try.
 <br>
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph UI["Kotlin · Jetpack Compose"]
         Screens["Screens<br/>Play · Live · Hum · Studio<br/>My instruments · Composer"]
         VM["StudioViewModel<br/>undo · autosave · history"]
