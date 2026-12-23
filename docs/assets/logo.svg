@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">Nigun Studio</title>
+  <!-- The app's launcher icon: app/src/main/res/drawable/ic_launcher_bg.xml and ic_launcher_fg.xml, cropped to the 72 dp a launcher shows. -->
+  <rect x="18" y="18" width="72" height="72" rx="20" fill="#16181B"/>
+  <path d="M30 72Q54 40 78 72" fill="none" stroke="#E8A33D" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#EDE8E0">
+    <ellipse cx="38" cy="58" rx="6" ry="5"/>
+    <ellipse cx="54" cy="49" rx="6" ry="5"/>
+    <ellipse cx="70" cy="58" rx="6" ry="5"/>
+  </g>
+  <path d="M43.5 58V36M59.5 49V30M75.5 58V38" fill="none" stroke="#EDE8E0" stroke-width="3"/>
+</svg>
