@@ -34,7 +34,7 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
     <img src="docs/assets/play-rast-dark.gif" width="100%" alt="The Play screen in use. A tap on the scene Mizrahi in Rast turns Start into Stop, and the E and B keys are marked as quarter tones, one half flat. The right hand plays a melody through E half-flat while the left hand moves the band from C to G and back.">
   </picture>
   <br>
-  <sub>One tap on “Mizrahi in Rast” starts the band and lowers E and B to their quarter tones. The dots show each touch.</sub>
+  <sub>One tap on “Mizrahi in Rast” starts the band and lowers E and B to their quarter tones. The amber circles show each touch.</sub>
 </p>
 
 <div align="center">
@@ -118,8 +118,8 @@ Ahava Rabbah, then Mizrahi in Rast, then a dabke in Bayati, with no silence betw
 Choose a maqam and the keys retune, with every quarter tone marked ½♭ or ½♯. While the band plays, the change waits for
 the bar line. You can also show only the maqam's own notes, or all 24 notes to the octave.
 
-Ten of the **30 maqamat** are two taps away, the others at most three, and your instrument stays. Measured from touches on the
-screen with a steady organ sound, the quarter-tone keys land within **0.1 cent** of their tuning table.
+Ten of the **30 maqamat** are two taps away, the others at most three, and your instrument stays. Measured from
+touches on the screen with a steady organ sound, the quarter-tone keys land within **0.2 cent** of their tuning table.
 
 <br clear="both">
 
@@ -161,11 +161,11 @@ all 90. Real playing is less tidy: give it six to eight bars, in 4/4.
   <img align="right" width="480" src="docs/screenshots/hum/22-landscape-en-detected.png" alt="The Hum a song screen after listening: Rast on C, 42 notes, 92 BPM, and the note that 10 notes are quarter tones and stay quarter tones in the song. The melody is drawn note by note below.">
 </picture>
 
-A nigun is a tune, often sung without words. Hum one into the microphone, or open a recording. The app finds the notes,
-the tempo and the maqam, and arranges it for a Hasidic or a Mizrahi band.
+A nigun is a tune, often sung without words. Hum one into the microphone, or open a recording. The app finds the
+notes, the tempo and the maqam or scale, and arranges it for a Hasidic or a Mizrahi band.
 
-What you get is an ordinary project to edit, mix and export. An automated test follows an **E½♭** from a
-computer-made hum into the exported WAV and MIDI, and it is still E½♭ there.
+What you get is an ordinary project to edit, mix and export. An automated test follows an **E½♭** from a computer-made
+hum into the exported WAV and MIDI, and it is still E½♭ there.
 
 <br clear="both">
 
@@ -212,8 +212,8 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 - **Quarter-tone buttons** change any note to ½♭ or ½♯ while you play. The tonic and the tuning school (Levantine,
   Egyptian, Iraqi or Turkish) are in the same sheet as the maqam. Every maqam comes with its ajnas and its usual
   modulations ([MAQAMAT](docs/MAQAMAT.md)).
-- **Feel:** real touch dynamics, glide and legato, big keys by default, and a keyboard that follows your hand. Turning the
-  phone in the middle of a song doesn't stop the music.
+- **Feel:** a note gets louder the more of your finger lands. There is glide and legato, the keys are big by default,
+  and the keyboard follows your hand. Turning the phone in the middle of a song doesn't stop the music.
 - **Drawn instruments:** play an oud, a qanun with its quarter-tone courses, a saz, a violin, a ney, an accordion, a
   darbuka and others the way they look. They are drawn in code, not photographed.
 - **Camera instruments:** play keys, drums, a guitar or a theremin in the air in front of the phone.
@@ -224,7 +224,8 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 - Its energy rises with your playing, fills answer your phrases, ornaments change from bar to bar, and the takht plays
   heterophony behind you. There are four kinds of endings. Intro, Break and a synchronized start are in the More menu.
 - Modulations pass through a short bridge on a note that both maqamat share, as a player would do it.
-- In taqsim mode it holds a drone, and a qanun answers you at the end of each phrase.
+- In taqsim mode it holds a drone, and a qanun answers at the ends of your phrases. If you play the qanun, an oud
+  answers.
 - Lists: [STYLES](docs/STYLES.md) and [RHYTHMS](docs/RHYTHMS.md).
 
 **On stage**
@@ -236,10 +237,10 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 **Making songs**
 
-- **My instruments:** record a qanun, a clarinet, your voice or a glass. The app finds the notes, slices and tunes them,
-  layers soft and loud takes, and builds an instrument that plays the full range, quarter tones included. A guided mode
-  asks for one note at a time. You can keep 64 of them, and a backup includes the
-  ones your songs use ([MY_INSTRUMENTS](docs/MY_INSTRUMENTS.md)).
+- **My instruments:** record a qanun, a clarinet, your voice or a glass. The app finds the notes, slices and tunes
+  them, layers soft and loud takes, and builds an instrument that plays the full range, quarter tones included. A
+  guided mode asks for one note at a time. You can keep 64 of them, and a backup includes the ones your songs use
+  ([MY_INSTRUMENTS](docs/MY_INSTRUMENTS.md)).
 - **A composer that knows the forms:** a taqsim that modulates and returns home, the longa and the sama'i with their real
   structure, the freylekhs, and a slow nigun that breathes. Give it the start of a phrase and it continues in the maqam.
   It works by musical rules and chance, and what it writes is ordinary, editable notes.
@@ -266,8 +267,9 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 - Every save is atomic and has a backup behind it. History keeps the last 20 versions, and one a day for 30 days.
 - After a crash the broken file is set aside, not overwritten.
-- One backup file holds every project with its history, your setlists, and the recorded instruments your songs use. An
-  instrument that no song uses is not included. Importing never overwrites anything.
+- One backup file holds every project with its history, your setlists, and the recorded instruments your songs use. It
+  leaves out your saved rhythms, scenes and maqam tunings, your settings, and any instrument that no song uses.
+  Importing never overwrites anything.
 - A project from a newer version of the app is refused rather than damaged.
 
 </details>
@@ -291,19 +293,20 @@ keeps your songs.
 **This is an early release:** version 0.1, first published on December 18, 2026. More than 400 app tests and 4,700
 checks on the sound engine run on every change, all of them on a computer.
 
-**Not measured on a real phone yet:** latency, heat, battery over a long evening, the S Pen, MIDI keyboards, page turners,
-and the camera with a real hand. The sounds were balanced by measurement, not by ear. Rehearse on your own phone first.
+**Not measured on a real phone yet:** latency, heat, battery over a long evening, touch dynamics, the S Pen, MIDI
+keyboards, page turners, and the camera with a real hand. The sounds were balanced by measurement, not by ear.
+Rehearse on your own phone first.
 
 **Known limits:**
 
-- **The oud is a physical model.** No recording with a clean license was found.
+- **The oud is a physical model.** No recording with a clean license and enough notes was found.
 - **A song has one maqam tuning.** If you change maqam while recording, the whole take plays back in the last one.
 - **The listener and humming know 15 scales, eight of them maqamat:** Rast, Bayati, Saba, Sikah, Huzam, Kurd, Nahawand and
   Hijaz.
 - **The listener follows 4/4 only,** and a tune that comes to rest on its home note late can be heard in the wrong key at
-  first.
-- **Humming works less well** when the singer drifts by about 40 cents or more. How well it follows real voices has
-  not been measured.
+  first. A hummed tune starts in 4/4 too, until you choose the Hasidic waltz or slow nigun style.
+- **Humming needs fairly clean singing.** The one real recording in the tests, which you can hear above, sits about 40 cents
+  from the scale, and the app was unsure of its scale and tempo. Other voices have not been measured.
 - **Each note name has one tuning at a time,** so C and C½♯ can't sound together.
 - **The Egyptian and Iraqi tunings are marked uncertain** in the project's own tables. The default is Levantine.
 - **The studio is not a desktop DAW:** no plug-ins, no MIDI import, no MP3 export, and one tempo and time signature per
@@ -343,7 +346,7 @@ Two things outside the app's own code can still send data:
 - **The camera instruments** use Google's MediaPipe library to find your hand. The picture is processed on the phone, but
   the library adds Android's internet permission to the app, and
   [Google says](https://developers.google.com/edge/mediapipe/solutions/privacy) it reports performance and usage figures.
-  The hand tracker starts only when you open a camera instrument.
+  The hand tracker starts only when you open a camera screen.
 - **Android's own backup,** if it is on, may copy the app's data, songs included, to your Google account
   ([how it works](https://developer.android.com/identity/data/autobackup)).
 </details>
@@ -365,8 +368,11 @@ SHA-256:
 <br>
 
 Yes. You can export WAV (16 or 24 bit), AAC, one file per track, MIDI, or the whole project as one file. In MIDI the
-quarter tones are kept as pitch bend. MP3 is missing because Android has no built-in MP3 encoder and the free ones are
-LGPL.
+quarter tones are kept as pitch bend. MP3 is missing because Android has no built-in MP3 encoder and the free ones
+are LGPL.
+
+To move a song that uses an instrument you built, choose “Back up this project” instead. The project file leaves the
+instrument out.
 </details>
 
 <details>
@@ -381,7 +387,7 @@ Google's hand tracker, for the camera instruments.
 
 [![Build, test and release](https://github.com/office212/nigun-studio/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/office212/nigun-studio/actions/workflows/android.yml)
 
-You need JDK 17 or newer and the Android SDK.
+You need the Android SDK and JDK 17, the version CI uses. JDK 21 works too.
 
 ```bash
 git clone https://github.com/office212/nigun-studio.git
@@ -392,9 +398,10 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 ```
 
 The app lands in `app/build/outputs/apk/debug/app-debug.apk`.<br>
-Its tests run with `./gradlew :app:testDebugUnitTest`.
+Its tests run with `./gradlew :app:testDebugUnitTest`. That also builds the engine for your computer, so you need CMake
+and a C++ compiler on your `PATH`.
 
-The sound engine is plain C++17. Its tests run on Linux or macOS, without Android:
+The sound engine is plain C++17. Its tests run on Linux, without Android (macOS is untested):
 
 ```bash
 cmake -S engine-tests -B engine-tests/build
@@ -450,12 +457,17 @@ app/src/main/cpp/engine      portable C++ engine (also compiled by engine-tests/
   Song.*        immutable song snapshot (binary format shared with Kotlin)
   Renderer.*    transport, sample-accurate events, instruments, inserts, mixer, buses, master
   Instrument.*  voices: analog / FM / pluck / organ / piano / formant / sampler / multisample
-  SampleSet.*   sample packs (assets/samples/*.nsp, format v1/v2): zones, velocity crossfades, round robins,
-                release/legato/pedal zones; decoded once (third_party/stb_vorbis.c) into an mmap'ed PCM
-                cache; loader, prefetch and memory trimming (docs/PERFORMANCE.md)
+  SampleSet.*   sample packs (assets/samples/*.nsp, format v1/v2): zones, velocity crossfades,
+                round robins, release/legato/pedal zones; decoded once
+                (third_party/stb_vorbis.c) into an mmap'ed PCM cache; loader, prefetch and
+                memory trimming (docs/PERFORMANCE.md)
+  PhysicalModels.cpp, Waveguide.h
+                bowed, reed, flute, brass, hammered and plucked models
   Drums.*       drum and world percussion synthesis (and recorded strokes from the percussion pack)
+  Arranger.*    the band: plays a style and moves it to the chord the left hand holds
   Effects.*     EQ, compressor, distortion, saturation, filter, chorus, delay, FDN reverb,
                 true-peak limiter, BS.1770 loudness + true peak
+  Convolver.*   reverb from the measured rooms
   Engine.*      lock-free hand-off to the audio thread, recording, latency calibration
   Offline.*     export renderer (same code path as playback)
   PitchTracker.* pYIN-style pitch tracking (hum to song, vocal tools)
@@ -466,6 +478,7 @@ app/src/main/java/studio/nigun
   model/        Project, clips, notes, snapshot encoder, demo song
   data/         JSON + zip package + MIDI, atomic repository with backup, history, setlists, prefs
   arranger/     band styles, arranger controller, listener (maqam / tempo / phrase detection)
+  rhythm/       rhythm library, ornament layers, the player's own rhythms
   audio/        AudioController, hum analysis, sampler (my instruments), foreground service
   composer/     rule-based, tradition-aware composition
   edit/         quantise, swing, humanise, arpeggio, chords, vocal tools, undo stack
@@ -504,18 +517,18 @@ The visual identity, before and after, is in [VISUAL_IDENTITY](docs/VISUAL_IDENT
 <br>
 
 The app tests drive the real screens, ViewModel, JNI and C++ engine together on the JVM and measure the sound that comes
-out. CI runs all of them on every push:
+out. CI runs all of them on every pull request and every push to `main`:
 
-- quarter tones from screen presses, within 0.1 cent on a steady organ sound;
+- quarter tones from screen presses (the test fails if one is more than 3 cents off);
 - the style similarity table (no two band styles too close);
-- the first note of each of 238 cases (none silent);
+- the first note after choosing a sound, in 238 cases (none silent);
 - silence between songs in live mode;
 - maqam and tempo detection by the listener;
 - stems that sum to the mix;
-- nothing from a previous release ever going missing (`NothingRemovedTest`).
+- every preset, style, rhythm, maqam, scale and screen of v0.1.19 still being there (`NothingRemovedTest`).
 
-They also regenerate the screenshots: every screen in both themes, both languages and both orientations is in
-[`docs/screenshots/`](docs/screenshots/), and a local run leaves its own in `app/build/outputs/roborazzi/`.
+They also save screenshots. A selection, in both themes, both languages and both orientations, is in
+[`docs/screenshots/`](docs/screenshots/). A local run leaves its own in `app/build/outputs/roborazzi/`.
 </details>
 
 <details>
@@ -525,16 +538,18 @@ They also regenerate the screenshots: every screen in both themes, both language
 Every push to `main` builds a signed APK and publishes it under
 [Releases](https://github.com/office212/nigun-studio/releases). Pull requests get the APK as a workflow artifact. From
 a fork it is signed with a throw-away key, because forks don't receive the secrets. To try one you must first remove
-the released app, and that deletes its songs: make a backup before you do.
+the released app, which deletes your songs, rhythms, scenes and settings. “Back up all” saves the songs and setlists,
+but not the rest.
 
 **The release key already exists** and is stored only in the repository secrets. v0.1.5 and every later release are
 signed with it (certificate SHA-256 `398d4870a9f0dc82e8a80ecc1bb05fcd7f0d41827893aaf66715c84a341d258f`). Do not create
 a new key or rename the secrets: Android installs an update over an existing app only if it carries the same
 signature.
 
-For a fork, `scripts/make-release-key.sh` creates a keystore and prints the four repository secrets the workflow reads:
-`NIGUN_KEYSTORE_BASE64`, `NIGUN_KEYSTORE_PASSWORD`, `NIGUN_KEY_ALIAS` and `NIGUN_KEY_PASSWORD`. Locally, you can instead
-create `keystore.properties` (gitignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+For a fork, `scripts/make-release-key.sh` creates a keystore and prints the four repository secrets the workflow
+reads: `NIGUN_KEYSTORE_BASE64`, `NIGUN_KEYSTORE_PASSWORD`, `NIGUN_KEY_ALIAS` and `NIGUN_KEY_PASSWORD`. Locally, you
+can instead create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Don't commit
+that file: `.gitignore` doesn't cover it.
 </details>
 
 ## License and credits
