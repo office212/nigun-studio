@@ -43,7 +43,14 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
 <br>
 <div dir="rtl" align="right">
 
-**ניגון סטודיו: קלידים, להקה ואולפן הקלטה בטלפון אנדרואיד אחד,** למי שמנגן מוזיקה מזרחית, ערבית, חסידית וכליזמר. האפליקציה חינמית, הקוד פתוח, והממשק כולו בעברית.
+**ניגון סטודיו: קלידים, להקה ואולפן הקלטה בטלפון אנדרואיד אחד,** למי שמנגן מוזיקה מזרחית, ערבית, חסידית וכליזמר. האפליקציה חינמית, הקוד פתוח, והממשק זמין כולו בעברית.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/ease/after-he-land-light-rast-playing.png">
+  <img src="docs/screenshots/ease/after-he-land-dark-rast-playing.png" width="100%" alt="מסך הנגינה בעברית במקאם ראסט. הקלידים מי וסי מסומנים כרבעי טון, ומשמאל כפתורי האקורדים של המקאם.">
+</picture>
+</p>
 
 - **רבעי הטונים נמצאים על הקלידים.** בוחרים אחד מ־30 מקאמים, והקלידים מתכווננים ומסומנים ב־<span dir="ltr">½♭</span> וב־<span dir="ltr">½♯</span>.
 - **הלהקה הולכת אחריך.** יש 37 סגנונות, ויד שמאל מובילה את האקורדים. אפשר גם פשוט להתחיל לנגן: האפליקציה מזהה את המקאם ואת הקצב ומציעה להקה.
@@ -103,7 +110,10 @@ Ahava Rabbah, then Mizrahi in Rast, then a dabke in Bayati, with no silence betw
 
 ### Play the notes a piano leaves out
 
-<img align="right" width="480" src="docs/screenshots/s25/en-land-quarter24-keyboard.png" alt="The 24-tone keyboard in Maqam Rast: ordinary notes in white and black rows, quarter tones between them in a warm tint, and dots on the notes that belong to the maqam.">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/quarter24-keyboard-light.png">
+  <img align="right" width="480" src="docs/screenshots/s25/en-land-quarter24-keyboard.png" alt="The 24-tone keyboard in Maqam Rast: ordinary notes in white and black rows, quarter tones between them in a warm tint, and dots on the notes that belong to the maqam.">
+</picture>
 
 Choose a maqam and the keys retune at once, with every quarter tone marked ½♭ or ½♯. You can also show only the
 maqam's own notes, or all 24 notes to the octave.
@@ -115,7 +125,10 @@ sounds within **0.1 cent** of its tuning table.
 
 ### Lead the band with your left hand
 
-<img align="right" width="480" src="docs/screenshots/s25/en-land-play-piano-chordpad.png" alt="The Play screen with the piano: chord buttons for A minor on the left with likely next chords outlined in green, the keyboard on the right, and variations A to D, Fill and Ending above.">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/play-chords-light.png">
+  <img align="right" width="480" src="docs/screenshots/s25/en-land-play-piano-chordpad.png" alt="The Play screen with the piano: chord buttons for A minor on the left with likely next chords outlined in green, the keyboard on the right, and variations A to D, Fill and Ending above.">
+</picture>
 
 Tap a chord, and the bass, the chords and the phrases move with it. Fill, Ending and variations A to D wait for the
 beat, so every change lands in time.
@@ -143,7 +156,10 @@ it six to eight bars, in 4/4.
 
 ### Hum a nigun, leave with a song
 
-<img align="right" width="480" src="docs/screenshots/hum/22-landscape-en-detected.png" alt="The Hum a song screen after listening: Rast on C, 42 notes, 92 BPM, and the note that 10 notes are quarter tones and stay quarter tones in the song. The melody is drawn note by note below.">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hum-detected-light.png">
+  <img align="right" width="480" src="docs/screenshots/hum/22-landscape-en-detected.png" alt="The Hum a song screen after listening: Rast on C, 42 notes, 92 BPM, and the note that 10 notes are quarter tones and stay quarter tones in the song. The melody is drawn note by note below.">
+</picture>
 
 A nigun is a tune, often sung without words. Hum one into the microphone, or open a recording. The app finds the notes,
 the tempo and the maqam, and arranges it for a Hasidic or a Mizrahi band.
@@ -171,14 +187,14 @@ it leaves, and a Bluetooth page turner can call the next song.
 ### Finish the recording on the same phone
 
 Record voices and instruments over the band, edit with a finger or the S Pen, tune a vocal to the maqam, mix, and master
-with one tap. A test song mastered to −14 LUFS, about the level streaming services use, came out at **−14.00**. Export WAV,
+with one tap. A test song mastered to −14 LUFS, about the level streaming services use, came out at **−14.0**. Export WAV,
 AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 <table>
 <tr>
-<td width="33%"><img src="docs/screenshots/studio/30-arrange-automation-lane.png" alt="The Song screen in portrait: tracks for keys, bass, drums, pad, melody and shaker, with a volume curve drawn under them."></td>
-<td width="33%"><img src="docs/screenshots/studio/21-audio-clip-vocal-tools.png" alt="The Edit screen for a recorded clip: noise reduction, pitch correction set to Hard with the result 28 cents off reduced to 0, and buttons that add a harmony a third above or below."></td>
-<td width="33%"><img src="docs/screenshots/studio/40-mix-master-button.png" alt="The Mix screen after mastering: loudness target −14 LUFS and the measured result, −14.0 LUFS with a true peak of −1.1 dBTP."></td>
+<td width="33%"><picture><source media="(prefers-color-scheme: light)" srcset="docs/assets/arrange-automation-light.png"><img src="docs/screenshots/studio/30-arrange-automation-lane.png" alt="The Song screen in portrait: tracks for keys, bass, drums, pad, melody and shaker, with a volume curve drawn under them."></picture></td>
+<td width="33%"><picture><source media="(prefers-color-scheme: light)" srcset="docs/assets/vocal-tools-light.png"><img src="docs/screenshots/studio/21-audio-clip-vocal-tools.png" alt="The Edit screen for a recorded clip: noise reduction, pitch correction set to Hard with the result 28 cents off reduced to 0, and buttons that add a harmony a third above or below."></picture></td>
+<td width="33%"><picture><source media="(prefers-color-scheme: light)" srcset="docs/assets/mix-master-light.png"><img src="docs/screenshots/studio/40-mix-master-button.png" alt="The Mix screen after mastering: loudness target −14 LUFS and the measured result, −14.0 LUFS with a true peak of −1.1 dBTP."></picture></td>
 </tr>
 <tr>
 <td align="center"><sub>Arrange, and draw a volume curve</sub></td>
@@ -260,7 +276,7 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 <img align="right" width="150" src="docs/assets/download-qr.svg" alt="QR code. Scan it with your phone to open the latest Nigun Studio release.">
 
 1. **Download.** On your phone, open the [latest release](https://github.com/office212/nigun-studio/releases/latest) or scan
-   this code. Under Assets, tap the file that ends in `.apk` (about 104 MB).
+   this code. Under Assets, tap the file that ends in `.apk` (about 100 MB).
 2. **Install.** Android asks whether to allow apps from your browser or file manager. Allow it once.
 3. **Play.** The app opens on the keyboard. Tap a scene such as “Mizrahi in Rast” and the band starts. A five-step guide
    takes you from there to your first recorded take.
@@ -392,6 +408,7 @@ and gets an APK you can try.
 <br>
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420, "nodeSpacing": 30, "rankSpacing": 26, "padding": 10}}}%%
 flowchart TB
     subgraph UI["Kotlin · Jetpack Compose"]
         Screens["Screens<br/>Play · Live · Hum · Studio<br/>My instruments · Composer"]
