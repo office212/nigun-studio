@@ -17,7 +17,7 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
 </p>
 
 <p align="center">
-  Free and open source · Android 8.0 or newer · Early release
+  Free and open source&nbsp;· Android 8.0 or newer&nbsp;· Early&nbsp;release
 </p>
 
 <p align="center">
