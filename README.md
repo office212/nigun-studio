@@ -4,7 +4,7 @@
 
 <h1 align="center">
   Nigun Studio <br>
-  <sub>Quarter tones under your fingers. A band that follows you.</sub>
+  <sub>Quarter tones under your fingers. A band that follows&nbsp;you.</sub>
 </h1>
 
 <p align="center">
@@ -13,7 +13,7 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
 </p>
 
 <p align="center">
-  <a href="https://github.com/office212/nigun-studio/releases/latest"><img height="46" alt="Download Nigun Studio for Android, latest release" src="https://img.shields.io/github/v/release/office212/nigun-studio?style=for-the-badge&logo=android&logoColor=333333&label=Download%20for%20Android&labelColor=EBAA48&color=16181B"></a>
+  <a href="https://github.com/office212/nigun-studio/releases/latest"><img width="400" alt="Download Nigun Studio for Android, latest release" src="https://img.shields.io/github/v/release/office212/nigun-studio?style=for-the-badge&logo=android&logoColor=333333&label=Download%20for%20Android&labelColor=EBAA48&color=16181B"></a>
 </p>
 
 <p align="center">
@@ -29,6 +29,7 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
 
 <p align="center">
   <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/play-rast-still.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/play-rast-light.gif">
     <img src="docs/assets/play-rast-dark.gif" width="100%" alt="The Play screen in use. A tap on the scene Mizrahi in Rast turns Start into Stop, and the E and B keys are marked as quarter tones, one half flat. The right hand plays a melody through E half-flat while the left hand moves the band from C to G and back.">
   </picture>
@@ -42,14 +43,14 @@ Hasidic and klezmer music, and need more than twelve notes and a metronome.
 <br>
 <div dir="rtl" align="right">
 
-**ניגון סטודיו הוא קלידים עם להקה ואולפן הקלטה בטלפון אנדרואיד אחד**, למי שמנגן מזרחית, ערבית, חסידית וכליזמר. האפליקציה חינמית, הקוד פתוח, והממשק כולו בעברית.
+**ניגון סטודיו: קלידים, להקה ואולפן הקלטה בטלפון אנדרואיד אחד,** למי שמנגן מוזיקה מזרחית, ערבית, חסידית וכליזמר. האפליקציה חינמית, הקוד פתוח, והממשק כולו בעברית.
 
 - **רבעי הטונים נמצאים על הקלידים.** בוחרים אחד מ־30 מקאמים, והקלידים מתכווננים ומסומנים ב־<span dir="ltr">½♭</span> וב־<span dir="ltr">½♯</span>.
 - **הלהקה הולכת אחריך.** יש 37 סגנונות, ויד שמאל מובילה את האקורדים. אפשר גם פשוט להתחיל לנגן: האפליקציה מזהה את המקאם ואת הקצב ומציעה להקה.
-- **מזמזמים ניגון ומקבלים שיר עם להקה,** ואז עורכים, מערבבים ומייצאים.
+- **מזמזמים ניגון ומקבלים שיר עם להקה,** ואז עורכים, עושים מיקס ומייצאים.
 - **בחתונה עוברים משיר לשיר** בלי רגע של שקט.
 
-זו גרסה מוקדמת. ההשהיה, החום והסוללה עוד לא נמדדו על טלפון אמיתי, לכן כדאי לעשות איתה חזרה לפני שעולים לבמה.
+זו גרסה מוקדמת. ההשהיה, ההתחממות וצריכת הסוללה עוד לא נמדדו על טלפון אמיתי, לכן כדאי לעשות איתה חזרה לפני שעולים לבמה.
 
 **[להורדת הגרסה האחרונה](https://github.com/office212/nigun-studio/releases/latest)**
 
@@ -71,12 +72,12 @@ Ahava Rabbah, then Mizrahi in Rast, then a dabke in Bayati, with no silence betw
 - **[Someone hums a tune](docs/audio/r6/hum-to-song-real-voice-input.mp3?raw=true) (0:20)**, and
   **[the app makes it a song](docs/audio/r6/hum-to-song-real-voice.mp3?raw=true) (1:03)**.
 - **[A melody played with no setup](docs/audio/r6/listener-starts-band.mp3?raw=true) (1:38).** The app works out
-  the maqam and the tempo, then brings in the band.
-- **[A free taqsim over a drone](docs/audio/r6/taqsim-with-companion.mp3?raw=true) (0:40).** The player improvises, and a
-  qanun answers at the end of each phrase.
+  maqam and tempo, then brings in the band.
+- **[A free taqsim over a drone](docs/audio/r6/taqsim-with-companion.mp3?raw=true) (0:40).** The player improvises, and
+  a qanun answers each phrase.
 - **A vocal in Rast, [before](docs/audio/r6/studio-vocal-rast-before.mp3?raw=true) and
-  [after](docs/audio/r6/studio-vocal-rast-corrected-natural.mp3?raw=true) pitch correction (0:10 each).** The notes
-  land on the maqam, quarter tones included.
+  [after](docs/audio/r6/studio-vocal-rast-corrected-natural.mp3?raw=true) pitch correction (0:10 each).** It lands on
+  the quarter tones too.
 
 <sub>GitHub can't play sound on this page, so each link downloads an MP3. The humming is a real person (CC0) and the vocal is a synthetic test voice. The app's own engine rendered everything else.</sub>
 
@@ -102,7 +103,7 @@ Ahava Rabbah, then Mizrahi in Rast, then a dabke in Bayati, with no silence betw
 
 ### Play the notes a piano leaves out
 
-<img align="right" width="480" vspace="6" src="docs/screenshots/s25/en-land-quarter24-keyboard.png" alt="The 24-tone keyboard in Maqam Rast: ordinary notes in white and black rows, quarter tones between them in a warm tint, and dots on the notes that belong to the maqam.">
+<img align="right" width="480" src="docs/screenshots/s25/en-land-quarter24-keyboard.png" alt="The 24-tone keyboard in Maqam Rast: ordinary notes in white and black rows, quarter tones between them in a warm tint, and dots on the notes that belong to the maqam.">
 
 Choose a maqam and the keys retune at once, with every quarter tone marked ½♭ or ½♯. You can also show only the
 maqam's own notes, or all 24 notes to the octave.
@@ -114,7 +115,7 @@ sounds within **0.1 cent** of its tuning table.
 
 ### Lead the band with your left hand
 
-<img align="right" width="480" vspace="6" src="docs/screenshots/s25/en-land-play-piano-chordpad.png" alt="The Play screen with the piano: chord buttons for A minor on the left with likely next chords outlined in green, the keyboard on the right, and variations A to D, Fill and Ending above.">
+<img align="right" width="480" src="docs/screenshots/s25/en-land-play-piano-chordpad.png" alt="The Play screen with the piano: chord buttons for A minor on the left with likely next chords outlined in green, the keyboard on the right, and variations A to D, Fill and Ending above.">
 
 Tap a chord, and the bass, the chords and the phrases move with it. Fill, Ending and variations A to D wait for the
 beat, so every change lands in time.
@@ -132,6 +133,7 @@ it six to eight bars, in 4/4.
 
 <p align="center">
   <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/listener-still.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/listener-light.gif">
     <img src="docs/assets/listener-dark.gif" width="100%" alt="A melody is played on the keys. A card appears: Sounds like Bayati on D, 94 BPM, with the buttons Start Classical takht and Not now. A tap on Start brings in the band, and the keyboard changes to Maqam Bayati.">
   </picture>
@@ -141,13 +143,13 @@ it six to eight bars, in 4/4.
 
 ### Hum a nigun, leave with a song
 
-<img align="right" width="480" vspace="6" src="docs/screenshots/hum/22-landscape-en-detected.png" alt="The Hum a song screen after listening: Rast on C, 42 notes, 92 BPM, and the note that 10 notes are quarter tones and stay quarter tones in the song. The melody is drawn note by note below.">
+<img align="right" width="480" src="docs/screenshots/hum/22-landscape-en-detected.png" alt="The Hum a song screen after listening: Rast on C, 42 notes, 92 BPM, and the note that 10 notes are quarter tones and stay quarter tones in the song. The melody is drawn note by note below.">
 
 A nigun is a tune, often sung without words. Hum one into the microphone, or open a recording. The app finds the notes,
 the tempo and the maqam, and arranges it for a Hasidic or a Mizrahi band.
 
-What you get is an ordinary project to edit, mix and export. The test follows a sung **E½♭** all the way into the exported
-WAV and MIDI, and it is still E½♭.
+What you get is an ordinary project to edit, mix and export. An automated test follows a sung **E½♭** into the exported
+WAV and MIDI, and it is still E½♭ there.
 
 <br clear="both">
 
@@ -155,14 +157,14 @@ WAV and MIDI, and it is still E½♭.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/live/s25-en-land-light-live-rast.png">
-  <img align="right" width="480" vspace="6" src="docs/screenshots/live/s25-en-land-live-rast.png" alt="Live mode, song 2 of 3: Mizrahi in Rast at 124 BPM, next up Dabke, with a large Next song button, eight memory slots, variations A to D, Fill and Ending, and the keyboard below.">
+  <img align="right" width="480" src="docs/screenshots/live/s25-en-land-live-rast.png" alt="Live mode, song 2 of 3: Mizrahi in Rast at 124 BPM, next up Dabke, with a large Next song button, eight memory slots, variations A to D, Fill and Ending, and the keyboard below.">
 </picture>
 
 Live mode puts the evening on one screen: a setlist, eight sound memories for each song, and one button that carries the
 band into the next song.
 
-Across a three-song test evening the longest silence was **0 ms**. The screen stays on, Back asks before it leaves, and a
-Bluetooth page turner can call the next song.
+Across a three-song test evening the longest silence was **0 ms**. The screen stays on, the Back button asks before
+it leaves, and a Bluetooth page turner can call the next song.
 
 <br clear="both">
 
@@ -319,8 +321,8 @@ Two things outside the app's own code can still send data:
   the library adds Android's internet permission to the app, and
   [Google says](https://developers.google.com/edge/mediapipe/solutions/privacy) it reports performance and usage figures.
   The hand tracker starts only when you open a camera instrument.
-- **Android's own backup,** if it is on, may copy the app's data, songs included, to
-  [your Google account](https://developer.android.com/identity/data/autobackup).
+- **Android's own backup,** if it is on, may copy the app's data, songs included, to your Google account
+  ([how it works](https://developer.android.com/identity/data/autobackup)).
 </details>
 
 <details>
@@ -365,7 +367,8 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 ./gradlew :app:assembleDebug
 ```
 
-The app lands in `app/build/outputs/apk/debug/app-debug.apk`. Run the app tests with `./gradlew :app:testDebugUnitTest`.
+The app lands in `app/build/outputs/apk/debug/app-debug.apk`.<br>
+Its tests run with `./gradlew :app:testDebugUnitTest`.
 
 The sound engine is plain C++17. Its tests run on Linux or macOS, without Android:
 
@@ -556,7 +559,7 @@ processing) is recorded in `app/src/main/assets/THIRD_PARTY_ASSETS.md`. The buil
 <br>
 
 <p align="center">
-  <b>Quarter tones under your fingers. A band that follows you.</b>
+  <b>Quarter tones under your fingers. A band that follows&nbsp;you.</b>
 </p>
 
 <p align="center">
