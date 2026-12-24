@@ -26,6 +26,8 @@
   all" says when a song, a recording or a saved list could not be read.
 - **Ornament switches** changed on the Rhythms screen before the Play screen was opened are kept. Until now they were
   lost.
+- **The search no longer crashes** on common words such as "edit", "notes" or "audio" (in Hebrew "תופים", "תווים",
+  "עריכה"). The Edit screen was in the results twice under one key.
 - **Numbers put right:** 272 rhythms (the app said 270), 12 piano layers (the docs said 8 and 4), about 720 MB of
   unpacked samples (the docs said 103 MB), 70 MB of sample packs (the round 4 entry below said 54 MB).
 - A push that changes only the README or the docs no longer builds and publishes a release.
