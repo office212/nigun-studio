@@ -28,6 +28,15 @@ object RhythmLayers {
         onChange(encode())
     }
 
+    /** Adds the switches of a backup for the layers that have none here. */
+    fun add(incoming: Map<String, Map<String, Boolean>>) {
+        val cur = _state.value
+        val m = (cur.keys + incoming.keys).associateWith { incoming[it].orEmpty() + cur[it].orEmpty() }.filterValues { it.isNotEmpty() }
+        if (m == cur) return
+        _state.value = m
+        onChange(encode())
+    }
+
     fun clear() { _state.value = emptyMap() }
 
     /** Is [layerId] playing in [part] of [r] with the current switches? */

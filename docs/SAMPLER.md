@@ -106,4 +106,4 @@ the fields are documented in `Zone` and at the top of `engine/SampleSet.h`. Vers
   `SampleSetIds` in `instruments/Presets.kt` (ids are stored in projects: append only).
 
 Size: the APK keeps the compressed streams; the phone keeps the decoded PCM in its cache directory
-(about 11x the Ogg size) and only the parts in use in RAM (docs/PERFORMANCE.md).
+(about 10x the Ogg size) and only the parts in use in RAM (docs/PERFORMANCE.md).

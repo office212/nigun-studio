@@ -250,7 +250,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
 
     /** [remember]: the player chose it (kept for the next launch); scenes and the taqsim set it for the moment only. */
     override fun setChordMode(m: ChordMode, remember: Boolean) {
-        if (remember) vm.prefs.chordMode = m.name
+        if (remember) { vm.prefs.chordMode = m.name; vm.prefs.chordModeAuto = false }
         s.update { it.copy(chordMode = m) }
         if (m == ChordMode.OFF) synchronized(lock) { left.clear() }
     }
@@ -365,7 +365,7 @@ class ArrangerControllerImpl(private val vm: StudioViewModel) : Arranger {
         fun initialChordMode(p: studio.nigun.data.Prefs): ChordMode {
             p.chordMode?.let { n -> runCatching { ChordMode.valueOf(n) }.getOrNull()?.let { return it } }
             val used = p.onboardingDone || p.performStyle != null || p.performScene != null
-            return (if (used) ChordMode.FINGERED else ChordMode.OFF).also { p.chordMode = it.name }
+            return (if (used) ChordMode.FINGERED else ChordMode.OFF).also { p.chordMode = it.name; p.chordModeAuto = true }
         }
     }
 }

@@ -47,7 +47,7 @@ data class UserInstrument(
  * The player's own instruments ("My instruments" / "הכלים שלי"): built by InstrumentBuilder, stored as
  * format-2 sample packs in app storage, registered with the engine under pack ids 64..127 (persisted in
  * each instrument's JSON), offered as presets "user.<uid>" in every instrument list and the search, and
- * carried in project backups (data/ProjectBackup: instruments/<uid>.nsp + .json next to the project).
+ * carried in backups and .nigun files (data/ProjectBackup: instruments/<uid>.nsp + .json).
  */
 object UserInstruments {
     const val PREFIX = "user."
@@ -175,41 +175,66 @@ object UserInstruments {
 
     // ------------------------------------------------------------------ projects and backups
 
-    /** The user instruments a project uses (by preset id), as files to put into its backup. */
-    fun filesFor(presetIds: Collection<String?>): List<File> {
-        val d = dir ?: return emptyList()
-        return presetIds.mapNotNull { uidOf(it) }.distinct().flatMap { uid ->
-            listOf(File(d, "$uid.nsp"), File(d, "$uid.json")).filter { it.isFile }
+    /**
+     * The user instruments a project uses (by preset id), as files to put into its backup. One that had no place on
+     * this phone when the project was imported is still in the project's own instruments folder ([own]).
+     */
+    fun filesFor(presetIds: Collection<String?>, own: File? = null): List<File> =
+        presetIds.mapNotNull { uidOf(it) }.distinct().flatMap { uid ->
+            listOfNotNull(dir, own).map { d -> listOf(File(d, "$uid.nsp"), File(d, "$uid.json")) }.firstOrNull { f -> f.all { it.isFile } }.orEmpty()
         }
+
+    /** What [adopt] did, by uid: put in place or back into the lists now, no free place left for it, or could not be read or written. */
+    class Adopted(val installed: Set<String> = emptySet(), val noRoom: Set<String> = emptySet(), val failed: Set<String> = emptySet()) {
+        /** every instrument of the folder is on this phone now */
+        val complete: Boolean get() = noRoom.isEmpty() && failed.isEmpty()
+        /** Two folders of one import: an instrument that went in from either of them is not missing. */
+        operator fun plus(o: Adopted) = (installed + o.installed).let { i -> Adopted(i, noRoom + o.noRoom - i, failed + o.failed - i) }
     }
 
     /**
      * Installs the instruments of an imported backup (a folder with <uid>.nsp + <uid>.json) that are not here
-     * yet; one already here (the same uid) is kept as it is. A hidden one comes back into the lists.
+     * yet; one already here (the same uid) is kept as it is. A hidden one comes back into the lists, except
+     * with [keepHidden] when it was hidden (deleted while a song used it) on the phone the backup is from.
      */
     @Synchronized
-    fun adopt(folder: File) {
-        val d = dir ?: return
-        val metas = folder.listFiles { f -> f.name.endsWith(".json") }.orEmpty()
+    fun adopt(folder: File, keepHidden: Boolean = false): Adopted {
+        val metas = folder.listFiles { f -> f.name.endsWith(".json") }.orEmpty().sortedBy { it.name }
+        val d = dir ?: return Adopted(failed = metas.map { it.name.removeSuffix(".json") }.toSet())
+        val installed = LinkedHashSet<String>(); val noRoom = LinkedHashSet<String>(); val failed = LinkedHashSet<String>()
         for (m in metas) {
-            val u = runCatching { ProjectIo.json.decodeFromString(UserInstrument.serializer(), m.readText()) }.getOrNull() ?: continue
-            if (!u.uid.matches(Regex("[A-Za-z0-9_-]{1,64}"))) continue
+            val u = runCatching { ProjectIo.json.decodeFromString(UserInstrument.serializer(), m.readText()) }.getOrNull()
+                ?.takeIf { it.uid.matches(Regex("[A-Za-z0-9_-]{1,64}")) }
+            if (u == null) { failed += m.name.removeSuffix(".json"); continue }
             val pack = File(folder, "${u.uid}.nsp")
+            val hide = keepHidden && u.hidden
             val here = byUid(u.uid)
             if (here != null) {
-                if (here.hidden) { val n = here.copy(hidden = false); writeMeta(n); _list.value = _list.value.map { if (it.uid == n.uid) n else it } }
+                if (here.hidden && !hide) runCatching { val n = here.copy(hidden = false); writeMeta(n); _list.value = _list.value.map { if (it.uid == n.uid) n else it }; installed += n.uid }
                 continue
             }
-            if (!pack.isFile) continue
-            val id = (FIRST_ID..LAST_ID).firstOrNull { i -> _list.value.none { it.engineId == i } } ?: continue
+            if (!pack.isFile) { failed += u.uid; continue }
+            val id = (FIRST_ID..LAST_ID).firstOrNull { i -> _list.value.none { it.engineId == i } }
+            if (id == null) { noRoom += u.uid; continue }
             val target = File(d, "${u.uid}.nsp")
-            pack.copyTo(File(d, "${u.uid}.nsp.tmp"), overwrite = true)
-            File(d, "${u.uid}.nsp.tmp").renameTo(target)
-            val n = u.copy(engineId = id, hidden = false)
-            writeMeta(n)
-            _list.value = _list.value + n
-            register(n)
+            val tmp = File(d, "${u.uid}.nsp.tmp")
+            val n = u.copy(engineId = id, hidden = hide)
+            // the recording goes in last: one that can't be written (a full phone) leaves nothing behind, never touches a
+            // recording that is here (its description could be damaged) and doesn't stop the others
+            runCatching {
+                pack.copyTo(tmp, overwrite = true)
+                writeMeta(n)
+                check(tmp.renameTo(target)) { "cannot write the instrument" }
+            }.onSuccess {
+                _list.value = _list.value + n
+                register(n)
+                installed += u.uid
+            }.onFailure {
+                tmp.delete(); metaFile(u.uid)?.let { f -> f.delete(); File(d, f.name + ".tmp").delete() }
+                failed += u.uid
+            }
         }
+        return Adopted(installed, noRoom, failed)
     }
 
     /** Points the tracks that play a user instrument at its current engine id (ids can differ between phones). */

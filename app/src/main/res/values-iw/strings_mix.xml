@@ -91,7 +91,7 @@
     <string name="ex_kind_midi">קובץ MIDI‏ (‎.mid)</string>
     <string name="ex_kind_midi_desc">התווים והטמפו של כל רצועות הכלים והתופים</string>
     <string name="ex_kind_project">חבילת פרויקט (‎.nigun)</string>
-    <string name="ex_kind_project_desc">הפרויקט כולו עם ההקלטות שלו, להעברה לטלפון אחר או לגיבוי</string>
+    <string name="ex_kind_project_desc">הפרויקט כולו עם ההקלטות שלו והכלים שבנית שמנגנים בו, להעברה לטלפון אחר או לגיבוי</string>
     <string name="ex_no_mp3">אין ייצוא ל־MP3: לאנדרואיד אין מקודד MP3 מובנה, ומקודדי ה־MP3 החופשיים הם ברישיון LGPL, שאפליקציה ברישיון MIT זו לא כוללת. AAC נשמע טוב יותר באותו גודל.</string>
     <string name="ex_options">אפשרויות</string>
     <string name="ex_range">טווח</string>
@@ -120,7 +120,6 @@
     <string name="ex_stems_save_as_zip">„שמירה בשם…” שומרת את הערוצים כקובץ zip אחד.</string>
     <string name="ex_import">ייבוא פרויקט</string>
     <string name="ex_import_desc">פתח חבילת ‎.nigun שיוצאה מ־Nigun Studio. היא תהפוך לפרויקט חדש; שום דבר לא נדרס.</string>
-    <string name="ex_import_failed">הייבוא נכשל: %1$s</string>
 
     <!-- הגדרות -->
     <string name="st_language">שפה</string>

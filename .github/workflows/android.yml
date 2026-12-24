@@ -3,6 +3,10 @@ name: Build, test and release
 on:
   push:
     branches: [main, "claude/**"]
+    # A push that changes only these files starts no run and publishes no APK: none of them is packaged in the
+    # app or decides a test. Keep "*.md" (root folder only), never "**.md": app/src/main/assets/THIRD_PARTY_ASSETS.md
+    # is inside the APK. Any file not listed here still builds and publishes.
+    paths-ignore: ["*.md", "docs/**", "scripts/readme/**"]
   pull_request:
   workflow_dispatch:
 
@@ -102,6 +106,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # --target: the tag goes on the commit that was built, also when a docs-only push came after it
           gh release create "v0.1.${{ github.run_number }}" "NigunStudio-0.1.${{ github.run_number }}.apk" \
+            --target "$GITHUB_SHA" \
             --title "Nigun Studio 0.1.${{ github.run_number }}" \
             --notes "Automatic build of ${GITHUB_SHA::7}. Signed with: $SIGNING. Install: download the APK on the phone and open it (allow installs from your browser or files app). See CHANGELOG.md."

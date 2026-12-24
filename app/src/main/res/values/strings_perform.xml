@@ -47,7 +47,7 @@
     <string name="pf_pick_style">Style</string>
     <string name="pf_style_search">Search: name, style or meter (7/8)…</string>
     <string name="pf_all">All</string>
-    <string name="pf_all_rhythms">All 270 rhythms</string>
+    <string name="pf_all_rhythms">All 272 rhythms</string>
     <string name="pf_favorite">Favourite</string>
     <string name="studio_song">Song</string>
     <string name="studio_edit">Edit</string>
@@ -95,12 +95,12 @@
     <string name="hint_MIX">Volume, pan, mute/solo and effect sends for every track, and the master chain with loudness meters.</string>
     <string name="hint_FX">The effects of one track, in the order the sound goes through them. Tap a switch to hear the difference.</string>
     <string name="hint_PLAY">Every instrument drawn as itself, or as pads and keys. ◀ ▶ reach its whole range; notes play the selected track.</string>
-    <string name="hint_RHYTHMS">270 rhythms with variations and fills. ▶ previews over the song; choose one to play it with a band on the Play screen.</string>
+    <string name="hint_RHYTHMS">272 rhythms with variations and fills. ▶ previews over the song; choose one to play it with a band on the Play screen.</string>
     <string name="hint_HOME">Compose a sketch, set the maqam and tuning, play with the camera, export and settings.</string>
     <string name="hint_TUNING">The maqam and its tuning: every instrument, the piano roll and the composer use these quarter tones.</string>
     <string name="hint_COMPOSE">Pick a genre, mood and maqam: the composer writes chords, bass, drums and melody you can edit.</string>
     <string name="hint_EXPORT">Save the song as WAV, AAC, separate tracks, MIDI or a project file, and share it.</string>
-    <string name="hint_PROJECTS">Your songs on this phone. Open, duplicate, rename or start a demo to play over.</string>
+    <string name="hint_PROJECTS">Your songs are only on this phone: “Back up all” saves them to a file. Open, duplicate, rename or start a demo.</string>
     <string name="hint_SOUND">Shape the sound of the selected track: oscillators, filter, envelopes, and the model of the instrument.</string>
     <string name="hint_AIR">Play in the air with the camera: your hand on the screen plays keys, drums or strings.</string>
     <string name="hint_CALIBRATION">Measures how late the microphone hears what the phone plays, so recordings land on the beat.</string>
@@ -129,6 +129,7 @@
     <string name="my_rhythm_name">Name</string>
     <string name="my_rhythm_saved">Saved to your rhythms: %1$s</string>
     <string name="my_rhythms">My rhythms</string>
+    <string name="my_scenes">My scenes</string>
     <string name="pf_more">More</string>
     <string name="pf_more_title">More for playing</string>
     <string name="pf_tempo_hint">How fast the band plays. Tap the bottom button in time to set it by hand.</string>

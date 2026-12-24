@@ -2,6 +2,7 @@ package studio.nigun.data
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -14,6 +15,19 @@ import studio.nigun.model.Project
 import studio.nigun.model.SnapshotEncoder
 import studio.nigun.model.TrackType
 
+/** Puts [text] in as [name]. */
+internal fun ZipOutputStream.putText(name: String, text: String) {
+    putNextEntry(ZipEntry(name))
+    write(text.toByteArray(Charsets.UTF_8))
+    closeEntry()
+}
+
+/** Puts the file [f] in as [name]. One that was deleted in the meantime is left out; one that is there but can't be opened throws. */
+internal fun ZipOutputStream.putFile(name: String, f: File) {
+    val data = try { f.inputStream() } catch (e: FileNotFoundException) { if (f.exists()) throw e; return }
+    data.use { putNextEntry(ZipEntry(name)); it.copyTo(this); closeEntry() }
+}
+
 object ProjectIo {
     val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
 
@@ -25,21 +39,15 @@ object ProjectIo {
     }
 
     /**
-     * Portable package (.nigun): a zip with project.json and every referenced audio file, so a
-     * project moves between phones intact.
+     * Portable package (.nigun): a zip with project.json, every referenced audio file and the instruments the
+     * player built that the project plays (instruments/<uid>.nsp + .json), so a project moves between phones
+     * intact. ProjectBackup.import reads it; apps from before built instruments skip that folder.
      */
     fun writePackage(p: Project, projectDir: File, out: OutputStream) {
         ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(ZipEntry("project.json"))
-            zip.write(toJson(p).toByteArray(Charsets.UTF_8))
-            zip.closeEntry()
-            for (s in p.samples) {
-                val f = File(projectDir, s.file)
-                if (!f.exists()) continue
-                zip.putNextEntry(ZipEntry(s.file))
-                f.inputStream().use { it.copyTo(zip) }
-                zip.closeEntry()
-            }
+            zip.putText("project.json", toJson(p))
+            for (name in p.samples.map { it.file }.distinct()) if (ProjectBackup.safe(name)) zip.putFile(name, File(projectDir, name))
+            for (f in studio.nigun.audio.sampler.UserInstruments.filesFor(p.tracks.map { it.presetId }, File(projectDir, "instruments"))) zip.putFile("instruments/" + f.name, f)
         }
     }
 

@@ -32,7 +32,7 @@ fun ProjectsScreen(vm: StudioViewModel) {
         if (uri != null) vm.backup({ ctx.contentResolver.openOutputStream(uri, "wt") })
     }
     val importBackup = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.importBackup { ctx.contentResolver.openInputStream(uri) }
+        if (uri != null) vm.importBackup({ ctx.contentResolver.openInputStream(uri) })
     }
     LaunchedEffect(Unit) { vm.saveNow(); vm.refreshProjects() }
     Column(Modifier.fillMaxSize()) {
@@ -48,7 +48,8 @@ fun ProjectsScreen(vm: StudioViewModel) {
             StudioButton(Modifier.weight(1f), label = stringResource(R.string.new_demo)) { vm.newDemo() }
             StudioButton(Modifier.weight(1f), glyph = Glyph.FOLDER, label = stringResource(R.string.import_project)) { vm.navigate(Screen.EXPORT) }
         }
-        // backup of every project (with their histories) as one .zip, and import of such a file as new projects
+        // backup of everything the player made (every project with its history, and the rest) as one .zip, and import of
+        // such a file: its projects become new projects, nothing here is replaced
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StudioButton(Modifier.weight(1f), glyph = Glyph.SHARE, label = stringResource(R.string.backup_all)) {
                 backupAll.launch("nigun-backup-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) + ".zip")

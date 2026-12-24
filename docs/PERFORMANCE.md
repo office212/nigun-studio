@@ -46,9 +46,9 @@ low-memory killer end an app in the background.
   `cacheDir/samples/<pack>.<hash>.pcm`: raw 16-bit PCM, every sample at a 4 KB page boundary. The hash
   covers the pack's tables and the app build, so an update re-decodes and the stale file is deleted.
   A small `.zones` file next to it keeps derived data (the phase alignment of velocity layers).
-- Every later load opens and maps that file: **about 1 ms for all five bundled packs** (decode was
-  1.2-2.2 s on this host). So the app preloads every bundled pack at start, at low priority, and a
-  pack a track asks for jumps the queue (separate urgent loader thread).
+- Every later load opens and maps that file: **about 1 ms for the five packs bundled at the time**
+  (decode was 1.2-2.2 s on this host). So the app preloads every bundled pack at start, at low
+  priority, and a pack a track asks for jumps the queue (separate urgent loader thread).
 - The pages are file-backed and clean. They count as the app's memory only while they are mapped in,
   and under pressure the kernel drops them instead of killing the app. A **prefetch thread** keeps the
   first 0.35 s of every sample of the packs in use resident (re-touched every second) and reads 0.6 s
@@ -66,7 +66,8 @@ low-memory killer end an app in the background.
   heap as before, within a budget (`nativeSetSampleBudget`, default 1/8 of the phone's RAM); least
   recently used packs are unloaded to make room.
 
-Measured (engine tests, all five bundled packs, 102.9 MB of PCM):
+Measured with the five packs bundled at the time (engine tests, 102.9 MB of PCM; today's 18 packs hold
+about 720 MB):
 
 | | Round 3 (heap) | Round 4 (mapped cache) |
 |---|---|---|
@@ -75,7 +76,7 @@ Measured (engine tests, all five bundled packs, 102.9 MB of PCM):
 | Sample memory in RAM right after loading | 102.9 MB (heap, not reclaimable) | heads: 4.5 MB for the guitar pack; 37 MB for all five in the JVM test (the kernel maps 64 KB around each touched page) |
 | After 16 s of an 8-part band | 102.9 MB heap, process RSS 131 MB | 51.8 MB of the mapping in RAM, process RSS 85 MB |
 | After `trim(RUNNING_LOW)` with every pack in use | no change possible | 85.8 MB dropped, 16.6 MB left, process RSS 52 MB |
-| Disk | none | the decoded PCM: 103 MB for today's packs, in `cacheDir` (Android may clear it; it is then rebuilt on the next start) |
+| Disk | none | the decoded PCM, in `cacheDir`: 103 MB for these five packs, about 720 MB for the 18 packs the app has today (Android may clear it; it is then rebuilt on the next start) |
 
 ## 3. CPU
 

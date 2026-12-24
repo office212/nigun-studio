@@ -62,6 +62,22 @@ fun StudioViewModel.saveTuningPreset(name: String): MaqamTuningPreset? {
     return preset
 }
 
+/**
+ * Adds the tunings of a backup; never replaces one. The same tuning is not added twice; another one that has the name and
+ * maqam of a tuning here gets [copySuffix]. Returns how many.
+ */
+fun StudioViewModel.addTuningPresets(incoming: List<MaqamTuningPreset>, copySuffix: String): Int {
+    val list = tuningPresets().toMutableList()
+    var added = 0
+    for (p in incoming) {
+        val q = generateSequence(p) { it.copy(name = it.name + copySuffix) }
+            .first { c -> list.none { it.name == c.name && it.maqam == c.maqam && it != c } }
+        if (q !in list) { list += q; added++ }
+    }
+    if (added > 0) prefs.maqamPresets = studio.nigun.data.ProjectIo.json.encodeToString(ListSerializer(MaqamTuningPreset.serializer()), list)
+    return added
+}
+
 fun StudioViewModel.deleteTuningPreset(preset: MaqamTuningPreset) {
     val list = tuningPresets().filterNot { it == preset }
     prefs.maqamPresets = studio.nigun.data.ProjectIo.json.encodeToString(ListSerializer(MaqamTuningPreset.serializer()), list)

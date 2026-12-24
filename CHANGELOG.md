@@ -1,5 +1,35 @@
 # Changelog
 
+## After round 7: what leaves the phone, and what a backup holds
+
+- **No internet permission in the built app.** Every release up to v0.1.45 had it (INTERNET and ACCESS_NETWORK_STATE),
+  although the About screen said otherwise: MediaPipe's hand tracker brings them in to send Google its usage figures.
+  Both are now taken out, so the figures have no way out. `PermissionsTest` fails if a library brings one back.
+- **Android's own backup is off** (`allowBackup`). Songs are no longer copied to a Google account, so a new phone does
+  not get them back by itself: save a "Back up all" file before you change phones. A copy that v0.1.45 or older left
+  there does not come back into this version either. If it is all you have, install v0.1.45 first, check that your songs
+  are there, then update. (Is this version already on the phone? Save a "Back up all" file before you remove it.)
+- **"Back up all" holds the rest too:** saved rhythms, scenes and maqam tunings, favourite styles, ornament switches,
+  settings, and the built instruments no song uses. Until now it held the songs, the setlists and the instruments the
+  songs use, so make a new file after this update. What belongs to one phone stays out (latency, audio buffer, speaker
+  or headphones, live monitoring, the app's language). An import replaces nothing: songs come in as new ones, even those
+  that are here already, and of the rest it adds what is missing. Versions from v0.1.29 on can read the new file; they
+  take the songs and setlists.
+- **A setlist whose songs were changed after the backup** comes in beside the one on the phone, marked "(imported)" if
+  its name is taken. Until now it was left out without a word.
+- **The project file (`.nigun`) carries the built instruments its song plays.** One made with v0.1.45 or older leaves
+  them out: export those songs again. The import now says when an instrument is missing.
+- **Import:** setlists imported after the live mode was opened are no longer lost at its next change, a backup without
+  songs can be imported, a backup that unpacks to more than 8 GB is no longer refused, and the message says what came in
+  and what could not. An instrument a song plays that found no free place (there are 64) stays with that song and goes
+  into the next backup too; one that no song plays is then only in the file you imported, so keep that file. "Back up
+  all" says when a song, a recording or a saved list could not be read.
+- **Ornament switches** changed on the Rhythms screen before the Play screen was opened are kept. Until now they were
+  lost.
+- **Numbers put right:** 272 rhythms (the app said 270), 12 piano layers (the docs said 8 and 4), about 720 MB of
+  unpacked samples (the docs said 103 MB), 70 MB of sample packs (the round 4 entry below said 54 MB).
+- A push that changes only the README or the docs no longer builds and publishes a release.
+
 ## Round 7: easier to play, kinder to the ear
 
 ### Playing ease: fewer steps, bigger keys (docs/PLAYING_EASE.md)
@@ -156,8 +186,8 @@ The A/B files (same notes and tempo, v0.1.12 vs this version) are in `docs/audio
 was removed (before/after list: docs/FEATURES.md).
 
 ### Sound
-- **18 sample packs instead of 5** (54 MB in the APK, decoded once into a memory-mapped cache): grand
-  piano with 8 velocity layers, a recorded drum kit with real alternate hits, solo violin, cello, section
+- **18 sample packs instead of 5** (70 MB in the APK, decoded once into a memory-mapped cache): grand
+  piano with 12 velocity layers, a recorded drum kit with real alternate hits, solo violin, cello, section
   pizzicato, upright and electric bass, steel and nylon guitar, trumpet, tenor and alto sax, clarinet,
   accordion, and partial recorded qanun and ney notes. Every source and licence is in
   docs/SAMPLE_SOURCES.md and THIRD_PARTY_ASSETS.md; anything with an unclear licence was not used

@@ -8,6 +8,7 @@ local.properties
 captures/
 *.jks
 *.keystore
+keystore.properties
 !debug-ci.keystore
 engine-tests/build/
 .claude/

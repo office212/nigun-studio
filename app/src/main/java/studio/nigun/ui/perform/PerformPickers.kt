@@ -185,7 +185,8 @@ fun StylePicker(vm: StudioViewModel, hebrew: Boolean, onDismiss: () -> Unit) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(list, key = { it.id }) { s ->
                 StyleRow(s, hebrew, s.id == current, s.id in favs,
-                    onFav = { favs = if (s.id in favs) favs - s.id else favs + s.id; vm.prefs.favoriteStyles = favs }) {
+                    // from the saved ones: an import may have added some while this list was open
+                    onFav = { val on = s.id !in favs; favs = vm.prefs.favoriteStyles.let { if (on) it + s.id else it - s.id }; vm.prefs.favoriteStyles = favs }) {
                     vm.prefs.recentStyles = listOf(s.id) + recent.filter { it != s.id }
                     vm.perform.selectStyle(s.id); onDismiss()
                 }

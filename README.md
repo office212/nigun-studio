@@ -239,7 +239,7 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 - **My instruments:** record a qanun, a clarinet, your voice or a glass. The app finds the notes, slices and tunes
   them, layers soft and loud takes, and builds an instrument that plays the full range, quarter tones included. A
-  guided mode asks for one note at a time. You can keep 64 of them, and a backup includes the ones your songs use
+  guided mode asks for one note at a time. You can keep 64 of them, and “Back up all” saves every one
   ([MY_INSTRUMENTS](docs/MY_INSTRUMENTS.md)).
 - **A composer that knows the forms:** a taqsim that modulates and returns home, the longa and the sama'i with their real
   structure, the freylekhs, and a slow nigun that breathes. Give it the start of a phrase and it continues in the maqam.
@@ -267,9 +267,10 @@ AAC, separate stems, or MIDI that keeps the quarter tones as pitch bend.
 
 - Every save is atomic and has a backup behind it. History keeps the last 20 versions, and one a day for 30 days.
 - After a crash the broken file is set aside, not overwritten.
-- One backup file holds every project with its history, your setlists, and the recorded instruments your songs use. It
-  leaves out your saved rhythms, scenes and maqam tunings, your settings, and any instrument that no song uses.
-  Importing never overwrites anything.
+- One “Back up all” file holds every project with its history, your setlists, saved rhythms, scenes and maqam tunings,
+  and every instrument you built. Your settings go in too, except those that belong to one phone, such as the measured
+  latency and the app's language. Importing never overwrites anything. (v0.1.45 and older saved only the projects, the
+  setlists and the instruments your songs use, so make a new file after you update.)
 - A project from a newer version of the app is refused rather than damaged.
 
 </details>
@@ -291,7 +292,7 @@ keeps your songs.
 ## Before you take it on stage
 
 **This is an early release:** version 0.1, first published on December 18, 2026. More than 400 app tests and 4,700
-checks on the sound engine run on every change, all of them on a computer.
+checks on the sound engine run on every change to the app, all of them on a computer.
 
 **Not measured on a real phone yet:** latency, heat, battery over a long evening, touch dynamics, the S Pen, MIDI
 keyboards, page turners, and the camera with a real hand. The sounds were balanced by measurement, not by ear.
@@ -337,18 +338,20 @@ maqam names appear in Arabic as well.
 <summary><a id="privacy"></a><b>Does it work offline, and what leaves my phone?</b></summary>
 <br>
 
-Everything works offline. The app's own code has no networking at all: no account, no server, no analytics. It asks for
-the microphone, the camera and Bluetooth only when you use them, and your songs are kept in the app's private storage. On
-Android 11 and older, searching for a Bluetooth keyboard needs the location permission instead.
+Everything works offline, and nothing leaves your phone unless you export or share it: no account, no server, no
+analytics. The app has no internet permission, so it cannot send anything by itself. It asks for the microphone, the
+camera and Bluetooth only when you use them. On Android 11 and older, searching for a Bluetooth keyboard needs the
+location permission instead.
 
-Two things outside the app's own code can still send data:
-
-- **The camera instruments** use Google's MediaPipe library to find your hand. The picture is processed on the phone, but
-  the library adds Android's internet permission to the app, and
-  [Google says](https://developers.google.com/edge/mediapipe/solutions/privacy) it reports performance and usage figures.
-  The hand tracker starts only when you open a camera screen.
-- **Android's own backup,** if it is on, may copy the app's data, songs included, to your Google account
-  ([how it works](https://developer.android.com/identity/data/autobackup)).
+- **The camera instruments** use Google's MediaPipe library to find your hand. The picture is processed on the phone. That
+  library normally
+  [sends Google performance and usage figures](https://developers.google.com/edge/mediapipe/solutions/privacy). The app
+  removes the internet permission the library brings in, so those figures have no way out. (v0.1.45 and older still had
+  that permission.)
+- **Your songs** are kept in the app's private storage, and
+  [Android's own backup](https://developer.android.com/identity/data/autobackup) to your Google account is turned off for
+  this app. A new phone therefore does not get them back by itself: save a “Back up all” file (in Projects) before you
+  change phones or remove the app.
 </details>
 
 <details>
@@ -371,8 +374,8 @@ Yes. You can export WAV (16 or 24 bit), AAC, one file per track, MIDI, or the wh
 quarter tones are kept as pitch bend. MP3 is missing because Android has no built-in MP3 encoder and the free ones
 are LGPL.
 
-To move a song that uses an instrument you built, choose “Back up this project” instead. The project file leaves the
-instrument out.
+The project file also carries the instruments you built that the song plays. (One made with v0.1.45 or older leaves them
+out: update, then export the song again.) To take the song's history along too, choose “Back up this project” instead.
 </details>
 
 <details>
@@ -517,7 +520,7 @@ The visual identity, before and after, is in [VISUAL_IDENTITY](docs/VISUAL_IDENT
 <br>
 
 The app tests drive the real screens, ViewModel, JNI and C++ engine together on the JVM and measure the sound that comes
-out. CI runs all of them on every pull request and every push to `main`:
+out. CI runs all of them on every pull request and on every push to `main` that changes the app:
 
 - quarter tones from screen presses (the test fails if one is more than 3 cents off);
 - the style similarity table (no two band styles too close);
@@ -535,11 +538,11 @@ They also save screenshots. A selection, in both themes, both languages and both
 <summary><a id="signing"></a><b>Releases, signing and forks</b></summary>
 <br>
 
-Every push to `main` builds a signed APK and publishes it under
-[Releases](https://github.com/office212/nigun-studio/releases). Pull requests get the APK as a workflow artifact. From
-a fork it is signed with a throw-away key, because forks don't receive the secrets. To try one you must first remove
-the released app, which deletes your songs, rhythms, scenes and settings. “Back up all” saves the songs and setlists,
-but not the rest.
+Every push to `main` that changes the app builds a signed APK and publishes it under
+[Releases](https://github.com/office212/nigun-studio/releases). A push that changes only the README or the docs starts no
+build and publishes nothing. Pull requests get the APK as a workflow artifact. From a fork it is signed with a throw-away
+key, because forks don't receive the secrets. To try one you must first remove the released app, which deletes everything
+in it: save a “Back up all” file first, and import it afterwards.
 
 **The release key already exists** and is stored only in the repository secrets. v0.1.5 and every later release are
 signed with it (certificate SHA-256 `398d4870a9f0dc82e8a80ecc1bb05fcd7f0d41827893aaf66715c84a341d258f`). Do not create
@@ -548,8 +551,8 @@ signature.
 
 For a fork, `scripts/make-release-key.sh` creates a keystore and prints the four repository secrets the workflow
 reads: `NIGUN_KEYSTORE_BASE64`, `NIGUN_KEYSTORE_PASSWORD`, `NIGUN_KEY_ALIAS` and `NIGUN_KEY_PASSWORD`. Locally, you
-can instead create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Don't commit
-that file: `.gitignore` doesn't cover it.
+can instead create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores
+that file. Don't share it: it holds your passwords.
 </details>
 
 ## License and credits

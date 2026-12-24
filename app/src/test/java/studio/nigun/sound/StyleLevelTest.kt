@@ -28,8 +28,8 @@ import studio.nigun.ui.StudioHarness
  * BS.1770, gated) over three bars after the first. The style gains in [studio.nigun.arranger.StyleLevels]
  * bring every style to the median of the named styles.
  *
- * Generator: NIGUN_WRITE_STYLE_LEVELS=1 measures all 25 named styles and every rhythm-derived band
- * (270) and rewrites StyleLevels.kt (new gain = old gain + correction). Without it the test checks
+ * Generator: NIGUN_WRITE_STYLE_LEVELS=1 measures all 37 named styles and every rhythm-derived band
+ * (272) and rewrites StyleLevels.kt (new gain = old gain + correction). Without it the test checks
  * the named styles and every 9th rhythm band against the +-1.5 LU window.
  */
 @RunWith(RobolectricTestRunner::class)

@@ -27,9 +27,6 @@ object PerformSlots {
  */
 class PerformController(private val vm: StudioViewModel) {
     init {
-        // the ornament-layer switches of the rhythms survive a restart
-        studio.nigun.rhythm.RhythmLayers.load(vm.prefs.rhythmLayers)
-        studio.nigun.rhythm.RhythmLayers.onChange = { vm.prefs.rhythmLayers = it }
         (vm.arranger as? studio.nigun.arranger.ArrangerControllerImpl)?.onModulated = { landed() }
     }
 
@@ -117,6 +114,18 @@ class PerformController(private val vm: StudioViewModel) {
         songMode = true
         modeBeforeSong = vm.arranger.ui.value.chordMode
         vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false)
+    }
+
+    /**
+     * The chord mode of a backup. Song mode and a band that plays (a free taqsim, a scene, a live memory) keep the one
+     * they set for now, the keys don't change under the player's hands: the restored one is saved, and comes when song
+     * mode ends, with the next scene that names none or at the next start.
+     */
+    fun restoreChordMode(m: studio.nigun.arranger.ChordMode) {
+        val now = vm.arranger.ui.value
+        vm.arranger.setChordMode(m)
+        if (songMode) modeBeforeSong = m
+        if (songMode || now.running != 0) vm.arranger.setChordMode(now.chordMode, remember = false)
     }
 
     fun selectStyle(id: String) {
@@ -432,6 +441,16 @@ class PerformController(private val vm: StudioViewModel) {
         vm.prefs.userScenes = Scenes.encode(userScenes)
         sceneId = sc.id; vm.prefs.performScene = sc.id
         return sc
+    }
+
+    /** Adds the scenes of a backup that are not here yet (by id); never replaces one. Returns how many. */
+    fun addScenes(incoming: List<Scene>): Int {
+        val have = scenes.map { it.id }.toSet()
+        val new = incoming.filter { it.id.startsWith("user.") && it.id !in have }.distinctBy { it.id }
+        if (new.isEmpty()) return 0
+        userScenes = userScenes + new
+        vm.prefs.userScenes = Scenes.encode(userScenes)
+        return new.size
     }
 
     fun deleteScene(id: String) {
