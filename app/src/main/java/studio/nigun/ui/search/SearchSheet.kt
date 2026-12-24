@@ -130,7 +130,8 @@ fun SearchSheet(vm: StudioViewModel, onDismiss: () -> Unit) {
             if (query.isEmpty()) Text(stringResource(R.string.sr_empty_hint), color = C.text2, style = MaterialTheme.typography.bodySmall)
             if (query.isNotEmpty() && results.isEmpty()) Text(stringResource(R.string.sr_none), color = C.text2)
             LazyColumn(Modifier.weight(1f).testTag("search.results"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(results, key = { it.kind.name + it.key }) { h ->
+                // with the title: the Edit screen is in the list under two names, and two rows with one key crash the list
+                items(results, key = { it.kind.name + it.key + it.title }) { h ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(studio.nigun.ui.theme.Shapes.medium).clickable(role = Role.Button) { h.action(); onDismiss() }
                         .padding(horizontal = 12.dp).testTag("search.${h.kind.name}.${h.key}"), verticalAlignment = Alignment.CenterVertically) {
                         GlyphIcon(h.glyph, C.brass, size = 22.dp)
