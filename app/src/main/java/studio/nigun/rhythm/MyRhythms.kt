@@ -37,6 +37,23 @@ object MyRhythms {
 
     private fun stored(dir: File): List<Stored> = runCatching { json.decodeFromString<List<Stored>>(file(dir).readText()) }.getOrDefault(emptyList())
 
+    /** The file as it is, for a backup; null when nothing was saved yet, empty (no list) when it can't be read. */
+    fun text(dir: File): String? = file(dir).takeIf { it.isFile }?.let { f -> runCatching { f.readText() }.getOrDefault("") }
+
+    /** Adds the rhythms of a backup that are not here yet (by id), after the ones here; never replaces one. Returns how many. */
+    fun add(dir: File, incoming: List<Stored>): Int {
+        val here = stored(dir)
+        val have = here.map { it.id }.toSet()
+        val new = incoming.filter { it.id.startsWith(PREFIX) && it.id !in have }.distinctBy { it.id }
+        if (new.isEmpty()) return 0
+        store(dir, here + new)
+        RhythmLibrary.mine = (here + new).map(::toRhythm)
+        return new.size
+    }
+
+    /** Can [s] be played? One that can't must not get into the file: [load] would then find no rhythm at all. */
+    fun playable(s: Stored): Boolean = s.num > 0 && s.den > 0 && s.stepsPerBar > 0 && runCatching { toRhythm(s) }.isSuccess
+
     /** completed like the library rhythms: a variation, fill, intro and ending derived in its idiom */
     fun toRhythm(s: Stored): Rhythm = Autogen.complete(Rhythm(
         id = s.id, en = s.name, he = s.name, style = runCatching { Style.valueOf(s.style) }.getOrDefault(Style.POP),

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.nigun.R
@@ -75,10 +76,9 @@ fun ExportScreen(vm: StudioViewModel) {
     val openProject = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             importing = true
-            scope.launch {
-                val r = runCatching { withContext(Dispatchers.IO) { Exporter.importPackage(ctx, uri, vm.repo) } }
+            vm.importBackup({ ctx.contentResolver.openInputStream(uri) }) { new ->
                 importing = false
-                r.onSuccess { vm.importedProject(it) }.onFailure { note = ctx.getString(R.string.ex_import_failed, it.message ?: "") }
+                if (scope.isActive) new.firstOrNull()?.let { vm.openProject(it.id) }   // not after the player left this screen
             }
         }
     }

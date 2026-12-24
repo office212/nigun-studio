@@ -91,7 +91,7 @@
     <string name="ex_kind_midi">MIDI file (.mid)</string>
     <string name="ex_kind_midi_desc">Notes and tempo of every instrument and drum track</string>
     <string name="ex_kind_project">Project package (.nigun)</string>
-    <string name="ex_kind_project_desc">The whole project with its recordings, to move to another phone or keep as a backup</string>
+    <string name="ex_kind_project_desc">The whole project with its recordings and the instruments you built that the song plays, to move to another phone or keep as a backup</string>
     <string name="ex_no_mp3">MP3 is not offered: Android has no built-in MP3 encoder, and the free MP3 encoders are LGPL-licensed, which this MIT app does not bundle. AAC sounds better at the same size.</string>
     <string name="ex_options">Options</string>
     <string name="ex_range">Range</string>
@@ -120,7 +120,6 @@
     <string name="ex_stems_save_as_zip">“Save as…” writes the stems as one zip file.</string>
     <string name="ex_import">Import a project</string>
     <string name="ex_import_desc">Open a .nigun package exported from Nigun Studio. It becomes a new project; nothing is overwritten.</string>
-    <string name="ex_import_failed">Could not import: %1$s</string>
 
     <!-- settings -->
     <string name="st_language">Language</string>

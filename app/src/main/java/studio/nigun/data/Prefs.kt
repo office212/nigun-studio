@@ -44,7 +44,9 @@ class Prefs(context: Context) {
     var lastScreen: String? get() = sp.getString("ui.lastScreen", null); set(v) = sp.edit().putString("ui.lastScreen", v).apply()
     var recentPresets: List<String> get() = (sp.getString("presets.recent", "") ?: "").split(",").filter { it.isNotBlank() }; set(v) = sp.edit().putString("presets.recent", v.distinct().take(8).joinToString(",")).apply()
     /** the player's chord mode on the Play screen (arranger ChordMode name); null = never chosen */
-    var chordMode: String? get() = sp.getString("perform.chordMode", null); set(v) = sp.edit().putString("perform.chordMode", v).apply()
+    var chordMode: String? get() = sp.getString(CHORD_MODE, null); set(v) = sp.edit().putString(CHORD_MODE, v).apply()
+    /** [chordMode] is what the app started with, not a choice of the player's (a backup's choice may take its place) */
+    var chordModeAuto: Boolean get() = sp.getBoolean("perform.chordMode.auto", false); set(v) = sp.edit().putBoolean("perform.chordMode.auto", v).apply()
     /** chord buttons: a long press plays the chord only while held (true), or latches like a tap (false) */
     /** the Play screen's band follows the player's energy and answers their phrases (round 6; on by default) */
     var bandFollows: Boolean get() = sp.getBoolean("band.follows", true); set(v) = sp.edit().putBoolean("band.follows", v).apply()
@@ -72,4 +74,14 @@ class Prefs(context: Context) {
     var chordPadShown: Boolean get() = sp.getBoolean("perform.chordPad", true); set(v) = sp.edit().putBoolean("perform.chordPad", v).apply()
     var glide: Boolean get() = sp.getBoolean("perform.glide", true); set(v) = sp.edit().putBoolean("perform.glide", v).apply()
     var outputProfile: String get() = sp.getString("output.profile", "AUTO") ?: "AUTO"; set(v) = sp.edit().putString("output.profile", v).apply()
+
+    // ------------------------------------------------------------------ settings in a backup (BackupActions.kt)
+    /** every value ever set on this phone, by its key */
+    fun stored(): Map<String, *> = sp.all
+    /** Sets [key] as the type [v] has: the getters above read it back as that type, another one would throw. */
+    fun put(key: String, v: Any) = sp.edit().apply {
+        when (v) { is Boolean -> putBoolean(key, v); is Int -> putInt(key, v); is Float -> putFloat(key, v); is String -> putString(key, v); else -> error(key) }
+    }.apply()
+
+    companion object { const val CHORD_MODE = "perform.chordMode" }
 }

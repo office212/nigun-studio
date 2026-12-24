@@ -283,10 +283,17 @@
     <string name="recovered_from_backup">the last good save</string>
     <string name="msg_version_restored">Version restored. The one it replaced is in the history.</string>
     <string name="msg_backup_done">Backup saved (%1$s projects)</string>
+    <string name="msg_backup_unread">Items that could not be read and are not in it: %1$s</string>
     <string name="msg_backup_failed">Backup failed: %1$s</string>
     <string name="msg_import_done">Imported %1$s projects as new projects</string>
+    <string name="msg_import_added">Added: %1$s</string>
+    <string name="msg_import_no_room">Instruments that did not fit (there is room for 64): %1$s</string>
+    <string name="msg_import_missing">Instruments missing from the file: %1$s</string>
+    <string name="msg_import_lost">Items that could not be added: %1$s</string>
+    <!-- a message the app puts together from the ones above -->
+    <string name="msg_plain" translatable="false">%1$s</string>
     <string name="msg_import_failed">Import failed: %1$s</string>
-    <string name="import_copy_suffix"> (imported)</string>
+    <string name="import_copy_suffix">" (imported)"</string>
     <string name="versions">History</string>
     <string name="versions_title">Versions of %1$s</string>
     <string name="versions_empty">No versions yet. One is kept when you open a project, every hour while you edit, before big changes and when you leave the app.</string>

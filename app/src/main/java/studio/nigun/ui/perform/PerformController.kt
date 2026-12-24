@@ -27,9 +27,6 @@ object PerformSlots {
  */
 class PerformController(private val vm: StudioViewModel) {
     init {
-        // the ornament-layer switches of the rhythms survive a restart
-        studio.nigun.rhythm.RhythmLayers.load(vm.prefs.rhythmLayers)
-        studio.nigun.rhythm.RhythmLayers.onChange = { vm.prefs.rhythmLayers = it }
         (vm.arranger as? studio.nigun.arranger.ArrangerControllerImpl)?.onModulated = { landed() }
     }
 
@@ -117,6 +114,12 @@ class PerformController(private val vm: StudioViewModel) {
         songMode = true
         modeBeforeSong = vm.arranger.ui.value.chordMode
         vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false)
+    }
+
+    /** The chord mode of a backup. While song mode keeps the whole keyboard for the melody it waits until that ends. */
+    fun restoreChordMode(m: studio.nigun.arranger.ChordMode) {
+        vm.arranger.setChordMode(m)
+        if (songMode) { modeBeforeSong = m; vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false) }
     }
 
     fun selectStyle(id: String) {
@@ -432,6 +435,16 @@ class PerformController(private val vm: StudioViewModel) {
         vm.prefs.userScenes = Scenes.encode(userScenes)
         sceneId = sc.id; vm.prefs.performScene = sc.id
         return sc
+    }
+
+    /** Adds the scenes of a backup that are not here yet (by id); never replaces one. Returns how many. */
+    fun addScenes(incoming: List<Scene>): Int {
+        val have = scenes.map { it.id }.toSet()
+        val new = incoming.filter { it.id.startsWith("user.") && it.id !in have }.distinctBy { it.id }
+        if (new.isEmpty()) return 0
+        userScenes = userScenes + new
+        vm.prefs.userScenes = Scenes.encode(userScenes)
+        return new.size
     }
 
     fun deleteScene(id: String) {

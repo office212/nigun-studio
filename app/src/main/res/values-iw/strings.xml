@@ -283,10 +283,15 @@
     <string name="recovered_from_backup">השמירה התקינה האחרונה</string>
     <string name="msg_version_restored">הגרסה שוחזרה. הגרסה שהוחלפה נשמרה בהיסטוריה.</string>
     <string name="msg_backup_done">הגיבוי נשמר (%1$s פרויקטים)</string>
+    <string name="msg_backup_unread">פריטים שלא ניתן היה לקרוא ואינם בגיבוי: %1$s</string>
     <string name="msg_backup_failed">הגיבוי נכשל: %1$s</string>
     <string name="msg_import_done">יובאו %1$s פרויקטים כפרויקטים חדשים</string>
+    <string name="msg_import_added">נוספו: %1$s</string>
+    <string name="msg_import_no_room">כלים שלא נכנסו (יש מקום ל-64): %1$s</string>
+    <string name="msg_import_missing">כלים שחסרים בקובץ: %1$s</string>
+    <string name="msg_import_lost">פריטים שלא נוספו: %1$s</string>
     <string name="msg_import_failed">הייבוא נכשל: %1$s</string>
-    <string name="import_copy_suffix"> (מיובא)</string>
+    <string name="import_copy_suffix">" (מיובא)"</string>
     <string name="versions">היסטוריה</string>
     <string name="versions_title">גרסאות של %1$s</string>
     <string name="versions_empty">עדיין אין גרסאות. גרסה נשמרת כשפותחים פרויקט, כל שעה בזמן עבודה, לפני שינויים גדולים וכשיוצאים מהאפליקציה.</string>

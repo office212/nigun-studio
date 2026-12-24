@@ -100,7 +100,7 @@
     <string name="hint_TUNING">המקאם והכוונון שלו: כל הכלים, ה-piano roll והמלחין משתמשים ברבעי הטונים האלה.</string>
     <string name="hint_COMPOSE">בחר סגנון, מצב רוח ומקאם: המלחין כותב אקורדים, בס, תופים ומלודיה שאפשר לערוך.</string>
     <string name="hint_EXPORT">שמור את השיר כ-WAV, AAC, רצועות נפרדות, MIDI או קובץ פרויקט, ושתף.</string>
-    <string name="hint_PROJECTS">השירים שלך בטלפון. פתח, שכפל, שנה שם או פתח דמו לנגן מעליו.</string>
+    <string name="hint_PROJECTS">השירים שלך נמצאים רק בטלפון הזה: ״גיבוי הכול״ שומר אותם לקובץ. פתח, שכפל, שנה שם או פתח דמו.</string>
     <string name="hint_SOUND">עיצוב הצליל של הרצועה הנבחרת: מתנדים, פילטר, מעטפות והמודל של הכלי.</string>
     <string name="hint_AIR">נגינה באוויר עם המצלמה: היד שלך על המסך מנגנת קלידים, תופים או מיתרים.</string>
     <string name="hint_CALIBRATION">מודד כמה המיקרופון שומע באיחור את מה שהטלפון מנגן, כדי שהקלטות ינחתו על הפעימה.</string>
@@ -129,6 +129,7 @@
     <string name="my_rhythm_name">שם</string>
     <string name="my_rhythm_saved">נשמר במקצבים שלך: %1$s</string>
     <string name="my_rhythms">המקצבים שלי</string>
+    <string name="my_scenes">הסצנות שלי</string>
     <string name="pf_more">עוד</string>
     <string name="pf_more_title">עוד לנגינה</string>
     <string name="pf_tempo_hint">כמה מהר הלהקה מנגנת. אפשר גם להקיש בקצב על הכפתור התחתון.</string>

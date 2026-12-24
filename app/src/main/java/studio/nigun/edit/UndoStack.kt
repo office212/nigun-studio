@@ -43,5 +43,11 @@ class UndoStack<T>(private val limit: Int = 300) {
         return next
     }
 
+    /** Rewrites every kept state (an instrument that moved to another place in the engine, for one). */
+    fun map(f: (T) -> T) {
+        for (states in listOf(undo, redo)) for (i in states.indices) states[i] = f(states[i])
+        gestureBase = gestureBase?.let(f)
+    }
+
     fun clear() { undo.clear(); redo.clear(); gestureBase = null }
 }

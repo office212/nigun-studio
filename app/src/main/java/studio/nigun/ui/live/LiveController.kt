@@ -105,6 +105,15 @@ class LiveController(private val vm: StudioViewModel) {
         update { it.copy(setlists = it.setlists + sl, currentId = sl.id, songIndex = 0) }
         memory = null
     }
+    /** Adds the setlists of a backup beside the ones here ([Setlists.toAdd]). Returns how many; throws when they can't be written. */
+    fun addSetlists(incoming: List<Setlist>, copySuffix: String): Int {
+        val new = Setlists.toAdd(data.setlists, incoming, copySuffix)
+        if (new.isEmpty()) return 0
+        val next = data.copy(setlists = data.setlists + new)
+        Setlists.save(dir, next)
+        data = next
+        return new.size
+    }
     fun renameSetlist(name: String) = editSetlist { it.copy(name = name) }
     fun deleteSetlist(id: String) {
         update { d -> val rest = d.setlists.filter { it.id != id }; d.copy(setlists = rest, currentId = if (d.currentId == id) rest.firstOrNull()?.id else d.currentId, songIndex = 0) }

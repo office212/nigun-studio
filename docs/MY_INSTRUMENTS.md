@@ -65,7 +65,8 @@ the full per-key tables are written to `app/build/sampler/report-*.txt` by the t
   on open and on import the engine id is re-pointed by uid (`UserInstruments.remap`); an instrument that is
   not on the phone never plays another one's id.
 - **Backups** (`data/ProjectBackup`): a project's (and its versions') user instruments go into the zip as
-  `instruments/<uid>.nsp/.json`; import installs the missing ones and re-points the tracks.
+  `instruments/<uid>.nsp/.json`; import installs the missing ones and re-points the tracks. "Back up all" also
+  carries the instruments no song uses, and the `.nigun` file (`ProjectIo.writePackage`) the ones its song plays.
 - **Delete**: an instrument a song still uses is only hidden (the song keeps its sound).
 
 ## Measured (MyInstrumentTest, host build of the engine)

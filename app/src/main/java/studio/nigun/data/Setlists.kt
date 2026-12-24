@@ -3,6 +3,7 @@ package studio.nigun.data
 import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import studio.nigun.model.newId
 
 /**
  * One registration memory of the live mode: the whole Play state as one tap recalls it (instrument,
@@ -81,11 +82,13 @@ object Setlists {
     fun decode(text: String): SetlistFile = json.decodeFromString(SetlistFile.serializer(), text)
     fun encode(f: SetlistFile): String = json.encodeToString(SetlistFile.serializer(), f)
 
-    fun load(filesDir: File): SetlistFile {
-        val f = file(filesDir)
-        val bak = File(filesDir, "$FILE.bak")
-        for (c in listOf(f, bak)) if (c.isFile) runCatching { return decode(c.readText()) }
-        return SetlistFile()
+    fun load(filesDir: File): SetlistFile = read(filesDir) ?: SetlistFile()
+
+    /** Like [load], but null when there are setlists here that can't be read. */
+    fun read(filesDir: File): SetlistFile? {
+        val files = listOf(file(filesDir), File(filesDir, "$FILE.bak")).filter { it.isFile }
+        for (c in files) runCatching { return decode(c.readText()) }
+        return if (files.isEmpty()) SetlistFile() else null
     }
 
     @Synchronized
@@ -97,11 +100,30 @@ object Setlists {
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
     }
 
-    /** Adds the setlists of a backup that are not here yet (by id); never replaces one. Returns how many were added. */
-    fun merge(filesDir: File, incoming: SetlistFile): Int {
+    /**
+     * The setlists of a backup that have to go in after the ones [here]: nothing here is replaced, and the same file
+     * twice adds nothing twice. One that is here with other songs (it was changed since, on this phone or the other)
+     * comes in as a list of its own. A name that is taken gets [copySuffix].
+     */
+    fun toAdd(here: List<Setlist>, incoming: List<Setlist>, copySuffix: String): List<Setlist> {
+        val out = ArrayList<Setlist>()
+        for (s in incoming.distinctBy { it.id }) {
+            val known = here.any { it.id == s.id }
+            if (known && (s.songs.isEmpty() || here.any { it.songs == s.songs })) continue
+            val names = (here + out).map { it.name }
+            out += s.copy(id = if (known) newId() else s.id, name = generateSequence(s.name) { it + copySuffix }.first { it !in names })
+        }
+        return out
+    }
+
+    /**
+     * Adds the setlists of a backup ([toAdd]). Returns how many. For a folder no app has open: the running app adds
+     * them through LiveController.addSetlists.
+     */
+    @Synchronized
+    fun merge(filesDir: File, incoming: SetlistFile, copySuffix: String): Int {
         val cur = load(filesDir)
-        val have = cur.setlists.map { it.id }.toSet()
-        val add = incoming.setlists.filter { it.id !in have }
+        val add = toAdd(cur.setlists, incoming.setlists, copySuffix)
         if (add.isEmpty()) return 0
         save(filesDir, cur.copy(setlists = cur.setlists + add))
         return add.size

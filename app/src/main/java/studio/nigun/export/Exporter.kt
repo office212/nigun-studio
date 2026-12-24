@@ -24,7 +24,6 @@ import kotlinx.coroutines.launch
 import studio.nigun.audio.NativeEngine
 import studio.nigun.audio.TrackParam
 import studio.nigun.data.ProjectIo
-import studio.nigun.data.ProjectRepository
 import studio.nigun.model.Project
 import studio.nigun.model.SnapshotEncoder
 import studio.nigun.model.newId
@@ -242,17 +241,5 @@ object Exporter {
         send.clipData = ClipData.newRawUri(res.baseName, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return Intent.createChooser(send, null)
-    }
-
-    // ------------------------------------------------------------------ import
-    /**
-     * Reads a .nigun package, a full backup .zip or a bare project.json as new projects (never over an existing
-     * one: see [studio.nigun.data.ProjectBackup.import]) and returns the first.
-     */
-    fun importPackage(context: Context, uri: Uri, repo: ProjectRepository): Project {
-        val r = context.contentResolver.openInputStream(uri)?.use {
-            studio.nigun.data.ProjectBackup.import(repo, it, context.getString(studio.nigun.R.string.import_copy_suffix))
-        } ?: throw IOException("cannot open")
-        return r.projects.first()
     }
 }

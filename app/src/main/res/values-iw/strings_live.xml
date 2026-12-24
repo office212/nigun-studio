@@ -16,6 +16,7 @@
     <string name="live_going_fill">מילוי אל %1$s בתיבה הבאה</string>
     <string name="live_going_ending">סיום, ואז הפתיח של %1$s</string>
     <string name="live_setlist">רשימת שירים</string>
+    <string name="live_setlists">רשימות שירים</string>
     <string name="live_memory">זיכרון %1$d</string>
     <string name="live_memory_empty">ריק: לחץ כדי לשמור את הצליל הנוכחי</string>
     <string name="live_memory_hint">לחיצה מחזירה בלי לעצור את הלהקה; החזקה לשמירה, שינוי שם או מחיקה.</string>

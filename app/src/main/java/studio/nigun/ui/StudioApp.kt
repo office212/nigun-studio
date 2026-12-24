@@ -53,7 +53,12 @@ fun StudioApp(vm: StudioViewModel) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val snack = remember { SnackbarHostState() }
     val msg = ui.message?.let { stringResource(it, ui.messageArg) }
-    LaunchedEffect(msg) { if (msg != null) { snack.showSnackbar(msg); vm.clearMessage() } }
+    LaunchedEffect(msg) {
+        if (msg == null) return@LaunchedEffect
+        // a long one (what an import brought) stays longer, except over the keys: it would block them
+        val long = msg.length > 80 && ui.screen !in setOf(Screen.PERFORM, Screen.LIVE, Screen.PLAY)
+        snack.showSnackbar(msg, duration = if (long) SnackbarDuration.Long else SnackbarDuration.Short); vm.clearMessage()
+    }
 
     // landscape Play is the main playing mode: the whole display, no system bars, no tab rail (a button opens it)
     val playFull = landscape && project != null && ui.screen == Screen.PERFORM

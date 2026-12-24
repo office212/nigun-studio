@@ -16,6 +16,7 @@
     <string name="live_going_fill">Fill into %1$s at the bar line</string>
     <string name="live_going_ending">Ending, then the intro of %1$s</string>
     <string name="live_setlist">Setlist</string>
+    <string name="live_setlists">Setlists</string>
     <string name="live_memory">Memory %1$d</string>
     <string name="live_memory_empty">Empty: tap to store the sound you have now</string>
     <string name="live_memory_hint">Tap recalls without stopping the band; hold to store, rename or clear.</string>

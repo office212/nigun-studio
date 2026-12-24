@@ -77,6 +77,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     /** Hardware MIDI keyboards (USB and Bluetooth LE) play the selected track. */
     val midi = StartupTrace.section("vm.midi") { studio.nigun.midi.MidiInput(app, this) }
     init { StartupTrace.section("vm.myRhythms") { studio.nigun.rhythm.RhythmLibrary.mine = studio.nigun.rhythm.MyRhythms.load(app.filesDir) } }
+    /** the ornament switches of the rhythms: here before any screen shows or changes them, and saved at every change */
+    init { studio.nigun.rhythm.RhythmLayers.load(prefs.rhythmLayers); studio.nigun.rhythm.RhythmLayers.onChange = { prefs.rhythmLayers = it } }
     /** the player's own instruments (filesDir/instruments): registered with the engine before any project plays */
     init { StartupTrace.section("vm.userInstruments") { runCatching { studio.nigun.audio.sampler.UserInstruments.init(app.filesDir) } } }
     /** The band of the Play screen (arranger keyboard). */
@@ -159,6 +161,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         setProject(next)
     }
 
+    /** Points the open song, and every state undo can bring back, at its built instruments' places on this phone. */
+    fun remapInstruments() {
+        val f = studio.nigun.audio.sampler.UserInstruments::remap
+        undo.map(f)
+        _project.value?.let { p -> val q = f(p); if (q != p) setProject(q) }
+    }
+
     /** Continuous edits (drags) become one undo step. */
     fun beginGesture() { val cur = _project.value ?: return; inGesture = true; undo.beginGesture(cur) }
     fun endGesture() {
@@ -225,25 +234,41 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
-    /** Writes a backup .zip of every project (or of [onlyId]) with their histories to [out]. */
+    /** Writes a backup .zip of everything the player made (or of project [onlyId] alone), histories included, to [out]. */
     fun backup(out: () -> java.io.OutputStream?, onlyId: String? = null) = viewModelScope.launch(saveDispatcher) {
         runCatching { repo.save(_project.value ?: error("")) }
+        var unread = 0
         val r = runCatching {
             out()?.use { o ->
                 if (onlyId != null) { studio.nigun.data.ProjectBackup.exportProject(repo, onlyId, o, true); 1 }
-                else studio.nigun.data.ProjectBackup.exportAll(repo, o, true)
+                else {
+                    val extras = backupExtras()
+                    unread = extras.unreadable
+                    studio.nigun.data.ProjectBackup.exportAll(repo, o, true, extras = extras, onUnreadable = { unread++ })
+                }
             } ?: error("cannot write")
         }
         withContext(kotlinx.coroutines.Dispatchers.Main) {
-            r.onSuccess { toast(R.string.msg_backup_done, it.toString()) }.onFailure { toast(R.string.msg_backup_failed, it.message ?: "") }
+            r.onSuccess { n ->
+                if (unread == 0) toast(R.string.msg_backup_done, n.toString())
+                else toast(R.string.msg_plain, app().getString(R.string.msg_backup_done, n.toString()) + " · " + app().getString(R.string.msg_backup_unread, unread.toString()))
+            }.onFailure { toast(R.string.msg_backup_failed, it.message ?: "") }
         }
     }
-    /** Imports a backup .zip, .nigun or project.json as new projects (never over an existing one). */
-    fun importBackup(input: () -> java.io.InputStream?) = viewModelScope.launch(saveDispatcher) {
-        val r = runCatching { input()?.use { studio.nigun.data.ProjectBackup.import(repo, it, app().getString(R.string.import_copy_suffix)) } ?: error("cannot open") }
+    /**
+     * Imports a backup .zip, .nigun or project.json: its projects as new ones (never over an existing one) and, from a
+     * full backup, the rest of what it holds beside what is here (BackupActions.kt). [done] gets the new projects
+     * (none when it failed) on the main thread.
+     */
+    fun importBackup(input: () -> java.io.InputStream?, done: (List<Project>) -> Unit = {}) = viewModelScope.launch(saveDispatcher) {
+        val suffix = app().getString(R.string.import_copy_suffix)
+        val r = runCatching { input()?.use { studio.nigun.data.ProjectBackup.import(repo, it, suffix, mergeSetlists = false) } ?: error("cannot open") }
         _projects.value = repo.list()
-        withContext(kotlinx.coroutines.Dispatchers.Main) {
-            r.onSuccess { toast(R.string.msg_import_done, it.projects.size.toString()) }.onFailure { toast(R.string.msg_import_failed, it.message ?: "") }
+        // the projects are in: the rest follows even when the app is being closed right now
+        withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.Main) {
+            r.onSuccess { b -> toast(R.string.msg_plain, importMessage(b, addFromBackup(b, suffix))) }
+                .onFailure { toast(R.string.msg_import_failed, it.message ?: "") }
+            done(r.getOrNull()?.projects.orEmpty())
         }
     }
 
@@ -307,8 +332,6 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         _projects.value = repo.list()
     }
     fun renameProject(name: String) = edit { it.copy(name = name.ifBlank { it.name }) }
-    fun importedProject(p: Project) { refreshProjects(); openProject(p.id) }
-
     private fun app() = getApplication<Application>()
 
     /**
