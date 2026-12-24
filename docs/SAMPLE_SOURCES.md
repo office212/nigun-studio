@@ -22,7 +22,7 @@ CC0 upload whose material looks lifted from a commercial product (a CC0 label ca
 
 | Instrument | Candidate (author) | Licence (where verified) | Layers / RR / articulations | Decision |
 |---|---|---|---|---|
-| Grand piano | **Salamander Grand Piano V3** (Alexander Holm), [FreePats mirror](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) | CC BY 3.0 (README in the archive) | Yamaha C5, 30 notes (minor thirds) x **16 layers**, 88 release noises, 3x30 string-resonance releases, pedal noises; 48 kHz/24-bit | **Used: 8 layers** (was 4) |
+| Grand piano | **Salamander Grand Piano V3** (Alexander Holm), [FreePats mirror](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) | CC BY 3.0 (README in the archive) | Yamaha C5, 30 notes (minor thirds) x **16 layers**, 88 release noises, 3x30 string-resonance releases, pedal noises; 48 kHz/24-bit | **Used: 12 layers** (round 3 had 4; section 5 says why not 16) |
 | | VCSL Grand Piano Steinway B / Kawai (Versilian) | CC0 (repo LICENSE) | 352 / 229 files | Not used: Salamander has more layers and a consistent set |
 | | Meta Piano ([Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound)) | CC0 (collection LICENSE) | upright, 88 keys x 4 layers | Not used: an upright with 4 layers; the grand is the flagship |
 | | Headroom Piano (Bengt Nilsson) | CC BY 4.0 (sfzinstruments listing) | Yamaha C3 | Not downloaded: Salamander already covers the role |
@@ -110,6 +110,9 @@ is NonCommercial or a full performance). What exists and is clean is packaged as
 
 ## 3. Packs (all in `app/src/main/assets/samples/`)
 
+Sections 3 and 4 describe round 4's first build. Section 5 rebuilt the piano, both basses and the
+accordion: with its sizes the 18 packs take 69.8 MB in the APK and about 720 MB decoded.
+
 | Pack (id) | Source | Content | On disk | Decoded (memory) |
 |---|---|---|---|---|
 | piano_grand.nsp (1) | Salamander V3 | 30 notes x 8 layers, mono, tails to -62 dB (up to 12 s) | 15.2 MB (q5) | 165.1 MB |
@@ -132,8 +135,10 @@ is NonCommercial or a full performance). What exists and is clean is packaged as
 | darbuka_metal.nsp (18) | Freesound pack 23315 (pjcohen) | doum x3, rim x2, mute, stereo | 0.3 MB | 2.5 MB |
 | **Total** | | | **55.9 MB** | **567 MB if every pack were loaded at once** |
 
-Packs load only when a track uses them. A typical band project (piano, strings, electric bass, kit,
-steel guitar) holds about 315 MB; the piano alone is 165 MB (8 layers x 30 notes x up to 12 s, mono 16-bit).
+The app maps every pack at start from its unpacked cache file, and only the parts in use take RAM
+([PERFORMANCE](PERFORMANCE.md) section 2). With section 5's packs a typical band project (piano, strings,
+electric bass, kit, steel guitar) covers about 456 MB of samples, 246.5 MB of them the piano (12 layers x
+30 notes, mono 16-bit).
 Ogg Vorbis q4 for everything (q5 for the piano: its long soft decays are where lower quality shows first).
 Round 3's packs were 9 MB; the APK grows by about 47 MB of sample data (the packs are already
 compressed, so the APK's zip does not shrink them further).

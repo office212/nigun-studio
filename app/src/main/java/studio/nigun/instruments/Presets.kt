@@ -45,7 +45,7 @@ object Kind {
  * Sources and licences: app/src/main/assets/THIRD_PARTY_ASSETS.md.
  */
 object SampleSetIds {
-    /** Salamander Grand Piano V3 (Yamaha C5), Alexander Holm, CC BY 3.0: 30 notes x 8 velocity layers */
+    /** Salamander Grand Piano V3 (Yamaha C5), Alexander Holm, CC BY 3.0: 30 notes x 12 velocity layers */
     const val PIANO = 1
     /** VSCO-2-CE violin and cello sections, CC0 */
     const val STRINGS = 2

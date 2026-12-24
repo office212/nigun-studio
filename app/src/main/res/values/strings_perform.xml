@@ -47,7 +47,7 @@
     <string name="pf_pick_style">Style</string>
     <string name="pf_style_search">Search: name, style or meter (7/8)…</string>
     <string name="pf_all">All</string>
-    <string name="pf_all_rhythms">All 270 rhythms</string>
+    <string name="pf_all_rhythms">All 272 rhythms</string>
     <string name="pf_favorite">Favourite</string>
     <string name="studio_song">Song</string>
     <string name="studio_edit">Edit</string>
@@ -95,7 +95,7 @@
     <string name="hint_MIX">Volume, pan, mute/solo and effect sends for every track, and the master chain with loudness meters.</string>
     <string name="hint_FX">The effects of one track, in the order the sound goes through them. Tap a switch to hear the difference.</string>
     <string name="hint_PLAY">Every instrument drawn as itself, or as pads and keys. ◀ ▶ reach its whole range; notes play the selected track.</string>
-    <string name="hint_RHYTHMS">270 rhythms with variations and fills. ▶ previews over the song; choose one to play it with a band on the Play screen.</string>
+    <string name="hint_RHYTHMS">272 rhythms with variations and fills. ▶ previews over the song; choose one to play it with a band on the Play screen.</string>
     <string name="hint_HOME">Compose a sketch, set the maqam and tuning, play with the camera, export and settings.</string>
     <string name="hint_TUNING">The maqam and its tuning: every instrument, the piano roll and the composer use these quarter tones.</string>
     <string name="hint_COMPOSE">Pick a genre, mood and maqam: the composer writes chords, bass, drums and melody you can edit.</string>

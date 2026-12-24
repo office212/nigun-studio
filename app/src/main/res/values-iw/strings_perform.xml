@@ -47,7 +47,7 @@
     <string name="pf_pick_style">סגנון</string>
     <string name="pf_style_search">חיפוש: שם, סגנון או משקל (7/8)…</string>
     <string name="pf_all">הכול</string>
-    <string name="pf_all_rhythms">כל 270 המקצבים</string>
+    <string name="pf_all_rhythms">כל 272 המקצבים</string>
     <string name="pf_favorite">מועדף</string>
     <string name="studio_song">שיר</string>
     <string name="studio_edit">עריכה</string>
@@ -95,7 +95,7 @@
     <string name="hint_MIX">עוצמה, פאן, השתקה/סולו ושליחות לאפקטים לכל רצועה, ושרשרת המאסטר עם מדי עוצמה.</string>
     <string name="hint_FX">האפקטים של רצועה אחת, לפי סדר מעבר הצליל. הקש על מתג כדי לשמוע את ההבדל.</string>
     <string name="hint_PLAY">כל כלי מצויר כמו שהוא, או כפדים ומקלדת. ◀ ▶ מגיעים לכל הטווח; התווים מנגנים ברצועה הנבחרת.</string>
-    <string name="hint_RHYTHMS">270 מקצבים עם וריאציות ומילויים. ▶ משמיע מעל השיר; בחירה מנגנת אותו עם להקה במסך הנגינה.</string>
+    <string name="hint_RHYTHMS">272 מקצבים עם וריאציות ומילויים. ▶ משמיע מעל השיר; בחירה מנגנת אותו עם להקה במסך הנגינה.</string>
     <string name="hint_HOME">הלחנת סקיצה, מקאם וכוונון, נגינה במצלמה, ייצוא והגדרות.</string>
     <string name="hint_TUNING">המקאם והכוונון שלו: כל הכלים, ה-piano roll והמלחין משתמשים ברבעי הטונים האלה.</string>
     <string name="hint_COMPOSE">בחר סגנון, מצב רוח ומקאם: המלחין כותב אקורדים, בס, תופים ומלודיה שאפשר לערוך.</string>

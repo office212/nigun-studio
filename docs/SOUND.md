@@ -12,6 +12,11 @@ before/after files below are there to make that judgement quick.
 
 ## 1. Recordings: synthesis alone was not enough for these
 
+This section describes round 3's five packs. Since round 4 the app has 18: the piano in 12 velocity
+layers, a recorded drum kit, riq, bendir and mazhar strokes, and some recorded qanun and ney notes.
+They are unpacked once into a cache file: see [SAMPLE_SOURCES](SAMPLE_SOURCES.md) and
+[PERFORMANCE](PERFORMANCE.md) section 2.
+
 | Pack | Plays | Source | Licence | APK | Memory when loaded |
 |---|---|---|---|---|---|
 | `piano_grand.nsp` | piano.grand, .bright, .felt, .dark, .stage, .mellow | Salamander Grand Piano V3 (Yamaha C5), Alexander Holm: 30 notes x 4 velocity layers | CC BY 3.0 | 4.4 MB | 54.5 MB |
@@ -131,7 +136,8 @@ level (the louder one usually seems "better" for that reason alone).
   oud/qanun/ney models against the before files.
 - How long the first pack takes to load on the phone (0.1-0.2 s per pack on this host) and whether
   the first notes after choosing a sampled preset are ever missed.
-- Memory with every pack loaded (about 103 MB if a project uses all five).
+- Memory with every pack loaded (18 packs, about 720 MB of samples, read from a cache file instead of
+  held in RAM: see [PERFORMANCE](PERFORMANCE.md) section 2).
 - The in-app credits line for the piano (CC BY 3.0 requires it; the text is in THIRD_PARTY_ASSETS.md).
 
 ## Round 4: the sound chain (reverb spaces, effects, master, output profiles, style balance)
