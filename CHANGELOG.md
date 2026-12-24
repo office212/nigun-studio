@@ -12,16 +12,18 @@
 - **"Back up all" holds the rest too:** saved rhythms, scenes and maqam tunings, favourite styles, ornament switches,
   settings, and the built instruments no song uses. Until now it held the songs, the setlists and the instruments the
   songs use, so make a new file after this update. What belongs to one phone stays out (latency, audio buffer, speaker
-  or headphones, live monitoring, the app's language). An import adds what is missing and replaces nothing. Versions from
-  v0.1.29 on can read the new file; they take the songs and setlists.
-- **A setlist that was changed after the backup** comes in beside the one on the phone, marked "(imported)". Until now
-  it was left out without a word.
+  or headphones, live monitoring, the app's language). An import replaces nothing: songs come in as new ones, even those
+  that are here already, and of the rest it adds what is missing. Versions from v0.1.29 on can read the new file; they
+  take the songs and setlists.
+- **A setlist whose songs were changed after the backup** comes in beside the one on the phone, marked "(imported)" if
+  its name is taken. Until now it was left out without a word.
 - **The project file (`.nigun`) carries the built instruments its song plays.** One made with v0.1.45 or older leaves
   them out: export those songs again. The import now says when an instrument is missing.
 - **Import:** setlists imported after the live mode was opened are no longer lost at its next change, a backup without
   songs can be imported, a backup that unpacks to more than 8 GB is no longer refused, and the message says what came in
-  and what could not. An instrument that found no free place (there are 64) stays with its song and goes into the next
-  backup too. "Back up all" says when a song, a recording or a saved list could not be read.
+  and what could not. An instrument a song plays that found no free place (there are 64) stays with that song and goes
+  into the next backup too; one that no song plays is then only in the file you imported, so keep that file. "Back up
+  all" says when a song, a recording or a saved list could not be read.
 - **Ornament switches** changed on the Rhythms screen before the Play screen was opened are kept. Until now they were
   lost.
 - **Numbers put right:** 272 rhythms (the app said 270), 12 piano layers (the docs said 8 and 4), about 720 MB of

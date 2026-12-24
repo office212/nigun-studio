@@ -116,10 +116,16 @@ class PerformController(private val vm: StudioViewModel) {
         vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false)
     }
 
-    /** The chord mode of a backup. While song mode keeps the whole keyboard for the melody it waits until that ends. */
+    /**
+     * The chord mode of a backup. Song mode and a band that plays (a free taqsim, a scene, a live memory) keep the one
+     * they set for now, the keys don't change under the player's hands: the restored one is saved, and comes when song
+     * mode ends, with the next scene that names none or at the next start.
+     */
     fun restoreChordMode(m: studio.nigun.arranger.ChordMode) {
+        val now = vm.arranger.ui.value
         vm.arranger.setChordMode(m)
-        if (songMode) { modeBeforeSong = m; vm.arranger.setChordMode(studio.nigun.arranger.ChordMode.OFF, remember = false) }
+        if (songMode) modeBeforeSong = m
+        if (songMode || now.running != 0) vm.arranger.setChordMode(now.chordMode, remember = false)
     }
 
     fun selectStyle(id: String) {

@@ -24,6 +24,7 @@ import studio.nigun.R
 import studio.nigun.Screen
 import studio.nigun.SettingsFile
 import studio.nigun.StudioViewModel
+import studio.nigun.arranger.ArrangerControllerImpl
 import studio.nigun.arranger.ChordMode
 import studio.nigun.arranger.StyleLibrary
 import studio.nigun.audio.TrackParam
@@ -197,11 +198,12 @@ class FullBackupTest {
         RhythmLayers.set("maqsum", "a", false)
         vm.live.ensureSetlist(hebrew = false)
         val list = vm.live.data.setlists.single()
+        val new = list.copy(id = "new", name = "New", songs = list.songs.drop(1))
         val other = tuning.copy(offsets = List(12) { 5f })
         file.outputStream().use { out ->
             // the same ids with other content, as after a change on this phone
             val phone = File(app.cacheDir, "other-phone").apply { deleteRecursively(); mkdirs() }
-            Setlists.save(phone, SetlistFile(setlists = listOf(list.copy(name = "changed since"), list.copy(id = "new", name = "New"))))
+            Setlists.save(phone, SetlistFile(setlists = listOf(list.copy(name = "changed since"), new)))
             ProjectBackup.exportAll(ProjectRepository(File(phone, "projects")), out, true, extras = ProjectBackup.Extras(mapOf(
                 ProjectBackup.SCENES to Scenes.encode(listOf(mine.copy(nameEn = "changed since"), mine.copy(id = "user.new", nameEn = "New"), mine.copy(id = "scene.hasidic", nameEn = "A built-in one's id"))),
                 ProjectBackup.TUNINGS to """[${listOf(tuning, other, tuning.copy(name = "New")).joinToString { json(it) }}]""",
@@ -209,7 +211,7 @@ class FullBackupTest {
             )))
         }
         repeat(2) { assertTrue(h.importFile().isEmpty()) }   // no songs in it: both imports go well
-        assertEquals(listOf(list, list.copy(id = "new", name = "New")), vm.live.data.setlists)
+        assertEquals(listOf(list, new), vm.live.data.setlists)
         assertEquals("the setlist that was open stays open", list.id, vm.live.setlist?.id)
         assertEquals(listOf("Mine", "New"), Scenes.decode(vm.prefs.userScenes).map { it.nameEn })
         assertEquals(listOf(tuning, other.copy(name = "Bayati (imported)"), tuning.copy(name = "New")), vm.tuningPresets())
@@ -237,6 +239,10 @@ class FullBackupTest {
         assertEquals(saved.copy(id = back.id, name = "My evening (imported)"), back); assertTrue(back.id != here.id)
         h.importFile()
         assertEquals(listOf(here, back), live.data.setlists); assertEquals(live.data, Setlists.load(app.filesDir))
+        // the good one is here, though under the id its import gave it: it doesn't come in again
+        live.deleteSetlist(here.id)
+        h.importFile()
+        assertEquals("Imported 1 projects as new projects", h.message()); assertEquals(listOf(back), live.data.setlists)
         // every phone's first list has the same name; an empty list has nothing to bring back
         val other = newPhone()
         other.vm.live.ensureSetlist(hebrew = false)
@@ -474,6 +480,19 @@ class FullBackupTest {
         vm.navigate(Screen.PROJECTS)
         h.importFile()
         assertTrue(vm.prefs.punch)
+        // a band that plays keeps its mode too (a free taqsim needs the whole keyboard); one that has stopped doesn't
+        for (playing in listOf(true, false)) {
+            val n = newPhone()
+            n.vm.perform.startTaqsim()
+            if (!playing) n.vm.arranger.stop(false)
+            n.render(0.1); (n.vm.arranger as ArrangerControllerImpl).refreshState()
+            assertEquals(playing, n.vm.arranger.ui.value.running != 0)
+            n.importFile()
+            assertEquals(if (playing) ChordMode.OFF else ChordMode.FINGERED, n.vm.arranger.ui.value.chordMode)
+            assertEquals("FINGERED", n.vm.prefs.chordMode)
+            n.vm.perform.applyScene(Scene("user.any", "Any", "Any", "piano.grand"))
+            assertEquals("a scene that names none", ChordMode.FINGERED, n.vm.arranger.ui.value.chordMode)
+        }
     }
 
     private fun json(t: studio.nigun.MaqamTuningPreset) = ProjectIo.json.encodeToString(studio.nigun.MaqamTuningPreset.serializer(), t)

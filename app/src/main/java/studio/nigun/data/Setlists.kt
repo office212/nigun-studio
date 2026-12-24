@@ -102,14 +102,15 @@ object Setlists {
 
     /**
      * The setlists of a backup that have to go in after the ones [here]: nothing here is replaced, and the same file
-     * twice adds nothing twice. One that is here with other songs (it was changed since, on this phone or the other)
-     * comes in as a list of its own. A name that is taken gets [copySuffix].
+     * twice adds nothing twice. The songs tell whether a list is here already (an earlier import may have given it
+     * another id). One that is here with other songs (it was changed since, on this phone or the other) comes in as a
+     * list of its own. A name that is taken gets [copySuffix].
      */
     fun toAdd(here: List<Setlist>, incoming: List<Setlist>, copySuffix: String): List<Setlist> {
         val out = ArrayList<Setlist>()
         for (s in incoming.distinctBy { it.id }) {
             val known = here.any { it.id == s.id }
-            if (known && (s.songs.isEmpty() || here.any { it.songs == s.songs })) continue
+            if (if (s.songs.isEmpty()) known else here.any { it.songs == s.songs }) continue
             val names = (here + out).map { it.name }
             out += s.copy(id = if (known) newId() else s.id, name = generateSequence(s.name) { it + copySuffix }.first { it !in names })
         }
